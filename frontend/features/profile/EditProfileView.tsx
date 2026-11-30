@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { formatUsername, getInitials, plural } from "@square/shared";
@@ -32,6 +32,16 @@ export function EditProfileView() {
   const [saving, setSaving] = useState(false);
 
   const { data } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    if (!data) return;
+    if (searchParams.get("focus") === "bio") {
+      const el = document.getElementById("bio") as HTMLTextAreaElement | null;
+      el?.focus();
+      el?.scrollIntoView({ block: "center" });
+    }
+  }, [data, searchParams]);
 
   useEffect(() => {
     if (!data) return;
@@ -121,6 +131,7 @@ export function EditProfileView() {
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wide text-muted mb-2">Bio</label>
             <textarea
+              id="bio"
               value={bio} onChange={e => { setBio(e.target.value); setDirty(true); }}
               rows={4} className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:border-blue-strong"
               placeholder="Tell people about yourself…" maxLength={160}

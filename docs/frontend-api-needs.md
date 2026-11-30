@@ -575,7 +575,7 @@ interface DiscoverStudent {
 | CommunityAssetView | `getCommunity`, `listPosts`/`listItems`/`listProjects`/`listCampaigns`, `createPost`/`createItem`/`createProject`, `markAssetRead`, `listCommunityMembers`, `joinCommunity` |
 | MemberList | `listCommunityMembers`, `getOrCreateConversation` |
 | AddAssetDialog | `getAssetCatalog`, `addAsset` |
-| ProfileView | `getProfile`, `sharedCommunities`, `getOrCreateConversation`, `blockUser`, `reportUser` |
+| ProfileView | `getProfile`, `getMyRank`/`getPublicRank`, `listConversations` (own People), `getOrCreateConversation`, `blockUser`, `reportUser` |
 | Settings | `me`, `updateMe`, `signUpload`, `listBlocked`, `unblockUser`, `updatePrivacy` |
 | CommandPalette | `search` |
 | ThreadView | `getConversation`, `listMessages`, `sendMessage`, `deleteMessage`, `markRead`, `getPresence`, `me/stream` (SSE) |
@@ -591,3 +591,17 @@ interface DiscoverStudent {
 - Route structure: `/c/:community/:asset` (e.g., `/c/web3-club/general`).
 - The word "tab" must not appear in any API response or UI.
 - The word "channel" must not appear in any API response or UI (use "community" for the unit, "asset" for the space inside).
+---
+
+## Profile redesign — PROPOSED fields (not in backend doc)
+
+The redesigned profile (`docs/design/square-profile-redesign.html`) reads these; add to the
+backend or keep them mock-only with `// PROPOSED` markers:
+
+- `Profile.stats` — `{ communities, badges, projects }` counts for the 4 stat tiles (joined date is derived from `User.joinedAt`). PROPOSED.
+- `Profile.mutualAvatars` — people who share a community with the member (People tab, other profile). PROPOSED.
+- People (own profile) — derived from `listConversations()` participants. PROPOSED.
+- Awards — no separate awards service; the Awards tab reuses the badges service (`Profile.badges` filtered by `badgeIds`). PROPOSED: a real awards concept.
+- Rank chip — `getMyRank()` (own) / `getPublicRank(username)` (other), key only. See `shared/src/ranks.ts`.
+- `User.joinedAt` — joined date chip + "Joined" tile (already present).
+- No birthdays, emails or DOB are rendered on the profile (privacy).

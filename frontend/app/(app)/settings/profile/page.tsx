@@ -1,4 +1,10 @@
+import { Suspense } from "react";
 import { EditProfileView } from "@/features/profile/EditProfileView";
+
 export default function EditProfilePage() {
-  return <EditProfileView />;
+  return (
+    <Suspense fallback={null}>
+      <EditProfileView />
+    </Suspense>
+  );
 }

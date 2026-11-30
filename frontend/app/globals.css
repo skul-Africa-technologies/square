@@ -35,6 +35,17 @@
   /* Name colors (single source of truth). Change here only. */
   --name-other: #B6FF3B; /* lime, others */
   --name-self: #7DD3FC;  /* sky blue, signed-in user */
+  /* Profile redesign tokens (single source of truth). Reuse global tokens where they match. */
+  --profile-bg: var(--bg);            /* #0a0e0c */
+  --profile-panel: var(--panel);      /* #0f1512 */
+  --profile-line: var(--line);        /* #222c27 */
+  --profile-chip: var(--surface);     /* #18211c */
+  --profile-card: #121a16;
+  --profile-lime: var(--lime);        /* #a6ff1a */
+  --profile-blue: var(--blue-strong); /* #38c0ff */
+  --profile-text: var(--text);        /* #e6ece8 */
+  --profile-muted: var(--muted);      /* #7f8c85 */
+  --profile-chip-text: #aab6af;
   /* Shell widths */
   --shell-strip: 84px;
   --shell-left: 250px;

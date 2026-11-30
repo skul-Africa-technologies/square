@@ -12,8 +12,8 @@ function makeController(handlers: {
   query?: (sql: string) => { rows: Record<string, unknown>[]; rowCount: number } | undefined;
   tx?: (sql: string) => { rows: Record<string, unknown>[]; rowCount: number } | undefined;
 }) {
-  const query = vi.fn(async (sql: string) => handlers.query?.(sql) ?? { rows: [], rowCount: 0 });
-  const tx = vi.fn(async (sql: string) => handlers.tx?.(sql) ?? { rows: [], rowCount: 0 });
+  const query = vi.fn(async (sql: string, _params?: unknown[]) => handlers.query?.(sql) ?? { rows: [], rowCount: 0 });
+  const tx = vi.fn(async (sql: string, _params?: unknown[]) => handlers.tx?.(sql) ?? { rows: [], rowCount: 0 });
   const database = {
     pool: { query },
     transaction: vi.fn(async (work: (client: unknown) => Promise<unknown>) => work({ query: tx })),
