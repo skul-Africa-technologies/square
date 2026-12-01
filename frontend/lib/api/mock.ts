@@ -22,7 +22,7 @@ import {
   mentionableMembersPageSchema,
   mentionableQuerySchema,
   reactionPathSchema,
-  reactionRequestSchema,
+  reactionSummaryResponseSchema,
   reactionUpdatedEventSchema,
   reactionUsersQuerySchema,
   reactionUsersPageSchema,
@@ -35,12 +35,9 @@ import {
 } from "@square/shared";
 import { clearSession } from "../session";
 import {
-  MAX_DISTINCT_REACTIONS_PER_MESSAGE,
-  MAX_REACTIONS_PER_USER_PER_MESSAGE,
-  QUICK_REACTIONS,
-  addReactionSummary,
   isAllowedReactionEmoji,
-  removeReactionSummary,
+  normalizeReactionEmoji,
+  setMyReactionSummary,
 } from "@square/shared";
 import { activities as seedActivities, assets as seedAssets, badges, blockedUsers as seedBlocked, campaigns as seedCampaigns, communities as seedCommunities, conversations as seedConversations, directMessages as seedDMs, items as seedItems, memberships as seedMemberships, posts as seedPosts, projects as seedProjects, reservedTaken, schoolAliases, schools, users } from "./seed";
 import type { Asset, AssetCatalogEntry, AssetCategoryGroup, AssetItem, AssetPermissions, AuthSession, BlockedUser, Campaign, Community, CommunityDetail, CommunityMember, CommunityMembers, Conversation, DirectMessage, DiscoverBirthday, DiscoverCommunity, DiscoverEvent, DiscoverPerson, DiscoverResponse, DiscoverStudent, ExploreCommunity, MentionRecord, MentionScope, MentionableMember, Post, PresenceStatus, Project, ReactionScope, ReactionSummary, ReactionUpdatedEvent, ReactionUser, Role, SearchResult, SearchResults, SearchSuggested, User } from "@square/shared";
@@ -928,54 +925,42 @@ export const mockApi: ApiClient = withTimeout({
   },
   async getMyRank() {
     await delay(80);
-    const me = RANKS[4];
-    const next = RANKS[5];
-    const meMin = MOCK_MIN_XP[me.key] ?? 0;
-    const nextMin = MOCK_MIN_XP[next.key] ?? meMin + 100;
-    const into = 340;
-    const span = nextMin - meMin;
+    const demo = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("demo") : null;
+    const currentKey = demo === "nobis" ? "nobis" : demo === "infinity" ? "infinity" : "pioneer";
+    const current = RANKS.find((r) => r.key === currentKey)!;
+    const currentPos = current.position;
+    const xpTotal = currentKey === "infinity" ? 50000 : currentKey === "nobis" ? 0 : 1737;
+    const next = RANKS.find((r) => r.position === currentPos + 1) ?? null;
+    const nextMin = next ? MOCK_MIN_XP[next.key] ?? 0 : null;
+    const span = next ? nextMin! - (MOCK_MIN_XP[current.key] ?? 0) : 0;
+    const into = xpTotal - (MOCK_MIN_XP[current.key] ?? 0);
+    const ladder = RANKS.map((r) => {
+      const state: "achieved" | "current" | "next" | "locked" =
+        r.position < currentPos ? "achieved" : r.position === currentPos ? "current" : next && r.position === next.position ? "next" : "locked";
+      const achieved = state === "achieved" || state === "current";
+      return {
+        key: r.key,
+        position: r.position,
+        minXp: MOCK_MIN_XP[r.key] ?? 0,
+        state,
+        achievedAt: achieved ? new Date(Date.UTC(2026, 10, 12 - (currentPos - r.position))).toISOString() : null,
+        xpAtAchievement: achieved ? MOCK_MIN_XP[r.key] ?? 0 : null,
+        xpRemaining: state === "locked" || state === "next" ? Math.max(0, (MOCK_MIN_XP[r.key] ?? 0) - xpTotal) : null,
+      };
+    });
     return {
-      rank: me.key,
-      position: me.position,
-      xpTotal: meMin + into,
-      currentRankMinXp: meMin,
-      nextRank: next.key,
+      rank: current.key,
+      position: current.position,
+      xpTotal,
+      currentRankMinXp: MOCK_MIN_XP[current.key] ?? 0,
+      nextRank: next?.key ?? null,
       nextRankMinXp: nextMin,
-      xpToNext: Math.max(0, nextMin - (meMin + into)),
-      progressPercent: span <= 0 ? 100 : Math.max(0, Math.min(100, Math.round((into / span) * 100))),
-      isMaxRank: false,
+      xpToNext: next ? Math.max(0, nextMin! - xpTotal) : null,
+      progressPercent: !next ? 100 : span <= 0 ? 100 : Math.max(0, Math.min(100, Math.round((into / span) * 100))),
+      isMaxRank: !next,
       achievedAt: null,
       frozen: false,
-    };
-  },
-  async getMyRankHistory() {
-    await delay(60);
-    return {
-      history: [
-        { rank: "node", achievedAt: "2026-01-10T12:00:00.000Z", xpAtTime: 100 },
-        { rank: "nobis", achievedAt: "2025-12-01T12:00:00.000Z", xpAtTime: 0 },
-      ],
-    };
-  },
-  async getMyRankActivity() {
-    await delay(60);
-    return {
-      activity: [
-        { id: "e1", source: "message", label: "Message", xp: 1, createdAt: "2026-02-01T10:00:00.000Z", revoked: false },
-        { id: "e2", source: "reaction", label: "Reaction", xp: 1, createdAt: "2026-02-01T09:00:00.000Z", revoked: false },
-      ],
-    };
-  },
-  async getMyRankRequirements() {
-    await delay(60);
-    return {
-      nextRank: "byte",
-      xpRemaining: 180,
-      ways: [
-        { source: "message", label: "Message", perEventXp: 1, dailyCap: 20, usedToday: 4 },
-        { source: "reply", label: "Reply", perEventXp: 2, dailyCap: 20, usedToday: 0 },
-        { source: "reaction", label: "Reaction", perEventXp: 1, dailyCap: 30, usedToday: 2 },
-      ],
+      ladder,
     };
   },
   async markRankSeen() {
@@ -1017,20 +1002,20 @@ export const mockApi: ApiClient = withTimeout({
   // PROPOSED: not in backend doc
   async deleteMessage(conversationId, messageId) { await delay(80); dms = dms.map(m => m.id === messageId && m.conversationId === conversationId ? { ...m, deleted: true, text: "", reactions: [] } : m); return { ok: true }; },
   // PROPOSED: not in backend doc
-  async setMessageReaction(scope, roomId, messageId, emoji, add, clientId) {
-    const request = reactionRequestSchema.parse({ scope, roomId, messageId, emoji, add, clientId });
+  async setMyReaction(scope, roomId, messageId, emoji, clientId) {
     await delay(70);
-    if (!isAllowedReactionEmoji(request.emoji)) throw new ClientApiError({ code: "EMOJI_NOT_ALLOWED", message: "This emoji is not allowed" });
-    const message = getReactionMessage(request.scope, request.roomId, request.messageId);
+    const normalized = emoji === null ? null : normalizeReactionEmoji(emoji);
+    if (normalized !== null && !isAllowedReactionEmoji(normalized)) throw new ClientApiError({ code: "EMOJI_NOT_ALLOWED", message: "This emoji is not allowed" });
+    const message = getReactionMessage(scope, roomId, messageId);
     if (!message || message.deleted) throw new ClientApiError({ code: "NOT_FOUND", message: "Message not found" });
-    if (request.scope === "asset") {
-      const asset = assetById(request.roomId);
+    if (scope === "asset") {
+      const asset = assetById(roomId);
       const role = asset ? roleIn(asset.communityId) : null;
       if (!asset || !canRead(asset, role) || !canPost(asset, role)) {
         throw new ClientApiError({ code: "ASSET_FORBIDDEN", message: "You cannot react in this asset" });
       }
     } else {
-      const conversation = conversationsState.find(item => item.id === request.roomId);
+      const conversation = conversationsState.find(item => item.id === roomId);
       const blockedPeer = conversation && blocked.some(user => user.username === conversation.participant.username);
       if (!conversation || conversation.blocked || blockedPeer) {
         throw new ClientApiError({ code: "DM_BLOCKED", message: "You can't message this user" });
@@ -1038,18 +1023,14 @@ export const mockApi: ApiClient = withTimeout({
     }
 
     const currentReactions = message.reactions || [];
-    const existing = currentReactions.find(reaction => reaction.emoji === request.emoji);
-    const mineCount = currentReactions.filter(reaction => reaction.me).length;
-    if (request.add) {
-      if (existing?.me) return apiOkResponseSchema.parse({ ok: true });
-      if (mineCount >= MAX_REACTIONS_PER_USER_PER_MESSAGE || (!existing && currentReactions.length >= MAX_DISTINCT_REACTIONS_PER_MESSAGE)) {
-        throw new ClientApiError({ code: "REACTION_LIMIT_REACHED", message: "Reaction limit reached" });
-      }
-      message.reactions = addReactionSummary(currentReactions, request.emoji, currentUser.id, currentUser.id);
-    } else {
-      message.reactions = removeReactionSummary(currentReactions, request.emoji);
+    try {
+      message.reactions = setMyReactionSummary(currentReactions, normalized, currentUser.id);
+    } catch {
+      throw new ClientApiError({ code: "REACTION_LIMIT_REACHED", message: "Reaction limit reached" });
     }
-    return apiOkResponseSchema.parse({ ok: true });
+    const reactions = message.reactions.map(reaction => ({ ...reaction }));
+    emitReactionEvent({ type: "reaction.updated", scope, roomId, messageId, emoji: normalized ?? "", count: reactions.find(r => r.emoji === normalized)?.count ?? 0, op: normalized === null ? "remove" : "add", userId: currentUser.id, clientId });
+    return reactionSummaryResponseSchema.parse({ reactions });
   },
   // PROPOSED: not in backend doc
   async listReactionUsers(scope, roomId, messageId, emoji, cursor) {

@@ -40,10 +40,10 @@ for (const vp of VIEWPORTS) {
           };
         });
 
-        // Sheet must fill the area right of the 72px strip and be tall enough.
+        // Sheet must fill the area right of the 56px strip and be tall enough.
         expect(m.sheetH).toBeGreaterThan(200);
-        expect(m.sheetW).toBeGreaterThanOrEqual(m.vw - 72 - 2);
-        expect(m.sheetW).toBeLessThanOrEqual(m.vw - 72 + 2);
+        expect(m.sheetW).toBeGreaterThanOrEqual(m.vw - 56 - 2);
+        expect(m.sheetW).toBeLessThanOrEqual(m.vw - 56 + 2);
         // Content must be present (fails on the empty-sheet regression).
         expect(m.textLen).toBeGreaterThan(0);
       });

@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DaySeparator, MessageRow, canGroup, dayLabel, type MessageItem } from "@/components/messages/MessageRow";
 import { MentionInput } from "@/components/messages/MentionInput";
 import { useMentionJump } from "@/components/messages/useMentionJump";
-import { addReactionSummary, applyReactionCount, config, removeReactionSummary, type DirectMessage, type ReactionStreamEvent, type ReplyPreview } from "@square/shared";
+import { applyReactionCount, config, setMyReactionSummary, type DirectMessage, type ReactionStreamEvent, type ReplyPreview } from "@square/shared";
 import { RobotAvatar } from "@/components/ui/redesign";
 import { QueryError } from "@/components/ui/query-error";
 import { BackButton } from "@/components/ui/back-button";
@@ -133,21 +133,25 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["messages", conversationId] }),
   });
 
-  async function react(messageId: string, emoji: string, add: boolean, clientId: string) {
+  async function react(messageId: string, emoji: string | null, clientId: string) {
     const key = ["messages", conversationId] as const;
     await qc.cancelQueries({ queryKey: key });
     const previous = qc.getQueryData<{ items: DirectMessage[] }>(key);
     qc.setQueryData<{ items: DirectMessage[] }>(key, old => ({
       items: (old?.items || []).map(message => {
         if (message.id !== messageId) return message;
-        const reactions = message.reactions || [];
-        return { ...message, reactions: add
-          ? addReactionSummary(reactions, emoji, currentUser?.id || "u1", currentUser?.id || "u1")
-          : removeReactionSummary(reactions, emoji) };
+        try {
+          return { ...message, reactions: setMyReactionSummary(message.reactions || [], emoji, currentUser?.id || "u1") };
+        } catch {
+          return message;
+        }
       }),
     }));
     try {
-      await api.setMessageReaction("dm", conversationId, messageId, emoji, add, clientId);
+      const result = await api.setMyReaction("dm", conversationId, messageId, emoji, clientId);
+      qc.setQueryData<{ items: DirectMessage[] }>(key, old => ({
+        items: (old?.items || []).map(message => message.id === messageId ? { ...message, reactions: result.reactions } : message),
+      }));
     } catch (error) {
       if (previous) qc.setQueryData(key, previous);
       throw error;
@@ -206,7 +210,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
           return (
             <div key={m.id}>
               {showDay && <DaySeparator label={dayLabel(m.createdAt)} />}
-              <MessageRow item={m} currentUserId={currentUser?.id || "u1"} grouped={!!isGrouped} flash={flashId === m.id || mentionJump.flashId === m.id} showSeen={lastMine?.id === m.id} onReply={!blocked ? setReplyTo : undefined} onDelete={m.mine ? (it) => del.mutate(it.id) : undefined} onRetry={m.status === "failed" ? (it) => send.mutate({ value: it.content, reply: replyTo }) : undefined} onJumpToReply={jumpTo} showReactions canReact={!blocked} reactionDisabledReason={blocked ? "You can't message this user" : undefined} onFloatingUiChange={setFloatingUiOpen} onReaction={(emoji, add, clientId) => react(m.id, emoji, add, clientId)} onReactionUsers={(emoji, cursor) => api.listReactionUsers("dm", conversationId, m.id, emoji, cursor)} />
+              <MessageRow item={m} currentUserId={currentUser?.id || "u1"} grouped={!!isGrouped} flash={flashId === m.id || mentionJump.flashId === m.id} showSeen={lastMine?.id === m.id} onReply={!blocked ? setReplyTo : undefined} onDelete={m.mine ? (it) => del.mutate(it.id) : undefined} onRetry={m.status === "failed" ? (it) => send.mutate({ value: it.content, reply: replyTo }) : undefined} onJumpToReply={jumpTo} showReactions canReact={!blocked} reactionDisabledReason={blocked ? "You can't message this user" : undefined} onFloatingUiChange={setFloatingUiOpen} onReaction={(emoji, clientId) => react(m.id, emoji, clientId)} onReactionUsers={(emoji, cursor) => api.listReactionUsers("dm", conversationId, m.id, emoji, cursor)} />
             </div>
           );
         })}

@@ -7,7 +7,7 @@ const optionalNonEmpty = z.preprocess(
 
 const boolFromEnv = (fallback: boolean) =>
   z.preprocess((value) => {
-    if (value === undefined || value === "") return fallback;
+    if (value === undefined || value === "") return fallback; 
     if (value === "true") return true;
     if (value === "false") return false;
     return value;
@@ -101,6 +101,8 @@ const backendConfigSchema = z.object({
   UPLOADS_ENABLED: boolFromEnv(true),
   ENABLE_TYPING: boolFromEnv(false),
   ENABLE_PUSH: boolFromEnv(false),
+  // Internal: when false, /me/rank omits xpTotal and numeric thresholds (states only).
+  RANK_EXPOSE_XP: boolFromEnv(true),
 }).superRefine((config, context) => {
   if (config.AUTH_TEST_MODE && config.NODE_ENV !== "test") {
     context.addIssue({

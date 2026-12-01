@@ -3,6 +3,7 @@
 import { ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { CommunityStrip } from "./CommunityStrip";
+import { PageTransition } from "./PageTransition";
 import { MobileShell } from "./MobileShell";
 import { AppSidebar } from "./AppSidebar";
 import { MessagesPanel } from "@/features/dm/MessagesPanel";
@@ -103,7 +104,7 @@ export function AppShell({ children, rightRail }: { children: ReactNode; rightRa
             {showMessagesPanel ? <MessagesPanel /> : <AppSidebar />}
           </div>
           <main className="main-area min-w-0 min-h-0">
-            <div className="main-content min-h-0 min-w-0">{children}</div>
+            <PageTransition>{children}</PageTransition>
           </main>
           {rightRail ? <aside className="right-rail h-[100dvh] overflow-y-auto border-l bg-bg-2 p-4">{rightRail}</aside> : null}
         </div>

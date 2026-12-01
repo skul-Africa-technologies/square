@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Delete,
   Get,
@@ -17,11 +18,13 @@ import type { AuthenticatedUser } from "@square/kernel";
 import { ApiException, DatabaseService } from "@square/kernel";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
+  reactionMeBodySchema,
   reactionMessageIdParamsSchema,
   reactionMessageParamsSchema,
   reactionResyncEventSchema,
   reactionRoomParamsSchema,
   reactionScopeSchema,
+  reactionSummaryResponseSchema,
   reactionUpdatedEventSchema,
   reactionUsersPageSchema,
   reactionUsersQuerySchema,
@@ -46,32 +49,32 @@ export class ReactionsController {
     @Inject(DatabaseService) private readonly database: DatabaseService,
   ) {}
 
-  @Put("messages/:id/reactions/:emoji")
-  @HttpCode(204)
-  @ApiOperation({ summary: "Add the current user's reaction to an asset message" })
-  @ApiResponse({ status: 204, description: "Reaction added or already present" })
-  async addAssetReaction(
+  @Put("messages/:id/reactions/me")
+  @ApiOperation({ summary: "Add or move the current user's reaction on an asset message" })
+  @ApiResponse({ status: 200, description: "Aggregated reactions with the current user's reaction applied" })
+  async setAssetMyReaction(
     @Param("id") messageId: string,
-    @Param("emoji") emoji: string,
+    @Body() body: unknown,
     @Headers("idempotency-key") clientId: string | undefined,
     @Req() request: FastifyRequest,
-  ): Promise<void> {
-    const params = reactionMessageParamsSchema.parse({ messageId, emoji });
-    await this.reactions.toggle("asset", params.messageId, params.emoji, authenticatedUser(request), true, clientId);
+  ) {
+    const params = reactionMessageIdParamsSchema.parse({ messageId });
+    const { emoji } = reactionMeBodySchema.parse(body);
+    const reactions = await this.reactions.setMyReaction("asset", params.messageId, emoji, authenticatedUser(request), clientId);
+    return reactionSummaryResponseSchema.parse({ reactions });
   }
 
-  @Delete("messages/:id/reactions/:emoji/me")
-  @HttpCode(204)
+  @Delete("messages/:id/reactions/me")
   @ApiOperation({ summary: "Remove the current user's reaction from an asset message" })
-  @ApiResponse({ status: 204, description: "Reaction removed or already absent" })
-  async removeAssetReaction(
+  @ApiResponse({ status: 200, description: "Aggregated reactions after removal" })
+  async removeAssetMyReaction(
     @Param("id") messageId: string,
-    @Param("emoji") emoji: string,
     @Headers("idempotency-key") clientId: string | undefined,
     @Req() request: FastifyRequest,
-  ): Promise<void> {
-    const params = reactionMessageParamsSchema.parse({ messageId, emoji });
-    await this.reactions.toggle("asset", params.messageId, params.emoji, authenticatedUser(request), false, clientId);
+  ) {
+    const params = reactionMessageIdParamsSchema.parse({ messageId });
+    const reactions = await this.reactions.setMyReaction("asset", params.messageId, null, authenticatedUser(request), clientId);
+    return reactionSummaryResponseSchema.parse({ reactions });
   }
 
   @Get("messages/:id/reactions/:emoji/users")
@@ -112,30 +115,32 @@ export class ReactionsController {
     await this.reactions.clearAssetMessage(params.messageId, authenticatedUser(request));
   }
 
-  @Put("dm/messages/:id/reactions/:emoji")
-  @HttpCode(204)
-  @ApiOperation({ summary: "Add the current user's reaction to a direct message" })
-  async addDmReaction(
+  @Put("dm/messages/:id/reactions/me")
+  @ApiOperation({ summary: "Add or move the current user's reaction on a direct message" })
+  @ApiResponse({ status: 200, description: "Aggregated reactions with the current user's reaction applied" })
+  async setDmMyReaction(
     @Param("id") messageId: string,
-    @Param("emoji") emoji: string,
+    @Body() body: unknown,
     @Headers("idempotency-key") clientId: string | undefined,
     @Req() request: FastifyRequest,
-  ): Promise<void> {
-    const params = reactionMessageParamsSchema.parse({ messageId, emoji });
-    await this.reactions.toggle("dm", params.messageId, params.emoji, authenticatedUser(request), true, clientId);
+  ) {
+    const params = reactionMessageIdParamsSchema.parse({ messageId });
+    const { emoji } = reactionMeBodySchema.parse(body);
+    const reactions = await this.reactions.setMyReaction("dm", params.messageId, emoji, authenticatedUser(request), clientId);
+    return reactionSummaryResponseSchema.parse({ reactions });
   }
 
-  @Delete("dm/messages/:id/reactions/:emoji/me")
-  @HttpCode(204)
+  @Delete("dm/messages/:id/reactions/me")
   @ApiOperation({ summary: "Remove the current user's reaction from a direct message" })
-  async removeDmReaction(
+  @ApiResponse({ status: 200, description: "Aggregated reactions after removal" })
+  async removeDmMyReaction(
     @Param("id") messageId: string,
-    @Param("emoji") emoji: string,
     @Headers("idempotency-key") clientId: string | undefined,
     @Req() request: FastifyRequest,
-  ): Promise<void> {
-    const params = reactionMessageParamsSchema.parse({ messageId, emoji });
-    await this.reactions.toggle("dm", params.messageId, params.emoji, authenticatedUser(request), false, clientId);
+  ) {
+    const params = reactionMessageIdParamsSchema.parse({ messageId });
+    const reactions = await this.reactions.setMyReaction("dm", params.messageId, null, authenticatedUser(request), clientId);
+    return reactionSummaryResponseSchema.parse({ reactions });
   }
 
   @Get("dm/messages/:id/reactions/:emoji/users")

@@ -1,10 +1,11 @@
-import { Controller, Get, Inject, Param, Post, Req } from "@nestjs/common";
+import { Controller, Get, Inject, Param, Post, Req, Res } from "@nestjs/common";
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import type { AuthenticatedUser } from "@square/kernel";
-import { ApiException, DatabaseService, Public, RedisService } from "@square/kernel";
-import type { FastifyRequest } from "fastify";
+import type { AuthenticatedUser, BackendConfig } from "@square/kernel";
+import { ApiException, DatabaseService, Public, RedisRateLimiter, RedisService } from "@square/kernel";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import { ReputationService } from "./reputation.service";
 import { SCORING_CONFIG, type ScoringConfig } from "./reputation.config";
+import { BACKEND_CONFIG } from "./tokens";
 
 type RequestWithUser = FastifyRequest & { user?: AuthenticatedUser };
 
@@ -18,23 +19,6 @@ function normalizeUsername(raw: string): string {
   return raw.replace(/^#/, "").normalize("NFC").toLowerCase();
 }
 
-const SOURCE_LABELS: Record<string, string> = {
-  message: "Message",
-  reply: "Reply",
-  reaction: "Reaction",
-  event: "Event check-in",
-  project: "Project",
-  community: "Community",
-  profile: "Profile",
-  badge: "Badge",
-  active_day: "Active day",
-  streak: "Streak",
-};
-
-function label(source: string): string {
-  return SOURCE_LABELS[source] ?? source;
-}
-
 @Controller()
 @ApiTags("rank & reputation")
 export class ReputationController {
@@ -42,7 +26,9 @@ export class ReputationController {
     private readonly reputation: ReputationService,
     @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(RedisService) private readonly redis: RedisService,
+    @Inject(RedisRateLimiter) private readonly rateLimiter: RedisRateLimiter,
     @Inject(SCORING_CONFIG) private readonly config: ScoringConfig,
+    @Inject(BACKEND_CONFIG) private readonly backend: BackendConfig,
   ) {}
 
   @Get("users/:username/rank")
@@ -60,88 +46,30 @@ export class ReputationController {
   }
 
   @Get("me/rank")
-  @ApiOperation({ summary: "Current user's rank, progress and next-rank info" })
-  async myRank(@Req() request: FastifyRequest) {
+  @ApiOperation({ summary: "Current user's rank, progress and the 13-rank ladder (owner only)" })
+  @ApiResponse({ status: 200, description: "Rank progress" })
+  async myRank(
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
     const user = authenticatedUser(request);
-    return this.database.transaction((client) => this.reputation.getProgress(client, user.id));
-  }
-
-  @Get("me/rank/history")
-  @ApiOperation({ summary: "Current user's rank history (newest first)" })
-  async myRankHistory(@Req() request: FastifyRequest) {
-    const user = authenticatedUser(request);
-    const res = await this.database.pool.query(
-      `SELECT to_rank_key, achieved_at, xp_at_time
-       FROM reputation.rank_history WHERE user_id = $1 ORDER BY achieved_at DESC`,
-      [user.id],
-    );
-    return {
-      history: res.rows.map((r) => ({
-        rank: r.to_rank_key,
-        achievedAt: r.achieved_at instanceof Date ? r.achieved_at.toISOString() : r.achieved_at,
-        xpAtTime: Number(r.xp_at_time),
-      })),
-    };
-  }
-
-  @Get("me/rank/activity")
-  @ApiOperation({ summary: "Current user's recent XP activity" })
-  async myRankActivity(@Req() request: FastifyRequest) {
-    const user = authenticatedUser(request);
-    const res = await this.database.pool.query(
-      `SELECT e.id, e.source, e.xp, e.created_at,
-              EXISTS (SELECT 1 FROM reputation.xp_revocations r WHERE r.event_id = e.id) AS revoked
-       FROM reputation.xp_events e WHERE e.user_id = $1 ORDER BY e.created_at DESC LIMIT 50`,
-      [user.id],
-    );
-    return {
-      activity: res.rows.map((r) => ({
-        id: r.id,
-        source: r.source,
-        label: label(r.source),
-        xp: Number(r.xp),
-        createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : r.created_at,
-        revoked: Boolean(r.revoked),
-      })),
-    };
-  }
-
-  @Get("me/rank/requirements")
-  @ApiOperation({ summary: "Ways to earn XP plus the current user's standing" })
-  async myRankRequirements(@Req() request: FastifyRequest) {
-    const user = authenticatedUser(request);
-    const day = new Date().toISOString().slice(0, 10);
-    return this.database.transaction(async (client) => {
-      const progress = await this.reputation.getProgress(client, user.id);
-      const used = await client.query<{ source: string; xp_awarded: string }>(
-        "SELECT source, xp_awarded FROM reputation.xp_daily WHERE user_id = $1 AND day = $2",
-        [user.id, day],
-      );
-      const usedBySource = new Map(used.rows.map((r) => [r.source, Number(r.xp_awarded)]));
-      const ways = [
-        { source: "message", perEventXp: this.config.message.xp, dailyCap: this.config.message.dailyCap },
-        { source: "reply", perEventXp: this.config.reply.xp, dailyCap: this.config.reply.dailyCap },
-        { source: "reaction", perEventXp: this.config.reaction.xp, dailyCap: this.config.reaction.dailyCap },
-        { source: "event", perEventXp: this.config.event.xp, dailyCap: this.config.dailyCap },
-        { source: "project", perEventXp: this.config.project.xp, dailyCap: this.config.dailyCap },
-        { source: "community", perEventXp: this.config.community.xp, dailyCap: this.config.dailyCap },
-        { source: "profile", perEventXp: this.config.profile.xp, dailyCap: this.config.dailyCap },
-        { source: "badge", perEventXp: this.config.badge.xp, dailyCap: this.config.dailyCap },
-        { source: "active_day", perEventXp: this.config.activeDay.xp, dailyCap: this.config.dailyCap },
-        { source: "streak", perEventXp: this.config.streak.xp, dailyCap: this.config.dailyCap },
-      ].map((w) => ({
-        source: w.source,
-        label: label(w.source),
-        perEventXp: w.perEventXp,
-        dailyCap: w.dailyCap,
-        usedToday: usedBySource.get(w.source) ?? 0,
-      }));
+    const limit = await this.rateLimiter.consume("rank_me", user.id, { limit: 30, windowMs: 60_000 });
+    if (!limit.allowed) throw new ApiException(429, "rate_limited", "Too many requests. Try again later.");
+    // Short private cache so xpTotal cannot be read after every single action.
+    reply.header("Cache-Control", "private, max-age=60");
+    const progress = await this.database.transaction((client) => this.reputation.getProgress(client, user.id));
+    if (!this.backend.RANK_EXPOSE_XP) {
+      // Flag off: expose states only — no xpTotal, no numeric thresholds.
       return {
-        nextRank: progress.nextRank,
-        xpRemaining: progress.xpToNext,
-        ways,
+        rank: progress.rank,
+        position: progress.position,
+        progressPercent: progress.progressPercent,
+        isMaxRank: progress.isMaxRank,
+        frozen: progress.frozen,
+        ladder: progress.ladder.map((l) => ({ key: l.key, position: l.position, state: l.state })),
       };
-    });
+    }
+    return progress;
   }
 
   @Post("me/rank/seen")

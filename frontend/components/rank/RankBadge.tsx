@@ -74,3 +74,14 @@ export function RankName({ rankKey, className = "" }: { rankKey: string; classNa
     </span>
   );
 }
+
+export function RankIcon({ rankKey, size = 20, color, opacity = 1 }: { rankKey: string; size?: number; color?: string; opacity?: number }) {
+  const rank = getRank(rankKey);
+  if (!rank) return null;
+  const Icon = ICONS[rank.icon] ?? CircleDot;
+  return (
+    <span className="inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size, color: color ?? rank.color, opacity }}>
+      <Icon size={size} strokeWidth={2.2} />
+    </span>
+  );
+}

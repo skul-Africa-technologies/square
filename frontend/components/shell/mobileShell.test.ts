@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STRIP_WIDTH_FULL, isRoomRoute } from "./mobileShell";
+import { STRIP_WIDTH_FULL, STRIP_WIDTH_NARROW, isRoomRoute, stripWidthForViewport } from "./mobileShell";
 
 describe("isRoomRoute", () => {
   it("hides the strip on DM threads and asset/item pages", () => {
@@ -21,7 +21,12 @@ describe("isRoomRoute", () => {
     expect(isRoomRoute("/u/alice")).toBe(false);
   });
 
-  it("uses a 72px full strip width", () => {
-    expect(STRIP_WIDTH_FULL).toBe(72);
+  it("uses a 56px full strip width and 52px below 340px", () => {
+    expect(STRIP_WIDTH_FULL).toBe(56);
+    expect(STRIP_WIDTH_NARROW).toBe(52);
+    expect(stripWidthForViewport(390)).toBe(56);
+    expect(stripWidthForViewport(320)).toBe(52);
+    expect(stripWidthForViewport(339)).toBe(52);
+    expect(stripWidthForViewport(340)).toBe(56);
   });
 });

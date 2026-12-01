@@ -9,7 +9,7 @@ import {
   insertOutboxEvent,
   type AuthenticatedUser,
 } from "@square/kernel";
-import { isAllowedReactionEmoji, type ReactionScope, type ReactionSummary } from "@square/shared";
+import { MAX_DISTINCT_REACTIONS_PER_MESSAGE, isAllowedReactionEmoji, type ReactionScope, type ReactionSummary } from "@square/shared";
 import type { PoolClient } from "pg";
 
 type MessageContext = {
@@ -93,48 +93,55 @@ export class ReactionsService {
     });
   }
 
-  async toggle(
+  async setMyReaction(
     scope: ReactionScope,
     messageId: string,
-    emoji: string,
+    emoji: string | null,
     user: AuthenticatedUser,
-    add: boolean,
     clientId?: string,
-  ): Promise<void> {
-    this.validateEmoji(emoji);
+  ): Promise<ReactionSummary[]> {
+    if (emoji !== null) this.validateEmoji(emoji);
     if (clientId && (clientId.length > 128 || /[\r\n]/.test(clientId))) {
       throw new ApiException(400, "validation_failed", "Invalid idempotency key", "Idempotency-Key");
     }
     await this.consumeWriteLimits(user);
 
-    await this.database.transaction(async (client) => {
+    return this.database.transaction(async (client) => {
       const context = scope === "asset"
         ? await this.assertAssetAccess(client, messageId, user.id, "post", true)
         : await this.assertDmAccess(client, messageId, user.id, true);
       const table = tables[scope];
-      const own = await client.query(
-        `SELECT 1 FROM ${table.reactions} WHERE message_id = $1 AND user_id = $2 AND emoji = $3`,
-        [messageId, user.id, emoji],
+      const own = await client.query<{ emoji: string }>(
+        `SELECT emoji FROM ${table.reactions} WHERE message_id = $1 AND user_id = $2`,
+        [messageId, user.id],
       );
+      const mine = own.rows[0]?.emoji ?? null;
 
-      if (add) {
-        if (own.rowCount) return;
-        const [distinct, perUser, existingEmoji] = await Promise.all([
-          client.query<{ count: string }>(`SELECT count(*)::text AS count FROM ${table.counts} WHERE message_id = $1`, [messageId]),
-          client.query<{ count: string }>(`SELECT count(*)::text AS count FROM ${table.reactions} WHERE message_id = $1 AND user_id = $2`, [messageId, user.id]),
-          client.query(`SELECT 1 FROM ${table.counts} WHERE message_id = $1 AND emoji = $2`, [messageId, emoji]),
-        ]);
-        if (Number(perUser.rows[0]?.count || 0) >= 10 || (!existingEmoji.rowCount && Number(distinct.rows[0]?.count || 0) >= 20)) {
-          throw new ApiException(409, "reaction_limit_reached", "Reaction limit reached");
+      // Idempotent no-ops.
+      if (emoji !== null && mine === emoji) return this.aggregate(client, table, messageId, user.id);
+      if (emoji === null && mine === null) return this.aggregate(client, table, messageId, user.id);
+
+      if (emoji !== null) {
+        const existingEmoji = await client.query(
+          `SELECT 1 FROM ${table.counts} WHERE message_id = $1 AND emoji = $2`,
+          [messageId, emoji],
+        );
+        if (!existingEmoji.rowCount) {
+          const distinct = await client.query<{ count: string }>(
+            `SELECT count(*)::text AS count FROM ${table.counts} WHERE message_id = $1`,
+            [messageId],
+          );
+          if (Number(distinct.rows[0]?.count || 0) >= MAX_DISTINCT_REACTIONS_PER_MESSAGE) {
+            throw new ApiException(409, "reaction_limit_reached", "Reaction limit reached");
+          }
         }
-        const inserted = await client.query(
+        await client.query(
           `INSERT INTO ${table.reactions} (message_id, user_id, emoji)
            VALUES ($1, $2, $3)
-           ON CONFLICT DO NOTHING
-           RETURNING 1`,
+           ON CONFLICT (message_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji`,
           [messageId, user.id, emoji],
         );
-        if (!inserted.rowCount) return;
+        if (mine) await this.decrementCount(client, table, messageId, mine);
         const result = await client.query<{ count: number }>(
           `INSERT INTO ${table.counts} AS current_count (message_id, emoji, count, first_at)
            VALUES ($1, $2, 1, now())
@@ -143,27 +150,91 @@ export class ReactionsService {
            RETURNING count`,
           [messageId, emoji],
         );
-        await this.emitToggle(client, scope, context.roomId, messageId, emoji, result.rows[0].count, "add", user.id, clientId);
-      } else {
-        const removed = await client.query(
-          `DELETE FROM ${table.reactions}
-           WHERE message_id = $1 AND user_id = $2 AND emoji = $3
-           RETURNING 1`,
-          [messageId, user.id, emoji],
+        void result;
+      } else if (mine) {
+        await client.query(
+          `DELETE FROM ${table.reactions} WHERE message_id = $1 AND user_id = $2`,
+          [messageId, user.id],
         );
-        if (!removed.rowCount) return;
-        const countResult = await client.query<{ count: number }>(
-          `UPDATE ${table.counts}
-           SET count = count - 1
-           WHERE message_id = $1 AND emoji = $2 AND count > 1
-           RETURNING count`,
-          [messageId, emoji],
-        );
-        let count = countResult.rows[0]?.count ?? 0;
-        if (count === 0) await client.query(`DELETE FROM ${table.counts} WHERE message_id = $1 AND emoji = $2`, [messageId, emoji]);
-        await this.emitToggle(client, scope, context.roomId, messageId, emoji, count, "remove", user.id, clientId);
+        await this.decrementCount(client, table, messageId, mine);
       }
+
+      const reactions = await this.aggregate(client, table, messageId, user.id);
+      await this.emitAggregated(client, scope, context.roomId, messageId, reactions, mine, emoji, user.id, clientId);
+      return reactions;
     });
+  }
+
+  private async aggregate(
+    client: PoolClient,
+    table: { reactions: string; counts: string },
+    messageId: string,
+    userId: string,
+  ): Promise<ReactionSummary[]> {
+    const result = await client.query<{ emoji: string; count: number }>(
+      `SELECT emoji, count FROM ${table.counts} WHERE message_id = $1 ORDER BY first_at, emoji`,
+      [messageId],
+    );
+    const mine = await client.query<{ emoji: string }>(
+      `SELECT emoji FROM ${table.reactions} WHERE message_id = $1 AND user_id = $2`,
+      [messageId, userId],
+    );
+    const mineEmoji = mine.rows[0]?.emoji;
+    return result.rows.map(row => ({ emoji: row.emoji, count: row.count, me: row.emoji === mineEmoji }));
+  }
+
+  private async decrementCount(
+    client: PoolClient,
+    table: { counts: string },
+    messageId: string,
+    emoji: string,
+  ): Promise<void> {
+    const result = await client.query<{ count: number }>(
+      `UPDATE ${table.counts}
+       SET count = count - 1
+       WHERE message_id = $1 AND emoji = $2 AND count > 1
+       RETURNING count`,
+      [messageId, emoji],
+    );
+    if (!result.rowCount) {
+      await client.query(`DELETE FROM ${table.counts} WHERE message_id = $1 AND emoji = $2`, [messageId, emoji]);
+    }
+  }
+
+  private async emitAggregated(
+    client: PoolClient,
+    scope: ReactionScope,
+    roomId: string,
+    messageId: string,
+    reactions: ReactionSummary[],
+    previousEmoji: string | null,
+    nextEmoji: string | null,
+    userId: string,
+    clientId?: string,
+  ): Promise<void> {
+    const changed = new Set<string>();
+    if (previousEmoji) changed.add(previousEmoji);
+    if (nextEmoji) changed.add(nextEmoji);
+    for (const emoji of changed) {
+      const current = reactions.find(reaction => reaction.emoji === emoji);
+      await this.emitUpdated(
+        client, scope, roomId, messageId, emoji,
+        current?.count ?? 0,
+        nextEmoji === emoji ? "add" : "remove",
+        userId,
+        clientId,
+      );
+    }
+    if (nextEmoji) {
+      await insertOutboxEvent(client, {
+        id: randomUUID(),
+        type: "reaction.toggled",
+        version: 1,
+        timestamp: new Date().toISOString(),
+        actor: userId,
+        data: { scope, roomId, messageId, emoji: nextEmoji, op: "add", userId, ...(clientId ? { clientId } : {}) },
+      });
+    }
   }
 
   async listUsers(
@@ -431,28 +502,6 @@ export class ReactionsService {
       throw new ApiException(403, "dm_blocked", "You can't message this user");
     }
     return { roomId: row.conversation_id, deletedAt: row.deleted_at };
-  }
-
-  private async emitToggle(
-    client: PoolClient,
-    scope: ReactionScope,
-    roomId: string,
-    messageId: string,
-    emoji: string,
-    count: number,
-    op: "add" | "remove",
-    userId: string,
-    clientId?: string,
-  ): Promise<void> {
-    await this.emitUpdated(client, scope, roomId, messageId, emoji, count, op, userId, clientId);
-    await insertOutboxEvent(client, {
-      id: randomUUID(),
-      type: "reaction.toggled",
-      version: 1,
-      timestamp: new Date().toISOString(),
-      actor: userId,
-      data: { scope, roomId, messageId, emoji, op, userId },
-    });
   }
 
   private async emitUpdated(

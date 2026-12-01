@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { Kaushan_Script } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
+
+const kaushan = Kaushan_Script({ subsets: ["latin"], weight: "400", variable: "--font-kaushan", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Square",
@@ -20,7 +23,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark" style={{ height: "100dvh", overflow: "hidden" }}>
+    <html lang="en" className={`dark ${kaushan.variable}`} style={{ height: "100dvh", overflow: "hidden" }}>
       <body className="bg-bg text-text" style={{ height: "100dvh", overflow: "hidden" }}>
         <Providers>{children}</Providers>
       </body>

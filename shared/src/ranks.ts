@@ -3,7 +3,7 @@ import { z } from "zod";
 /**
  * Single source of truth for rank metadata (both sides).
  * Backend uses `key` + `position` only; the frontend also uses name/icon/colour.
- * `min_xp` thresholds intentionally live in the DB (rank_definitions), never here,
+ * Threshold values intentionally live in the DB (rank_definitions), never here,
  * so the frontend never calculates XP or thresholds.
  */
 
@@ -105,6 +105,17 @@ export function nextRank(key: string): RankDefinition | null {
 export const publicRankSchema = z.object({ rank: z.string() });
 export type PublicRank = z.infer<typeof publicRankSchema>;
 
+// PROPOSED: not in backend doc — full 13-rank ladder for the private rank page.
+// Internal scoring data (weights, caps, per-action XP) is never exposed here.
+export const rankLadderItemSchema = z.object({
+  key: z.string(),
+  position: z.number().int(),
+  minXp: z.number().int().nonnegative(),
+  state: z.enum(["achieved", "current", "next", "locked"]),
+  achievedAt: z.string().nullable(),
+});
+export type RankLadderItem = z.infer<typeof rankLadderItemSchema>;
+
 export const meRankSchema = z.object({
   rank: z.string(),
   position: z.number().int(),
@@ -117,39 +128,10 @@ export const meRankSchema = z.object({
   isMaxRank: z.boolean(),
   achievedAt: z.string().nullable(),
   frozen: z.boolean(),
+  // PROPOSED: not in backend doc — all 13 ranks ascending by position.
+  ladder: z.array(rankLadderItemSchema),
 });
 export type MeRank = z.infer<typeof meRankSchema>;
-
-export const rankHistoryItemSchema = z.object({
-  rank: z.string(),
-  achievedAt: z.string(),
-  xpAtTime: z.number().int().nonnegative(),
-});
-export type RankHistoryItem = z.infer<typeof rankHistoryItemSchema>;
-
-export const rankActivityItemSchema = z.object({
-  id: z.string(),
-  source: z.string(),
-  label: z.string(),
-  xp: z.number().int(),
-  createdAt: z.string(),
-  revoked: z.boolean(),
-});
-export type RankActivityItem = z.infer<typeof rankActivityItemSchema>;
-
-export const rankRequirementItemSchema = z.object({
-  source: z.string(),
-  label: z.string(),
-  perEventXp: z.number().int(),
-  dailyCap: z.number().int(),
-  usedToday: z.number().int(),
-});
-export const rankRequirementsSchema = z.object({
-  nextRank: z.string().nullable(),
-  xpRemaining: z.number().int().nullable(),
-  ways: z.array(rankRequirementItemSchema),
-});
-export type RankRequirements = z.infer<typeof rankRequirementsSchema>;
 
 export const rankSeenSchema = z.object({ rank: z.string() });
 export type RankSeen = z.infer<typeof rankSeenSchema>;

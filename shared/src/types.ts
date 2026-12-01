@@ -12,6 +12,7 @@ import type {
   reactionResyncEventSchema,
   reactionScopeSchema,
   reactionStreamEventSchema,
+  reactionSummaryResponseSchema,
   reactionSummarySchema,
   reactionUpdatedEventSchema,
   reactionUserSchema,
@@ -137,6 +138,7 @@ export type MentionScope = z.infer<typeof mentionScopeSchema>;
 export type MentionRecord = z.infer<typeof mentionRecordSchema>;
 export type MentionableMember = z.infer<typeof mentionableMemberSchema>;
 export type ReactionSummary = z.infer<typeof reactionSummarySchema>;
+export type ReactionSummaryResponse = z.infer<typeof reactionSummaryResponseSchema>;
 export type ReactionUser = z.infer<typeof reactionUserSchema>;
 export type ReactionUpdatedEvent = z.infer<typeof reactionUpdatedEventSchema>;
 export type ReactionResyncEvent = z.infer<typeof reactionResyncEventSchema>;

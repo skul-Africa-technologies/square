@@ -95,6 +95,9 @@ export const reactionMessageParamsSchema = z.object({
 export const reactionMessageIdParamsSchema = z.object({
   messageId: idSchema,
 }).strict();
+export const reactionMeBodySchema = z.object({
+  emoji: z.string().min(1).max(32),
+}).strict();
 export const reactionPathSchema = z.object({
   scope: reactionScopeSchema,
   roomId: idSchema,
@@ -108,6 +111,9 @@ export const reactionSummarySchema = z.object({
   emoji: z.string().min(1).max(32),
   count: z.number().int().positive(),
   me: z.boolean(),
+}).strict();
+export const reactionSummaryResponseSchema = z.object({
+  reactions: z.array(reactionSummarySchema),
 }).strict();
 export const reactionUserSchema = z.object({
   id: idSchema,

@@ -1,6 +1,12 @@
-export const STRIP_WIDTH_FULL = 72;
+export const STRIP_WIDTH_FULL = 56;
+export const STRIP_WIDTH_NARROW = 52;
 export const STRIP_EXPAND_GESTURE = true;
 export const STRIP_ANIMATION_MS = 220;
+
+/** Strip width for a viewport width: 52px below 340px, else 56px. */
+export function stripWidthForViewport(viewportWidth: number): number {
+  return viewportWidth < 340 ? STRIP_WIDTH_NARROW : STRIP_WIDTH_FULL;
+}
 
 /**
  * Room screens hide the community strip (content uses full width) and open it

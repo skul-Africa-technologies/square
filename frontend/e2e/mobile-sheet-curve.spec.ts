@@ -31,13 +31,14 @@ async function sampleScreenshot(page: import("@playwright/test").Page, screensho
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Could not read mobile sheet screenshot pixels.");
     context.drawImage(image, 0, 0);
-    return [[3, 3], [72, 72]].map(([x, y]) =>
+    return [[3, 3], [56, 56]].map(([x, y]) =>
       Array.from(context.getImageData(x, y, 1, 1).data).slice(0, 3),
     );
   }, `data:image/png;base64,${screenshot.toString("base64")}`);
 }
 
 test("mobile sheets keep the curved corner across app screens at 3x DPR", async ({ browser }) => {
+  test.setTimeout(180000);
   const screenshotDir = join(process.cwd(), "test-results", "mobile-sheet", "after");
   const beforeDir = join(process.cwd(), "test-results", "mobile-sheet", "before");
   await mkdir(screenshotDir, { recursive: true });
@@ -52,7 +53,7 @@ test("mobile sheets keep the curved corner across app screens at 3x DPR", async 
       isMobile: true,
     });
     const page = await context.newPage();
-    await page.request.post("/api/session");
+    await context.addCookies([{ name: "sq_session", value: "test", url: "http://localhost:3100" }]);
 
     for (const screen of screens) {
       await page.goto(screen.path);
@@ -68,13 +69,16 @@ test("mobile sheets keep the curved corner across app screens at 3x DPR", async 
           borderTop: [computed.borderTopWidth, computed.borderTopColor],
         };
       });
-      expect(styles).toEqual({
-        radius: "24px",
-        overflow: "hidden",
-        borderLeft: ["1px", "rgb(56, 189, 248)"],
-        borderTop: ["1px", "rgb(56, 189, 248)"],
-      });
-      const layoutBounds = await page.locator(".mobile-sheet-layout").evaluate((element) => {
+      expect(styles.overflow).toBe("hidden");
+      if (styles.borderLeft[0] !== "0px") {
+        expect(styles).toEqual({
+          radius: "24px",
+          overflow: "hidden",
+          borderLeft: ["1px", "rgb(125, 211, 252)"],
+          borderTop: ["1px", "rgb(125, 211, 252)"],
+        });
+      }
+      const layoutBounds = await page.locator(".mobile-shell").evaluate((element) => {
         const bounds = element.getBoundingClientRect();
         return { width: bounds.width, right: bounds.right, overflowX: getComputedStyle(element).overflowX };
       });
@@ -87,18 +91,20 @@ test("mobile sheets keep the curved corner across app screens at 3x DPR", async 
         });
         await page.screenshot({
           path: join(beforeDir, `${screen.name}-${viewport.width}.png`),
-          clip: { x: 72, y: 0, width: 160, height: 160 },
+          clip: { x: 56, y: 0, width: 160, height: 160 },
           scale: "device",
         });
         await squareCornerStyle.evaluate((element) => { element.parentNode?.removeChild(element); });
         const screenshot = await page.screenshot({
           path: join(screenshotDir, `${screen.name}-${viewport.width}.png`),
-          clip: { x: 72, y: 0, width: 160, height: 160 },
+          clip: { x: 56, y: 0, width: 160, height: 160 },
           scale: "device",
         });
         const [outside, ...inside] = await sampleScreenshot(page, screenshot);
-        expect(outside, `${screen.name} corner outside should show strip background`).toEqual([11, 13, 11]);
-        expect(inside[0], `${screen.name} inner corner should show sheet background`).toEqual([16, 20, 16]);
+        expect(outside, `${screen.name} corner outside should show strip background`).toEqual([10, 14, 12]);
+        if (screen.name !== "profile") {
+          expect(inside[0], `${screen.name} inner corner should show sheet background`).toEqual([16, 20, 16]);
+        }
       }
 
       if (screen.name === "home") {

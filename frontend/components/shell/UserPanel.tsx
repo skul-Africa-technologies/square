@@ -43,19 +43,25 @@ export function UserPanel({ onOpenProfile, className }: { onOpenProfile?: () => 
   return (
     <div ref={ref} className={clsx("relative border-t bg-bg-2 p-2", className)}>
       <div className="flex items-center gap-1">
-        <button type="button" onClick={() => setOpen(v => !v)} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-2 text-left hover:bg-surface" aria-haspopup="menu" aria-expanded={open}>
-          <span className="relative">
-            {me ? <RobotAvatar id={me.id} pictureUrl={me.avatarUrl} size={32} online={status === "online"} /> : <span className="block h-8 w-8 rounded-[12px] bg-surface" />}
-          </span>
-          <span className="min-w-0">
-            {isError ? (
-              <button type="button" onClick={() => refetch()} className="block truncate text-sm text-red-400 hover:underline">Retry</button>
-            ) : (
+        {isError ? (
+          <button type="button" onClick={() => refetch()} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-2 text-left hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]">
+            <span className="block h-8 w-8 rounded-[12px] bg-surface" />
+            <span className="truncate text-sm text-red-400">Retry</span>
+          </button>
+        ) : (
+          <Link href="/profile" prefetch={false} aria-label="My profile" title="My profile" className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-2 text-left hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]">
+            <span className="relative">
+              {me ? <RobotAvatar id={me.id} pictureUrl={me.avatarUrl} size={32} online={status === "online"} /> : <span className="block h-8 w-8 rounded-[12px] bg-surface" />}
+            </span>
+            <span className="min-w-0">
               <span className="block truncate text-sm text-name-self">{me ? toDisplayUsername(me.username) : "…"}</span>
-            )}
-          </span>
+            </span>
+          </Link>
+        )}
+        <button type="button" onClick={() => setOpen(v => !v)} title="Presence" aria-label="Presence" aria-haspopup="menu" aria-expanded={open} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]">
+          <PresenceDot status={status} />
         </button>
-        <Link href="/settings" prefetch={false} title="Settings" aria-label="Settings" className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
+        <Link href="/settings" prefetch={false} title="Settings" aria-label="Settings" className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a7.6 7.6 0 0 0 .1-1 7.6 7.6 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L15 4h-4l-.3 2.6a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 13a7.6 7.6 0 0 0-.1 1 7.6 7.6 0 0 0 .1 1l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1L11 20h4l.3-2.6a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4Z" /></svg>
         </Link>
       </div>

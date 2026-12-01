@@ -14,9 +14,12 @@ import {
   STRIP_EXPAND_GESTURE,
   STRIP_WIDTH_FULL,
   isRoomRoute,
+  stripWidthForViewport,
 } from "./mobileShell";
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+import { PageTransition } from "./PageTransition";
 
 export function MobileShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -26,6 +29,14 @@ export function MobileShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [stripW, setStripW] = useState(STRIP_WIDTH_FULL);
+
+  useEffect(() => {
+    const check = () => setStripW(stripWidthForViewport(window.innerWidth));
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
 
   const switcherRef = useRef<HTMLButtonElement | null>(null);
   const stripRef = useRef<HTMLDivElement | null>(null);
@@ -44,7 +55,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
     refetchInterval: 15_000,
   });
 
-  const offset = open ? STRIP_WIDTH_FULL : dragOffset;
+  const offset = open ? stripW : dragOffset;
   const curved = !isRoom || offset > 0;
   const unreadCount = unread?.unread || 0;
 
@@ -134,7 +145,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
       g.horizontal = true;
       setDragging(true);
     }
-    setDragOffset(clamp(dx, 0, STRIP_WIDTH_FULL));
+    setDragOffset(clamp(dx, 0, stripW));
   };
 
   const onTouchEnd = () => {
@@ -145,7 +156,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
       setDragOffset(0);
       return;
     }
-    if (dragOffset > STRIP_WIDTH_FULL / 2) openStrip();
+    if (dragOffset > stripW / 2) openStrip();
     else close();
     setDragging(false);
     setDragOffset(0);
@@ -177,20 +188,20 @@ export function MobileShell({ children }: { children: ReactNode }) {
         aria-label={open ? "Communities" : undefined}
         style={
           isRoom
-            ? { transform: `translateX(${-STRIP_WIDTH_FULL + offset}px)`, transition, zIndex: 30 }
+            ? { transform: `translateX(${-stripW + offset}px)`, transition, zIndex: 30 }
             : undefined
         }
         onClickCapture={(event) => {
           if (open && (event.target as HTMLElement).closest("a[href]")) close();
         }}
       >
-        <CommunityStrip />
+        <CommunityStrip variant="mobile" />
       </div>
 
       {isRoom && offset > 0 && (
         <div
           className="mobile-strip-scrim"
-          style={{ left: STRIP_WIDTH_FULL, opacity: Math.min(0.2, (offset / STRIP_WIDTH_FULL) * 0.2), transition: dragging ? "none" : `opacity ${STRIP_ANIMATION_MS}ms ease-out` }}
+          style={{ left: stripW, opacity: Math.min(0.2, (offset / stripW) * 0.2), transition: dragging ? "none" : `opacity ${STRIP_ANIMATION_MS}ms ease-out` }}
           onClick={close}
           aria-hidden="true"
         />
@@ -237,7 +248,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
             </button>
           </header>
         )}
-        <div className="mobile-sheet-content min-h-0 flex-1 overflow-y-auto">{children}</div>
+        <div className="mobile-sheet-content min-h-0 flex-1 overflow-y-auto"><PageTransition>{children}</PageTransition></div>
       </div>
     </div>
   );

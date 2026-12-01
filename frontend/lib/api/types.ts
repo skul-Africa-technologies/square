@@ -1,9 +1,9 @@
 import type {
   Asset, AssetCatalogEntry, AssetCategoryGroup, AssetItem, AssetPermissions, Activity, AuthRequestCodeResponse, AuthSignupRequest, AuthSignupResponse, AuthVerifyCodeResponse,
   AuthSession, Badge, BlockedUser, Campaign, Community, CommunityDetail, CommunityMembers, Conversation, DirectMessage, DiscoverResponse, ExploreCommunity, MentionRecord, MentionScope, MentionableMember,
-  Paginated, Post, PresenceStatus, Project, ReactionScope, ReactionStreamEvent, ReactionSummary, ReactionUser, ReplyPreview, School,
+  Paginated, Post, PresenceStatus, Project, ReactionScope, ReactionStreamEvent, ReactionSummary, ReactionSummaryResponse, ReactionUser, ReplyPreview, School,
   SearchResults, SearchSuggested, User,
-  PublicRank, MeRank, RankHistoryItem, RankActivityItem, RankRequirements, RankSeen
+  PublicRank, MeRank, RankSeen
 } from "@square/shared";
 
 export interface UploadSignRequest { kind: "avatar" | "banner" | "post-media" }
@@ -116,9 +116,6 @@ export interface ApiClient {
 
   getPublicRank(username: string): Promise<PublicRank>;
   getMyRank(): Promise<MeRank>;
-  getMyRankHistory(): Promise<{ history: RankHistoryItem[] }>;
-  getMyRankActivity(): Promise<{ activity: RankActivityItem[] }>;
-  getMyRankRequirements(): Promise<RankRequirements>;
   markRankSeen(): Promise<RankSeen>;
 
   // PROPOSED: not in backend doc
@@ -134,7 +131,7 @@ export interface ApiClient {
   // PROPOSED: not in backend doc
   deleteMessage(conversationId: string, messageId: string): Promise<{ ok: true }>;
   // PROPOSED: not in backend doc
-  setMessageReaction(scope: ReactionScope, roomId: string, messageId: string, emoji: string, add: boolean, clientId: string): Promise<{ ok: true }>;
+  setMyReaction(scope: ReactionScope, roomId: string, messageId: string, emoji: string | null, clientId: string): Promise<ReactionSummaryResponse>;
   // PROPOSED: not in backend doc
   listReactionUsers(scope: ReactionScope, roomId: string, messageId: string, emoji: string, cursor?: string): Promise<Paginated<ReactionUser>>;
   // PROPOSED: not in backend doc

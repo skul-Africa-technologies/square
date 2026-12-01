@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { formatUsername, getInitials, plural, pluralWord } from "@square/shared";
-import { useNow } from "@/lib/time";
+import { useNow, useMounted } from "@/lib/time";
 import { AngleButton, HexBadge, RobotAvatar } from "@/components/ui/redesign";
 import { HomeFamily } from "./HomeFamily";
 
@@ -81,6 +81,7 @@ function useMask(ref: React.RefObject<HTMLDivElement | null>) {
 // ─── Main component ──────────────────────────────────────────────────────────
 export function HomeHub() {
   const now = useNow();
+  const mounted = useMounted();
   const qc  = useQueryClient();
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
   const [birthdayDismissed, setBirthdayDismissed] = useState(false);
@@ -152,7 +153,7 @@ export function HomeHub() {
       <header className="main-header flex h-14 shrink-0 items-center gap-2 border-b px-4">
         <h1 className="font-heading text-sm font-semibold tracking-wide">Discover</h1>
         <span className="text-border">·</span>
-        <span className="text-xs text-muted">{new Date(now).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</span>
+        <span className="text-xs text-muted">{mounted ? new Date(now).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) : ""}</span>
         <div className="ml-auto flex items-center gap-1">
           <button
             type="button" disabled aria-label="Notifications — coming soon" title="Coming soon"
@@ -275,10 +276,11 @@ export function HomeHub() {
 
 // ─── Hero card ───────────────────────────────────────────────────────────────
 function HeroCard({ me, now }: { me?: { username: string; skills?: string[] } | null; now: number }) {
+  const mounted = useMounted();
   const hour = new Date(now).getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const greeting = !mounted ? "" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const [imageFailed, setImageFailed] = useState(false);
-  const dateStr = new Date(now).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  const dateStr = mounted ? new Date(now).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) : "";
 
   return (
     <div

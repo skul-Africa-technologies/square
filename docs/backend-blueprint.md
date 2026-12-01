@@ -358,8 +358,9 @@ General rules for every table: `id uuid` UUIDv7 default, `created_at timestamptz
   - idx `(asset_id, id desc)` for paging and `(asset_id, seq)` for the unread banner; unique `(author_id, client_msg_id)`; GIN `to_tsvector('simple', body)` for in-asset search (per partition)
   - `seq` is the per-asset monotonic counter taken from Redis `INCR seq:{assetId}` (also persisted).
 - `pins(asset_id, message_id, pinned_by, pinned_at, pk(asset_id, message_id))`
-- `reactions(message_id, user_id, emoji varchar(32), created_at, pk(message_id, user_id, emoji))` · idx `(message_id, emoji, created_at)` and `(user_id, message_id)`
+- `reactions(message_id, user_id, emoji varchar(32), created_at, pk(message_id, user_id))` · unique `(message_id, user_id)` (one reaction per user per message; migration `0014` replaces the old `(message_id, user_id, emoji)` key, keeps each user's latest row and rebuilds counts) · idx `(message_id, emoji, created_at)` and `(user_id, message_id)`
 - `reaction_counts(message_id, emoji, count int, first_at timestamptz, pk(message_id, emoji))` maintained in the same transaction as `reactions` (lists never GROUP BY at read time); a nightly job reconciles counts from `reactions`
+- Reaction endpoints: `PUT|DELETE /messages/:id/reactions/me` and `/dm/messages/:id/reactions/me` with `{ emoji }` (upsert/move/remove, idempotent, aggregated `{ reactions: [{ emoji, count, mine }] }` response). Distinct-emoji cap 20 (`reaction_limit_reached`); the old per-user cap of 10 is removed. XP idempotency key stays `react:{messageId}:{reactorId}` so moving never re-awards.
 - `mentions(user_id, asset_id, message_id, seq bigint, created_at, seen_at null, pk(user_id, message_id))` · partial idx `(user_id, asset_id) WHERE seen_at IS NULL`; one row per mentioned user (at most 5 per message)
 - `asset_reads(user_id, asset_id, last_read_seq bigint, updated_at, pk(user_id, asset_id))`
 - Reply preview: the reply row returns `{id, authorId, bodySnippet(120), deleted}` by joining one row; no recursive loads.
@@ -1593,3 +1594,15 @@ One row per frontend feature. "Phase" is the phase that delivers the backend. Ev
 | 34 | Deployment: launch profile, cookie domain, health checks | none | all | 7 |
 
 End of blueprint.
+### Rank & reputation (PROPOSED)
+
+- `GET /me/rank` (owner, authenticated) returns progress plus `ladder` — all 13 ranks
+  ascending by position with `state` (`achieved|current|next|locked`), `minXp` and
+  `achievedAt`, computed server-side from `reputation.rank_definitions` +
+  `reputation.member_progress` + `reputation.rank_history`. Rate limited 30/min,
+  `Cache-Control: private, max-age=60`. `RANK_EXPOSE_XP=false` omits xpTotal and numeric
+  thresholds (states only).
+- `GET /users/:username/rank` (public) returns only `{ rank }` (key). No thresholds, XP,
+  dates or ladder states are exposed to other members.
+- Scoring rules (sources, weights, caps, streaks) are internal — see
+  `docs/internal/ranks-scoring.md`. They are never exposed to members or the client.

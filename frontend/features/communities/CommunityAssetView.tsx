@@ -14,7 +14,7 @@ import { MemberList } from "@/features/assets/MemberList";
 import { DaySeparator, MessageRow, canGroup, dayLabel, type MessageItem } from "@/components/messages/MessageRow";
 import { MentionInput } from "@/components/messages/MentionInput";
 import { useMentionJump } from "@/components/messages/useMentionJump";
-import { addReactionSummary, applyReactionCount, config, removeReactionSummary, type Asset, type AssetItem, type AssetKind, type Post, type Project, type Campaign, type ReactionStreamEvent } from "@square/shared";
+import { applyReactionCount, config, setMyReactionSummary, type Asset, type AssetItem, type AssetKind, type Post, type Project, type Campaign, type ReactionStreamEvent } from "@square/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import clsx from "clsx";
 
@@ -176,7 +176,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   const isBoard = currentAsset?.kind === "board";
   const isList = currentAsset?.kind === "list";
 
-  async function react(messageId: string, emoji: string, add: boolean, clientId: string) {
+  async function react(messageId: string, emoji: string | null, clientId: string) {
     if (!currentAsset) throw new Error("Asset is no longer available");
     const key = ["posts", community, asset] as const;
     await qc.cancelQueries({ queryKey: key });
@@ -185,14 +185,19 @@ export function CommunityAssetView({ community, asset }: { community: string; as
       ...old,
       items: (old?.items || []).map(post => {
         if (post.id !== messageId) return post;
-        const reactions = post.reactions || [];
-        return { ...post, reactions: add
-          ? addReactionSummary(reactions, emoji, currentUser?.id || "u1", currentUser?.id || "u1")
-          : removeReactionSummary(reactions, emoji) };
+        try {
+          return { ...post, reactions: setMyReactionSummary(post.reactions || [], emoji, currentUser?.id || "u1") };
+        } catch {
+          return post;
+        }
       }),
     }));
     try {
-      await api.setMessageReaction("asset", currentAsset.id, messageId, emoji, add, clientId);
+      const result = await api.setMyReaction("asset", currentAsset.id, messageId, emoji, clientId);
+      qc.setQueryData<{ items: Post[]; nextCursor?: string | null }>(key, old => ({
+        ...old,
+        items: (old?.items || []).map(post => post.id === messageId ? { ...post, reactions: result.reactions } : post),
+      }));
     } catch (error) {
       if (previous) qc.setQueryData(key, previous);
       throw error;
@@ -263,7 +268,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
                       canReact={canPost}
                       reactionDisabledReason={canPost ? undefined : myRole ? "You can't react here" : "Join to react"}
                       onFloatingUiChange={setFloatingUiOpen}
-                      onReaction={(emoji, add, clientId) => react(p.id, emoji, add, clientId)}
+                      onReaction={(emoji, clientId) => react(p.id, emoji, clientId)}
                       onReactionUsers={(emoji, cursor) => api.listReactionUsers("asset", currentAsset.id, p.id, emoji, cursor)}
                     />
                   </li>

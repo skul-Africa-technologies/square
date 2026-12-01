@@ -28,6 +28,10 @@ export function getParentPath(pathname: string): string {
   // Profile of another user -> the screen it was opened from, fallback Home
   if (seg[0] === "u" && seg[1]) return "/home";
 
+  // Own profile subpages (/profile/rank) -> own profile; /profile -> Home
+  if (seg[0] === "profile" && seg[1]) return "/profile";
+  if (seg[0] === "profile") return "/home";
+
   // Settings subpages -> Settings; Settings -> previous, fallback Home
   if (seg[0] === "settings" && seg[1]) return "/settings";
   if (seg[0] === "settings") return "/home";
@@ -97,6 +101,6 @@ export function isTopLevelTab(pathname: string): boolean {
 export function activeTopLevelTab(pathname: string): "home" | "explore" | "messages" | "profile" {
   if (pathname.startsWith("/dm") || pathname === "/messages") return "messages";
   if (pathname.startsWith("/explore") || pathname.startsWith("/channels")) return "explore";
-  if (pathname.startsWith("/u/") || pathname.startsWith("/settings")) return "profile";
+  if (pathname.startsWith("/u/") || pathname.startsWith("/profile") || pathname.startsWith("/settings")) return "profile";
   return "home";
 }

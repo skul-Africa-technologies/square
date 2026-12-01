@@ -35,3 +35,13 @@ export function useNow(intervalMs = 60_000): number {
   }, [intervalMs]);
   return now;
 }
+
+/**
+ * False during SSR and the first client render, true after mount. Use to gate
+ * locale/timezone-dependent text so the server and client markup match.
+ */
+export function useMounted(): boolean {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  return mounted;
+}

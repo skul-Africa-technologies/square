@@ -46,11 +46,21 @@ function assetContext(deletedAt: Date | null = null) {
   };
 }
 
-describe("ReactionsService", () => {
+const baseHandler = (mine: string | null, distinct = 0) => (sql: string) => {
+  if (sql.includes("FROM chat.messages message")) return { rows: [assetContext()], rowCount: 1 };
+  if (sql.startsWith("SELECT emoji FROM chat.reactions WHERE")) {
+    return mine ? { rows: [{ emoji: mine }], rowCount: 1 } : { rows: [], rowCount: 0 };
+  }
+  if (sql.includes("SELECT 1 FROM chat.reaction_counts WHERE")) return { rows: [], rowCount: 0 };
+  if (sql.includes("count(*)::text AS count FROM chat.reaction_counts")) return { rows: [{ count: String(distinct) }], rowCount: 1 };
+  if (sql.includes("SELECT emoji, count FROM chat.reaction_counts")) return { rows: [], rowCount: 0 };
+  return undefined;
+};
+
+describe("ReactionsService.setMyReaction", () => {
   it("rejects emoji outside the RGI allowlist before accessing dependencies", async () => {
     const { service, queries, client } = serviceWithQuery(() => undefined);
-
-    await expect(service.toggle("asset", "message-1", "❤", user, true)).rejects.toMatchObject({
+    await expect(service.setMyReaction("asset", "message-1", "❤", user)).rejects.toMatchObject({
       status: 400,
       code: "emoji_not_allowed",
     });
@@ -63,74 +73,53 @@ describe("ReactionsService", () => {
       if (sql.includes("FROM chat.messages message")) return { rows: [assetContext(new Date())], rowCount: 1 };
       return undefined;
     });
-
-    await expect(service.toggle("asset", "message-1", "👍", user, true)).rejects.toMatchObject({
+    await expect(service.setMyReaction("asset", "message-1", "👍", user)).rejects.toMatchObject({
       status: 404,
       code: "not_found",
     });
     expect(queries.some(sql => sql.includes("INSERT INTO chat.reactions"))).toBe(false);
   });
 
-  it("enforces the per-user reaction limit", async () => {
-    const { service, queries } = serviceWithQuery(sql => {
-      if (sql.includes("FROM chat.messages message")) return { rows: [assetContext()], rowCount: 1 };
-      if (sql.startsWith("SELECT 1 FROM chat.reactions WHERE")) return { rows: [], rowCount: 0 };
-      if (sql.includes("FROM chat.reaction_counts WHERE message_id = $1")) {
-        return { rows: [{ count: "3" }], rowCount: 1 };
-      }
-      if (sql.includes("count(*)::text AS count FROM chat.reactions")) return { rows: [{ count: "10" }], rowCount: 1 };
-      return undefined;
-    });
-
-    await expect(service.toggle("asset", "message-1", "👍", user, true)).rejects.toMatchObject({
-      status: 409,
-      code: "reaction_limit_reached",
-    });
-    expect(queries.some(sql => sql.includes("INSERT INTO chat.reactions"))).toBe(false);
-  });
-
   it("rejects blocked DM participants", async () => {
     const { service, queries } = serviceWithQuery(sql => {
-      if (sql.includes("FROM dm.messages message")) {
-        return { rows: [{ conversation_id: "dm-1", deleted_at: null }], rowCount: 1 };
-      }
-      if (sql.includes("FROM dm.participants peer")) {
-        return { rows: [{ participant: true, blocked: true, participant_count: "2" }], rowCount: 1 };
-      }
+      if (sql.includes("FROM dm.messages message")) return { rows: [{ conversation_id: "dm-1", deleted_at: null }], rowCount: 1 };
+      if (sql.includes("FROM dm.participants peer")) return { rows: [{ participant: true, blocked: true, participant_count: "2" }], rowCount: 1 };
       return undefined;
     });
-
-    await expect(service.toggle("dm", "message-1", "👍", user, true)).rejects.toMatchObject({
+    await expect(service.setMyReaction("dm", "message-1", "👍", user)).rejects.toMatchObject({
       status: 403,
       code: "dm_blocked",
     });
     expect(queries.some(sql => sql.includes("INSERT INTO dm.reactions"))).toBe(false);
   });
 
-  it("allows an existing emoji at the distinct-emoji cap but rejects a new 21st emoji", async () => {
-    const make = (emojiExists: boolean) => serviceWithQuery(sql => {
-      if (sql.includes("FROM chat.messages message")) return { rows: [assetContext()], rowCount: 1 };
-      if (sql.startsWith("SELECT 1 FROM chat.reactions WHERE")) return { rows: [], rowCount: 0 };
-      if (sql.includes("FROM chat.reaction_counts WHERE message_id = $1")) {
-        if (sql.includes("emoji = $2")) return { rows: emojiExists ? [{ "?column?": 1 }] : [], rowCount: Number(emojiExists) };
-        return { rows: [{ count: "20" }], rowCount: 1 };
-      }
-      if (sql.includes("count(*)::text AS count FROM chat.reactions")) return { rows: [{ count: "0" }], rowCount: 1 };
-      if (sql.startsWith("INSERT INTO chat.reactions")) return { rows: [{ "?column?": 1 }], rowCount: 1 };
-      if (sql.includes("INSERT INTO chat.reaction_counts")) return { rows: [{ count: 21 }], rowCount: 1 };
-      return undefined;
-    });
+  it("is idempotent when the same emoji is already set", async () => {
+    const { service, queries } = serviceWithQuery(baseHandler("👍"));
+    await expect(service.setMyReaction("asset", "message-1", "👍", user)).resolves.toEqual([]);
+    expect(queries.some(sql => sql.includes("INSERT INTO chat.reactions"))).toBe(false);
+    expect(queries.some(sql => sql.startsWith("DELETE FROM chat.reactions"))).toBe(false);
+  });
 
-    const existing = make(true);
-    await expect(existing.service.toggle("asset", "message-1", "👍", user, true)).resolves.toBeUndefined();
-    expect(existing.queries.some(sql => sql.includes("INSERT INTO chat.reactions"))).toBe(true);
+  it("moves a reaction atomically (upsert + decrement old + increment new)", async () => {
+    const { service, queries } = serviceWithQuery(baseHandler("👍"));
+    await service.setMyReaction("asset", "message-1", "🔥", user);
+    expect(queries.some(sql => sql.includes("ON CONFLICT (message_id, user_id) DO UPDATE"))).toBe(true);
+    expect(queries.some(sql => sql.includes("UPDATE chat.reaction_counts") && sql.includes("count - 1"))).toBe(true);
+    expect(queries.some(sql => sql.includes("INSERT INTO chat.reaction_counts"))).toBe(true);
+  });
 
-    const fresh = make(false);
-    await expect(fresh.service.toggle("asset", "message-1", "🔥", user, true)).rejects.toMatchObject({
+  it("rejects a new 21st distinct emoji", async () => {
+    const { service } = serviceWithQuery(baseHandler(null, 20));
+    await expect(service.setMyReaction("asset", "message-1", "🔥", user)).rejects.toMatchObject({
       status: 409,
       code: "reaction_limit_reached",
     });
-    expect(fresh.queries.some(sql => sql.includes("INSERT INTO chat.reactions"))).toBe(false);
+  });
+
+  it("is idempotent when removing with no existing reaction", async () => {
+    const { service, queries } = serviceWithQuery(baseHandler(null));
+    await expect(service.setMyReaction("asset", "message-1", null, user)).resolves.toEqual([]);
+    expect(queries.some(sql => sql.startsWith("DELETE FROM chat.reactions"))).toBe(false);
   });
 
   it("hydrates a message page with two indexed lookups and preserves count order", async () => {
@@ -147,7 +136,6 @@ describe("ReactionsService", () => {
       if (sql.includes("FROM chat.reactions")) return { rows: [{ message_id: "m1", emoji: "🔥" }], rowCount: 1 };
       return undefined;
     });
-
     const result = await service.hydrateMessageReactions("asset", ["m1", "m2"], user.id);
     expect(result.get("m1")).toEqual([
       { emoji: "👍", count: 4, me: false },

@@ -70,6 +70,14 @@ body { @apply bg-bg text-text font-body antialiased; }
 .text-name-other { color: var(--name-other); }
 .text-name-self { color: var(--name-self); }
 
+/* Kaushan Script for rank names (loaded via next/font). */
+.font-kaushan { font-family: var(--font-kaushan), "Segoe Script", cursive; }
+
+/* Current-rank icon glow (respects reduced motion). */
+@keyframes rank-glow { 0%,100% { filter: drop-shadow(0 0 2px currentColor); } 50% { filter: drop-shadow(0 0 8px currentColor); } }
+.rank-glow { animation: rank-glow 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .rank-glow { animation: none; } }
+
 /* Badge position helper: 2px outside the top-right corner of an avatar. */
 .badge-corner {
   position: absolute;
@@ -151,7 +159,298 @@ body { @apply bg-bg text-text font-body antialiased; }
 @media (max-width: 767px) {
   .shell-grid { display: none; }
   .mobile-shell { display: flex; }
-  :root { --shell-strip: 72px; }
+  :root { --shell-strip: 56px; }
+  .mobile-sheet-layout {
+    display: flex;
+    width: 100%;
+    height: 100dvh;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--bg);
+  }
+}
+
+/* ── Fixed strip - only community icons scroll ── */
+.strip-fixed {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: var(--bg);
+  flex-shrink: 0;
+  width: var(--shell-strip);
+  min-width: var(--shell-strip);
+}
+.strip-header, .strip-footer {
+  flex-shrink: 0;
+}
+.strip-icons {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-top: 1px;
+  padding-bottom: 1px;
+  scrollbar-width: none;
+}
+.strip-icons::-webkit-scrollbar { display: none; }
+
+/* ── Fixed left panel - full height, header/search pinned, user panel pinned ── */
+.left-panel-fixed {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: var(--bg-2);
+  flex-shrink: 0;
+  width: var(--shell-left);
+  min-width: var(--shell-left);
+  max-width: var(--shell-left);
+}
+.left-panel-header, .left-panel-search, .left-panel-nav, .left-panel-user-panel {
+  flex-shrink: 0;
+}
+.left-panel-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* ── Main area - fixed header bar, only content scrolls ── */
+.main-area {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-top-left-radius: 26px;
+  border-top: 1.5px solid var(--blue);
+  border-left: 1.5px solid var(--blue);
+}
+.main-header {
+  flex-shrink: 0;
+}
+.main-content {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* ── Mobile shell ── */
+.mobile-shell {
+  display: none;
+  flex-direction: row;
+  height: 100dvh;
+  overflow: hidden;
+  min-width: 0;
+  background: var(--bg);
+}
+
+/* Under 768: mobile layout */
+@media (max-width: 767px) {
+  .shell-grid { display: none; }
+  .mobile-shell { display: flex; }
+  :root { --shell-strip: 56px; }
+  .mobile-sheet-layout {
+    display: flex;
+    width: 100%;
+    height: 100dvh;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--bg);
+  }
+}
+
+/* ── Fixed strip - only community icons scroll ── */
+.strip-fixed {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: var(--bg);
+  flex-shrink: 0;
+  width: var(--shell-strip);
+  min-width: var(--shell-strip);
+}
+.strip-header, .strip-footer {
+  flex-shrink: 0;
+}
+.strip-icons {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-top: 1px;
+  padding-bottom: 1px;
+  scrollbar-width: none;
+}
+.strip-icons::-webkit-scrollbar { display: none; }
+
+/* ── Fixed left panel - full height, header/search pinned, user panel pinned ── */
+.left-panel-fixed {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: var(--bg-2);
+  flex-shrink: 0;
+  width: var(--shell-left);
+  min-width: var(--shell-left);
+  max-width: var(--shell-left);
+}
+.left-panel-header, .left-panel-search, .left-panel-nav, .left-panel-user-panel {
+  flex-shrink: 0;
+}
+.left-panel-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* ── Main area - fixed header bar, only content scrolls ── */
+.main-area {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-top-left-radius: 26px;
+  border-top: 1.5px solid var(--blue);
+  border-left: 1.5px solid var(--blue);
+}
+.main-header {
+  flex-shrink: 0;
+}
+.main-content {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* ── Mobile shell ── */
+.mobile-shell {
+  display: none;
+  flex-direction: row;
+  height: 100dvh;
+  overflow: hidden;
+  min-width: 0;
+  background: var(--bg);
+}
+
+/* Under 768: mobile layout */
+@media (max-width: 767px) {
+  .shell-grid { display: none; }
+  .mobile-shell { display: flex; }
+  :root { --shell-strip: 56px; }
+  .mobile-sheet-layout {
+    display: flex;
+    width: 100%;
+    height: 100dvh;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--bg);
+  }
+}
+
+/* ── Fixed strip - only community icons scroll ── */
+.strip-fixed {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: var(--bg);
+  flex-shrink: 0;
+  width: var(--shell-strip);
+  min-width: var(--shell-strip);
+}
+.strip-header, .strip-footer {
+  flex-shrink: 0;
+}
+.strip-icons {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-top: 1px;
+  padding-bottom: 1px;
+  scrollbar-width: none;
+}
+.strip-icons::-webkit-scrollbar { display: none; }
+
+/* ── Fixed left panel - full height, header/search pinned, user panel pinned ── */
+.left-panel-fixed {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: var(--bg-2);
+  flex-shrink: 0;
+  width: var(--shell-left);
+  min-width: var(--shell-left);
+  max-width: var(--shell-left);
+}
+.left-panel-header, .left-panel-search, .left-panel-nav, .left-panel-user-panel {
+  flex-shrink: 0;
+}
+.left-panel-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* ── Main area - fixed header bar, only content scrolls ── */
+.main-area {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-top-left-radius: 26px;
+  border-top: 1.5px solid var(--blue);
+  border-left: 1.5px solid var(--blue);
+}
+.main-header {
+  flex-shrink: 0;
+}
+.main-content {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* ── Page transition: content fade only ── */
+@keyframes pt-fade { from { opacity: 0; } to { opacity: 1; } }
+.pt-fade { height: 100%; overflow-y: auto; animation: pt-fade 150ms ease-out both; }
+@media (max-width: 767px) { .pt-fade { height: auto; overflow: visible; } }
+@media (prefers-reduced-motion: reduce) { .pt-fade { animation: none !important; } }
+
+/* ── Mobile shell ── */
+.mobile-shell {
+  display: none;
+  flex-direction: row;
+  height: 100dvh;
+  overflow: hidden;
+  min-width: 0;
+  background: var(--bg);
+}
+
+/* Under 768: mobile layout */
+@media (max-width: 767px) {
+  .shell-grid { display: none; }
+  .mobile-shell { display: flex; }
+  :root { --shell-strip: 56px; }
   .mobile-sheet-layout {
     display: flex;
     width: 100%;
@@ -256,7 +555,7 @@ body { @apply bg-bg text-text font-body antialiased; }
   box-sizing: border-box;
   border-left: 1.5px solid var(--blue);
   border-top: 1.5px solid var(--blue);
-  border-top-left-radius: 26px;
+  border-top-left-radius: 24px;
   background: var(--panel);
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
@@ -309,6 +608,9 @@ body { @apply bg-bg text-text font-body antialiased; }
 
 @media (max-width: 359px) {
   :root { --sheet-radius: 20px; }
+}
+@media (max-width: 339px) {
+  :root { --shell-strip: 52px; }
 }
 
 /* ── Card row: snap, gap, left edge aligned, no overlay fades ── */

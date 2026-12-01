@@ -174,17 +174,21 @@ Mention parsing on message creation resolves `@username` against readable commun
 
 The following community-chat and DM endpoints are `// PROPOSED: not in backend doc`. Every chat
 message and reply, and every DM message and reply, includes `reactions: [{ emoji, count, me }]`
-ordered by the first reaction time. Feed-post like buttons are unchanged.
+ordered by the first reaction time. A user holds **exactly one** reaction per message; picking a
+different emoji moves it (old count −1, new +1) in one atomic operation. Emoji keys are normalized
+(NFC, FE0F stripped, skin tones/ZWJ kept) before grouping. Feed-post like buttons are unchanged.
 
-### `PUT /api/messages/:id/reactions/:emoji`
+### `PUT /api/messages/:id/reactions/me`
 **Screen:** CommunityAssetView (chat message)
 **Access:** `A:post`
-**Response:** `204` — idempotently adds the current user's reaction.
+**Body:** `{ emoji }`
+**Response:** `{ reactions: [{ emoji, count, mine }] }` — upsert (add, or move if a different emoji
+exists, no-op if the same emoji is already set).
 
-### `DELETE /api/messages/:id/reactions/:emoji/me`
+### `DELETE /api/messages/:id/reactions/me`
 **Screen:** CommunityAssetView (chat message)
 **Access:** `A:post`
-**Response:** `204` — removes the current user's reaction.
+**Response:** `{ reactions: [...] }` — idempotent removal of the current user's reaction.
 
 ### `GET /api/messages/:id/reactions/:emoji/users?cursor=...`
 **Screen:** CommunityAssetView (who reacted)
@@ -201,15 +205,16 @@ ordered by the first reaction time. Feed-post like buttons are unchanged.
 **Access:** `C:mod`
 **Response:** `204` — clears all message reactions and writes an audit event.
 
-### `PUT /api/dm/messages/:id/reactions/:emoji`
+### `PUT /api/dm/messages/:id/reactions/me`
 **Screen:** ThreadView (DM message)
 **Access:** Participant, unblocked
-**Response:** `204` — idempotently adds the current user's reaction.
+**Body:** `{ emoji }`
+**Response:** `{ reactions: [...] }` — upsert/move, idempotent.
 
-### `DELETE /api/dm/messages/:id/reactions/:emoji/me`
+### `DELETE /api/dm/messages/:id/reactions/me`
 **Screen:** ThreadView (DM message)
 **Access:** Participant, unblocked
-**Response:** `204` — removes the current user's reaction.
+**Response:** `{ reactions: [...] }` — idempotent removal.
 
 ### `GET /api/dm/messages/:id/reactions/:emoji/users?cursor=...`
 **Screen:** ThreadView (who reacted)
@@ -605,3 +610,13 @@ backend or keep them mock-only with `// PROPOSED` markers:
 - Rank chip — `getMyRank()` (own) / `getPublicRank(username)` (other), key only. See `shared/src/ranks.ts`.
 - `User.joinedAt` — joined date chip + "Joined" tile (already present).
 - No birthdays, emails or DOB are rendered on the profile (privacy).
+
+### GET /me/rank — ladder (PROPOSED)
+
+`GET /me/rank` (owner only) returns `ladder: RankLadderItem[]` for all 13 ranks in
+ascending `position` (the UI reverses for display). Each item:
+`{ key, position, minXp, state: "achieved"|"current"|"next"|"locked", achievedAt: string|null }`.
+States and dates are computed on the SERVER; the client only formats numbers and the
+progress-bar width (`progressPercent`). Scoring rules (weights, caps, streaks, sources)
+are internal and never exposed. Public `GET /users/:username/rank` still returns only
+`{ rank }` — never `minXp`, `xpTotal`, `ladder` or `achievedAt`.

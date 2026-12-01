@@ -18,7 +18,7 @@ import {
   mentionableMembersPageSchema,
   mentionableQuerySchema,
   reactionPathSchema,
-  reactionRequestSchema,
+  reactionSummaryResponseSchema,
   reactionStreamEventSchema,
   reactionUsersPageSchema,
   reactionUsersQuerySchema,
@@ -28,8 +28,6 @@ import {
   usernameAvailableQuerySchema,
   usernameAvailableResponseSchema,
   unreadSummarySchema,
-  rankHistoryItemSchema,
-  rankActivityItemSchema,
 } from "@square/shared";
 
 let refreshInFlight: Promise<boolean> | undefined;
@@ -249,15 +247,6 @@ export const realApi: ApiClient = {
 
   getPublicRank: (username) => req(`/users/${encodeURIComponent(username)}/rank`),
   getMyRank: () => req(`/me/rank`),
-  getMyRankHistory: async () => {
-    const body = await req<{ history: unknown }>(`/me/rank/history`);
-    return { history: (body.history as unknown[]).map((h) => rankHistoryItemSchema.parse(h)) };
-  },
-  getMyRankActivity: async () => {
-    const body = await req<{ activity: unknown }>(`/me/rank/activity`);
-    return { activity: (body.activity as unknown[]).map((a) => rankActivityItemSchema.parse(a)) };
-  },
-  getMyRankRequirements: () => req(`/me/rank/requirements`),
   markRankSeen: () => req(`/me/rank/seen`, { method: "POST" }),
 
   // PROPOSED: not in backend doc
@@ -273,14 +262,13 @@ export const realApi: ApiClient = {
   // PROPOSED: not in backend doc
   deleteMessage: (conversationId, messageId) => req(`/me/conversations/${conversationId}/messages/${messageId}`, { method: "DELETE" }),
   // PROPOSED: not in backend doc
-  setMessageReaction: async (scope: ReactionScope, roomId: string, messageId: string, emoji: string, add: boolean, clientId: string) => {
-    const request = reactionRequestSchema.parse({ scope, roomId, messageId, emoji, add, clientId });
-    const root = request.scope === "dm" ? "/dm/messages" : "/messages";
-    await req(`${root}/${encodeURIComponent(request.messageId)}/reactions/${encodeURIComponent(request.emoji)}${request.add ? "" : "/me"}`, {
-      method: request.add ? "PUT" : "DELETE",
-      headers: { "Idempotency-Key": request.clientId },
-    });
-    return apiOkResponseSchema.parse({ ok: true });
+  setMyReaction: async (scope: ReactionScope, roomId: string, messageId: string, emoji: string | null, clientId: string) => {
+    const root = scope === "dm" ? "/dm/messages" : "/messages";
+    const path = `${root}/${encodeURIComponent(messageId)}/reactions/me`;
+    const response: unknown = emoji === null
+      ? await req(path, { method: "DELETE", headers: { "Idempotency-Key": clientId } })
+      : await req(path, { method: "PUT", body: JSON.stringify({ emoji }), headers: { "Idempotency-Key": clientId } });
+    return reactionSummaryResponseSchema.parse(response);
   },
   // PROPOSED: not in backend doc
   listReactionUsers: async (scope, roomId, messageId, emoji, cursor) => {

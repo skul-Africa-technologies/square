@@ -1,11 +1,12 @@
 "use client";
 import React, { forwardRef, lazy, Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { toDisplayUsername, getInitials, type Paginated, type ReactionSummary, type ReactionUser, type ReplyPreview } from "@square/shared";
+import { toDisplayUsername, getInitials, setMyReactionSummary, type Paginated, type ReactionSummary, type ReactionUser, type ReplyPreview } from "@square/shared";
 import clsx from "clsx";
 import { SmilePlus } from "lucide-react";
 import { getNameColor, isSelf } from "@/lib/nameColor";
 import { RobotAvatar } from "@/components/ui/redesign";
+import { openReactionPicker, closeReactionPicker, useReactionPicker } from "./reactionPickerStore";
 
 const LazyReactionPicker = lazy(() => import("./ReactionPicker").then(module => ({ default: module.ReactionPicker })));
 
@@ -97,61 +98,64 @@ export const MessageRow = forwardRef<HTMLDivElement, {
   reactionDisabledReason?: string;
   currentUsername?: string;
   onFloatingUiChange?: (open: boolean) => void;
-  onReaction?: (emoji: string, add: boolean, clientId: string) => Promise<void>;
+  onReaction?: (emoji: string | null, clientId: string) => Promise<void>;
   onReactionUsers?: (emoji: string, cursor?: string) => Promise<Paginated<ReactionUser>>;
 }>(function MessageRow({ item, currentUserId, grouped, showSeen, flash, onReply, onDelete, onRetry, onJumpToReply, showReactions, canReact = true, reactionDisabledReason, currentUsername = "amaka-eze", onFloatingUiChange, onReaction, onReactionUsers }, ref) {
   const name = item.authorUsername ? toDisplayUsername(item.authorUsername) : (item.authorId || "user");
   const nameColor = getNameColor(item.authorId, currentUserId);
   const self = isSelf(item.authorId, currentUserId);
   const [reactions, setReactions] = useState(item.reactions || []);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const { messageId: openMessageId } = useReactionPicker();
+  const pickerOpen = openMessageId === item.id;
   const [usersEmoji, setUsersEmoji] = useState<string | null>(null);
   const [reactionUsers, setReactionUsers] = useState<ReactionUser[]>([]);
   const [usersCursor, setUsersCursor] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [loadingUsers, setLoadingUsers] = useState(false);
   const addButtonRef = useRef<HTMLButtonElement>(null);
-  const busy = useRef(new Set<string>());
-  const lastTap = useRef(new Map<string, number>());
+  const busy = useRef(false);
+  const pending = useRef<string | null | undefined>(undefined);
   const longPress = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => setReactions(item.reactions || []), [item.reactions]);
   useEffect(() => () => { if (longPress.current) clearTimeout(longPress.current); }, []);
   useEffect(() => onFloatingUiChange?.(pickerOpen || !!usersEmoji), [onFloatingUiChange, pickerOpen, usersEmoji]);
 
-  const mineCount = reactions.filter(reaction => reaction.me).length;
-
-  async function toggleReaction(emoji: string) {
+  async function toggleReaction(emoji: string | null, fromPicker = false) {
     if (!canReact || !onReaction || item.deleted) return;
     const previous = reactions;
-    const current = previous.find(reaction => reaction.emoji === emoji);
-    const add = !current?.me;
-    const requestKey = `${item.id}:${emoji}`;
-    const now = Date.now();
-    if (busy.current.has(requestKey) || now - (lastTap.current.get(requestKey) || 0) < 250) return;
-    lastTap.current.set(requestKey, now);
-    if (add && (mineCount >= 10 || (!current && previous.length >= 20))) {
+    const mineReaction = previous.find(reaction => reaction.me);
+    // Same emoji in the picker is a no-op; tapping my own chip removes it.
+    if (fromPicker && mineReaction && mineReaction.emoji === emoji) return;
+    const intent = mineReaction && mineReaction.emoji === emoji ? null : emoji;
+    let next: ReactionSummary[];
+    try {
+      next = setMyReactionSummary(previous, intent, currentUserId || "u1");
+    } catch {
       setNotice("Reaction limit reached");
       window.setTimeout(() => setNotice(""), 2400);
       return;
     }
-    const clientId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${item.id}-${now}`;
-    busy.current.add(requestKey);
-    setReactions(add
-      ? current
-        ? previous.map(reaction => reaction.emoji === emoji ? { ...reaction, count: reaction.count + 1, me: true } : reaction)
-        : [...previous, { emoji, count: 1, me: true }]
-      : previous.flatMap(reaction => reaction.emoji !== emoji || !reaction.me
-        ? [reaction]
-        : reaction.count > 1 ? [{ ...reaction, count: reaction.count - 1, me: false }] : []));
+    if (next === previous) return;
+    if (busy.current) {
+      // Last intent wins; run it once the in-flight request settles.
+      pending.current = intent;
+      return;
+    }
+    const clientId = `react:${item.id}:${currentUserId}`;
+    busy.current = true;
+    setReactions(next);
     try {
-      await onReaction(emoji, add, clientId);
+      await onReaction(intent, clientId);
     } catch (error) {
       setReactions(previous);
       setNotice(error instanceof Error ? error.message : "Could not update reaction");
       window.setTimeout(() => setNotice(""), 2400);
     } finally {
-      busy.current.delete(requestKey);
+      busy.current = false;
+      const queued = pending.current;
+      pending.current = undefined;
+      if (queued !== undefined) void toggleReaction(queued, true);
     }
   }
 
@@ -176,7 +180,7 @@ export const MessageRow = forwardRef<HTMLDivElement, {
   }
 
   function closePicker() {
-    setPickerOpen(false);
+    closeReactionPicker();
     requestAnimationFrame(() => addButtonRef.current?.focus());
   }
 
@@ -235,7 +239,7 @@ export const MessageRow = forwardRef<HTMLDivElement, {
                   className={clsx("flex h-7 items-center gap-1 rounded-lg border px-2 text-xs transition-colors hover:bg-surface-hi", reaction.me ? "border-blue-border bg-blue-soft text-blue" : "border-border bg-surface text-muted")}
                 >
                   <span className="text-base leading-none">{reaction.emoji}</span>
-                  <span>{reaction.count >= 1000 ? `${(reaction.count / 1000).toFixed(1).replace(/\\.0$/, "")}k` : reaction.count}</span>
+                  <span>{reaction.count > 999 ? "999+" : reaction.count}</span>
                 </button>
               ))}
               <button
@@ -244,7 +248,9 @@ export const MessageRow = forwardRef<HTMLDivElement, {
                 aria-label={canReact ? "Add reaction" : reactionDisabledReason || "You can't react here"}
                 title={!canReact ? reactionDisabledReason || "You can't react here" : "Add reaction"}
                 disabled={!canReact}
-                onClick={() => setPickerOpen(true)}
+                aria-haspopup="dialog"
+                aria-expanded={pickerOpen}
+                onClick={() => openReactionPicker(item.id)}
                 className="flex h-7 w-7 items-center justify-center rounded-lg text-muted opacity-60 transition-opacity hover:bg-surface-hi hover:text-blue-strong focus-visible:opacity-100 disabled:cursor-not-allowed disabled:opacity-40 md:group-hover:opacity-100"
               >
                 <SmilePlus className="h-4 w-4" aria-hidden="true" />
@@ -256,11 +262,7 @@ export const MessageRow = forwardRef<HTMLDivElement, {
                     existing={reactions.map(reaction => reaction.emoji)}
                     mine={reactions.filter(reaction => reaction.me).map(reaction => reaction.emoji)}
                     disableNewDistinct={reactions.length >= 20}
-                    disableNewForUser={mineCount >= 10}
-                    onSelect={(emoji, keepOpen) => {
-                      void toggleReaction(emoji);
-                      if (!keepOpen) closePicker();
-                    }}
+                    onSelect={emoji => { void toggleReaction(emoji, true); }}
                     onLimitReached={() => { setNotice("Reaction limit reached"); window.setTimeout(() => setNotice(""), 2400); }}
                     onClose={closePicker}
                   />

@@ -144,11 +144,28 @@ export class ReputationService {
     const row = pr.rows[0];
     const xpTotal = row ? Number(row.xp_total) : 0;
     const progress = computeProgress(xpTotal, defs);
+
+    const hist = await client.query<{ to_rank_key: string; achieved_at: Date; xp_at_time: string }>(
+      "SELECT to_rank_key, achieved_at, xp_at_time FROM reputation.rank_history WHERE user_id = $1",
+      [userId],
+    );
+    const histByKey = new Map(hist.rows.map((h) => [h.to_rank_key, h]));
+
+    const currentPos = progress.position;
+    const ladder = defs.map((d) => {
+      const state: "achieved" | "current" | "next" | "locked" =
+        d.position < currentPos ? "achieved" : d.position === currentPos ? "current" : d.position === currentPos + 1 ? "next" : "locked";
+      const h = histByKey.get(d.key);
+      const achievedAt = state === "current" ? (row?.rank_achieved_at ? row.rank_achieved_at.toISOString() : h ? h.achieved_at.toISOString() : null) : state === "achieved" ? (h ? h.achieved_at.toISOString() : null) : null;
+      return { key: d.key, position: d.position, minXp: d.min_xp, state, achievedAt };
+    });
+
     return {
       ...progress,
       xpTotal,
       achievedAt: row?.rank_achieved_at ? row.rank_achieved_at.toISOString() : null,
       frozen: !!row?.xp_frozen_until && row.xp_frozen_until.getTime() > Date.now(),
+      ladder,
     };
   }
 }
