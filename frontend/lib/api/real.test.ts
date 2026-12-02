@@ -78,25 +78,33 @@ describe("realApi institution search", () => {
   });
 });
 
-describe("realApi profile privacy", () => {
+describe("realApi reactions", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("maps birthday privacy to the validated profile settings endpoint", async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse(200, {
-      birthdayOptIn: true,
-      appearOffline: false,
-      showCommunities: true,
-      dmPrivacy: "shared",
-      timezone: "Africa/Lagos",
-    }));
+  it("uses PUT for a validated emoji and DELETE without a body for removal", async () => {
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(200, { reactions: [] }))
+      .mockResolvedValueOnce(jsonResponse(200, { reactions: [] }));
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(realApi.updatePrivacy({ showBirthday: true })).resolves.toEqual({ ok: true });
+    await expect(realApi.setMyReaction("dm", "dm1", "m1", "", "set-key"))
+      .rejects.toThrow(/non-empty emoji/);
+    expect(fetchMock).not.toHaveBeenCalled();
 
-    expect(String(fetchMock.mock.calls[0][0])).toContain("/me/settings");
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ birthdayOptIn: true });
+    await realApi.setMyReaction("dm", "dm1", "m1", "🔥", "set-key");
+    await realApi.removeMyReaction("dm", "dm1", "m1", "remove-key");
+
+    const [setUrl, setInit] = fetchMock.mock.calls[0];
+    expect(String(setUrl)).toContain("/dm/messages/m1/reactions/me");
+    expect(setInit?.method).toBe("PUT");
+    expect(JSON.parse(String(setInit?.body))).toEqual({ emoji: "🔥" });
+
+    const [removeUrl, removeInit] = fetchMock.mock.calls[1];
+    expect(String(removeUrl)).toContain("/dm/messages/m1/reactions/me");
+    expect(removeInit?.method).toBe("DELETE");
+    expect(removeInit?.body).toBeUndefined();
   });
 });
 
@@ -132,5 +140,71 @@ describe("realApi sessions", () => {
     for (const [, init] of fetchMock.mock.calls.slice(1)) {
       expect(new Headers(init?.headers).has("Content-Type")).toBe(false);
     }
+  });
+
+  it("validates the session-device and email-change contracts", async () => {
+    const devices = [{
+      id: "session-1",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      lastUsedAt: null,
+      expiresAt: "2026-02-01T00:00:00.000Z",
+      current: true,
+      device: "Mac",
+      browser: "Chrome",
+    }];
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(200, devices))
+      .mockResolvedValueOnce(jsonResponse(200, { ok: true }))
+      .mockResolvedValueOnce(jsonResponse(200, { ok: true }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(realApi.listSessionDevices()).resolves.toEqual(devices);
+    await expect(realApi.startEmailChange("new@example.com")).resolves.toEqual({ ok: true });
+    await expect(realApi.verifyEmailChange("123456")).resolves.toEqual({ ok: true });
+    await expect(realApi.verifyEmailChange("123")).rejects.toThrow();
+
+    expect(String(fetchMock.mock.calls[0][0])).toContain("/me/sessions");
+    expect(String(fetchMock.mock.calls[1][0])).toContain("/me/email-change/start");
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({ email: "new@example.com" });
+    expect(String(fetchMock.mock.calls[2][0])).toContain("/me/email-change/verify");
+  });
+});
+
+describe("realApi settings", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("validates public settings requests and responses", async () => {
+    const settings = {
+      dmPolicy: "communities" as const,
+      showOnline: false,
+      showBirthday: true,
+      showCommunities: true,
+      discoverable: true,
+      notifications: {
+        directMessages: true,
+        mentions: true,
+        replies: true,
+        eventReminders: true,
+        communityAnnouncements: true,
+        birthdays: false,
+        reactions: false,
+        inApp: true,
+        email: true,
+      },
+    };
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(200, settings))
+      .mockResolvedValueOnce(jsonResponse(200, settings));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(realApi.getSettings()).resolves.toEqual(settings);
+    await expect(realApi.updateSettings(settings)).resolves.toEqual(settings);
+    await expect(realApi.updateSettings({ showBirthday: "yes" } as never)).rejects.toThrow();
+
+    expect(String(fetchMock.mock.calls[0][0])).toContain("/me/settings");
+    expect(String(fetchMock.mock.calls[1][0])).toContain("/me/settings");
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual(settings);
   });
 });

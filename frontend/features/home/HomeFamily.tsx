@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatUsername, getInitials } from "@square/shared";
 import { RobotAvatar } from "@/components/ui/redesign";
+import { Username } from "@/components/ui/Username";
 
 // ─── Shared card style (one family) ─────────────────────────────────────────
 // Surface #101410, 1px border #303A2D, radius 16px. No inner boxes inside boxes.
@@ -45,6 +46,7 @@ const DIVIDER = "1px solid #303A2D";
 export interface BirthdayPerson {
   id: string;
   username: string;
+  rank?: string;
   displayName?: string;
   avatarUrl?: string;
   isCurrentUser?: boolean;
@@ -61,6 +63,7 @@ export interface EventItem {
 export interface StudentPerson {
   id: string;
   username: string;
+  rank?: string;
   displayName?: string;
   avatarUrl?: string;
 }
@@ -227,15 +230,10 @@ export function CelebratingCard({ people, currentUserId }: { people: BirthdayPer
                   style={{
                     margin: 0,
                     fontSize: 14,
-                    fontWeight: 600,
-                    fontFamily: "var(--font-space-grotesk)",
-                    color: self ? "var(--name-self)" : "var(--name-other)",
                     whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
                   }}
                 >
-                  {formatUsername(p.username)}
+                  <Username username={p.username} rank={p.rank} size={14} />
                 </p>
                 <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Birthday today</p>
               </div>
@@ -455,15 +453,10 @@ export function NewSchoolCard({ students }: { students: StudentPerson[] }) {
                   style={{
                     margin: 0,
                     fontSize: 14,
-                    fontWeight: 600,
-                    fontFamily: "var(--font-space-grotesk)",
-                    color: "var(--name-other)",
                     whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
                   }}
                 >
-                  {formatUsername(s.username)}
+                  <Username username={s.username} rank={s.rank} size={14} />
                 </p>
               </div>
               <PillButton

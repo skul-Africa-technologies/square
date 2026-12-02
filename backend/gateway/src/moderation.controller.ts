@@ -142,7 +142,7 @@ export class ModerationController {
     const input = parseRequest(reportSchema, body);
     const limited = await this.rateLimiter.consume("moderation:report", reporterId, { limit: 5, windowMs: 60 * 60_000 });
     if (!limited.allowed) {
-      throw new ApiException(429, "rate_limited", "Too many reports; try again later");
+      throw new ApiException(429, "rate_limited", "Too many reports; try again later", null, Math.ceil(limited.retryAfterMs / 1000));
     }
     const target = await this.findReportTarget(input.targetKind, input.targetId, reporterId);
     const row = target.rows[0];
@@ -158,16 +158,6 @@ export class ModerationController {
     return { id, status: "pending" as const };
   }
 
-  @Post("me/reports")
-  async reportUser(@Req() request: ModerationRequest, @Body() body: unknown) {
-    const input = parseRequest(userReportSchema, body);
-    return this.createReport(request, {
-      targetKind: "user",
-      targetId: input.username.replace(/^#/, ""),
-      reason: input.reason,
-      details: input.note,
-    });
-  }
 
   @Get("communities/:slug/reports")
   async listReports(

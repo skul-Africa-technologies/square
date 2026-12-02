@@ -7,13 +7,15 @@ const FRIENDLY: Record<string, string> = {
   too_many_requests: "Slow down a little.",
 };
 
-export function friendlyErrorMessage(error: unknown): string {
+export function friendlyErrorMessage(error: unknown, fallback = "Something went wrong."): string {
   if (error && typeof error === "object") {
     const code = (error as ErrorWithCode).code;
-    if (typeof code === "string" && FRIENDLY[code]) return FRIENDLY[code];
-    if (Array.isArray((error as ErrorWithCode).issues)) return "Something went wrong.";
+    if (typeof code === "string") {
+      const normalizedCode = code.toLowerCase().replaceAll("-", "_");
+      if (FRIENDLY[normalizedCode]) return FRIENDLY[normalizedCode];
+    }
   }
-  return "Something went wrong.";
+  return fallback;
 }
 
 let lastMessage = "";
@@ -26,10 +28,6 @@ export function showErrorToast(message: string): void {
   lastMessage = message;
   lastAt = now;
   window.dispatchEvent(new CustomEvent("square:toast", { detail: { message } }));
-  if (process.env.NODE_ENV !== "production") {
-    // Technical details stay in the console, never in the UI.
-    console.debug("[square] reaction error", message);
-  }
 }
 export function showInfoToast(message: string): void {
   if (typeof window === "undefined") return;

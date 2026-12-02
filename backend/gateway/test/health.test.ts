@@ -25,11 +25,7 @@ describe("HealthController", () => {
     await controller.readiness(reply);
 
     expect(reply.code).toHaveBeenCalledWith(200);
-    expect(reply.send).toHaveBeenCalledWith({
-      status: "ready",
-      degraded: false,
-      checks: { postgres: "ok", redis: "ok" },
-    });
+    expect(reply.send).toHaveBeenCalledWith({ status: "ready" });
   });
 
   it("returns degraded readiness without leaking dependency error details", async () => {
@@ -44,10 +40,6 @@ describe("HealthController", () => {
 
     expect(reply.code).toHaveBeenCalledWith(503);
     expect(JSON.stringify(reply.send.mock.calls[0])).not.toContain("secret");
-    expect(reply.send).toHaveBeenCalledWith({
-      status: "degraded",
-      degraded: true,
-      checks: { postgres: "unavailable", redis: "ok" },
-    });
+    expect(reply.send).toHaveBeenCalledWith({ status: "degraded" });
   });
 });

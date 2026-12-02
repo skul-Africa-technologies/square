@@ -2,6 +2,7 @@ import Link from "next/link";
 import { projects } from "@/lib/api/seed";
 import { AppShell } from "@/components/shell/AppShell";
 import { Button } from "@/components/ui/button";
+import { Username } from "@/components/ui/Username";
 
 export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -19,7 +20,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         </div>
         <section className="rounded-xl border bg-surface p-4">
           <h2 className="font-heading font-semibold mb-2">Team</h2>
-          <div className="flex items-center gap-2 text-sm text-muted">{p.teamCount} on the team: {p.team.map(t => `#${t.username}`).join(", ")}</div>
+          <div className="flex items-center gap-2 text-sm text-muted">{p.teamCount} on the team: {p.team.map((t, i) => <span key={t.id}>{i > 0 ? ", " : ""}<Username username={t.username} rank={t.rank} size={14} /></span>)}</div>
         </section>
         <section className="rounded-xl border bg-surface p-4">
           <h2 className="font-heading font-semibold mb-2">Milestones</h2>

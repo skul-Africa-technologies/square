@@ -14,11 +14,12 @@ import { MemberList } from "@/features/assets/MemberList";
 import { DaySeparator, MessageRow, canGroup, dayLabel, type MessageItem } from "@/components/messages/MessageRow";
 import { MentionInput } from "@/components/messages/MentionInput";
 import { useMentionJump } from "@/components/messages/useMentionJump";
-import { applyReactionCount, config, setMyReactionSummary, type Asset, type AssetItem, type AssetKind, type Post, type Project, type Campaign, type ReactionStreamEvent } from "@square/shared";
+import { applyReactionCount, config, normalizeReactionEmoji, setMyReactionSummary, type Asset, type AssetItem, type AssetKind, type Post, type Project, type Campaign, type ReactionStreamEvent } from "@square/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HexBadge } from "@/components/ui/redesign";
 import { RoomHeader } from "@/components/shell/RoomHeader";
 import clsx from "clsx";
+import { ClientApiError } from "@/lib/api/errors";
 
 const KIND_ICON: Record<AssetKind, string> = {
   chat: "💬",
@@ -129,7 +130,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   }, [community, asset]);
 
   const sendPost = useMutation({
-    mutationFn: (content: string) => api.createPost(requireAssetId(), { content, replyToId: replyTo?.id, replyPreview: replyTo ? { id: replyTo.id, authorUsername: replyTo.authorUsername || "unknown", snippet: replyTo.deleted ? "" : replyTo.content.slice(0, 80), deleted: replyTo.deleted } : undefined }),
+    mutationFn: (content: string) => api.createPost(requireAssetId(), { content, replyToId: replyTo?.id, replyPreview: replyTo ? { id: replyTo.id, authorUsername: replyTo.authorUsername || "unknown", rank: replyTo.rank ?? "nobis", snippet: replyTo.deleted ? "" : replyTo.content.slice(0, 80), deleted: replyTo.deleted } : undefined }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["posts", community, asset] });
       qc.invalidateQueries({ queryKey: ["home-feed"] });
@@ -160,6 +161,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     id: p.id,
     authorId: p.authorId,
     authorUsername: p.authorUsername,
+    rank: p.rank ?? "nobis",
     content: p.content,
     createdAt: p.createdAt,
     pinned: p.pinned,
@@ -178,24 +180,33 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   const isBoard = currentAsset?.kind === "board";
   const isList = currentAsset?.kind === "list";
 
-  async function react(messageId: string, emoji: string | null, clientId: string) {
+  async function react(messageId: string, selectedEmoji: string, clientId: string) {
     if (!currentAsset) throw new Error("Asset is no longer available");
     const key = ["posts", community, asset] as const;
     await qc.cancelQueries({ queryKey: key });
     const previous = qc.getQueryData<{ items: Post[]; nextCursor?: string | null }>(key);
+    const post = previous?.items.find(item => item.id === messageId);
+    const normalizedEmoji = normalizeReactionEmoji(selectedEmoji);
+    if (!normalizedEmoji.trim()) throw new Error("Reaction emoji cannot be empty");
+    const mine = post?.reactions?.find(reaction => reaction.me);
+    const emoji = mine && normalizeReactionEmoji(mine.emoji) === normalizedEmoji ? null : normalizedEmoji;
+    let nextReactions: NonNullable<Post["reactions"]>;
+    try {
+      nextReactions = setMyReactionSummary(post?.reactions || [], emoji, currentUser?.id || "u1");
+    } catch {
+      throw new ClientApiError({ code: "REACTION_LIMIT_REACHED", message: "Reaction limit reached" });
+    }
     qc.setQueryData<{ items: Post[]; nextCursor?: string | null }>(key, old => ({
       ...old,
       items: (old?.items || []).map(post => {
         if (post.id !== messageId) return post;
-        try {
-          return { ...post, reactions: setMyReactionSummary(post.reactions || [], emoji, currentUser?.id || "u1") };
-        } catch {
-          return post;
-        }
+        return { ...post, reactions: nextReactions };
       }),
     }));
     try {
-      const result = await api.setMyReaction("asset", currentAsset.id, messageId, emoji, clientId);
+      const result = emoji === null
+        ? await api.removeMyReaction("asset", currentAsset.id, messageId, clientId)
+        : await api.setMyReaction("asset", currentAsset.id, messageId, emoji, clientId);
       qc.setQueryData<{ items: Post[]; nextCursor?: string | null }>(key, old => ({
         ...old,
         items: (old?.items || []).map(post => post.id === messageId ? { ...post, reactions: result.reactions } : post),

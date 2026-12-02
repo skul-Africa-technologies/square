@@ -2,6 +2,9 @@ import "reflect-metadata";
 import Fastify from "fastify";
 
 async function startDummyService(): Promise<void> {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Dummy service is disabled in production");
+  }
   const port = Number(process.env.DUMMY_PORT ?? 4010);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid DUMMY_PORT");
 

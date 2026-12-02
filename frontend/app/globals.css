@@ -72,6 +72,33 @@ body { @apply bg-bg text-text font-body antialiased; }
 
 /* Kaushan Script for rank names (loaded via next/font). */
 .font-kaushan { font-family: var(--font-kaushan), "Segoe Script", cursive; }
+.font-rank { font-family: var(--font-kaushan), "Segoe Script", cursive; }
+.rank-username {
+  display: inline-block;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0 1px 1px;
+  font-size: max(var(--username-scaled-size), 13px);
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: normal;
+  text-transform: none;
+  font-style: normal;
+  vertical-align: baseline;
+}
+.rank-username-compact { min-width: 0; }
+.rank-username-infinity { background-repeat: no-repeat; }
+@supports (-webkit-background-clip: text) {
+  .rank-username-infinity {
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent !important;
+    -webkit-text-fill-color: transparent;
+  }
+}
+@media (max-width: 639px) {
+  .rank-username { font-size: max(var(--username-scaled-size), 14px); }
+}
 
 /* Current-rank icon glow (respects reduced motion). */
 @keyframes rank-glow { 0%,100% { filter: drop-shadow(0 0 2px currentColor); } 50% { filter: drop-shadow(0 0 8px currentColor); } }
@@ -189,7 +216,7 @@ body { @apply bg-bg text-text font-body antialiased; }
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-top: 1px;
+  padding-top: 3px;
   padding-bottom: 1px;
   scrollbar-width: none;
 }
@@ -226,8 +253,8 @@ body { @apply bg-bg text-text font-body antialiased; }
   min-height: 0;
   overflow: hidden;
   border-top-left-radius: 26px;
-  border-top: 1.5px solid var(--blue);
-  border-left: 1.5px solid var(--blue);
+  border-top: 1.5px solid #000;
+  border-left: 1.5px solid #000;
 }
 .main-header {
   flex-shrink: 0;
@@ -284,7 +311,7 @@ body { @apply bg-bg text-text font-body antialiased; }
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-top: 1px;
+  padding-top: 3px;
   padding-bottom: 1px;
   scrollbar-width: none;
 }
@@ -321,8 +348,8 @@ body { @apply bg-bg text-text font-body antialiased; }
   min-height: 0;
   overflow: hidden;
   border-top-left-radius: 26px;
-  border-top: 1.5px solid var(--blue);
-  border-left: 1.5px solid var(--blue);
+  border-top: 1.5px solid #000;
+  border-left: 1.5px solid #000;
 }
 .main-header {
   flex-shrink: 0;
@@ -379,7 +406,7 @@ body { @apply bg-bg text-text font-body antialiased; }
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-top: 1px;
+  padding-top: 3px;
   padding-bottom: 1px;
   scrollbar-width: none;
 }
@@ -416,8 +443,8 @@ body { @apply bg-bg text-text font-body antialiased; }
   min-height: 0;
   overflow: hidden;
   border-top-left-radius: 26px;
-  border-top: 1.5px solid var(--blue);
-  border-left: 1.5px solid var(--blue);
+  border-top: 1.5px solid #000;
+  border-left: 1.5px solid #000;
 }
 .main-header {
   flex-shrink: 0;
@@ -480,7 +507,7 @@ body { @apply bg-bg text-text font-body antialiased; }
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-top: 1px;
+  padding-top: 3px;
   padding-bottom: 1px;
   scrollbar-width: none;
 }
@@ -517,8 +544,8 @@ body { @apply bg-bg text-text font-body antialiased; }
   min-height: 0;
   overflow: hidden;
   border-top-left-radius: 26px;
-  border-top: 1.5px solid var(--blue);
-  border-left: 1.5px solid var(--blue);
+  border-top: 1.5px solid #000;
+  border-left: 1.5px solid #000;
 }
 .main-header {
   flex-shrink: 0;
@@ -553,8 +580,8 @@ body { @apply bg-bg text-text font-body antialiased; }
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  border-left: 1.5px solid var(--blue);
-  border-top: 1.5px solid var(--blue);
+  border-left: 1.5px solid #000;
+  border-top: 1.5px solid #000;
   border-top-left-radius: 24px;
   background: var(--panel);
   padding-top: env(safe-area-inset-top);

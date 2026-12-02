@@ -1,11 +1,21 @@
 import { randomUUID } from "node:crypto";
-import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, Req } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Inject, Optional, Param, Patch, Post, Query, Req } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import type { AuthenticatedUser, BackendConfig } from "@square/kernel";
-import { ApiException, DatabaseService, RedisService } from "@square/kernel";
-import { unreadSummarySchema } from "@square/shared";
+import { ApiException, DatabaseService, RedisRateLimiter, RedisService } from "@square/kernel";
+import {
+  apiOkResponseSchema,
+  MAX_MENTIONS,
+  dmMessageQuerySchema,
+  mentionRecordSchema,
+  mentionableMembersPageSchema,
+  mentionableQuerySchema,
+  mentionSeenRequestSchema,
+  unreadSummarySchema,
+} from "@square/shared";
 import { z } from "zod";
 import { BACKEND_CONFIG } from "./tokens";
+import { PublicRankCacheService } from "./public-rank-cache.service";
 
 type ConversationRequest = FastifyRequest & { user?: AuthenticatedUser };
 
@@ -18,11 +28,6 @@ const sendMessageSchema = z.object({
 }).strict();
 const readCursorSchema = z.object({ seq: z.number().int().nonnegative().safe().optional() }).strict().default({});
 const dmStartSchema = z.object({ username: z.string().trim().min(1).max(64) }).strict();
-const mentionSeenSchema = z.union([
-  z.object({ messageIds: z.array(z.string().min(1).max(128)).min(1).max(200) }).strict(),
-  z.object({ all: z.literal(true) }).strict(),
-]);
-
 function parseSendMessage(body: unknown) {
   if (body && typeof body === "object" && !Array.isArray(body)) {
     const bodyText = "body" in body ? body.body : undefined;
@@ -35,10 +40,13 @@ function parseSendMessage(body: unknown) {
 }
 
 function mentionRows(text: string) {
-  return [...text.matchAll(/(?:^|[^A-Za-z0-9_])@([A-Za-z][A-Za-z0-9_-]{1,63})/g)]
+  const mentions = [...text.matchAll(/(?:^|[^A-Za-z0-9_])@([A-Za-z][A-Za-z0-9_-]{1,63})/g)]
     .map(match => match[1].toLowerCase())
-    .filter((name, index, all) => all.indexOf(name) === index)
-    .slice(0, 5);
+    .filter((name, index, all) => all.indexOf(name) === index);
+  if (mentions.length > MAX_MENTIONS) {
+    throw new ApiException(400, "too_many_mentions", `A message can mention at most ${MAX_MENTIONS} people`);
+  }
+  return mentions;
 }
 
 @Controller()
@@ -47,10 +55,46 @@ export class ConversationController {
     private readonly database: DatabaseService,
     private readonly redis: RedisService,
     @Inject(BACKEND_CONFIG) private readonly config: Pick<BackendConfig, "DM_ENABLED">,
+    private readonly publicRanks: PublicRankCacheService,
+    @Optional() private readonly rateLimiter?: RedisRateLimiter,
   ) {}
 
   private assertDirectMessagesEnabled() {
     if (!this.config.DM_ENABLED) throw new ApiException(403, "dm_closed", "Direct messages are unavailable");
+  }
+
+  private async consumeWriteLimit(userId: string, family: string, limit = 30): Promise<void> {
+    if (!this.rateLimiter) return;
+    const result = await this.rateLimiter.consume(family, userId, { limit, windowMs: 60_000 });
+    if (!result.allowed) {
+      throw new ApiException(429, "rate_limited", "Too many requests", null, Math.ceil(result.retryAfterMs / 1000));
+    }
+  }
+
+  private async assertDmAllowed(senderId: string, peerId: string): Promise<void> {
+    const blocked = await this.database.pool.query(
+      `SELECT 1 FROM users.blocks
+       WHERE (blocker_id=$1 AND blocked_id=$2) OR (blocker_id=$2 AND blocked_id=$1)
+       LIMIT 1`,
+      [senderId, peerId],
+    );
+    if (blocked.rowCount) throw new ApiException(403, "dm_blocked", "You can't message this user");
+    const policy = await this.database.pool.query<{ dm_privacy: string }>(
+      "SELECT dm_privacy FROM users.profiles WHERE id=$1 AND deleted_at IS NULL",
+      [peerId],
+    );
+    const value = policy.rows[0]?.dm_privacy ?? "shared";
+    if (value === "none") throw new ApiException(403, "dm_closed", "This user does not accept direct messages");
+    if (value === "everyone") return;
+    const shared = await this.database.pool.query(
+      `SELECT 1
+       FROM communities.memberships mine
+       JOIN communities.memberships theirs ON theirs.community_id=mine.community_id
+       WHERE mine.user_id=$1 AND theirs.user_id=$2
+       LIMIT 1`,
+      [senderId, peerId],
+    );
+    if (!shared.rowCount) throw new ApiException(403, "dm_closed", "This user only accepts DMs from people in shared communities");
   }
 
   @Get("me/unread")
@@ -135,7 +179,9 @@ export class ConversationController {
        ORDER BY m.seq DESC,m.id DESC LIMIT $4`,
       [assetId, request.user?.id, before || null, limit],
     );
-    return { items: result.rows, page: { next: result.rows.at(-1)?.id ?? null, prev: null } };
+    const ranks = await this.publicRanks.load(result.rows.map(row => String(row.author_id)));
+    const items = result.rows.map(row => ({ ...row, rank: ranks.get(String(row.author_id)) ?? "nobis" }));
+    return { items, page: { next: result.rows.at(-1)?.id ?? null, prev: null } };
   }
 
   @Post("assets/:id/messages")
@@ -143,8 +189,10 @@ export class ConversationController {
     const input = parseSendMessage(body);
     const text = input.body ?? input.text ?? "";
     if (!text.trim()) throw new ApiException(400, "validation_failed", "Message is required", "body");
+    const names = mentionRows(text);
+    await this.consumeWriteLimit(String(request.user?.id ?? ""), "chat-send", 30);
     const clientMsgId = input.clientMsgId ?? randomUUID();
-    return this.database.transaction(async (client) => {
+    const message = await this.database.transaction(async (client) => {
       const access = await client.query<{ can_post_roles: string[]; role: string | null; hidden_from_members: boolean }>(
         `SELECT a.can_post_roles,m.role,a.hidden_from_members
          FROM assets.assets a
@@ -194,7 +242,6 @@ export class ConversationController {
         ) VALUES ($1,$2,$3,$4,$4,$5,$6,$7,now())`,
         [id, assetId, request.user?.id, text, input.replyToId ?? null, seq, clientMsgId],
       );
-      const names = mentionRows(text);
       for (const name of names) {
         const mentioned = await client.query<{ id: string }>(
           `SELECT profile.id FROM users.profiles profile
@@ -219,6 +266,9 @@ export class ConversationController {
       );
       return result.rows[0];
     });
+    const authorId = String(message.author_id);
+    const ranks = await this.publicRanks.load([authorId]);
+    return { ...message, rank: ranks.get(authorId) ?? "nobis" };
   }
 
   @Patch("messages/:id")
@@ -294,12 +344,16 @@ export class ConversationController {
        ORDER BY message.seq`,
       [assetId, request.user?.id],
     );
-    return result.rows.map(row => ({ messageId: row.message_id, seq: Number(row.seq), createdAt: row.created_at.toISOString() }));
+    return result.rows.map(row => mentionRecordSchema.parse({
+      messageId: row.message_id,
+      seq: Number(row.seq),
+      createdAt: row.created_at.toISOString(),
+    }));
   }
 
   @Post("assets/:id/mentions/seen")
   async seenChatMentions(@Param("id") assetId: string, @Req() request: ConversationRequest, @Body() body: unknown) {
-    const input = mentionSeenSchema.parse(body);
+    const input = mentionSeenRequestSchema.parse(body);
     if ("all" in input) {
       await this.database.pool.query(
         `UPDATE chat.mentions mention SET seen_at=now()
@@ -323,12 +377,89 @@ export class ConversationController {
         [assetId, request.user?.id, input.messageIds],
       );
     }
-    return { ok: true };
+    return apiOkResponseSchema.parse({ ok: true });
+  }
+
+  @Get("assets/:id/mentionable")
+  async assetMentionable(@Param("id") assetId: string, @Req() request: ConversationRequest, @Query("q") q?: string, @Query("cursor") cursor?: string, @Query("limit") limitValue?: string) {
+    await this.consumeWriteLimit(String(request.user?.id ?? ""), "mentionable-read", 60);
+    const query = mentionableQuerySchema.parse({ q, cursor, limit: limitValue });
+    const limit = query.limit ?? 50;
+    const search = (query.q || "").trim().toLowerCase();
+    const result = await this.database.pool.query<Record<string, unknown>>(
+      `SELECT DISTINCT profile.id,profile.username,profile.avatar_url,profile.school_name,membership.role
+       FROM assets.assets asset
+       JOIN communities.memberships viewer ON viewer.community_id=asset.community_id AND viewer.user_id=$2
+       JOIN communities.memberships membership ON membership.community_id=asset.community_id
+       JOIN users.profiles profile ON profile.id=membership.user_id
+       WHERE asset.id=$1 AND asset.deleted_at IS NULL
+         AND viewer.role=ANY(asset.can_read_roles)
+         AND (NOT asset.hidden_from_members OR viewer.role IN ('owner','moderator'))
+         AND profile.deleted_at IS NULL
+         AND profile.id<>$2
+         AND ($3='' OR lower(profile.username) LIKE $4)
+         AND NOT EXISTS (
+           SELECT 1 FROM users.blocks block
+           WHERE (block.blocker_id=$2 AND block.blocked_id=profile.id)
+              OR (block.blocker_id=profile.id AND block.blocked_id=$2)
+         )
+       ORDER BY profile.username LIMIT $5`,
+      [assetId, request.user?.id, search, `${search}%`, limit],
+    );
+    const ranks = await this.publicRanks.load(result.rows.map(row => String(row.id)));
+    return mentionableMembersPageSchema.parse({
+      items: result.rows.map(row => ({
+        id: row.id,
+        username: row.username,
+        rank: ranks.get(String(row.id)) ?? "nobis",
+        ...(row.avatar_url ? { avatarUrl: String(row.avatar_url) } : {}),
+        ...(row.school_name ? { schoolName: String(row.school_name) } : {}),
+        role: row.role,
+      })),
+      nextCursor: null,
+    });
+  }
+
+  @Get("dm/conversations/:id/mentionable")
+  async dmMentionable(@Param("id") id: string, @Req() request: ConversationRequest, @Query("q") q?: string, @Query("cursor") cursor?: string, @Query("limit") limitValue?: string) {
+    await this.consumeWriteLimit(String(request.user?.id ?? ""), "mentionable-read", 60);
+    const query = mentionableQuerySchema.parse({ q, cursor, limit: limitValue });
+    const limit = query.limit ?? 50;
+    const search = (query.q || "").trim().toLowerCase();
+    const result = await this.database.pool.query<Record<string, unknown>>(
+      `SELECT profile.id,profile.username,profile.avatar_url,profile.school_name
+       FROM dm.participants mine
+       JOIN dm.participants peer ON peer.conversation_id=mine.conversation_id
+       JOIN users.profiles profile ON profile.id=peer.user_id
+       WHERE mine.conversation_id=$1 AND mine.user_id=$2
+         AND peer.user_id<>$2
+         AND profile.deleted_at IS NULL
+         AND ($3='' OR lower(profile.username) LIKE $4)
+         AND NOT EXISTS (
+           SELECT 1 FROM users.blocks block
+           WHERE (block.blocker_id=$2 AND block.blocked_id=profile.id)
+              OR (block.blocker_id=profile.id AND block.blocked_id=$2)
+         )
+       LIMIT $5`,
+      [id, request.user?.id, search, `${search}%`, limit],
+    );
+    const ranks = await this.publicRanks.load(result.rows.map(row => String(row.id)));
+    return mentionableMembersPageSchema.parse({
+      items: result.rows.map(row => ({
+        id: row.id,
+        username: row.username,
+        rank: ranks.get(String(row.id)) ?? "nobis",
+        ...(row.avatar_url ? { avatarUrl: String(row.avatar_url) } : {}),
+        ...(row.school_name ? { schoolName: String(row.school_name) } : {}),
+      })),
+      nextCursor: null,
+    });
   }
 
   @Get("dm/conversations")
-  async dmList(@Req() request: ConversationRequest) {
+  async dmList(@Req() request: ConversationRequest, @Query("limit") limitValue?: string) {
     this.assertDirectMessagesEnabled();
+    const limit = Math.min(100, Math.max(1, Number(limitValue || 30)));
     const result = await this.database.pool.query<Record<string, unknown>>(
       `SELECT c.id,c.created_at,p.username,p.id AS participant_id,p.avatar_url,
               (SELECT body FROM dm.messages m WHERE m.conversation_id=c.id AND m.deleted_at IS NULL ORDER BY seq DESC LIMIT 1) AS last_message
@@ -336,10 +467,21 @@ export class ConversationController {
        JOIN dm.participants mine ON mine.conversation_id=c.id AND mine.user_id=$1
        JOIN dm.participants peer ON peer.conversation_id=c.id AND peer.user_id<>$1
        JOIN users.profiles p ON p.id=peer.user_id
-       ORDER BY c.created_at DESC`,
-      [request.user?.id],
+       WHERE c.hidden_at IS NULL
+       ORDER BY c.created_at DESC LIMIT $2`,
+      [request.user?.id, limit],
     );
-    return { items: result.rows, page: { next: null, prev: null } };
+    const ranks = await this.publicRanks.load(result.rows.map(row => String(row.participant_id)));
+    const items = result.rows.map(row => ({
+      ...row,
+      participant: {
+        id: String(row.participant_id),
+        username: String(row.username),
+        rank: ranks.get(String(row.participant_id)) ?? "nobis",
+        ...(row.avatar_url ? { avatarUrl: String(row.avatar_url) } : {}),
+      },
+    }));
+    return { items, page: { next: null, prev: null } };
   }
 
   @Post("dm/conversations")
@@ -352,12 +494,8 @@ export class ConversationController {
     );
     if (!peer.rows[0]) throw new ApiException(404, "not_found", "User not found");
     if (peer.rows[0].id === request.user?.id) throw new ApiException(400, "dm_closed", "You cannot message yourself");
-    const blocked = await this.database.pool.query(
-      `SELECT 1 FROM users.blocks
-       WHERE (blocker_id=$1 AND blocked_id=$2) OR (blocker_id=$2 AND blocked_id=$1) LIMIT 1`,
-      [request.user?.id, peer.rows[0].id],
-    );
-    if (blocked.rowCount) throw new ApiException(403, "dm_blocked", "You can't message this user");
+    await this.consumeWriteLimit(String(request.user?.id ?? ""), "dm-create", 20);
+    await this.assertDmAllowed(String(request.user?.id ?? ""), peer.rows[0].id);
     const pair = [String(request.user?.id), peer.rows[0].id].sort().join(":");
     const conversation = await this.database.transaction(async (client) => {
       const found = await client.query<{ id: string }>(
@@ -377,8 +515,9 @@ export class ConversationController {
   }
 
   @Get("dm/conversations/:id/messages")
-  async dmMessages(@Param("id") id: string, @Req() request: ConversationRequest) {
+  async dmMessages(@Param("id") id: string, @Req() request: ConversationRequest, @Query("after") after?: string) {
     this.assertDirectMessagesEnabled();
+    const query = dmMessageQuerySchema.parse({ after });
     const participant = await this.database.pool.query(
       "SELECT 1 FROM dm.participants WHERE conversation_id=$1 AND user_id=$2",
       [id, request.user?.id],
@@ -388,10 +527,13 @@ export class ConversationController {
       `SELECT m.*,p.username AS author_username,p.avatar_url AS author_avatar
        FROM dm.messages m JOIN users.profiles p ON p.id=m.author_id
        WHERE m.conversation_id=$1 AND m.deleted_at IS NULL
+        AND ($2::text IS NULL OR m.id>$2)
        ORDER BY m.seq DESC,m.id DESC LIMIT 100`,
-      [id],
+      [id, query.after ?? null],
     );
-    return { items: result.rows, page: { next: null, prev: null } };
+    const ranks = await this.publicRanks.load(result.rows.map(row => String(row.author_id)));
+    const items = result.rows.map(row => ({ ...row, rank: ranks.get(String(row.author_id)) ?? "nobis" }));
+    return { items, page: { next: null, prev: null } };
   }
 
   @Post("dm/conversations/:id/messages")
@@ -400,6 +542,8 @@ export class ConversationController {
     const input = parseSendMessage(body);
     const text = input.body ?? input.text ?? "";
     if (!text.trim()) throw new ApiException(400, "validation_failed", "Message is required", "body");
+    mentionRows(text);
+    await this.consumeWriteLimit(String(request.user?.id ?? ""), "dm-send", 30);
     const participant = await this.database.pool.query<{ peer_id: string }>(
       `SELECT peer.user_id AS peer_id
        FROM dm.participants mine
@@ -408,12 +552,7 @@ export class ConversationController {
       [id, request.user?.id],
     );
     if (!participant.rows[0]) throw new ApiException(404, "not_found", "Conversation not found");
-    const blocked = await this.database.pool.query(
-      `SELECT 1 FROM users.blocks
-       WHERE (blocker_id=$1 AND blocked_id=$2) OR (blocker_id=$2 AND blocked_id=$1) LIMIT 1`,
-      [request.user?.id, participant.rows[0].peer_id],
-    );
-    if (blocked.rowCount) throw new ApiException(403, "dm_blocked", "You can't message this user");
+    await this.assertDmAllowed(String(request.user?.id ?? ""), participant.rows[0].peer_id);
     const clientMsgId = input.clientMsgId ?? randomUUID();
     const existing = await this.database.pool.query<Record<string, unknown>>(
       "SELECT * FROM dm.messages WHERE conversation_id=$1 AND client_msg_id=$2",
@@ -442,6 +581,7 @@ export class ConversationController {
        RETURNING id`,
       [messageId, id, request.user?.id, text, input.replyToId ?? null, seq, clientMsgId],
     );
+    let message: Record<string, unknown>;
     if (!inserted.rowCount) {
       const duplicate = await this.database.pool.query<Record<string, unknown>>(
         "SELECT * FROM dm.messages WHERE conversation_id=$1 AND client_msg_id=$2",
@@ -450,9 +590,87 @@ export class ConversationController {
       if (duplicate.rows[0]?.author_id !== request.user?.id) {
         throw new ApiException(409, "conflict", "Message id was already used");
       }
-      return duplicate.rows[0];
+      message = duplicate.rows[0];
+    } else {
+      message = {
+        id: messageId,
+        conversationId: id,
+        body: text,
+        seq,
+        createdAt: new Date().toISOString(),
+        authorId: request.user?.id,
+      };
     }
-    return { id: messageId, conversationId: id, body: text, seq, createdAt: new Date().toISOString(), authorId: request.user?.id };
+    const authorId = String(message.author_id ?? message.authorId ?? request.user?.id ?? "");
+    const ranks = await this.publicRanks.load([authorId]);
+    return { ...message, rank: ranks.get(authorId) ?? "nobis" };
+  }
+
+  @Get("dm/conversations/:id")
+  async getDm(@Param("id") id: string, @Req() request: ConversationRequest) {
+    this.assertDirectMessagesEnabled();
+    const result = await this.database.pool.query<Record<string, unknown>>(
+      `SELECT c.id,c.created_at,p.username,p.id AS participant_id,p.avatar_url
+       FROM dm.conversations c
+       JOIN dm.participants mine ON mine.conversation_id=c.id AND mine.user_id=$1
+       JOIN dm.participants peer ON peer.conversation_id=c.id AND peer.user_id<>$1
+       JOIN users.profiles p ON p.id=peer.user_id
+       WHERE c.id=$2 AND c.hidden_at IS NULL`,
+      [request.user?.id, id],
+    );
+    const row = result.rows[0];
+    if (!row) throw new ApiException(404, "not_found", "Conversation not found");
+    const ranks = await this.publicRanks.load([String(row.participant_id)]);
+    return {
+      id: row.id,
+      participant: {
+        id: String(row.participant_id),
+        username: String(row.username),
+        rank: ranks.get(String(row.participant_id)) ?? "nobis",
+        ...(row.avatar_url ? { avatarUrl: String(row.avatar_url) } : {}),
+      },
+    };
+  }
+
+  @Delete("dm/conversations/:conversationId/messages/:messageId")
+  async deleteDm(@Param("conversationId") conversationId: string, @Param("messageId") messageId: string, @Req() request: ConversationRequest) {
+    await this.consumeWriteLimit(String(request.user?.id ?? ""), "dm-delete", 30);
+    const result = await this.database.pool.query(
+      `UPDATE dm.messages message SET deleted_at=now(),body='',sender_id=sender_id
+       FROM dm.participants participant
+       WHERE message.id=$1 AND message.conversation_id=$2 AND participant.conversation_id=$2
+         AND participant.user_id=$3 AND message.author_id=$3 AND message.deleted_at IS NULL
+       RETURNING message.id`,
+      [messageId, conversationId, request.user?.id],
+    );
+    if (!result.rowCount) throw new ApiException(404, "not_found", "Message not found");
+    return { ok: true };
+  }
+
+  @Patch("dm/conversations/:id")
+  async muteDm(@Param("id") id: string, @Req() request: ConversationRequest, @Body() body: unknown) {
+    const input = z.object({ muted: z.boolean() }).strict().parse(body);
+    const result = await this.database.pool.query(
+      `UPDATE dm.participants SET muted_until=CASE WHEN $2 THEN now()+interval '100 years' ELSE NULL END
+       WHERE conversation_id=$1 AND user_id=$3 RETURNING conversation_id`,
+      [id, input.muted, request.user?.id],
+    );
+    if (!result.rowCount) throw new ApiException(404, "not_found", "Conversation not found");
+    return { id, muted: input.muted };
+  }
+
+  @Delete("dm/conversations/:id")
+  async hideDm(@Param("id") id: string, @Req() request: ConversationRequest) {
+    const access = await this.database.pool.query(
+      "SELECT 1 FROM dm.participants WHERE conversation_id=$1 AND user_id=$2",
+      [id, request.user?.id],
+    );
+    if (!access.rowCount) throw new ApiException(404, "not_found", "Conversation not found");
+    await this.database.pool.query(
+      "UPDATE dm.conversations SET hidden_at=now() WHERE id=$1",
+      [id],
+    );
+    return { ok: true };
   }
 
   @Post("dm/conversations/:id/read")

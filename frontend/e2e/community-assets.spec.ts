@@ -147,14 +147,14 @@ test("asset rows are flat, hash-led, and use blue read states", async ({ page })
         });
         expect(rowStyle.border).toEqual(["0px", "0px", "0px", "0px"]);
         const isSelected = viewport.width >= 768 && (await row.getAttribute("href"))?.endsWith("/general");
-        expect(rowStyle.background).toBe(isSelected ? "rgba(125, 211, 252, 0.12)" : "rgba(0, 0, 0, 0)");
+        expect(rowStyle.background).toBe("rgba(0, 0, 0, 0)");
 
         const unread = await row.locator('[aria-label$=" unread"], [aria-label$=" new"]').count() > 0;
         const nameStyle = await row.getByTestId("asset-name").evaluate((element) => {
           const computed = getComputedStyle(element);
           return { color: computed.color, opacity: computed.opacity, weight: computed.fontWeight };
         });
-        expect(nameStyle.color).toBe(unread || isSelected ? "rgb(56, 189, 248)" : "rgb(125, 211, 252)");
+        expect(nameStyle.color).toBe(isSelected ? "rgb(245, 247, 242)" : unread ? "rgb(56, 189, 248)" : "rgb(125, 211, 252)");
         expect(nameStyle.opacity).toBe(unread || isSelected ? "1" : "0.8");
         expect(nameStyle.weight).toBe(unread || isSelected ? "600" : "500");
 
@@ -162,6 +162,39 @@ test("asset rows are flat, hash-led, and use blue read states", async ({ page })
           await expect(icon).toHaveAttribute("aria-label", "Read-only");
         }
       }
+
+      if (viewport.width >= 768) {
+        const rows = page.getByTestId("asset-row");
+        const inactiveRow = rows.nth(0);
+        await inactiveRow.hover();
+        const hoverStyle = await inactiveRow.evaluate((element) => ({
+          background: getComputedStyle(element).backgroundColor,
+          nameOpacity: getComputedStyle(element.querySelector('[data-testid="asset-name"]')!).opacity,
+        }));
+        expect(hoverStyle).toEqual({ background: "rgba(0, 0, 0, 0)", nameOpacity: "1" });
+      }
     }
+  }
+});
+
+test("strip unread badges and their rings stay within the strip", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/c/web3-club/general");
+  const strip = page.getByTestId("strip");
+  const stripBox = await strip.boundingBox();
+  expect(stripBox).not.toBeNull();
+  const badges = strip.locator(".badge-corner > [aria-label]");
+  await expect(badges).not.toHaveCount(0);
+  const rectangles = await badges.evaluateAll((elements) =>
+    elements.map((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return { x, y, right: x + width, bottom: y + height };
+    }),
+  );
+  for (const badge of rectangles) {
+    expect(badge.x - 2).toBeGreaterThanOrEqual(stripBox!.x - 1);
+    expect(badge.y - 2).toBeGreaterThanOrEqual(stripBox!.y - 1);
+    expect(badge.right + 2).toBeLessThanOrEqual(stripBox!.x + stripBox!.width + 1);
+    expect(badge.bottom + 2).toBeLessThanOrEqual(stripBox!.y + stripBox!.height + 1);
   }
 });

@@ -9,11 +9,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DaySeparator, MessageRow, canGroup, dayLabel, type MessageItem } from "@/components/messages/MessageRow";
 import { MentionInput } from "@/components/messages/MentionInput";
 import { useMentionJump } from "@/components/messages/useMentionJump";
-import { applyReactionCount, config, setMyReactionSummary, type DirectMessage, type ReactionStreamEvent, type ReplyPreview } from "@square/shared";
+import { applyReactionCount, config, normalizeReactionEmoji, setMyReactionSummary, type DirectMessage, type ReactionStreamEvent, type ReplyPreview } from "@square/shared";
 import { RobotAvatar } from "@/components/ui/redesign";
 import { QueryError } from "@/components/ui/query-error";
 import { BackButton } from "@/components/ui/back-button";
 import { RoomHeader } from "@/components/shell/RoomHeader";
+import { ClientApiError } from "@/lib/api/errors";
+import { Username } from "@/components/ui/Username";
 
 const draftKey = (id: string) => `square:draft:${id}`;
 function readDraft(id: string): string {
@@ -109,11 +111,11 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
   useEffect(() => { const el = listRef.current; if (el) el.scrollTop = el.scrollHeight; }, [data?.items?.length]);
 
   const send = useMutation({
-    mutationFn: async (payload: { value: string; reply?: MessageItem | null }) => api.sendMessage(conversationId, payload.value, { replyToId: payload.reply?.id, replyPreview: payload.reply ? { id: payload.reply.id, authorUsername: payload.reply.authorUsername || payload.reply.authorId, snippet: payload.reply.deleted ? "" : payload.reply.content.slice(0, 80), deleted: payload.reply.deleted } as ReplyPreview : undefined }), // PROPOSED
+    mutationFn: async (payload: { value: string; reply?: MessageItem | null }) => api.sendMessage(conversationId, payload.value, { replyToId: payload.reply?.id, replyPreview: payload.reply ? { id: payload.reply.id, authorUsername: payload.reply.authorUsername || payload.reply.authorId, rank: payload.reply.rank ?? "nobis", snippet: payload.reply.deleted ? "" : payload.reply.content.slice(0, 80), deleted: payload.reply.deleted } as ReplyPreview : undefined }), // PROPOSED
     onMutate: async (payload) => {
       await qc.cancelQueries({ queryKey: ["messages", conversationId] });
       const prev = qc.getQueryData<{ items: DirectMessage[] }>(["messages", conversationId]);
-      const optimistic: DirectMessage = { id: `tmp_${Date.now()}`, conversationId, senderId: "u1", text: payload.value, createdAt: new Date().toISOString(), status: "sending", replyToId: payload.reply?.id, replyPreview: payload.reply ? { id: payload.reply.id, authorUsername: payload.reply.authorUsername || payload.reply.authorId, snippet: payload.reply.deleted ? "" : payload.reply.content.slice(0, 80), deleted: payload.reply.deleted } : undefined };
+      const optimistic: DirectMessage = { id: `tmp_${Date.now()}`, conversationId, senderId: "u1", rank: "nobis", text: payload.value, createdAt: new Date().toISOString(), status: "sending", replyToId: payload.reply?.id, replyPreview: payload.reply ? { id: payload.reply.id, authorUsername: payload.reply.authorUsername || payload.reply.authorId, rank: payload.reply.rank ?? "nobis", snippet: payload.reply.deleted ? "" : payload.reply.content.slice(0, 80), deleted: payload.reply.deleted } : undefined };
       qc.setQueryData(["messages", conversationId], { items: [...(prev?.items || []), optimistic] });
       setText(""); setReplyTo(null);
       return { prev, tmpId: optimistic.id };
@@ -134,22 +136,31 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["messages", conversationId] }),
   });
 
-  async function react(messageId: string, emoji: string | null, clientId: string) {
+  async function react(messageId: string, selectedEmoji: string, clientId: string) {
     const key = ["messages", conversationId] as const;
     await qc.cancelQueries({ queryKey: key });
     const previous = qc.getQueryData<{ items: DirectMessage[] }>(key);
+    const message = previous?.items.find(item => item.id === messageId);
+    const normalizedEmoji = normalizeReactionEmoji(selectedEmoji);
+    if (!normalizedEmoji.trim()) throw new Error("Reaction emoji cannot be empty");
+    const mine = message?.reactions?.find(reaction => reaction.me);
+    const emoji = mine && normalizeReactionEmoji(mine.emoji) === normalizedEmoji ? null : normalizedEmoji;
+    let nextReactions: NonNullable<DirectMessage["reactions"]>;
+    try {
+      nextReactions = setMyReactionSummary(message?.reactions || [], emoji, currentUser?.id || "u1");
+    } catch {
+      throw new ClientApiError({ code: "REACTION_LIMIT_REACHED", message: "Reaction limit reached" });
+    }
     qc.setQueryData<{ items: DirectMessage[] }>(key, old => ({
       items: (old?.items || []).map(message => {
         if (message.id !== messageId) return message;
-        try {
-          return { ...message, reactions: setMyReactionSummary(message.reactions || [], emoji, currentUser?.id || "u1") };
-        } catch {
-          return message;
-        }
+        return { ...message, reactions: nextReactions };
       }),
     }));
     try {
-      const result = await api.setMyReaction("dm", conversationId, messageId, emoji, clientId);
+      const result = emoji === null
+        ? await api.removeMyReaction("dm", conversationId, messageId, clientId)
+        : await api.setMyReaction("dm", conversationId, messageId, emoji, clientId);
       qc.setQueryData<{ items: DirectMessage[] }>(key, old => ({
         items: (old?.items || []).map(message => message.id === messageId ? { ...message, reactions: result.reactions } : message),
       }));
@@ -164,7 +175,8 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
   const items = (data?.items || []).map((m): MessageItem => ({
     id: m.id,
     authorId: m.senderId,
-    authorUsername: m.senderId === "u1" ? "amaka-eze" : peer,
+    authorUsername: m.authorUsername ?? (m.senderId === currentUser?.id ? currentUser.username : peer),
+    rank: m.rank ?? (m.senderId === currentUser?.id ? currentUser.rank : conv?.participant.rank) ?? "nobis",
     content: m.text,
     createdAt: m.createdAt,
     status: m.status,
@@ -188,7 +200,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
       <div className="md:hidden">
         <RoomHeader
           avatar={conv?.participant ? <RobotAvatar id={conv.participant.id} pictureUrl={conv.participant.avatarUrl} size={32} online={conv.presence === "online"} /> : null}
-          title={`#${peer}`}
+          title={<Username username={peer} rank={conv?.participant.rank} size={14} />}
           subtitle={<Link href={`/u/${peer}`} prefetch={false} className="hover:text-text">Online · View profile</Link>}
         />
       </div>
@@ -199,7 +211,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
           </span>
           {conv?.participant && <RobotAvatar id={conv.participant.id} pictureUrl={conv.participant.avatarUrl} size={40} online={conv.presence === "online"} />}
           <div className="min-w-0">
-            <div className="truncate font-heading font-semibold">#{peer}</div>
+            <div className="font-heading font-semibold"><Username username={peer} rank={conv?.participant.rank} size={14} /></div>
             <Link href={`/u/${peer}`} prefetch={false} className="text-xs text-muted hover:text-text">Online · View profile</Link>
           </div>
         </div>

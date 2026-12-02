@@ -1,7 +1,7 @@
 import type {
   Asset, AssetCatalogEntry, AssetCategoryGroup, AssetItem, AssetPermissions, Activity, AuthRequestCodeResponse, AuthSignupRequest, AuthSignupResponse, AuthVerifyCodeResponse,
   AuthSession, Badge, BlockedUser, Campaign, Community, CommunityDetail, CommunityMembers, Conversation, DirectMessage, DiscoverResponse, ExploreCommunity, MentionRecord, MentionScope, MentionableMember,
-  Paginated, Post, PresenceStatus, Project, ReactionScope, ReactionStreamEvent, ReactionSummary, ReactionSummaryResponse, ReactionUser, ReplyPreview, School, UserSettings, SessionDevice, CommunityNotification,
+  Paginated, Post, PresenceStatus, Project, ReactionScope, ReactionStreamEvent, ReactionSummary, ReactionSummaryResponse, ReactionUser, ReplyPreview, School, UserSettings, UserUpdate, SessionDevice, CommunityNotification,
   SearchResults, SearchSuggested, User,
   PublicRank, MeRank, RankSeen
 } from "@square/shared";
@@ -24,7 +24,7 @@ export interface Profile extends User {
   // PROPOSED: not in backend doc
   featuredProjectId?: string;
   // PROPOSED: not in backend doc
-  mutualAvatars?: { id: string; username: string; avatarUrl?: string }[];
+  mutualAvatars?: { id: string; username: string; rank?: string; avatarUrl?: string }[];
   // PROPOSED: not in backend doc
   presence?: PresenceStatus;
 }
@@ -40,8 +40,7 @@ export interface ApiClient {
   usernameAvailable(username: string): Promise<{ available: boolean }>;
   listSchools(query?: string): Promise<School[]>;
   me(): Promise<User>;
-  updateMe(data: Partial<User>): Promise<User>;
-  // PROPOSED: settings redesign
+  updateMe(data: UserUpdate): Promise<User>;
   getSettings(): Promise<UserSettings>;
   updateSettings(data: Partial<UserSettings>): Promise<UserSettings>;
   listSessionDevices(): Promise<SessionDevice[]>;
@@ -94,34 +93,13 @@ export interface ApiClient {
   signUpload(data: UploadSignRequest): Promise<UploadSignResponse>;
 
   // PROPOSED: not in backend doc
-  homeFeed(opts?: { after?: string }): Promise<Paginated<Post>>;
-
-  // PROPOSED: not in backend doc
   listProjects(assetId: string): Promise<Project[]>;
-  // PROPOSED: not in backend doc
-  getProject(id: string): Promise<Project>;
   // PROPOSED: not in backend doc
   createProject(assetId: string, data: Partial<Project>): Promise<Project>;
   // PROPOSED: not in backend doc
   listCampaigns(assetId: string): Promise<Campaign[]>;
   // PROPOSED: not in backend doc
-  getCampaign(id: string): Promise<Campaign>;
-  // PROPOSED: not in backend doc
-  joinCampaign(id: string): Promise<Campaign>;
-  // PROPOSED: not in backend doc
-  completeCampaignTask(campaignId: string, taskId: string): Promise<Campaign>;
-  // PROPOSED: not in backend doc
-  listBadges(): Promise<Badge[]>;
-  // PROPOSED: not in backend doc
   getProfile(username: string): Promise<Profile>;
-  // PROPOSED: not in backend doc
-  getProfileProjects(username: string): Promise<Project[]>;
-  // PROPOSED: not in backend doc
-  getProfileActivity(username: string): Promise<Activity[]>;
-  // PROPOSED: not in backend doc
-  getProfileBadges(username: string): Promise<Badge[]>;
-  // PROPOSED: not in backend doc
-  sharedCommunities(username: string): Promise<Community[]>;
 
   getPublicRank(username: string): Promise<PublicRank>;
   getMyRank(): Promise<MeRank>;
@@ -140,7 +118,8 @@ export interface ApiClient {
   // PROPOSED: not in backend doc
   deleteMessage(conversationId: string, messageId: string): Promise<{ ok: true }>;
   // PROPOSED: not in backend doc
-  setMyReaction(scope: ReactionScope, roomId: string, messageId: string, emoji: string | null, clientId: string): Promise<ReactionSummaryResponse>;
+  setMyReaction(scope: ReactionScope, roomId: string, messageId: string, emoji: string, clientId: string): Promise<ReactionSummaryResponse>;
+  removeMyReaction(scope: ReactionScope, roomId: string, messageId: string, clientId: string): Promise<ReactionSummaryResponse>;
   // PROPOSED: not in backend doc
   listReactionUsers(scope: ReactionScope, roomId: string, messageId: string, emoji: string, cursor?: string): Promise<Paginated<ReactionUser>>;
   // PROPOSED: not in backend doc
@@ -185,5 +164,4 @@ export interface ApiClient {
   // PROPOSED: not in backend doc
   dismissPerson(id: string): Promise<{ ok: true }>;
   // PROPOSED: not in backend doc
-  updatePrivacy(data: { showBirthday: boolean }): Promise<{ ok: true }>;
 }

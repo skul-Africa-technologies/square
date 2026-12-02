@@ -11,6 +11,7 @@ import type { Badge, Community } from "@square/shared";
 import type { Profile } from "@/lib/api/types";
 import clsx from "clsx";
 import { RankBadge } from "@/components/rank/RankBadge";
+import { Username } from "@/components/ui/Username";
 
 const HEX_POINTS = "26,3 49,16 49,42 26,55 3,42 3,16";
 
@@ -232,26 +233,20 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });
   const isOwn = mode ? mode === "own" : me ? clean.toLowerCase() === me.username.toLowerCase() : clean === "amaka-eze";
 
-  const { data, isLoading, error } = useQuery({ queryKey: ["profile", clean], queryFn: () => api.getProfile(clean), staleTime: 30_000, enabled: !!clean });
-  const rankQuery = useQuery({
-    queryKey: ["rank-key", isOwn ? "me" : clean],
-    queryFn: async () => (isOwn ? (await api.getMyRank()).rank : (await api.getPublicRank(clean)).rank),
-    enabled: !!clean,
-    staleTime: 60_000,
-  });
-  const rankKey = rankQuery.data;
+  const { data, isLoading, error } = useQuery({ queryKey: ["profile", clean], queryFn: () => api.getProfile(clean), staleTime: 300_000, enabled: !!clean });
+  const rankKey = data?.rank ?? (isOwn ? me?.rank : undefined);
 
   const peopleQuery = useQuery({
     queryKey: ["profile-people", clean, isOwn],
     queryFn: async () => {
       if (isOwn) {
         const convos = await api.listConversations();
-        return convos.map((c) => ({ id: c.otherUserId || c.participant.id, username: c.participant.username, avatarUrl: c.participant.avatarUrl }));
+        return convos.map((c) => ({ id: c.otherUserId || c.participant.id, username: c.participant.username, rank: c.participant.rank, avatarUrl: c.participant.avatarUrl }));
       }
-      return (data?.mutualAvatars || []).map((m) => ({ id: m.id, username: m.username, avatarUrl: m.avatarUrl }));
+      return (data?.mutualAvatars || []).map((m) => ({ id: m.id, username: m.username, rank: m.rank, avatarUrl: m.avatarUrl }));
     },
     enabled: tab === "people" && !!data,
-    staleTime: 30_000,
+    staleTime: 300_000,
   });
 
   const msg = useMutation({
@@ -339,7 +334,7 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
             <Icon name="back" size={16} />
           </button>
         ) : <span style={{ width: 32 }} />}
-        <b className="truncate font-heading text-[15px] font-medium" style={{ color: "var(--profile-text)" }}>{formatUsername(data.username)}</b>
+        <div className="min-w-0"><Username user={data} size={15} /></div>
       </header>
 
       <div data-profile-container className="relative mx-auto w-full max-w-[960px] px-3 md:px-5 lg:px-6">
@@ -358,8 +353,8 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
         </div>
 
         <div style={{ paddingLeft: 14, paddingRight: 14 }}>
-          <div data-testid="profile-name" className="mt-3 md:mt-2" style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.2 }}>
-            {formatUsername(data.username)}
+          <div data-testid="profile-name" className="mt-3 md:mt-2" style={{ fontSize: 22, fontWeight: 400, lineHeight: 1.3 }}>
+            <Username user={data} size={22} />
           </div>
           <div className="mt-2 flex items-center md:hidden" style={{ gap: 8 }}>
             {actionButtons}
@@ -489,7 +484,7 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
                 {peopleQuery.data.map((p) => (
                   <Link key={p.id} href={`/u/${p.username}`} className="flex items-center gap-2 rounded-xl p-2.5" style={{ background: "var(--profile-card)", border: "1px solid var(--profile-line)" }}>
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold" style={{ background: "var(--profile-chip)" }}>{p.avatarUrl ? <img src={p.avatarUrl} alt="" className="h-full w-full rounded-full object-cover" /> : getInitials(p.username)}</span>
-                    <span className="truncate text-sm">{formatUsername(p.username)}</span>
+                    <span className="min-w-0 truncate text-sm"><Username username={p.username} rank={p.rank} size={14} /></span>
                   </Link>
                 ))}
               </div>

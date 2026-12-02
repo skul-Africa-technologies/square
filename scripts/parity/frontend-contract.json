@@ -1,0 +1,4049 @@
+{
+  "generatedFrom": [
+    "frontend/lib/api/types.ts",
+    "frontend/lib/api/real.ts",
+    "frontend/lib/api/mock.ts",
+    "frontend UI event/query consumers"
+  ],
+  "mockSelector": "NEXT_PUBLIC_USE_MOCK",
+  "errorEnvelope": {
+    "format": "accepts nested {error:{...}} or bare error",
+    "fields": {
+      "code": "string",
+      "message": "string",
+      "field": "string|null|optional"
+    }
+  },
+  "apiMethodCount": 74,
+  "internalOperations": [
+    {
+      "transport": "http",
+      "method": "POST",
+      "hasBody": false,
+      "paths": [
+        "/auth/refresh"
+      ],
+      "queryParameters": []
+    }
+  ],
+  "sharedSchemas": {
+    "apiOkResponseSchema": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "literal",
+          "values": [
+            true
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "authRequestCodeRequestSchema": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "authRequestCodeResponseSchema": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "literal",
+          "values": [
+            true
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "authSessionSchema": {
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "type": "string"
+        },
+        "current": {
+          "type": "boolean"
+        },
+        "expiresAt": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "lastUsedAt": {
+          "type": "nullable",
+          "inner": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "authSignupRequestSchema": {
+      "type": "object",
+      "properties": {
+        "dateOfBirth": {
+          "type": "string"
+        },
+        "educationStatus": {
+          "type": "enum",
+          "values": [
+            "alumni",
+            "student"
+          ]
+        },
+        "schoolId": {
+          "type": "string"
+        },
+        "signupTicket": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "authSignupResponseSchema": {
+      "type": "object",
+      "properties": {
+        "user": {
+          "type": "object",
+          "properties": {
+            "avatarUrl": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "badgeIds": {
+              "type": "optional",
+              "inner": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "bannerUrl": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "bio": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "birthdayToday": {
+              "type": "optional",
+              "inner": {
+                "type": "boolean"
+              }
+            },
+            "department": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "displayName": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "educationStatus": {
+              "type": "optional",
+              "inner": {
+                "type": "enum",
+                "values": [
+                  "alumni",
+                  "student"
+                ]
+              }
+            },
+            "email": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "id": {
+              "type": "string"
+            },
+            "joinedAt": {
+              "type": "string"
+            },
+            "joinedCommunitySlugs": {
+              "type": "optional",
+              "inner": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "languages": {
+              "type": "optional",
+              "inner": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "level": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "links": {
+              "type": "optional",
+              "inner": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "location": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "presence": {
+              "type": "optional",
+              "inner": {
+                "type": "enum",
+                "values": [
+                  "hidden",
+                  "offline",
+                  "online"
+                ]
+              }
+            },
+            "profileComplete": {
+              "type": "boolean"
+            },
+            "rank": {
+              "type": "default",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "schoolId": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "schoolName": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "showBirthday": {
+              "type": "optional",
+              "inner": {
+                "type": "boolean"
+              }
+            },
+            "skills": {
+              "type": "optional",
+              "inner": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "status": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "username": {
+              "type": "string"
+            },
+            "verifiedStudent": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "authVerifyCodeRequestSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "authVerifyCodeResponseSchema": {
+      "type": "union",
+      "options": [
+        {
+          "type": "object",
+          "properties": {
+            "isNewUser": {
+              "type": "literal",
+              "values": [
+                false
+              ]
+            },
+            "user": {
+              "type": "object",
+              "properties": {
+                "avatarUrl": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "badgeIds": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "bannerUrl": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "bio": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "birthdayToday": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "boolean"
+                  }
+                },
+                "department": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "displayName": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "educationStatus": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "enum",
+                    "values": [
+                      "alumni",
+                      "student"
+                    ]
+                  }
+                },
+                "email": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "id": {
+                  "type": "string"
+                },
+                "joinedAt": {
+                  "type": "string"
+                },
+                "joinedCommunitySlugs": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "languages": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "level": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "links": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "location": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "presence": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "enum",
+                    "values": [
+                      "hidden",
+                      "offline",
+                      "online"
+                    ]
+                  }
+                },
+                "profileComplete": {
+                  "type": "boolean"
+                },
+                "rank": {
+                  "type": "default",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "schoolId": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "schoolName": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "showBirthday": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "boolean"
+                  }
+                },
+                "skills": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "status": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "username": {
+                  "type": "string"
+                },
+                "verifiedStudent": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "isNewUser": {
+              "type": "literal",
+              "values": [
+                true
+              ]
+            },
+            "signupTicket": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "communityNotificationSchema": {
+      "type": "enum",
+      "values": [
+        "all",
+        "mentions",
+        "muted"
+      ]
+    },
+    "dmMessageQuerySchema": {
+      "type": "object",
+      "properties": {
+        "after": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "emailChangeStartSchema": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "emailChangeVerifySchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "feedbackRequestSchema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "enum",
+          "values": [
+            "bug",
+            "idea",
+            "other"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "screenshotUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mentionRecordSchema": {
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "type": "string"
+        },
+        "messageId": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mentionScopeSchema": {
+      "type": "enum",
+      "values": [
+        "asset",
+        "dm"
+      ]
+    },
+    "mentionSeenRequestSchema": {
+      "type": "union",
+      "options": [
+        {
+          "type": "object",
+          "properties": {
+            "messageIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "literal",
+              "values": [
+                true
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "mentionableMembersPageSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "avatarUrl": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "id": {
+                "type": "string"
+              },
+              "presence": {
+                "type": "optional",
+                "inner": {
+                  "type": "enum",
+                  "values": [
+                    "hidden",
+                    "offline",
+                    "online"
+                  ]
+                }
+              },
+              "rank": {
+                "type": "default",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "role": {
+                "type": "optional",
+                "inner": {
+                  "type": "enum",
+                  "values": [
+                    "member",
+                    "moderator",
+                    "owner"
+                  ]
+                }
+              },
+              "schoolName": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "username": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "nextCursor": {
+          "type": "optional",
+          "inner": {
+            "type": "nullable",
+            "inner": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mentionableQuerySchema": {
+      "type": "object",
+      "properties": {
+        "cursor": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "limit": {
+          "type": "optional",
+          "inner": {
+            "type": "number"
+          }
+        },
+        "q": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactionMeBodySchema": {
+      "type": "object",
+      "properties": {
+        "emoji": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactionPathSchema": {
+      "type": "object",
+      "properties": {
+        "emoji": {
+          "type": "string"
+        },
+        "messageId": {
+          "type": "string"
+        },
+        "roomId": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "enum",
+          "values": [
+            "asset",
+            "dm"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactionStreamEventSchema": {
+      "type": "union",
+      "options": [
+        {
+          "type": "object",
+          "properties": {
+            "clientId": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "count": {
+              "type": "number"
+            },
+            "emoji": {
+              "type": "string"
+            },
+            "messageId": {
+              "type": "string"
+            },
+            "op": {
+              "type": "enum",
+              "values": [
+                "add",
+                "remove"
+              ]
+            },
+            "roomId": {
+              "type": "string"
+            },
+            "scope": {
+              "type": "enum",
+              "values": [
+                "asset",
+                "dm"
+              ]
+            },
+            "type": {
+              "type": "literal",
+              "values": [
+                "reaction.updated"
+              ]
+            },
+            "userId": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "messageId": {
+                    "type": "string"
+                  },
+                  "reactions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "number"
+                        },
+                        "emoji": {
+                          "type": "string"
+                        },
+                        "me": {
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "roomId": {
+              "type": "string"
+            },
+            "scope": {
+              "type": "enum",
+              "values": [
+                "asset",
+                "dm"
+              ]
+            },
+            "type": {
+              "type": "literal",
+              "values": [
+                "reaction.resync"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "reactionSummaryResponseSchema": {
+      "type": "object",
+      "properties": {
+        "reactions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "number"
+              },
+              "emoji": {
+                "type": "string"
+              },
+              "me": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactionUsersPageSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "avatarUrl": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "id": {
+                "type": "string"
+              },
+              "me": {
+                "type": "boolean"
+              },
+              "rank": {
+                "type": "default",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "username": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "nextCursor": {
+          "type": "optional",
+          "inner": {
+            "type": "nullable",
+            "inner": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactionUsersQuerySchema": {
+      "type": "object",
+      "properties": {
+        "cursor": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "schoolSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "institutionType": {
+          "type": "enum",
+          "values": [
+            "college_of_education",
+            "monotechnic",
+            "other",
+            "polytechnic",
+            "specialized",
+            "university"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "ownership": {
+          "type": "enum",
+          "values": [
+            "federal",
+            "private",
+            "state",
+            "unknown"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "schoolSearchQuerySchema": {
+      "type": "object",
+      "properties": {
+        "q": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "sessionDeviceSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "current": {
+          "type": "boolean"
+        },
+        "device": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "lastUsedAt": {
+          "type": "nullable",
+          "inner": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "unreadSummarySchema": {
+      "type": "object",
+      "properties": {
+        "assets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "assetId": {
+                "type": "string"
+              },
+              "mentions": {
+                "type": "number"
+              },
+              "unread": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "dm": {
+          "type": "object",
+          "properties": {
+            "mentions": {
+              "type": "number"
+            },
+            "unread": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "userSchema": {
+      "type": "object",
+      "properties": {
+        "avatarUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "badgeIds": {
+          "type": "optional",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "bannerUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "bio": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "birthdayToday": {
+          "type": "optional",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "department": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "displayName": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "educationStatus": {
+          "type": "optional",
+          "inner": {
+            "type": "enum",
+            "values": [
+              "alumni",
+              "student"
+            ]
+          }
+        },
+        "email": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "joinedAt": {
+          "type": "string"
+        },
+        "joinedCommunitySlugs": {
+          "type": "optional",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "languages": {
+          "type": "optional",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "level": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "links": {
+          "type": "optional",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "location": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "presence": {
+          "type": "optional",
+          "inner": {
+            "type": "enum",
+            "values": [
+              "hidden",
+              "offline",
+              "online"
+            ]
+          }
+        },
+        "rank": {
+          "type": "default",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "schoolId": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "schoolName": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "showBirthday": {
+          "type": "optional",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "skills": {
+          "type": "optional",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "status": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "username": {
+          "type": "string"
+        },
+        "verifiedStudent": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "userSettingsSchema": {
+      "type": "object",
+      "properties": {
+        "discoverable": {
+          "type": "default",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "dmPolicy": {
+          "type": "enum",
+          "values": [
+            "communities",
+            "everyone",
+            "none"
+          ]
+        },
+        "notifications": {
+          "type": "object",
+          "properties": {
+            "birthdays": {
+              "type": "boolean"
+            },
+            "communityAnnouncements": {
+              "type": "boolean"
+            },
+            "directMessages": {
+              "type": "boolean"
+            },
+            "email": {
+              "type": "boolean"
+            },
+            "eventReminders": {
+              "type": "boolean"
+            },
+            "inApp": {
+              "type": "boolean"
+            },
+            "mentions": {
+              "type": "boolean"
+            },
+            "reactions": {
+              "type": "boolean"
+            },
+            "replies": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "showBirthday": {
+          "type": "boolean"
+        },
+        "showCommunities": {
+          "type": "boolean"
+        },
+        "showOnline": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "userSettingsUpdateSchema": {
+      "type": "object",
+      "properties": {
+        "discoverable": {
+          "type": "optional",
+          "inner": {
+            "type": "default",
+            "inner": {
+              "type": "boolean"
+            }
+          }
+        },
+        "dmPolicy": {
+          "type": "optional",
+          "inner": {
+            "type": "enum",
+            "values": [
+              "communities",
+              "everyone",
+              "none"
+            ]
+          }
+        },
+        "notifications": {
+          "type": "optional",
+          "inner": {
+            "type": "object",
+            "properties": {
+              "birthdays": {
+                "type": "boolean"
+              },
+              "communityAnnouncements": {
+                "type": "boolean"
+              },
+              "directMessages": {
+                "type": "boolean"
+              },
+              "email": {
+                "type": "boolean"
+              },
+              "eventReminders": {
+                "type": "boolean"
+              },
+              "inApp": {
+                "type": "boolean"
+              },
+              "mentions": {
+                "type": "boolean"
+              },
+              "reactions": {
+                "type": "boolean"
+              },
+              "replies": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "showBirthday": {
+          "type": "optional",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "showCommunities": {
+          "type": "optional",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "showOnline": {
+          "type": "optional",
+          "inner": {
+            "type": "boolean"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "userUpdateSchema": {
+      "type": "object",
+      "properties": {
+        "appearOffline": {
+          "type": "optional",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "boolean"
+            }
+          }
+        },
+        "avatarUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "string"
+            }
+          }
+        },
+        "bannerUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "string"
+            }
+          }
+        },
+        "bio": {
+          "type": "optional",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "string"
+            }
+          }
+        },
+        "department": {
+          "type": "optional",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "string"
+            }
+          }
+        },
+        "displayName": {
+          "type": "optional",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "string"
+            }
+          }
+        },
+        "educationStatus": {
+          "type": "optional",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "enum",
+              "values": [
+                "alumni",
+                "student"
+              ]
+            }
+          }
+        },
+        "level": {
+          "type": "optional",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "string"
+            }
+          }
+        },
+        "links": {
+          "type": "optional",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "location": {
+          "type": "optional",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "string"
+            }
+          }
+        },
+        "showBirthday": {
+          "type": "optional",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "boolean"
+            }
+          }
+        },
+        "showCommunities": {
+          "type": "optional",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "boolean"
+            }
+          }
+        },
+        "skills": {
+          "type": "optional",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "status": {
+          "type": "optional",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "usernameAvailableQuerySchema": {
+      "type": "object",
+      "properties": {
+        "u": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "usernameAvailableResponseSchema": {
+      "type": "object",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "schemaCoverage": {
+    "methodsWithRequestSchemas": 16,
+    "methodsWithResponseSchemas": 23,
+    "methodsWithEventSchemas": 1,
+    "methodsWithoutResponseSchemas": [
+      "revokeSession",
+      "logout",
+      "logoutAll",
+      "deleteAccount",
+      "createCommunity",
+      "getCommunity",
+      "joinCommunity",
+      "leaveCommunity",
+      "listCommunityMembers",
+      "myCommunities",
+      "exploreCommunities",
+      "getAssetCatalog",
+      "listCommunityAssets",
+      "addAsset",
+      "reorderCommunityAssets",
+      "deleteAsset",
+      "updateAssetPermissions",
+      "markAssetRead",
+      "listPosts",
+      "createPost",
+      "listItems",
+      "createItem",
+      "deleteItem",
+      "signUpload",
+      "listProjects",
+      "createProject",
+      "listCampaigns",
+      "getProfile",
+      "getPublicRank",
+      "getMyRank",
+      "markRankSeen",
+      "listConversations",
+      "getOrCreateConversation",
+      "getConversation",
+      "listMessages",
+      "sendMessage",
+      "deleteMessage",
+      "markRead",
+      "blockUser",
+      "unblockUser",
+      "listBlocked",
+      "reportUser",
+      "search",
+      "searchSuggested",
+      "getPresence",
+      "setPresence",
+      "recentDms",
+      "setConversationMuted",
+      "hideConversation",
+      "discover"
+    ]
+  },
+  "methods": [
+    {
+      "method": "requestCode",
+      "request": [
+        {
+          "name": "email",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<AuthRequestCodeResponse & { retryAfter?: number }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/auth/request-code"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "authRequestCodeRequestSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "authRequestCodeResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "verifyCode",
+      "request": [
+        {
+          "name": "email",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "code",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<AuthVerifyCodeResponse & { retryAfter?: number }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/auth/verify-code"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "authVerifyCodeRequestSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "authVerifyCodeResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "signup",
+      "request": [
+        {
+          "name": "data",
+          "type": "AuthSignupRequest",
+          "optional": false
+        }
+      ],
+      "response": "Promise<AuthSignupResponse>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/auth/signup"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "authSignupRequestSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "authSignupResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "mutates-mock-state"
+      ]
+    },
+    {
+      "method": "listSessions",
+      "request": [],
+      "response": "Promise<AuthSession[]>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/auth/sessions"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "authSessionSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "revokeSession",
+      "request": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<void>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "DELETE",
+          "hasBody": false,
+          "paths": [
+            "/auth/sessions/:id"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "logout",
+      "request": [],
+      "response": "Promise<void>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": false,
+          "paths": [
+            "/auth/logout"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "logoutAll",
+      "request": [],
+      "response": "Promise<void>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": false,
+          "paths": [
+            "/auth/logout-all"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "usernameAvailable",
+      "request": [
+        {
+          "name": "username",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ available: boolean }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/users/username-available?u=:u"
+          ],
+          "queryParameters": [
+            "u"
+          ]
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "usernameAvailableQuerySchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "usernameAvailableResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "listSchools",
+      "request": [
+        {
+          "name": "query",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "response": "Promise<School[]>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/schools?q=:q"
+          ],
+          "queryParameters": [
+            "q"
+          ]
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "schoolSearchQuerySchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "schoolSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "me",
+      "request": [],
+      "response": "Promise<User>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/me"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "userSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "updateMe",
+      "request": [
+        {
+          "name": "data",
+          "type": "UserUpdate",
+          "optional": false
+        }
+      ],
+      "response": "Promise<User>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "PATCH",
+          "hasBody": true,
+          "paths": [
+            "/me"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "userUpdateSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "userSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "getSettings",
+      "request": [],
+      "response": "Promise<UserSettings>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/me/settings"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "userSettingsSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "updateSettings",
+      "request": [
+        {
+          "name": "data",
+          "type": "Partial<UserSettings>",
+          "optional": false
+        }
+      ],
+      "response": "Promise<UserSettings>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "PATCH",
+          "hasBody": true,
+          "paths": [
+            "/me/settings"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "userSettingsUpdateSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "userSettingsSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "listSessionDevices",
+      "request": [],
+      "response": "Promise<SessionDevice[]>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/me/sessions"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "sessionDeviceSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "startEmailChange",
+      "request": [
+        {
+          "name": "email",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/me/email-change/start"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "emailChangeStartSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "apiOkResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "verifyEmailChange",
+      "request": [
+        {
+          "name": "code",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/me/email-change/verify"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "emailChangeVerifySchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "apiOkResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "mutates-mock-state"
+      ]
+    },
+    {
+      "method": "sendFeedback",
+      "request": [
+        {
+          "name": "data",
+          "type": "{ category: \"bug\" | \"idea\" | \"other\"; message: string; screenshotUrl?: string }",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/feedback"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "feedbackRequestSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "apiOkResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "deleteAccount",
+      "request": [
+        {
+          "name": "username",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "DELETE",
+          "hasBody": true,
+          "paths": [
+            "/me"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "setCommunityNotification",
+      "request": [
+        {
+          "name": "communityId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "value",
+          "type": "CommunityNotification",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "PATCH",
+          "hasBody": true,
+          "paths": [
+            "/me/communities/:communityId/notification"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "communityNotificationSchema"
+          ],
+          "direction": "unknown"
+        },
+        {
+          "schemas": [
+            "apiOkResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "createCommunity",
+      "request": [
+        {
+          "name": "data",
+          "type": "Partial<Community>",
+          "optional": false
+        }
+      ],
+      "response": "Promise<Community>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/communities"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": [
+        "mutates-mock-state"
+      ]
+    },
+    {
+      "method": "getCommunity",
+      "request": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<CommunityDetail>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/communities/:id"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "joinCommunity",
+      "request": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": false,
+          "paths": [
+            "/communities/:id/join"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "leaveCommunity",
+      "request": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "DELETE",
+          "hasBody": false,
+          "paths": [
+            "/communities/:id/membership"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "listCommunityMembers",
+      "request": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<CommunityMembers>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/communities/:id/members"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": [
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "myCommunities",
+      "request": [],
+      "response": "Promise<Community[]>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/me/communities"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "exploreCommunities",
+      "request": [
+        {
+          "name": "params",
+          "type": "{ q?: string; category?: string; sort?: \"top\" | \"new\"; school?: string; cursor?: string }",
+          "optional": true
+        }
+      ],
+      "response": "Promise<Paginated<ExploreCommunity>>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/explore/communities?{query}",
+            "/explore/communities"
+          ],
+          "queryParameters": [
+            "category",
+            "cursor",
+            "q",
+            "school",
+            "sort"
+          ]
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": [
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "getAssetCatalog",
+      "request": [],
+      "response": "Promise<AssetCatalogEntry[]>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/asset-catalog"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "listCommunityAssets",
+      "request": [
+        {
+          "name": "communitySlug",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<AssetCategoryGroup[]>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/communities/:slug/assets"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "addAsset",
+      "request": [
+        {
+          "name": "communityId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "catalogKey",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<Asset>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/communities/:communitySlug/assets"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": [
+        "mutates-mock-state"
+      ]
+    },
+    {
+      "method": "reorderCommunityAssets",
+      "request": [
+        {
+          "name": "communitySlug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "assetIds",
+          "type": "string[]",
+          "optional": false
+        }
+      ],
+      "response": "Promise<AssetCategoryGroup[]>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "PUT",
+          "hasBody": true,
+          "paths": [
+            "/communities/:slug/assets/order"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "deleteAsset",
+      "request": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "DELETE",
+          "hasBody": false,
+          "paths": [
+            "/assets/:assetId"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "updateAssetPermissions",
+      "request": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "permissions",
+          "type": "AssetPermissions",
+          "optional": false
+        }
+      ],
+      "response": "Promise<Asset>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "PATCH",
+          "hasBody": true,
+          "paths": [
+            "/assets/:assetId/permissions"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "markAssetRead",
+      "request": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": false,
+          "paths": [
+            "/assets/:assetId/read"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "listPosts",
+      "request": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "opts",
+          "type": "{ cursor?: string; after?: string }",
+          "optional": true
+        }
+      ],
+      "response": "Promise<Paginated<Post>>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/assets/:assetId/posts?after=:after",
+            "/assets/:assetId/posts?cursor=:cursor",
+            "/assets/:assetId/posts"
+          ],
+          "queryParameters": [
+            "after",
+            "cursor"
+          ]
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": [
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "createPost",
+      "request": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "{ content: string; media?: Post[\"media\"]; replyToId?: string; replyPreview?: ReplyPreview }",
+          "optional": false
+        }
+      ],
+      "response": "Promise<Post>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/assets/:assetId/posts"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": [
+        "ordered-results",
+        "mutates-mock-state"
+      ]
+    },
+    {
+      "method": "listItems",
+      "request": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<AssetItem[]>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/assets/:assetId/items"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": [
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "createItem",
+      "request": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "Partial<AssetItem>",
+          "optional": false
+        }
+      ],
+      "response": "Promise<AssetItem>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/assets/:assetId/items"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": [
+        "ordered-results",
+        "mutates-mock-state"
+      ]
+    },
+    {
+      "method": "deleteItem",
+      "request": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "itemId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "DELETE",
+          "hasBody": false,
+          "paths": [
+            "/assets/:assetId/items/:itemId"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "signUpload",
+      "request": [
+        {
+          "name": "data",
+          "type": "UploadSignRequest",
+          "optional": false
+        }
+      ],
+      "response": "Promise<UploadSignResponse>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/uploads/sign"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "listProjects",
+      "request": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<Project[]>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/assets/:assetId/projects"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "createProject",
+      "request": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "Partial<Project>",
+          "optional": false
+        }
+      ],
+      "response": "Promise<Project>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/assets/:assetId/projects"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": [
+        "mutates-mock-state"
+      ]
+    },
+    {
+      "method": "listCampaigns",
+      "request": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<Campaign[]>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/assets/:assetId/campaigns"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "getProfile",
+      "request": [
+        {
+          "name": "username",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<Profile>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/u/:username"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "getPublicRank",
+      "request": [
+        {
+          "name": "username",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<PublicRank>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/users/:username/rank"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "getMyRank",
+      "request": [],
+      "response": "Promise<MeRank>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/me/rank"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "markRankSeen",
+      "request": [],
+      "response": "Promise<RankSeen>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": false,
+          "paths": [
+            "/me/rank/seen"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "listConversations",
+      "request": [],
+      "response": "Promise<Conversation[]>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/dm/conversations"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": [
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "getOrCreateConversation",
+      "request": [
+        {
+          "name": "username",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<Conversation>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/dm/conversations"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "getConversation",
+      "request": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<Conversation>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/dm/conversations/:id"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "listMessages",
+      "request": [
+        {
+          "name": "conversationId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "opts",
+          "type": "{ after?: string }",
+          "optional": true
+        }
+      ],
+      "response": "Promise<Paginated<DirectMessage>>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/dm/conversations/:conversationId/messages?after=:after",
+            "/dm/conversations/:conversationId/messages"
+          ],
+          "queryParameters": [
+            "after"
+          ]
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "dmMessageQuerySchema"
+          ],
+          "direction": "request"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": [
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "sendMessage",
+      "request": [
+        {
+          "name": "conversationId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "opts",
+          "type": "{ replyToId?: string; replyPreview?: ReplyPreview }",
+          "optional": true
+        }
+      ],
+      "response": "Promise<DirectMessage>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/dm/conversations/:conversationId/messages"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": [
+        "ordered-results",
+        "mutates-mock-state"
+      ]
+    },
+    {
+      "method": "deleteMessage",
+      "request": [
+        {
+          "name": "conversationId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "messageId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "DELETE",
+          "hasBody": false,
+          "paths": [
+            "/dm/conversations/:conversationId/messages/:messageId"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "setMyReaction",
+      "request": [
+        {
+          "name": "scope",
+          "type": "ReactionScope",
+          "optional": false
+        },
+        {
+          "name": "roomId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "messageId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "emoji",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "clientId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<ReactionSummaryResponse>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "PUT",
+          "hasBody": true,
+          "paths": [
+            "/dm/messages/:messageId/reactions/me",
+            "/messages/:messageId/reactions/me"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "reactionMeBodySchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "reactionSummaryResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "removeMyReaction",
+      "request": [
+        {
+          "name": "scope",
+          "type": "ReactionScope",
+          "optional": false
+        },
+        {
+          "name": "roomId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "messageId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "clientId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<ReactionSummaryResponse>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "DELETE",
+          "hasBody": false,
+          "paths": [
+            "/dm/messages/:messageId/reactions/me",
+            "/messages/:messageId/reactions/me"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "reactionSummaryResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "listReactionUsers",
+      "request": [
+        {
+          "name": "scope",
+          "type": "ReactionScope",
+          "optional": false
+        },
+        {
+          "name": "roomId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "messageId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "emoji",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "cursor",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "response": "Promise<Paginated<ReactionUser>>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/dm/messages/:messageId/reactions/:emoji/users?{query}",
+            "/dm/messages/:messageId/reactions/:emoji/users",
+            "/messages/:messageId/reactions/:emoji/users?{query}",
+            "/messages/:messageId/reactions/:emoji/users"
+          ],
+          "queryParameters": [
+            "cursor"
+          ]
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "reactionPathSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "reactionUsersQuerySchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "reactionUsersPageSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": [
+        "pagination-or-limit",
+        "mutates-mock-state"
+      ]
+    },
+    {
+      "method": "subscribeReactionEvents",
+      "request": [
+        {
+          "name": "scope",
+          "type": "ReactionScope",
+          "optional": false
+        },
+        {
+          "name": "roomId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "listener",
+          "type": "(event: ReactionStreamEvent) => void",
+          "optional": false
+        }
+      ],
+      "response": "() => void",
+      "operations": [
+        {
+          "transport": "sse",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/stream"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "reactionStreamEventSchema"
+          ],
+          "direction": "event"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": [
+        "realtime-reaction-events",
+        "mutates-mock-state"
+      ]
+    },
+    {
+      "method": "listMentions",
+      "request": [
+        {
+          "name": "scope",
+          "type": "MentionScope",
+          "optional": false
+        },
+        {
+          "name": "roomId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<MentionRecord[]>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/dm/conversations/:roomId/mentions?unread=true",
+            "/assets/:roomId/mentions?unread=true"
+          ],
+          "queryParameters": [
+            "unread"
+          ]
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "mentionScopeSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "mentionRecordSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": [
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "markMentionsSeen",
+      "request": [
+        {
+          "name": "scope",
+          "type": "MentionScope",
+          "optional": false
+        },
+        {
+          "name": "roomId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "{ messageIds?: string[]; all?: true }",
+          "optional": false
+        },
+        {
+          "name": "options",
+          "type": "{ keepalive?: boolean }",
+          "optional": true
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/dm/conversations/:roomId/mentions/seen",
+            "/assets/:roomId/mentions/seen"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "mentionScopeSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "mentionSeenRequestSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "apiOkResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "mentionableMembers",
+      "request": [
+        {
+          "name": "scope",
+          "type": "MentionScope",
+          "optional": false
+        },
+        {
+          "name": "roomId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "params",
+          "type": "{ q?: string; cursor?: string; limit?: number }",
+          "optional": true
+        }
+      ],
+      "response": "Promise<Paginated<MentionableMember>>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/dm/conversations/:roomId/mentionable?{query}",
+            "/dm/conversations/:roomId/mentionable",
+            "/assets/:roomId/mentionable?{query}",
+            "/assets/:roomId/mentionable"
+          ],
+          "queryParameters": [
+            "cursor",
+            "limit",
+            "q"
+          ]
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "mentionScopeSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "mentionableQuerySchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "mentionableMembersPageSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": [
+        "pagination-or-limit",
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "markRead",
+      "request": [
+        {
+          "name": "conversationId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/dm/conversations/:conversationId/read"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "unreadCount",
+      "request": [],
+      "response": "Promise<{ unread: number; mentions: number }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/me/unread"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "unreadSummarySchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "blockUser",
+      "request": [
+        {
+          "name": "username",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/me/blocks"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": [
+        "mutates-mock-state"
+      ]
+    },
+    {
+      "method": "unblockUser",
+      "request": [
+        {
+          "name": "username",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "DELETE",
+          "hasBody": false,
+          "paths": [
+            "/me/blocks/:username"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "listBlocked",
+      "request": [],
+      "response": "Promise<BlockedUser[]>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/me/blocks"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "reportUser",
+      "request": [
+        {
+          "name": "username",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/reports"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "search",
+      "request": [
+        {
+          "name": "q",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<SearchResults>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/search?q=:q"
+          ],
+          "queryParameters": [
+            "q"
+          ]
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "searchSuggested",
+      "request": [],
+      "response": "Promise<SearchSuggested>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/search/suggested"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "getPresence",
+      "request": [
+        {
+          "name": "ids",
+          "type": "string[]",
+          "optional": false
+        }
+      ],
+      "response": "Promise<Record<string, PresenceStatus>>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/presence?ids={,}"
+          ],
+          "queryParameters": [
+            "ids"
+          ]
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "setPresence",
+      "request": [
+        {
+          "name": "mode",
+          "type": "\"online\" | \"offline\"",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ presence: PresenceStatus }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "PATCH",
+          "hasBody": true,
+          "paths": [
+            "/me/presence"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "recentDms",
+      "request": [
+        {
+          "name": "limit",
+          "type": "number",
+          "optional": true
+        }
+      ],
+      "response": "Promise<Conversation[]>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/dm/conversations?limit=:limit"
+          ],
+          "queryParameters": [
+            "limit"
+          ]
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": [
+        "pagination-or-limit",
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "setConversationMuted",
+      "request": [
+        {
+          "name": "conversationId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "muted",
+          "type": "boolean",
+          "optional": false
+        }
+      ],
+      "response": "Promise<Conversation>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "PATCH",
+          "hasBody": true,
+          "paths": [
+            "/dm/conversations/:conversationId"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "hideConversation",
+      "request": [
+        {
+          "name": "conversationId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "DELETE",
+          "hasBody": false,
+          "paths": [
+            "/dm/conversations/:conversationId"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "discover",
+      "request": [],
+      "response": "Promise<DiscoverResponse>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/discover"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "dismissPerson",
+      "request": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": false,
+          "paths": [
+            "/discover/people/:id/dismiss"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "apiOkResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    }
+  ],
+  "uiBehaviors": {
+    "optimisticUpdateFiles": [
+      "frontend/features/assets/AddAssetDialog.tsx",
+      "frontend/features/communities/CommunityAssetView.tsx",
+      "frontend/features/communities/ExploreView.tsx",
+      "frontend/features/dm/ThreadView.tsx"
+    ],
+    "cacheInvalidationFiles": [
+      "frontend/components/messages/useMentionJump.tsx",
+      "frontend/components/shell/CreateCommunityModal.tsx",
+      "frontend/components/shell/UserPanel.tsx",
+      "frontend/features/assets/AddAssetDialog.tsx",
+      "frontend/features/assets/AssetRowActions.tsx",
+      "frontend/features/assets/MemberList.tsx",
+      "frontend/features/communities/CommunityAssetView.tsx",
+      "frontend/features/communities/ExploreView.tsx",
+      "frontend/features/dm/MessagesPanel.tsx",
+      "frontend/features/dm/MobileHub.tsx",
+      "frontend/features/dm/ThreadView.tsx",
+      "frontend/features/home/HomeHub.tsx",
+      "frontend/features/home/MobileHomeHub.tsx",
+      "frontend/features/profile/EditProfileView.tsx",
+      "frontend/features/profile/ProfileView.tsx",
+      "frontend/features/profile/SettingsView.tsx",
+      "frontend/features/settings/SettingsScreens.tsx"
+    ],
+    "sseEndpoints": [
+      {
+        "file": "frontend/features/dm/ThreadView.tsx",
+        "urlExpression": "\"/api/me/stream\""
+      },
+      {
+        "file": "frontend/lib/api/real.ts",
+        "urlExpression": "`${appConfig.apiUrl}/stream`"
+      }
+    ],
+    "realtimeConsumers": {
+      "reaction.resync": [
+        "frontend/features/communities/CommunityAssetView.tsx",
+        "frontend/features/dm/ThreadView.tsx",
+        "frontend/lib/api/real.ts"
+      ],
+      "SSE connection": [
+        "frontend/features/dm/ThreadView.tsx",
+        "frontend/lib/api/real.ts"
+      ],
+      "SSE message": [
+        "frontend/features/dm/ThreadView.tsx"
+      ],
+      "reaction.updated": [
+        "frontend/lib/api/mock.ts",
+        "frontend/lib/api/real.ts"
+      ]
+    }
+  }
+}

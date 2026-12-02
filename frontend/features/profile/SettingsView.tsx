@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { Username } from "@/components/ui/Username";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { validateUpload } from "@/lib/upload";
@@ -68,7 +69,7 @@ export function SettingsView() {
         <div className="space-y-2">
           {(blocked || []).map(u => (
             <div key={u.id} className="flex items-center justify-between rounded-lg border bg-bg-2 p-2">
-              <span className="text-sm">#{u.username}</span>
+              <span className="text-sm"><Username username={u.username} rank={u.rank} size={14} /></span>
               <Button size="sm" variant="secondary" onClick={() => unblock.mutate(u.username)} disabled={unblock.isPending}>Unblock</Button>
             </div>
           ))}

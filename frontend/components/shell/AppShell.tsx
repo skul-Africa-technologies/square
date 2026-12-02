@@ -18,6 +18,7 @@ export function AppShell({ children, rightRail }: { children: ReactNode; rightRa
   const pathname = usePathname();
   const router = useRouter();
 
+  const isRoomScreen = /^\/dm\/[^/]+/.test(pathname) || /^\/c\/[^/]+\/[^/]+/.test(pathname);
   const isHub = pathname === "/home" || pathname === "/dm" || pathname === "/messages" || pathname === "/inbox";
   const isProfileView = /^\/u\/[^/]+$/.test(pathname);
   const showMessagesPanel = pathname === "/home" || pathname === "/messages" || pathname.startsWith("/dm") || isProfileView;
@@ -121,7 +122,7 @@ export function AppShell({ children, rightRail }: { children: ReactNode; rightRa
             {showMessagesPanel ? <MessagesPanel /> : <AppSidebar />}
           </div>
           <main className="main-area min-w-0 min-h-0">
-            <PageTransition>{children}</PageTransition>
+            <PageTransition className={isRoomScreen ? "flex min-h-0 flex-1 flex-col" : undefined}>{children}</PageTransition>
           </main>
           {rightRail ? <aside className="right-rail h-[100dvh] overflow-y-auto border-l bg-bg-2 p-4">{rightRail}</aside> : null}
         </div>

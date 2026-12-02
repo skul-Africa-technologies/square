@@ -9,6 +9,7 @@ import { toDisplayUsername, getInitials } from "@square/shared";
 import type { CommunityMember } from "@square/shared";
 import { PresenceDot } from "@/components/shell/PresenceDot";
 import clsx from "clsx";
+import { Username } from "@/components/ui/Username";
 
 function roleChip(role: CommunityMember["role"]) {
   if (role === "owner") return <span className="rounded bg-lime-tint px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-lime">Owner</span>;
@@ -31,7 +32,7 @@ export function MemberList({ communityId, onClose }: { communityId: string; onCl
   const qc = useQueryClient();
   const [selected, setSelected] = useState<CommunityMember | null>(null);
   const [showOffline, setShowOffline] = useState(false);
-  const { data, isLoading } = useQuery({ queryKey: ["members", communityId], queryFn: () => api.listCommunityMembers(communityId), staleTime: 30_000 }); // PROPOSED
+  const { data, isLoading } = useQuery({ queryKey: ["members", communityId], queryFn: () => api.listCommunityMembers(communityId), staleTime: 300_000 }); // PROPOSED
 
   async function message(username: string) {
     const c = await api.getOrCreateConversation(username); // PROPOSED
@@ -45,7 +46,7 @@ export function MemberList({ communityId, onClose }: { communityId: string; onCl
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-hi text-[10px] font-semibold">{getInitials(m.username)}</span>
         <PresenceDot status={m.presence} className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 border-bg-2" />
       </span>
-      <span className={clsx("min-w-0 flex-1 truncate text-sm", m.id === "u1" ? "text-name-self" : "text-name-other")}>{toDisplayUsername(m.username)}</span>
+      <span className="min-w-0 flex-1 truncate text-sm"><Username username={m.username} rank={m.rank} size={14} /></span>
       {roleChip(m.role)}
     </button>
   );
@@ -79,7 +80,7 @@ export function MemberList({ communityId, onClose }: { communityId: string; onCl
           <div className="mb-2 flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-hi text-xs font-semibold">{getInitials(selected.username)}</span>
             <div className="min-w-0">
-              <div className={clsx("truncate text-sm", selected.id === "u1" ? "text-name-self" : "text-name-other")}>{toDisplayUsername(selected.username)}</div>
+              <div className="truncate text-sm"><Username username={selected.username} rank={selected.rank} size={14} /></div>
               <div className="text-[11px] capitalize text-muted">{selected.role}</div>
             </div>
           </div>

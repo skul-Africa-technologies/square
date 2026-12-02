@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { getInitials, type MentionScope, type MentionableMember } from "@square/shared";
 import { api } from "@/lib/api";
 import clsx from "clsx";
+import { Username } from "@/components/ui/Username";
 
 const USERNAME_CHARS = String.raw`[\p{L}\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F]+(?:-[\p{L}\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F]+)*`;
 const QUERY_CHARS = String.raw`[\p{L}\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F-]*`;
@@ -52,6 +53,7 @@ export function MentionInput({
   const [scrollTop, setScrollTop] = useState(0);
   const count = useMemo(() => insertedMentionCount(value), [value]);
   const active = open ? activeMention(value, caret) : null;
+  const isActive = active !== null;
   const query = active?.query || "";
   const limitReached = count >= 5;
 
@@ -81,20 +83,20 @@ export function MentionInput({
 
   useEffect(() => {
     const list = listRef.current;
-    if (!active || !list) return;
+    if (!isActive || !list) return;
     const top = selected * 44;
     if (top < list.scrollTop) list.scrollTop = top;
     else if (top + 44 > list.scrollTop + list.clientHeight) list.scrollTop = top + 44 - list.clientHeight;
-  }, [active, selected]);
+  }, [isActive, selected]);
 
   useEffect(() => {
-    if (!active) {
+    if (!isActive) {
       setMembers([]);
       setCursor(null);
       return;
     }
     void loadPage(null, true);
-  }, [active, loadPage]);
+  }, [isActive, loadPage]);
 
   function insert(member: MentionableMember) {
     if (limitReached) return;
@@ -193,7 +195,7 @@ export function MentionInput({
                     {getInitials(member.username)}
                     {member.presence === "online" && <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-bg-2 bg-lime" />}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-lime">#{member.username.replace(/^#/, "")}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm"><Username username={member.username} rank={member.rank} size={14} /></span>
                   <span className="max-w-[120px] shrink-0 truncate rounded-full bg-surface px-2 py-0.5 text-[10px] text-muted">
                     {member.role === "owner" ? "Owner" : member.role === "moderator" ? "Moderator" : member.schoolName || "Member"}
                   </span>

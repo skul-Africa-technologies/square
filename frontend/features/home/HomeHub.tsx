@@ -10,6 +10,7 @@ import { formatUsername, getInitials, plural, pluralWord } from "@square/shared"
 import { useNow, useMounted } from "@/lib/time";
 import { AngleButton, HexBadge, RobotAvatar } from "@/components/ui/redesign";
 import { HomeFamily } from "./HomeFamily";
+import { Username } from "@/components/ui/Username";
 
 // ─── localStorage key ────────────────────────────────────────────────────────
 const DISMISSED_KEY = "square:dismissedPeople";
@@ -22,12 +23,12 @@ interface CommunityItem {
   bannerUrl?: string; avatar?: string; isPublic: boolean;
 }
 interface PersonItem {
-  id: string; username: string; displayName?: string; avatarUrl?: string;
+  id: string; username: string; rank?: string; displayName?: string; avatarUrl?: string;
   schoolName?: string; sharedCommunities: number; sharedInterests: string[];
   interests: string[]; canMessage: boolean;
 }
 interface BirthdayItem {
-  id: string; username: string; displayName?: string;
+  id: string; username: string; rank?: string; displayName?: string;
   avatarUrl?: string; isCurrentUser?: boolean;
 }
 interface EventItem {
@@ -35,7 +36,7 @@ interface EventItem {
   date: string; time?: string; place?: string;
 }
 interface StudentItem {
-  id: string; username: string; displayName?: string; avatarUrl?: string;
+  id: string; username: string; rank?: string; displayName?: string; avatarUrl?: string;
 }
 
 // ─── Colour palette for generated banners ───────────────────────────────────
@@ -88,7 +89,7 @@ export function HomeHub() {
 
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });
   const { data: discover, isLoading, isError, refetch } = useQuery({
-    queryKey: ["discover"], queryFn: () => api.discover(), staleTime: 60_000,
+    queryKey: ["discover"], queryFn: () => api.discover(), staleTime: 300_000,
   });
 
   // load dismissed ids
@@ -173,7 +174,7 @@ export function HomeHub() {
           className="flex shrink-0 items-center gap-3 border-b bg-lime-tint px-4 py-2.5 text-sm"
         >
           <span aria-hidden="true">🎂</span>
-          <span className="font-heading font-semibold">Happy birthday, <span className="text-name-self">{formatUsername(me.username)}</span>!</span>
+          <span className="font-heading font-semibold">Happy birthday, <Username user={me} size={14} />!</span>
           <button
             type="button" onClick={dismissBirthday} aria-label="Dismiss birthday banner"
             className="ml-auto flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text"
@@ -347,8 +348,8 @@ function HeroCard({ me, now }: { me?: { username: string; skills?: string[] } | 
             <p className="text-[14px] text-[var(--muted)] leading-none md:text-[28px] md:leading-[1.2]">
               {greeting},
             </p>
-            <p className="text-[26px] font-[700] leading-[1.1] font-[var(--font-space-grotesk)] text-blue-strong truncate min-w-0 md:text-[28px] md:leading-[1.2]">
-              {me ? formatUsername(me.username) : "…"}
+            <p className="min-w-0">
+              {me ? <Username user={me} size={28} /> : "…"}
             </p>
             <p className="text-[13px] text-[var(--muted)] leading-[1.4] line-clamp-2 max-w-[60%] md:line-clamp-none md:max-w-none mt-2 md:mt-6">
               Pick up a chat or find a new community.
@@ -686,8 +687,8 @@ function PersonRow({ person, onDismiss, divider }: { person: PersonItem; onDismi
 
       {/* Text */}
       <div style={{ minWidth: 0 }}>
-        <p style={{ margin: 0, fontSize: 14, fontWeight: 600, fontFamily: "var(--font-space-grotesk)", color: "var(--lime)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {formatUsername(person.username)}
+        <p style={{ margin: 0, fontSize: 14, whiteSpace: "nowrap" }}>
+          <Username username={person.username} rank={person.rank} size={14} />
         </p>
         <p style={{ margin: "2px 0 0", fontSize: 13, color: "var(--muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
           {meta || "\u00A0"}
@@ -762,8 +763,8 @@ function BirthdayRow({ person, divider }: { person: BirthdayItem; divider: boole
 
       {/* Text */}
       <div style={{ minWidth: 0 }}>
-        <p style={{ margin: 0, fontSize: 13, fontWeight: 600, fontFamily: "var(--font-space-grotesk)", color: "var(--text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {formatUsername(person.username)}
+        <p style={{ margin: 0, fontSize: 13, whiteSpace: "nowrap" }}>
+          <Username username={person.username} rank={person.rank} size={13} />
         </p>
         <p style={{ margin: 0, fontSize: 12, color: "var(--muted)" }}>Birthday today</p>
       </div>
@@ -909,7 +910,7 @@ function NewStudentsRow({ students }: { students: StudentItem[] }) {
           }}>
             {getInitials(s.username)}
           </span>
-          <span style={{ color: "var(--lime)", fontWeight: 600 }}>{formatUsername(s.username)}</span>
+          <Username username={s.username} rank={s.rank} size={13} />
           <span style={{ color: "var(--muted)" }}>Say hi</span>
         </a>
       ))}

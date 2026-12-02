@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { Logger } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DatabaseService, RedisRateLimiter, RedisService } from "@square/kernel";
@@ -200,7 +201,7 @@ describe("IdentityController auth codes", () => {
       { email: "student@example.com", code: "123456" },
       request,
       reply,
-    )).rejects.toMatchObject({ status: 429, code: "too_many_attempts" });
+    )).rejects.toMatchObject({ status: 429, code: "too_many_attempts", retryAfterSeconds: 600 });
     expect(attempts).toBe(5);
   });
 });
@@ -222,6 +223,50 @@ describe("IdentityController blocks", () => {
       user: { id: "user-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
     } as never)).rejects.toMatchObject({ status: 400, code: "validation_failed" });
     expect(query).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("IdentityController public profiles", () => {
+  it("includes only the public rank key and excludes rank progress data", async () => {
+    const query = vi.fn(async () => ({
+      rows: [{
+        id: "user-1",
+        username: "ranked-user",
+        verified_student: true,
+        joined_at: new Date("2025-01-01T00:00:00.000Z"),
+        birthday_opt_in: false,
+        birthday_md: new Intl.DateTimeFormat("en-US", {
+          timeZone: "Africa/Lagos",
+          month: "2-digit",
+          day: "2-digit",
+        }).formatToParts(new Date()).filter((part) => part.type === "month" || part.type === "day").map((part) => part.value).join("-"),
+      }],
+      rowCount: 1,
+    }));
+    const database = { pool: { query } } as unknown as DatabaseService;
+    const redis = { client: {} } as unknown as RedisService;
+    const limiter = { consume: vi.fn() } as unknown as RedisRateLimiter;
+    const ranks = { load: vi.fn(async () => new Map([["user-1", "protocol"]])) };
+    const controller = new IdentityController(
+      database,
+      redis,
+      limiter,
+      parseBackendConfig({ NODE_ENV: "test", DATABASE_URL: "postgresql://square:square@127.0.0.1:5432/square" }),
+      ranks as never,
+    );
+
+    const profile = await controller.publicProfile("#ranked-user");
+
+    expect(profile).toMatchObject({
+      username: "ranked-user",
+      rank: "protocol",
+      showBirthday: false,
+      birthdayToday: false,
+    });
+    expect(Object.keys(profile)).not.toEqual(expect.arrayContaining([
+      "xp", "xpTotal", "progress", "progressPercent", "thresholds", "history",
+    ]));
+    expect(ranks.load).toHaveBeenCalledWith(["user-1"]);
   });
 });
 
@@ -375,13 +420,45 @@ describe("IdentityController sessions", () => {
       user: { id: "user-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
     } as never)).resolves.toEqual([{
       id: "session-1",
-      createdAt: sessions[0].created_at,
-      lastUsedAt: sessions[0].last_used_at,
-      expiresAt: sessions[0].expires_at,
+      createdAt: sessions[0].created_at.toISOString(),
+      lastUsedAt: sessions[0].last_used_at.toISOString(),
+      expiresAt: sessions[0].expires_at.toISOString(),
       current: true,
     }]);
     expect(query.mock.calls[0]?.[0]).toContain("account_id = $1");
     expect(query.mock.calls[0]?.[0]).toContain("revoked_at IS NULL");
+    expect(query.mock.calls[0]?.[1]).toEqual(["user-1"]);
+  });
+
+  it("returns active session devices with schema-safe timestamps and labels", async () => {
+    const sessions = [{
+      id: "session-1",
+      created_at: new Date("2026-01-01T00:00:00.000Z"),
+      last_used_at: null,
+      expires_at: new Date("2026-02-01T00:00:00.000Z"),
+      device_label: "Mac",
+      browser_label: "Chrome",
+    }];
+    const query = vi.fn(async () => ({ rows: sessions, rowCount: 1 }));
+    const controller = new IdentityController(
+      { pool: { query } } as unknown as DatabaseService,
+      {} as RedisService,
+      {} as RedisRateLimiter,
+      parseBackendConfig({ NODE_ENV: "test", DATABASE_URL: "postgresql://square:square@127.0.0.1:5432/square" }),
+    );
+
+    await expect(controller.sessionDevices({
+      user: { id: "user-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+    } as never)).resolves.toEqual([{
+      id: "session-1",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      lastUsedAt: null,
+      expiresAt: "2026-02-01T00:00:00.000Z",
+      current: true,
+      device: "Mac",
+      browser: "Chrome",
+    }]);
+    expect(query.mock.calls[0]?.[0]).toContain("account_id = $1");
     expect(query.mock.calls[0]?.[1]).toEqual(["user-1"]);
   });
 
@@ -399,6 +476,105 @@ describe("IdentityController sessions", () => {
     } as never)).rejects.toMatchObject({ status: 404, code: "not_found" });
     expect(query.mock.calls[0]?.[0]).toContain("account_id = $2");
     expect(query.mock.calls[0]?.[1]).toEqual(["other-user-session", "user-1"]);
+  });
+});
+
+describe("IdentityController email change", () => {
+  const pepper = "p".repeat(32);
+  const codeHash = (userId: string, email: string, code: string) =>
+    createHmac("sha256", pepper).update(`${userId}:${email}:${code}`).digest("hex");
+
+  it("sends a one-time email-change code to the normalized, unclaimed address", async () => {
+    const query = vi.fn()
+      .mockResolvedValueOnce({ rows: [{ email: "old@example.com" }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 });
+    const set = vi.fn(async () => "OK");
+    const limiter = { consume: vi.fn(async () => ({ allowed: true, limit: 3, remaining: 2, retryAfterMs: 0 })) };
+    const controller = new IdentityController(
+      { pool: { query } } as unknown as DatabaseService,
+      { client: { set, del: vi.fn(async () => 1) } } as unknown as RedisService,
+      limiter as unknown as RedisRateLimiter,
+      parseBackendConfig({
+        NODE_ENV: "test",
+        DATABASE_URL: "postgresql://square:square@127.0.0.1:5432/square",
+        AUTH_TEST_MODE: "true",
+        AUTH_CODE_PEPPER: pepper,
+      }),
+    );
+
+    await expect(controller.startEmailChange({ email: "NEW@example.com" }, {
+      ip: "127.0.0.1",
+      user: { id: "user-1" },
+    } as never)).resolves.toEqual({ ok: true });
+
+    const storedState = JSON.parse(String(set.mock.calls[0]?.[1])) as { email: string; hash: string };
+    expect(storedState.email).toBe("new@example.com");
+    expect(storedState.hash).toBe(codeHash("user-1", "new@example.com", "123456"));
+    expect(JSON.stringify(storedState)).not.toContain("123456");
+    expect(limiter.consume).toHaveBeenCalledTimes(2);
+  });
+
+  it("updates the account email only after consuming a valid one-time code", async () => {
+    const state = {
+      email: "new@example.com",
+      createdAt: Date.now(),
+      hash: codeHash("user-1", "new@example.com", "123456"),
+    };
+    const serialized = JSON.stringify(state);
+    const getdel = vi.fn(async () => serialized);
+    const query = vi.fn(async () => ({ rows: [], rowCount: 1 }));
+    const controller = new IdentityController(
+      { pool: { query } } as unknown as DatabaseService,
+      { client: { get: vi.fn(async () => serialized), getdel, del: vi.fn(async () => 1) } } as unknown as RedisService,
+      { consume: vi.fn(async () => ({ allowed: true, limit: 10, remaining: 9, retryAfterMs: 0 })) } as unknown as RedisRateLimiter,
+      parseBackendConfig({
+        NODE_ENV: "test",
+        DATABASE_URL: "postgresql://square:square@127.0.0.1:5432/square",
+        AUTH_CODE_PEPPER: pepper,
+      }),
+    );
+
+    await expect(controller.verifyEmailChange({ code: "123456" }, {
+      user: { id: "user-1" },
+    } as never)).resolves.toEqual({ ok: true });
+
+    expect(getdel).toHaveBeenCalledWith("auth:email-change:user-1");
+    expect(query).toHaveBeenCalledWith(
+      "UPDATE identity.accounts SET email=$1 WHERE id=$2",
+      ["new@example.com", "user-1"],
+    );
+  });
+
+  it("does not update an account when the email-change code is wrong", async () => {
+    const state = {
+      email: "new@example.com",
+      createdAt: Date.now(),
+      hash: codeHash("user-1", "new@example.com", "123456"),
+    };
+    const query = vi.fn();
+    const redis = {
+      client: {
+        get: vi.fn(async () => JSON.stringify(state)),
+        incr: vi.fn(async () => 1),
+        expire: vi.fn(async () => 1),
+        del: vi.fn(async () => 1),
+      },
+    } as unknown as RedisService;
+    const controller = new IdentityController(
+      { pool: { query } } as unknown as DatabaseService,
+      redis,
+      { consume: vi.fn(async () => ({ allowed: true, limit: 10, remaining: 9, retryAfterMs: 0 })) } as unknown as RedisRateLimiter,
+      parseBackendConfig({
+        NODE_ENV: "test",
+        DATABASE_URL: "postgresql://square:square@127.0.0.1:5432/square",
+        AUTH_CODE_PEPPER: pepper,
+      }),
+    );
+
+    await expect(controller.verifyEmailChange({ code: "654321" }, {
+      user: { id: "user-1" },
+    } as never)).rejects.toMatchObject({ status: 400, code: "code_invalid" });
+    expect(query).not.toHaveBeenCalled();
   });
 });
 
@@ -432,5 +608,181 @@ describe("IdentityController institution search", () => {
     );
     await expect(controller.schools("")).resolves.toEqual([]);
     expect(query).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("IdentityController settings", () => {
+  const notifications = {
+    directMessages: true,
+    mentions: true,
+    replies: true,
+    eventReminders: true,
+    communityAnnouncements: true,
+    birthdays: false,
+    reactions: false,
+    inApp: true,
+    email: true,
+  };
+
+  it("maps persisted preferences to the public settings contract", async () => {
+    const query = vi.fn(async () => ({
+      rows: [{
+        birthday_opt_in: true,
+        appear_offline: true,
+        show_communities: true,
+        discoverable: false,
+        dm_privacy: "shared",
+        notification_settings: notifications,
+      }],
+      rowCount: 1,
+    }));
+    const controller = new IdentityController(
+      { pool: { query } } as unknown as DatabaseService,
+      {} as RedisService,
+      {} as RedisRateLimiter,
+      parseBackendConfig({ NODE_ENV: "test", DATABASE_URL: "postgresql://square:square@127.0.0.1:5432/square" }),
+    );
+
+    await expect(controller.settings({ user: { id: "user-1" } } as never)).resolves.toEqual({
+      dmPolicy: "communities",
+      showOnline: false,
+      showBirthday: true,
+      showCommunities: true,
+      discoverable: false,
+      notifications,
+    });
+  });
+
+  describe("IdentityController profile updates", () => {
+    it("persists profile arrays and privacy fields through the shared update schema", async () => {
+      const skills = ["Frontend", "Design"];
+      const links = [{ label: "GitHub", url: "https://github.com/example" }];
+      const profile = {
+        id: "user-1",
+        username: "example",
+        display_name: "Example",
+        school_id: "school-1",
+        school_name: "School",
+        avatar_url: null,
+        banner_url: null,
+        education_status: "student",
+        verified_student: true,
+        joined_at: new Date("2026-01-01T00:00:00.000Z"),
+        bio: "Updated bio",
+        status: null,
+        department: "Design",
+        level: "300",
+        location: null,
+        birthday_opt_in: true,
+        date_of_birth: null,
+        skills,
+        links,
+      };
+      const query = vi.fn(async (sql: string) => ({
+        rows: sql.startsWith("SELECT") ? [profile] : [],
+        rowCount: 1,
+      }));
+      const controller = new IdentityController(
+        { pool: { query } } as unknown as DatabaseService,
+        {} as RedisService,
+        {} as RedisRateLimiter,
+        parseBackendConfig({ NODE_ENV: "test", DATABASE_URL: "postgresql://square:square@127.0.0.1:5432/square" }),
+      );
+
+      await expect(controller.updateMe({
+        user: { id: "user-1" },
+      } as never, {
+        bio: "Updated bio",
+        department: "Design",
+        level: "300",
+        skills,
+        links,
+        showBirthday: true,
+        appearOffline: true,
+        showCommunities: false,
+      })).resolves.toMatchObject({
+        bio: "Updated bio",
+        skills,
+        links,
+        showBirthday: true,
+      });
+
+      expect(query).toHaveBeenNthCalledWith(
+        1,
+        expect.stringContaining("skills=$4::jsonb, links=$5::jsonb"),
+        ["Updated bio", "Design", "300", JSON.stringify(skills), JSON.stringify(links), true, true, false, "user-1"],
+      );
+    });
+  });
+
+  it("validates and persists public settings using the backend privacy fields", async () => {
+    const profile: Record<string, unknown> = {
+      birthday_opt_in: false,
+      appear_offline: false,
+      show_communities: false,
+      discoverable: true,
+      dm_privacy: "shared",
+      notification_settings: notifications,
+    };
+    const query = vi.fn(async (sql: string, values?: unknown[]) => {
+      if (sql.startsWith("UPDATE")) {
+        profile.birthday_opt_in = values?.[0];
+        profile.appear_offline = values?.[1];
+        profile.show_communities = values?.[2];
+        profile.discoverable = values?.[3];
+        profile.dm_privacy = values?.[4];
+        profile.notification_settings = JSON.parse(String(values?.[5])) as typeof notifications;
+      }
+      return { rows: [profile], rowCount: 1 };
+    });
+    const controller = new IdentityController(
+      { pool: { query } } as unknown as DatabaseService,
+      {} as RedisService,
+      {} as RedisRateLimiter,
+      parseBackendConfig({ NODE_ENV: "test", DATABASE_URL: "postgresql://square:square@127.0.0.1:5432/square" }),
+    );
+
+    await expect(controller.updateSettings({
+      user: { id: "user-1" },
+    } as never, {
+      dmPolicy: "communities",
+      showOnline: false,
+      showBirthday: true,
+      showCommunities: true,
+      discoverable: false,
+      notifications,
+    })).resolves.toEqual({
+      dmPolicy: "communities",
+      showOnline: false,
+      showBirthday: true,
+      showCommunities: true,
+      discoverable: false,
+      notifications,
+    });
+    expect(query).toHaveBeenNthCalledWith(
+      1,
+      expect.stringContaining("notification_settings=COALESCE($6::jsonb"),
+      [true, true, true, false, "shared", JSON.stringify(notifications), "user-1"],
+    );
+    expect(query).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining("SELECT birthday_opt_in, appear_offline, show_communities, discoverable, dm_privacy, notification_settings"),
+      ["user-1"],
+    );
+  });
+
+  it("rejects unknown settings fields", async () => {
+    const query = vi.fn();
+    const controller = new IdentityController(
+      { pool: { query } } as unknown as DatabaseService,
+      {} as RedisService,
+      {} as RedisRateLimiter,
+      parseBackendConfig({ NODE_ENV: "test", DATABASE_URL: "postgresql://square:square@127.0.0.1:5432/square" }),
+    );
+
+    await expect(controller.updateSettings({
+      user: { id: "user-1" },
+    } as never, { xp: 1 })).rejects.toThrow();
+    expect(query).not.toHaveBeenCalled();
   });
 });

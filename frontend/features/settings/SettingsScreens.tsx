@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -10,6 +9,8 @@ import { formatUsername, getInitials } from "@square/shared";
 import type { Community, User, UserSettings } from "@square/shared";
 import { useBack } from "@/lib/navigation";
 import { RobotAvatar, HexBadge } from "@/components/ui/redesign";
+import { Username } from "@/components/ui/Username";
+import { BackButton } from "@/components/ui/back-button";
 import { showErrorToast, showInfoToast, friendlyErrorMessage } from "@/lib/errors";
 
 const RED = "#F87171";
@@ -53,8 +54,8 @@ function Row({ icon, label, value, href, onClick, danger, active, chevron = true
       {chevron && <span className="shrink-0 text-muted"><Icon name="chevron" size={16} /></span>}
     </>
   );
-  const cls = "flex h-14 w-full items-center gap-3 px-4 text-left transition-colors hover:bg-[#18211c]";
-  return href ? <Link href={href} className={cls}>{inner}</Link> : <button type="button" onClick={onClick} className={cls}>{inner}</button>;
+  const cls = "flex h-14 w-full items-center gap-3 px-4 text-left transition-colors hover:bg-[#18211c] md:h-[60px] md:cursor-pointer md:focus-visible:outline-none md:focus-visible:ring-2 md:focus-visible:ring-blue";
+  return href ? <Link href={href} onClick={onClick} className={cls}>{inner}</Link> : <button type="button" onClick={onClick} className={cls}>{inner}</button>;
 }
 
 function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
@@ -139,8 +140,8 @@ function AccountCard({ me }: { me?: User }) {
     <Link href="/profile" className="flex items-center gap-3 rounded-2xl border border-[#222c27] bg-[#121a16] p-3">
       <RobotAvatar id={me?.id || "u1"} pictureUrl={me?.avatarUrl} size={56} online={me?.presence === "online"} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[16px] font-bold">{me?.displayName || (me ? formatUsername(me.username) : "…")}</span>
-        <span className="block truncate text-[13px] text-muted">{me ? formatUsername(me.username) : ""}</span>
+        {me ? <span className="block truncate text-[16px] font-bold">{me.displayName || <Username user={me} size={16} />}</span> : <span aria-label="Loading display name" className="block h-4 w-28 animate-pulse rounded bg-[#18211c]" />}
+        <span className="block min-w-0 truncate text-[13px]">{me ? <Username user={me} size={13} /> : ""}</span>
       </span>
       <span className="shrink-0 text-[13px] font-medium text-blue">View profile</span>
     </Link>
@@ -148,42 +149,59 @@ function AccountCard({ me }: { me?: User }) {
 }
 
 export function SettingsHub() {
-  const router = useRouter();
   const back = useBack("/home");
   const { me, settings, blocked, rank } = useAccount();
+  const scrollRef = useRef<HTMLDivElement>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirm, setConfirm] = useState("");
   const qc = useQueryClient();
 
   useEffect(() => {
-    if (window.matchMedia("(min-width: 768px)").matches) router.replace("/settings/personal-info");
-  }, [router]);
+    if (!window.matchMedia("(min-width: 768px)").matches) return;
+    const saved = window.sessionStorage.getItem("square:settings-scroll-top");
+    if (saved !== null) {
+      const scrollTop = Number(saved);
+      if (Number.isFinite(scrollTop)) requestAnimationFrame(() => {
+        if (scrollRef.current) scrollRef.current.scrollTop = scrollTop;
+      });
+      window.sessionStorage.removeItem("square:settings-scroll-top");
+    }
+  }, []);
+
+  const rememberScroll = () => {
+    if (window.matchMedia("(min-width: 768px)").matches) {
+      window.sessionStorage.setItem("square:settings-scroll-top", String(scrollRef.current?.scrollTop ?? 0));
+    }
+  };
 
   const logout = useMutation({ mutationFn: () => api.logout(), onSuccess: async () => { qc.clear(); window.location.replace("/login"); } });
   const del = useMutation({ mutationFn: (u: string) => api.deleteAccount(u), onSuccess: () => { qc.clear(); window.location.replace("/login"); } });
 
   return (
-    <div className="h-full overflow-y-auto pb-[calc(24px+env(safe-area-inset-bottom))]">
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-[#222c27] bg-[#0f1512] px-2">
-        <button type="button" onClick={back} aria-label="Back" className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#18211c] text-muted"><Icon name="back" size={18} /></button>
-        <b className="text-[17px] font-bold">Settings</b>
-      </header>
-      <div className="px-3 pt-3"><AccountCard me={me} /></div>
-      <div className="px-3">
-        {NAV.groups.map(g => (
-          <Group key={g.label} label={g.label}>
-            {g.rows.map((r, i) => (
-              <div key={r.href} className={i ? "border-t border-[#222c27]" : ""}>
-                <Row icon={r.icon} label={r.label} href={r.href} value={r.label === "Rank & reputation" && rank ? rank : r.label === "Blocked users" ? `${blocked?.length || 0} blocked` : r.label === "Who can message me" ? settings?.dmPolicy === "everyone" ? "Everyone" : settings?.dmPolicy === "none" ? "No one" : "Everyone in my communities" : undefined} />
-              </div>
-            ))}
+    <div ref={scrollRef} className="h-full overflow-y-auto pb-[calc(24px+env(safe-area-inset-bottom))] md:h-[calc(100dvh-2px)] md:min-h-0">
+      <div className="mx-auto w-full md:max-w-[880px] md:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-[#222c27] bg-[#0f1512] px-2 md:rounded-2xl md:px-0">
+          <button type="button" onClick={back} aria-label="Back" className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#18211c] text-muted md:hidden"><Icon name="back" size={18} /></button>
+          <BackButton fallback="/home" className="hidden md:flex" />
+          <h1 className="text-[17px] font-bold md:text-[22px]">Settings</h1>
+        </header>
+        <div className="px-3 pt-3 md:px-0 md:pt-4"><AccountCard me={me} /></div>
+        <div className="px-3 md:px-0 md:pb-10">
+          {NAV.groups.map(g => (
+            <Group key={g.label} label={g.label}>
+              {g.rows.map((r, i) => (
+                <div key={r.href} className={i ? "border-t border-[#222c27]" : ""}>
+                  <Row icon={r.icon} label={r.label} href={r.href} onClick={rememberScroll} value={r.label === "Rank & reputation" && rank ? rank : r.label === "Blocked users" ? `${blocked?.length || 0} blocked` : r.label === "Who can message me" ? settings?.dmPolicy === "everyone" ? "Everyone" : settings?.dmPolicy === "none" ? "No one" : "Everyone in my communities" : undefined} />
+                </div>
+              ))}
+            </Group>
+          ))}
+          <Group label="Session">
+            <Row icon="logout" label="Log out" chevron={false} onClick={() => setLogoutOpen(true)} />
+            <div className="border-t border-[#222c27]"><Row icon="trash" label="Delete account" danger chevron={false} onClick={() => setDeleteOpen(true)} /></div>
           </Group>
-        ))}
-        <Group label="Session">
-          <Row icon="logout" label="Log out" chevron={false} onClick={() => setLogoutOpen(true)} />
-          <div className="border-t border-[#222c27]"><Row icon="trash" label="Delete account" danger chevron={false} onClick={() => setDeleteOpen(true)} /></div>
-        </Group>
+        </div>
       </div>
       {logoutOpen && (
         <Dialog title="Log out of Square?" onClose={() => setLogoutOpen(false)}>
@@ -208,40 +226,19 @@ export function SettingsHub() {
   );
 }
 
-function SettingsNav({ active }: { active: string }) {
-  return (
-    <div className="hidden w-[280px] shrink-0 md:block">
-      <div className="sticky top-0 max-h-[100dvh] overflow-y-auto py-4">
-        <AccountCard />
-        {NAV.groups.map(g => (
-          <div key={g.label} className="mt-4">
-            <h2 className="px-3 pb-1 text-[12px] font-bold uppercase text-muted">{g.label}</h2>
-            {g.rows.map(r => (
-              <Link key={r.href} href={r.href} className="relative flex h-11 items-center gap-3 rounded-lg px-3 text-[14px]" style={{ background: active === r.href ? "#283128" : "transparent", color: active === r.href ? "var(--text)" : "var(--muted)" }}>
-                {active === r.href && <span className="absolute left-0 top-1 h-9 w-[3px] rounded bg-blue" />}
-                <span style={{ color: active === r.href ? "var(--blue-strong)" : "inherit" }}><Icon name={r.icon} size={18} /></span>
-                <span className="truncate">{r.label}</span>
-              </Link>
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-export function SettingsSubPage({ title, active, children }: { title: string; active: string; children: React.ReactNode }) {
+export function SettingsSubPage({ title, children }: { title: string; children: React.ReactNode }) {
   const back = useBack("/settings");
   return (
-    <div className="flex h-full min-h-0">
-      <SettingsNav active={active} />
+    <div className="flex h-full min-h-0 md:h-[calc(100dvh-2px)] md:overflow-hidden">
       <div className="min-w-0 flex-1 overflow-y-auto">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-[#222c27] bg-[#0f1512] px-2 md:hidden">
-          <button type="button" onClick={back} aria-label="Back" className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#18211c] text-muted"><Icon name="back" size={18} /></button>
-          <b className="text-[17px] font-bold">{title}</b>
+        <header className="sticky top-0 z-30 border-b border-[#222c27] bg-[#0f1512] md:rounded-2xl">
+          <div className="mx-auto flex h-14 w-full items-center gap-2 px-2 md:max-w-[880px] md:px-8">
+            <button type="button" onClick={back} aria-label="Back" className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#18211c] text-muted md:hidden"><Icon name="back" size={18} /></button>
+            <BackButton fallback="/settings" className="hidden md:flex" />
+            <h1 className="text-[17px] font-bold md:text-[22px]">{title}</h1>
+          </div>
         </header>
-        <div className="mx-auto w-full max-w-[640px] px-4 py-4">
-          <h1 className="mb-3 hidden text-[22px] font-bold md:block">{title}</h1>
+        <div className="mx-auto w-full max-w-[640px] px-4 py-4 md:max-w-[880px] md:px-8">
           {children}
         </div>
       </div>
@@ -260,7 +257,7 @@ export function PersonalInfoPage() {
   const settings = useQuery({ queryKey: ["settings"], queryFn: () => api.getSettings() });
   const update = useMutation({ mutationFn: (v: Partial<UserSettings>) => api.updateSettings(v), onSuccess: () => { qc.invalidateQueries({ queryKey: ["settings"] }); showInfoToast("Saved"); } });
   return (
-    <SettingsSubPage title="Personal info" active="/settings/personal-info">
+    <SettingsSubPage title="Personal info">
       <Group label="Account">
         <Field label="Email"><div className="flex gap-2"><span className={inputCls + " flex items-center text-muted"}>{me?.email || "you@example.com"}</span><button type="button" onClick={() => setEmailOpen(true)} className="shrink-0 rounded-lg border border-[#222c27] px-3 text-[13px] text-blue">Change email</button></div></Field>
         <div className="border-t border-[#222c27]"><Field label="Username"><span className={inputCls + " flex items-center text-muted"}>{formatUsername(me?.username || "")}</span></Field></div>
@@ -288,7 +285,7 @@ export function EditProfilePage() {
   const [bio, setBio] = useState(me?.bio || "");
   const save = useMutation({ mutationFn: (v: { displayName: string; bio: string }) => api.updateMe(v), onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["me"] }); showInfoToast("Saved"); reset(); } });
   return (
-    <SettingsSubPage title="Edit profile" active="/settings/profile">
+    <SettingsSubPage title="Edit profile">
       <form onSubmit={handleSubmit(v => save.mutate(v))}>
         <Group label="Profile">
           <Field label="Display name"><input {...register("displayName")} className={inputCls} /></Field>
@@ -313,7 +310,7 @@ export function AvatarPage() {
     showInfoToast("Photo ready — save to apply");
   };
   return (
-    <SettingsSubPage title="Avatar" active="/settings/avatar">
+    <SettingsSubPage title="Avatar">
       <Group label="Current avatar">
         <div className="flex justify-center py-4"><RobotAvatar id={me?.id || "u1"} pictureUrl={selected} size={120} online={me?.presence === "online"} /></div>
       </Group>
@@ -333,7 +330,7 @@ export function CommunitiesPage() {
   const mutate = useMutation({ mutationFn: (id: string) => api.leaveCommunity(id), onSuccess: async () => { setLeave(null); await qc.invalidateQueries({ queryKey: ["communities"] }); showInfoToast("Left community"); } });
   const notify = useMutation({ mutationFn: (v: { id: string; value: "all" | "mentions" | "muted" }) => api.setCommunityNotification(v.id, v.value), onSuccess: () => showInfoToast("Saved") });
   return (
-    <SettingsSubPage title="Your communities" active="/settings/communities">
+    <SettingsSubPage title="Your communities">
       <Group label="Joined">
         {(communities || []).length === 0 && <p className="p-4 text-[13px] text-muted">No communities yet.</p>}
         {(communities || []).map((c, i) => (
@@ -354,12 +351,13 @@ export function CommunitiesPage() {
 export function PrivacyPage() {
   const qc = useQueryClient();
   const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: () => api.getSettings() });
-  const update = useMutation({ mutationFn: (v: { dmPolicy?: "communities" | "everyone" | "none"; showOnline?: boolean }) => api.updateSettings(v), onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["settings"] }); showInfoToast("Saved"); } });
+  const update = useMutation({ mutationFn: (v: { dmPolicy?: "communities" | "everyone" | "none"; showOnline?: boolean; discoverable?: boolean }) => api.updateSettings(v), onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["settings"] }); showInfoToast("Saved"); }, onError: error => showErrorToast(friendlyErrorMessage(error)) });
   const options: { value: "communities" | "everyone" | "none"; label: string }[] = [{ value: "communities", label: "Everyone in my communities" }, { value: "everyone", label: "Everyone" }, { value: "none", label: "No one" }];
   return (
-    <SettingsSubPage title="Who can message me" active="/settings/privacy">
+    <SettingsSubPage title="Who can message me">
       <Group label="Direct messages">{options.map((o, i) => <div key={o.value} className={i ? "border-t border-[#222c27]" : ""}><button type="button" onClick={() => update.mutate({ dmPolicy: o.value })} className="flex h-14 w-full items-center gap-3 px-4 text-left"><span className="h-4 w-4 rounded-full border" style={{ borderColor: settings?.dmPolicy === o.value ? "var(--blue-strong)" : "#222c27", background: settings?.dmPolicy === o.value ? "var(--blue-strong)" : "transparent" }} /><span className="text-[15px]">{o.label}</span></button></div>)}</Group>
       <Group label="Presence"><div className="flex items-center gap-3 px-4 py-3"><span className="min-w-0 flex-1"><span className="block text-[15px]">Show when I'm online</span><span className="block text-[13px] text-muted">People can see your online dot.</span></span><Toggle label="Show online" checked={settings?.showOnline ?? true} onChange={v => update.mutate({ showOnline: v })} /></div></Group>
+      <Group label="Discoverability"><div className="flex items-center gap-3 px-4 py-3"><span className="min-w-0 flex-1"><span className="block text-[15px]">Show me in search</span><span className="block text-[13px] text-muted">People can find you in search and suggestions.</span></span><Toggle label="Show me in search" checked={settings?.discoverable ?? true} onChange={v => update.mutate({ discoverable: v })} /></div></Group>
     </SettingsSubPage>
   );
 }
@@ -369,10 +367,10 @@ export function BlockedPage() {
   const { data: blocked } = useQuery({ queryKey: ["blocked"], queryFn: () => api.listBlocked() });
   const unblock = useMutation({ mutationFn: (u: string) => api.unblockUser(u), onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["blocked"] }); showInfoToast("Unblocked"); } });
   return (
-    <SettingsSubPage title="Blocked users" active="/settings/blocked">
+    <SettingsSubPage title="Blocked users">
       <Group label="Blocked">
         {(blocked || []).length === 0 && <p className="p-4 text-[13px] text-muted">No blocked users.</p>}
-        {(blocked || []).map((u, i) => <div key={u.id} className={i ? "flex items-center gap-3 border-t border-[#222c27] p-3" : "flex items-center gap-3 p-3"}><RobotAvatar id={u.id} size={40} /><span className="min-w-0 flex-1 truncate text-[15px]">{formatUsername(u.username)}</span><button type="button" onClick={() => unblock.mutate(u.username)} className="h-8 rounded-full border border-blue px-3 text-[13px] text-blue">Unblock</button></div>)}
+        {(blocked || []).map((u, i) => <div key={u.id} className={i ? "flex items-center gap-3 border-t border-[#222c27] p-3" : "flex items-center gap-3 p-3"}><RobotAvatar id={u.id} size={40} /><span className="min-w-0 flex-1 truncate text-[15px]"><Username username={u.username} rank={u.rank} size={15} /></span><button type="button" onClick={() => unblock.mutate(u.username)} className="h-8 rounded-full border border-blue px-3 text-[13px] text-blue">Unblock</button></div>)}
       </Group>
     </SettingsSubPage>
   );
@@ -386,7 +384,7 @@ export function NotificationsPage() {
     { key: "directMessages", label: "Direct messages" }, { key: "mentions", label: "Mentions" }, { key: "replies", label: "Replies" }, { key: "eventReminders", label: "Event reminders" }, { key: "communityAnnouncements", label: "Community announcements" }, { key: "birthdays", label: "Birthdays in my communities" }, { key: "reactions", label: "Reactions" },
   ];
   return (
-    <SettingsSubPage title="Notifications" active="/settings/notifications">
+    <SettingsSubPage title="Notifications">
       <Group label="Notify me about">{rows.map((r, i) => <div key={r.key} className={i ? "flex items-center gap-3 border-t border-[#222c27] px-4 py-3" : "flex items-center gap-3 px-4 py-3"}><span className="min-w-0 flex-1 text-[15px]">{r.label}</span><Toggle label={r.label} checked={settings?.notifications[r.key] ?? false} onChange={v => update.mutate({ notifications: { ...(settings?.notifications as import("@square/shared").NotificationSettings), [r.key]: v } })} /></div>)}</Group>
       <Group label="Delivery"><div className="flex items-center gap-3 px-4 py-3"><span className="flex-1 text-[15px]">In-app</span><Toggle label="In-app" checked={settings?.notifications.inApp ?? true} onChange={v => update.mutate({ notifications: { ...(settings?.notifications as import("@square/shared").NotificationSettings), inApp: v } })} /></div><div className="flex items-center gap-3 border-t border-[#222c27] px-4 py-3"><span className="flex-1 text-[15px]">Email</span><Toggle label="Email" checked={settings?.notifications.email ?? true} onChange={v => update.mutate({ notifications: { ...(settings?.notifications as import("@square/shared").NotificationSettings), email: v } })} /></div></Group>
     </SettingsSubPage>
@@ -406,7 +404,7 @@ export function AppearancePage() {
     document.documentElement.style.fontSize = t === "small" ? "14px" : t === "large" ? "18px" : "16px";
   };
   return (
-    <SettingsSubPage title="Appearance" active="/settings/appearance">
+    <SettingsSubPage title="Appearance">
       <Group label="Motion"><Field label="Reduce motion"><select className={inputCls} value={reduce} onChange={e => apply(e.target.value, text)}><option value="system">System</option><option value="on">On</option><option value="off">Off</option></select></Field></Group>
       <Group label="Text size"><Field label="Text size"><select className={inputCls} value={text} onChange={e => apply(reduce, e.target.value)}><option value="small">Small</option><option value="default">Default</option><option value="large">Large</option></select></Field></Group>
     </SettingsSubPage>
@@ -419,7 +417,7 @@ export function SecurityPage() {
   const revoke = useMutation({ mutationFn: (id: string) => api.revokeSession(id), onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["sessions"] }); showInfoToast("Revoked"); } });
   const all = useMutation({ mutationFn: () => api.logoutAll(), onSuccess: () => { qc.clear(); window.location.replace("/login"); } });
   return (
-    <SettingsSubPage title="Sessions and devices" active="/settings/security">
+    <SettingsSubPage title="Sessions and devices">
       <Group label="Active sessions">{(sessions || []).length === 0 && <p className="p-4 text-[13px] text-muted">No sessions.</p>}{(sessions || []).map((s, i) => <div key={s.id} className={i ? "border-t border-[#222c27] p-3" : "p-3"}><div className="flex items-center gap-2"><span className="min-w-0 flex-1"><span className="block truncate text-[15px]">{s.device} · {s.browser}</span><span className="block text-[13px] text-muted">{s.current ? "This device" : `Last active ${s.lastUsedAt || s.createdAt}`}</span></span>{!s.current && <button type="button" onClick={() => revoke.mutate(s.id)} className="rounded-lg border border-[#222c27] px-3 py-1.5 text-[13px] text-[#F87171]">Revoke</button>}</div></div>)}</Group>
       <Group label="Sign-in"><p className="p-4 text-[13px] text-muted">Sign-in is by email code. There is no password.</p><div className="border-t border-[#222c27] p-3"><button type="button" onClick={() => all.mutate()} className="rounded-lg border border-[#222c27] px-3 py-2 text-[13px] text-[#F87171]">Log out of all other devices</button></div></Group>
     </SettingsSubPage>
@@ -430,7 +428,7 @@ export function HelpPage() {
   const { register, handleSubmit, reset } = useForm<{ category: "bug" | "idea" | "other"; message: string }>();
   const send = useMutation({ mutationFn: (v: { category: "bug" | "idea" | "other"; message: string }) => api.sendFeedback(v), onSuccess: () => { reset(); showInfoToast("Thanks — feedback sent"); } });
   return (
-    <SettingsSubPage title="Help and feedback" active="/settings/help">
+    <SettingsSubPage title="Help and feedback">
       <form onSubmit={handleSubmit(v => send.mutate(v))}>
         <Group label="Report a problem">
           <Field label="Category"><select {...register("category")} className={inputCls}><option value="bug">Bug</option><option value="idea">Idea</option><option value="other">Other</option></select></Field>

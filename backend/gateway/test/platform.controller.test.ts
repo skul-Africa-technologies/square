@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import type { DatabaseService } from "@square/kernel";
+import type { DatabaseService, RedisRateLimiter } from "@square/kernel";
 import { PlatformController } from "../src/platform.controller";
 
 const request = {
   user: { id: "owner-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
 } as never;
 
-function makeController() {
+function makeController(joinLimitAllowed = true) {
   const query = vi.fn(async (..._args: unknown[]) => ({
     rows: [] as Record<string, unknown>[],
     rowCount: 0,
@@ -19,10 +19,29 @@ function makeController() {
     pool: { query },
     transaction: vi.fn(async (work: (client: unknown) => Promise<unknown>) => work({ query: transactionQuery })),
   } as unknown as DatabaseService;
-  return { controller: new PlatformController(database), query, transactionQuery };
+  const limiter = {
+    consume: vi.fn(async () => ({
+      allowed: joinLimitAllowed,
+      limit: 10,
+      remaining: joinLimitAllowed ? 9 : 0,
+      retryAfterMs: joinLimitAllowed ? 0 : 30_000,
+    })),
+  } as unknown as RedisRateLimiter;
+  return { controller: new PlatformController(database, { load: vi.fn() } as never, limiter), query, transactionQuery };
 }
 
 describe("PlatformController", () => {
+  it("rate-limits community joins with a retry interval", async () => {
+    const { controller, query } = makeController(false);
+
+    await expect(controller.join("club", request)).rejects.toMatchObject({
+      status: 429,
+      code: "rate_limited",
+      retryAfterSeconds: 30,
+    });
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it("supports public, cursor-paged community exploration", async () => {
     const { controller, query } = makeController();
     query.mockResolvedValueOnce({

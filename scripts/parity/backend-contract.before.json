@@ -1,0 +1,7475 @@
+{
+  "generatedFrom": "Nest route decorator metadata on compiled AppModule controllers plus source Zod/auth/rate declarations",
+  "runtime": {
+    "introspection": "Nest controller/method PATH_METADATA and METHOD_METADATA",
+    "compiledModule": "backend/gateway/dist/app.module.js",
+    "controllerCount": 9,
+    "routeCount": 100,
+    "prefix": "/v1 except /healthz, /readyz, /metrics"
+  },
+  "services": [
+    {
+      "name": "gateway",
+      "routeCount": 100,
+      "ownsControllers": [
+        "HealthController",
+        "GatewayController",
+        "IdentityController",
+        "PlatformController",
+        "ConversationController",
+        "ContentController",
+        "ModerationController",
+        "ReactionsController",
+        "ReputationController"
+      ]
+    },
+    {
+      "name": "assets",
+      "httpRouteCount": 0,
+      "routeSourceFiles": []
+    },
+    {
+      "name": "auth",
+      "httpRouteCount": 0,
+      "routeSourceFiles": []
+    },
+    {
+      "name": "badges",
+      "httpRouteCount": 0,
+      "routeSourceFiles": []
+    },
+    {
+      "name": "boards",
+      "httpRouteCount": 0,
+      "routeSourceFiles": []
+    },
+    {
+      "name": "campaigns",
+      "httpRouteCount": 0,
+      "routeSourceFiles": []
+    },
+    {
+      "name": "chat",
+      "httpRouteCount": 0,
+      "routeSourceFiles": []
+    },
+    {
+      "name": "communities",
+      "httpRouteCount": 0,
+      "routeSourceFiles": []
+    },
+    {
+      "name": "discover",
+      "httpRouteCount": 0,
+      "routeSourceFiles": []
+    },
+    {
+      "name": "dm",
+      "httpRouteCount": 0,
+      "routeSourceFiles": []
+    },
+    {
+      "name": "events",
+      "httpRouteCount": 0,
+      "routeSourceFiles": []
+    },
+    {
+      "name": "feeds",
+      "httpRouteCount": 0,
+      "routeSourceFiles": []
+    },
+    {
+      "name": "lists",
+      "httpRouteCount": 0,
+      "routeSourceFiles": []
+    },
+    {
+      "name": "media",
+      "httpRouteCount": 0,
+      "routeSourceFiles": []
+    },
+    {
+      "name": "moderation",
+      "httpRouteCount": 0,
+      "routeSourceFiles": []
+    },
+    {
+      "name": "notifications",
+      "httpRouteCount": 0,
+      "routeSourceFiles": []
+    },
+    {
+      "name": "realtime",
+      "httpRouteCount": 0,
+      "routeSourceFiles": []
+    },
+    {
+      "name": "search",
+      "httpRouteCount": 0,
+      "routeSourceFiles": []
+    },
+    {
+      "name": "users",
+      "httpRouteCount": 0,
+      "routeSourceFiles": []
+    }
+  ],
+  "realtime": {
+    "transport": "SSE",
+    "endpoints": [
+      "/v1/reactions/stream"
+    ],
+    "auth": "authenticated cookie session",
+    "supportsLastEventIdResume": false,
+    "sseEventTypes": [
+      "reaction.resync",
+      "reaction.updated"
+    ],
+    "outboxEvents": [
+      {
+        "name": "reaction.toggled",
+        "transport": "outbox",
+        "payloadFields": [
+          "scope",
+          "roomId",
+          "messageId",
+          "emoji",
+          "op",
+          "userId",
+          "spread"
+        ],
+        "source": "backend/gateway/src/reactions.service.ts:229",
+        "sources": [
+          "backend/gateway/src/reactions.service.ts:229"
+        ]
+      },
+      {
+        "name": "reaction.updated",
+        "transport": "outbox",
+        "payloadFields": [
+          "scope",
+          "roomId",
+          "messageId",
+          "emoji",
+          "count",
+          "op",
+          "userId",
+          "spread"
+        ],
+        "source": "backend/gateway/src/reactions.service.ts:519",
+        "sources": [
+          "backend/gateway/src/reactions.service.ts:519"
+        ]
+      }
+    ],
+    "frontendConsumedEvents": {
+      "reaction.resync": [
+        "frontend/features/communities/CommunityAssetView.tsx",
+        "frontend/features/dm/ThreadView.tsx",
+        "frontend/lib/api/real.ts"
+      ],
+      "SSE connection": [
+        "frontend/features/dm/ThreadView.tsx",
+        "frontend/lib/api/real.ts"
+      ],
+      "SSE message": [
+        "frontend/features/dm/ThreadView.tsx"
+      ],
+      "reaction.updated": [
+        "frontend/lib/api/mock.ts",
+        "frontend/lib/api/real.ts"
+      ]
+    }
+  },
+  "errorEnvelope": {
+    "shape": {
+      "error": {
+        "code": "string",
+        "message": "string",
+        "field": "string|null",
+        "requestId": "string"
+      }
+    },
+    "source": "backend/kernel/src/errors.ts"
+  },
+  "sharedEventSchemaShapes": {
+    "reactionResyncEventSchema": {
+      "type": "union",
+      "options": [
+        {
+          "type": "object",
+          "properties": {
+            "clientId": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "count": {
+              "type": "number"
+            },
+            "emoji": {
+              "type": "string"
+            },
+            "messageId": {
+              "type": "string"
+            },
+            "op": {
+              "type": "enum",
+              "values": [
+                "add",
+                "remove"
+              ]
+            },
+            "roomId": {
+              "type": "string"
+            },
+            "scope": {
+              "type": "enum",
+              "values": [
+                "asset",
+                "dm"
+              ]
+            },
+            "type": {
+              "type": "literal",
+              "values": [
+                "reaction.updated"
+              ]
+            },
+            "userId": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "messageId": {
+                    "type": "string"
+                  },
+                  "reactions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "number"
+                        },
+                        "emoji": {
+                          "type": "string"
+                        },
+                        "me": {
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "roomId": {
+              "type": "string"
+            },
+            "scope": {
+              "type": "enum",
+              "values": [
+                "asset",
+                "dm"
+              ]
+            },
+            "type": {
+              "type": "literal",
+              "values": [
+                "reaction.resync"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "reactionUpdatedEventSchema": {
+      "type": "union",
+      "options": [
+        {
+          "type": "object",
+          "properties": {
+            "clientId": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "count": {
+              "type": "number"
+            },
+            "emoji": {
+              "type": "string"
+            },
+            "messageId": {
+              "type": "string"
+            },
+            "op": {
+              "type": "enum",
+              "values": [
+                "add",
+                "remove"
+              ]
+            },
+            "roomId": {
+              "type": "string"
+            },
+            "scope": {
+              "type": "enum",
+              "values": [
+                "asset",
+                "dm"
+              ]
+            },
+            "type": {
+              "type": "literal",
+              "values": [
+                "reaction.updated"
+              ]
+            },
+            "userId": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "messageId": {
+                    "type": "string"
+                  },
+                  "reactions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "number"
+                        },
+                        "emoji": {
+                          "type": "string"
+                        },
+                        "me": {
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "roomId": {
+              "type": "string"
+            },
+            "scope": {
+              "type": "enum",
+              "values": [
+                "asset",
+                "dm"
+              ]
+            },
+            "type": {
+              "type": "literal",
+              "values": [
+                "reaction.resync"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "sharedSchemas": {
+    "usernameSchema": {
+      "type": "string"
+    },
+    "emailSchema": {
+      "type": "string"
+    },
+    "codeSchema": {
+      "type": "string"
+    },
+    "dobSchema": {
+      "type": "string"
+    },
+    "educationStatusSchema": {
+      "type": "enum",
+      "values": [
+        "alumni",
+        "student"
+      ]
+    },
+    "institutionTypeSchema": {
+      "type": "enum",
+      "values": [
+        "college_of_education",
+        "monotechnic",
+        "other",
+        "polytechnic",
+        "specialized",
+        "university"
+      ]
+    },
+    "institutionOwnershipSchema": {
+      "type": "enum",
+      "values": [
+        "federal",
+        "private",
+        "state",
+        "unknown"
+      ]
+    },
+    "userSchema": {
+      "type": "object",
+      "properties": {
+        "avatarUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "badgeIds": {
+          "type": "optional",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "bannerUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "bio": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "birthdayToday": {
+          "type": "optional",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "department": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "displayName": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "educationStatus": {
+          "type": "optional",
+          "inner": {
+            "type": "enum",
+            "values": [
+              "alumni",
+              "student"
+            ]
+          }
+        },
+        "email": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "joinedAt": {
+          "type": "string"
+        },
+        "joinedCommunitySlugs": {
+          "type": "optional",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "languages": {
+          "type": "optional",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "level": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "links": {
+          "type": "optional",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "location": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "presence": {
+          "type": "optional",
+          "inner": {
+            "type": "enum",
+            "values": [
+              "hidden",
+              "offline",
+              "online"
+            ]
+          }
+        },
+        "rank": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "schoolId": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "schoolName": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "showBirthday": {
+          "type": "optional",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "skills": {
+          "type": "optional",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "status": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "username": {
+          "type": "string"
+        },
+        "verifiedStudent": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "authUserSchema": {
+      "type": "object",
+      "properties": {
+        "avatarUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "badgeIds": {
+          "type": "optional",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "bannerUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "bio": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "birthdayToday": {
+          "type": "optional",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "department": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "displayName": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "educationStatus": {
+          "type": "optional",
+          "inner": {
+            "type": "enum",
+            "values": [
+              "alumni",
+              "student"
+            ]
+          }
+        },
+        "email": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "joinedAt": {
+          "type": "string"
+        },
+        "joinedCommunitySlugs": {
+          "type": "optional",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "languages": {
+          "type": "optional",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "level": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "links": {
+          "type": "optional",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "location": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "presence": {
+          "type": "optional",
+          "inner": {
+            "type": "enum",
+            "values": [
+              "hidden",
+              "offline",
+              "online"
+            ]
+          }
+        },
+        "profileComplete": {
+          "type": "boolean"
+        },
+        "rank": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "schoolId": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "schoolName": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "showBirthday": {
+          "type": "optional",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "skills": {
+          "type": "optional",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "status": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "username": {
+          "type": "string"
+        },
+        "verifiedStudent": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "authRequestCodeRequestSchema": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "authRequestCodeResponseSchema": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "literal",
+          "values": [
+            true
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "authVerifyCodeRequestSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "authVerifyCodeResponseSchema": {
+      "type": "union",
+      "options": [
+        {
+          "type": "object",
+          "properties": {
+            "isNewUser": {
+              "type": "literal",
+              "values": [
+                false
+              ]
+            },
+            "user": {
+              "type": "object",
+              "properties": {
+                "avatarUrl": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "badgeIds": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "bannerUrl": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "bio": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "birthdayToday": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "boolean"
+                  }
+                },
+                "department": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "displayName": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "educationStatus": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "enum",
+                    "values": [
+                      "alumni",
+                      "student"
+                    ]
+                  }
+                },
+                "email": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "id": {
+                  "type": "string"
+                },
+                "joinedAt": {
+                  "type": "string"
+                },
+                "joinedCommunitySlugs": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "languages": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "level": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "links": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "location": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "presence": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "enum",
+                    "values": [
+                      "hidden",
+                      "offline",
+                      "online"
+                    ]
+                  }
+                },
+                "profileComplete": {
+                  "type": "boolean"
+                },
+                "rank": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "schoolId": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "schoolName": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "showBirthday": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "boolean"
+                  }
+                },
+                "skills": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "status": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "username": {
+                  "type": "string"
+                },
+                "verifiedStudent": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "isNewUser": {
+              "type": "literal",
+              "values": [
+                true
+              ]
+            },
+            "signupTicket": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "authSignupRequestSchema": {
+      "type": "object",
+      "properties": {
+        "dateOfBirth": {
+          "type": "string"
+        },
+        "educationStatus": {
+          "type": "enum",
+          "values": [
+            "alumni",
+            "student"
+          ]
+        },
+        "schoolId": {
+          "type": "string"
+        },
+        "signupTicket": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "authSignupResponseSchema": {
+      "type": "object",
+      "properties": {
+        "user": {
+          "type": "object",
+          "properties": {
+            "avatarUrl": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "badgeIds": {
+              "type": "optional",
+              "inner": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "bannerUrl": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "bio": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "birthdayToday": {
+              "type": "optional",
+              "inner": {
+                "type": "boolean"
+              }
+            },
+            "department": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "displayName": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "educationStatus": {
+              "type": "optional",
+              "inner": {
+                "type": "enum",
+                "values": [
+                  "alumni",
+                  "student"
+                ]
+              }
+            },
+            "email": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "id": {
+              "type": "string"
+            },
+            "joinedAt": {
+              "type": "string"
+            },
+            "joinedCommunitySlugs": {
+              "type": "optional",
+              "inner": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "languages": {
+              "type": "optional",
+              "inner": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "level": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "links": {
+              "type": "optional",
+              "inner": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "location": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "presence": {
+              "type": "optional",
+              "inner": {
+                "type": "enum",
+                "values": [
+                  "hidden",
+                  "offline",
+                  "online"
+                ]
+              }
+            },
+            "profileComplete": {
+              "type": "boolean"
+            },
+            "rank": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "schoolId": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "schoolName": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "showBirthday": {
+              "type": "optional",
+              "inner": {
+                "type": "boolean"
+              }
+            },
+            "skills": {
+              "type": "optional",
+              "inner": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "status": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "username": {
+              "type": "string"
+            },
+            "verifiedStudent": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "authSessionSchema": {
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "type": "string"
+        },
+        "current": {
+          "type": "boolean"
+        },
+        "expiresAt": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "lastUsedAt": {
+          "type": "nullable",
+          "inner": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "usernameAvailableQuerySchema": {
+      "type": "object",
+      "properties": {
+        "u": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "usernameAvailableResponseSchema": {
+      "type": "object",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "schoolSearchQuerySchema": {
+      "type": "object",
+      "properties": {
+        "q": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "schoolSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "institutionType": {
+          "type": "enum",
+          "values": [
+            "college_of_education",
+            "monotechnic",
+            "other",
+            "polytechnic",
+            "specialized",
+            "university"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "ownership": {
+          "type": "enum",
+          "values": [
+            "federal",
+            "private",
+            "state",
+            "unknown"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactionScopeSchema": {
+      "type": "enum",
+      "values": [
+        "asset",
+        "dm"
+      ]
+    },
+    "reactionRoomParamsSchema": {
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactionMessageParamsSchema": {
+      "type": "object",
+      "properties": {
+        "emoji": {
+          "type": "string"
+        },
+        "messageId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactionMessageIdParamsSchema": {
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactionMeBodySchema": {
+      "type": "object",
+      "properties": {
+        "emoji": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactionPathSchema": {
+      "type": "object",
+      "properties": {
+        "emoji": {
+          "type": "string"
+        },
+        "messageId": {
+          "type": "string"
+        },
+        "roomId": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "enum",
+          "values": [
+            "asset",
+            "dm"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactionUsersQuerySchema": {
+      "type": "object",
+      "properties": {
+        "cursor": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactionSummarySchema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "number"
+        },
+        "emoji": {
+          "type": "string"
+        },
+        "me": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactionSummaryResponseSchema": {
+      "type": "object",
+      "properties": {
+        "reactions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "number"
+              },
+              "emoji": {
+                "type": "string"
+              },
+              "me": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactionUserSchema": {
+      "type": "object",
+      "properties": {
+        "avatarUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "me": {
+          "type": "boolean"
+        },
+        "rank": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactionRequestSchema": {
+      "type": "object",
+      "properties": {
+        "add": {
+          "type": "boolean"
+        },
+        "clientId": {
+          "type": "string"
+        },
+        "emoji": {
+          "type": "string"
+        },
+        "messageId": {
+          "type": "string"
+        },
+        "roomId": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "enum",
+          "values": [
+            "asset",
+            "dm"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactionUsersPageSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "avatarUrl": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "id": {
+                "type": "string"
+              },
+              "me": {
+                "type": "boolean"
+              },
+              "rank": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "username": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "nextCursor": {
+          "type": "optional",
+          "inner": {
+            "type": "nullable",
+            "inner": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactionUpdatedEventSchema": {
+      "type": "object",
+      "properties": {
+        "clientId": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "count": {
+          "type": "number"
+        },
+        "emoji": {
+          "type": "string"
+        },
+        "messageId": {
+          "type": "string"
+        },
+        "op": {
+          "type": "enum",
+          "values": [
+            "add",
+            "remove"
+          ]
+        },
+        "roomId": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "enum",
+          "values": [
+            "asset",
+            "dm"
+          ]
+        },
+        "type": {
+          "type": "literal",
+          "values": [
+            "reaction.updated"
+          ]
+        },
+        "userId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactionResyncEventSchema": {
+      "type": "object",
+      "properties": {
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "messageId": {
+                "type": "string"
+              },
+              "reactions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "count": {
+                      "type": "number"
+                    },
+                    "emoji": {
+                      "type": "string"
+                    },
+                    "me": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "roomId": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "enum",
+          "values": [
+            "asset",
+            "dm"
+          ]
+        },
+        "type": {
+          "type": "literal",
+          "values": [
+            "reaction.resync"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactionStreamEventSchema": {
+      "type": "union",
+      "options": [
+        {
+          "type": "object",
+          "properties": {
+            "clientId": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "count": {
+              "type": "number"
+            },
+            "emoji": {
+              "type": "string"
+            },
+            "messageId": {
+              "type": "string"
+            },
+            "op": {
+              "type": "enum",
+              "values": [
+                "add",
+                "remove"
+              ]
+            },
+            "roomId": {
+              "type": "string"
+            },
+            "scope": {
+              "type": "enum",
+              "values": [
+                "asset",
+                "dm"
+              ]
+            },
+            "type": {
+              "type": "literal",
+              "values": [
+                "reaction.updated"
+              ]
+            },
+            "userId": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "messageId": {
+                    "type": "string"
+                  },
+                  "reactions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "number"
+                        },
+                        "emoji": {
+                          "type": "string"
+                        },
+                        "me": {
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "roomId": {
+              "type": "string"
+            },
+            "scope": {
+              "type": "enum",
+              "values": [
+                "asset",
+                "dm"
+              ]
+            },
+            "type": {
+              "type": "literal",
+              "values": [
+                "reaction.resync"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "mentionScopeSchema": {
+      "type": "enum",
+      "values": [
+        "asset",
+        "dm"
+      ]
+    },
+    "mentionRecordSchema": {
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "type": "string"
+        },
+        "messageId": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mentionableMemberSchema": {
+      "type": "object",
+      "properties": {
+        "avatarUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "presence": {
+          "type": "optional",
+          "inner": {
+            "type": "enum",
+            "values": [
+              "hidden",
+              "offline",
+              "online"
+            ]
+          }
+        },
+        "rank": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "role": {
+          "type": "optional",
+          "inner": {
+            "type": "enum",
+            "values": [
+              "member",
+              "moderator",
+              "owner"
+            ]
+          }
+        },
+        "schoolName": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mentionSeenRequestSchema": {
+      "type": "union",
+      "options": [
+        {
+          "type": "object",
+          "properties": {
+            "messageIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "literal",
+              "values": [
+                true
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "mentionableQuerySchema": {
+      "type": "object",
+      "properties": {
+        "cursor": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "limit": {
+          "type": "optional",
+          "inner": {
+            "type": "number"
+          }
+        },
+        "q": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mentionableMembersPageSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "avatarUrl": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "id": {
+                "type": "string"
+              },
+              "presence": {
+                "type": "optional",
+                "inner": {
+                  "type": "enum",
+                  "values": [
+                    "hidden",
+                    "offline",
+                    "online"
+                  ]
+                }
+              },
+              "rank": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "role": {
+                "type": "optional",
+                "inner": {
+                  "type": "enum",
+                  "values": [
+                    "member",
+                    "moderator",
+                    "owner"
+                  ]
+                }
+              },
+              "schoolName": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "username": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "nextCursor": {
+          "type": "optional",
+          "inner": {
+            "type": "nullable",
+            "inner": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "apiOkResponseSchema": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "literal",
+          "values": [
+            true
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "unreadCountsSchema": {
+      "type": "object",
+      "properties": {
+        "mentions": {
+          "type": "number"
+        },
+        "unread": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "unreadSummarySchema": {
+      "type": "object",
+      "properties": {
+        "assets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "assetId": {
+                "type": "string"
+              },
+              "mentions": {
+                "type": "number"
+              },
+              "unread": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "dm": {
+          "type": "object",
+          "properties": {
+            "mentions": {
+              "type": "number"
+            },
+            "unread": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "dmPolicySchema": {
+      "type": "enum",
+      "values": [
+        "communities",
+        "everyone",
+        "none"
+      ]
+    },
+    "notificationSettingsSchema": {
+      "type": "object",
+      "properties": {
+        "birthdays": {
+          "type": "boolean"
+        },
+        "communityAnnouncements": {
+          "type": "boolean"
+        },
+        "directMessages": {
+          "type": "boolean"
+        },
+        "email": {
+          "type": "boolean"
+        },
+        "eventReminders": {
+          "type": "boolean"
+        },
+        "inApp": {
+          "type": "boolean"
+        },
+        "mentions": {
+          "type": "boolean"
+        },
+        "reactions": {
+          "type": "boolean"
+        },
+        "replies": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "userSettingsSchema": {
+      "type": "object",
+      "properties": {
+        "dmPolicy": {
+          "type": "enum",
+          "values": [
+            "communities",
+            "everyone",
+            "none"
+          ]
+        },
+        "notifications": {
+          "type": "object",
+          "properties": {
+            "birthdays": {
+              "type": "boolean"
+            },
+            "communityAnnouncements": {
+              "type": "boolean"
+            },
+            "directMessages": {
+              "type": "boolean"
+            },
+            "email": {
+              "type": "boolean"
+            },
+            "eventReminders": {
+              "type": "boolean"
+            },
+            "inApp": {
+              "type": "boolean"
+            },
+            "mentions": {
+              "type": "boolean"
+            },
+            "reactions": {
+              "type": "boolean"
+            },
+            "replies": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "showBirthday": {
+          "type": "boolean"
+        },
+        "showOnline": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "userSettingsUpdateSchema": {
+      "type": "object",
+      "properties": {
+        "dmPolicy": {
+          "type": "optional",
+          "inner": {
+            "type": "enum",
+            "values": [
+              "communities",
+              "everyone",
+              "none"
+            ]
+          }
+        },
+        "notifications": {
+          "type": "optional",
+          "inner": {
+            "type": "object",
+            "properties": {
+              "birthdays": {
+                "type": "boolean"
+              },
+              "communityAnnouncements": {
+                "type": "boolean"
+              },
+              "directMessages": {
+                "type": "boolean"
+              },
+              "email": {
+                "type": "boolean"
+              },
+              "eventReminders": {
+                "type": "boolean"
+              },
+              "inApp": {
+                "type": "boolean"
+              },
+              "mentions": {
+                "type": "boolean"
+              },
+              "reactions": {
+                "type": "boolean"
+              },
+              "replies": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "showBirthday": {
+          "type": "optional",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "showOnline": {
+          "type": "optional",
+          "inner": {
+            "type": "boolean"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "emailChangeStartSchema": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "emailChangeVerifySchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "feedbackCategorySchema": {
+      "type": "enum",
+      "values": [
+        "bug",
+        "idea",
+        "other"
+      ]
+    },
+    "feedbackSchema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "enum",
+          "values": [
+            "bug",
+            "idea",
+            "other"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "screenshotUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "deleteAccountSchema": {
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "sessionDeviceSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "current": {
+          "type": "boolean"
+        },
+        "device": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "lastUsedAt": {
+          "type": "nullable",
+          "inner": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "communityNotificationSchema": {
+      "type": "enum",
+      "values": [
+        "all",
+        "mentions",
+        "muted"
+      ]
+    },
+    "publicRankSchema": {
+      "type": "object",
+      "properties": {
+        "rank": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "rankLadderItemSchema": {
+      "type": "object",
+      "properties": {
+        "achievedAt": {
+          "type": "nullable",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "key": {
+          "type": "string"
+        },
+        "minXp": {
+          "type": "number"
+        },
+        "position": {
+          "type": "number"
+        },
+        "state": {
+          "type": "enum",
+          "values": [
+            "achieved",
+            "current",
+            "locked",
+            "next"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "meRankSchema": {
+      "type": "object",
+      "properties": {
+        "achievedAt": {
+          "type": "nullable",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "currentRankMinXp": {
+          "type": "number"
+        },
+        "frozen": {
+          "type": "boolean"
+        },
+        "isMaxRank": {
+          "type": "boolean"
+        },
+        "ladder": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "achievedAt": {
+                "type": "nullable",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "key": {
+                "type": "string"
+              },
+              "minXp": {
+                "type": "number"
+              },
+              "position": {
+                "type": "number"
+              },
+              "state": {
+                "type": "enum",
+                "values": [
+                  "achieved",
+                  "current",
+                  "locked",
+                  "next"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "nextRank": {
+          "type": "nullable",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "nextRankMinXp": {
+          "type": "nullable",
+          "inner": {
+            "type": "number"
+          }
+        },
+        "position": {
+          "type": "number"
+        },
+        "progressPercent": {
+          "type": "number"
+        },
+        "rank": {
+          "type": "string"
+        },
+        "xpToNext": {
+          "type": "nullable",
+          "inner": {
+            "type": "number"
+          }
+        },
+        "xpTotal": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": true
+    },
+    "rankSeenSchema": {
+      "type": "object",
+      "properties": {
+        "rank": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "paths": [
+        "/healthz"
+      ],
+      "handler": "health",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "health",
+      "controller": "HealthController",
+      "source": "backend/gateway/src/health.controller.ts:21"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/readyz"
+      ],
+      "handler": "readiness",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "reply",
+          "type": "FastifyReply",
+          "decorators": [
+            {
+              "name": "Res"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "health",
+      "controller": "HealthController",
+      "source": "backend/gateway/src/health.controller.ts:29"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/metrics"
+      ],
+      "handler": "metrics",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "FastifyRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "reply",
+          "type": "FastifyReply",
+          "decorators": [
+            {
+              "name": "Res"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "health",
+      "controller": "HealthController",
+      "source": "backend/gateway/src/health.controller.ts:48"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/config"
+      ],
+      "handler": "getConfig",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "system/config",
+      "controller": "GatewayController",
+      "source": "backend/gateway/src/gateway.controller.ts:12"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/_dev/dummy/health"
+      ],
+      "handler": "dummyHealth",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "system/config",
+      "controller": "GatewayController",
+      "source": "backend/gateway/src/gateway.controller.ts:31"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/auth/request-code"
+      ],
+      "handler": "requestCode",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "authRequestCodeRequestSchema",
+          "direction": "request",
+          "shared": true,
+          "input": "body",
+          "fields": [
+            "email"
+          ]
+        }
+      ],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [
+        {
+          "expression": "this.consumeLimit(\"auth_code_email\", emailHash, 5, 60 * 60 * 1000)"
+        },
+        {
+          "expression": "this.consumeLimit(\"auth_code_ip\", ipHash, 10, 60 * 60 * 1000)"
+        }
+      ],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:181"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/auth/verify-code"
+      ],
+      "handler": "verifyCode",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "reply",
+          "type": "FastifyReply",
+          "decorators": [
+            {
+              "name": "Res"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "authVerifyCodeRequestSchema",
+          "direction": "request",
+          "shared": true,
+          "input": "body",
+          "fields": [
+            "code",
+            "email"
+          ]
+        }
+      ],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:223"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/auth/signup"
+      ],
+      "handler": "signup",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "reply",
+          "type": "FastifyReply",
+          "decorators": [
+            {
+              "name": "Res"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "authSignupRequestSchema",
+          "direction": "request",
+          "shared": true,
+          "input": "body",
+          "fields": [
+            "dateOfBirth",
+            "educationStatus",
+            "schoolId",
+            "signupTicket",
+            "username"
+          ]
+        }
+      ],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:280"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/auth/refresh"
+      ],
+      "handler": "refresh",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "reply",
+          "type": "FastifyReply",
+          "decorators": [
+            {
+              "name": "Res"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:363"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/auth/sessions"
+      ],
+      "handler": "sessions",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:450"
+    },
+    {
+      "method": "DELETE",
+      "paths": [
+        "/v1/auth/sessions/:id"
+      ],
+      "handler": "revokeSession",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:468"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/auth/logout-all"
+      ],
+      "handler": "logoutAll",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "reply",
+          "type": "FastifyReply",
+          "decorators": [
+            {
+              "name": "Res"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:481"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/users/username-available"
+      ],
+      "handler": "usernameAvailable",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "username",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "u"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "usernameAvailableQuerySchema",
+          "direction": "request",
+          "shared": true,
+          "input": "{ u: username }",
+          "fields": [
+            "u"
+          ]
+        }
+      ],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [
+        {
+          "expression": "this.consumeLimit(\"username_available_ip\", ipHash, 30, 60 * 60 * 1000)"
+        }
+      ],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:494"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/schools"
+      ],
+      "handler": "schools",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "q"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "schoolSearchQuerySchema",
+          "direction": "request",
+          "shared": true,
+          "input": "{ q: query }",
+          "fields": [
+            "q"
+          ]
+        }
+      ],
+      "responseSchemas": [
+        {
+          "name": "schoolSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "row",
+          "fields": [
+            "id",
+            "institutionType",
+            "name",
+            "ownership"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:508"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/me"
+      ],
+      "handler": "me",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:540"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/u/:username"
+      ],
+      "handler": "publicProfile",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "username",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "username"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:547"
+    },
+    {
+      "method": "PATCH",
+      "paths": [
+        "/v1/me"
+      ],
+      "handler": "updateMe",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "userSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "body",
+          "fields": [
+            "avatarUrl",
+            "badgeIds",
+            "bannerUrl",
+            "bio",
+            "birthdayToday",
+            "department",
+            "displayName",
+            "educationStatus",
+            "email",
+            "id",
+            "joinedAt",
+            "joinedCommunitySlugs",
+            "languages",
+            "level",
+            "links",
+            "location",
+            "presence",
+            "rank",
+            "schoolId",
+            "schoolName",
+            "showBirthday",
+            "skills",
+            "status",
+            "username",
+            "verifiedStudent"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:564"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/me/settings"
+      ],
+      "handler": "settings",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:606"
+    },
+    {
+      "method": "PATCH",
+      "paths": [
+        "/v1/me/settings"
+      ],
+      "handler": "updateSettings",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "settingsUpdateSchema",
+          "direction": "response",
+          "shared": false,
+          "input": "body",
+          "fields": [
+            "appearOffline",
+            "birthdayOptIn",
+            "dmPrivacy",
+            "showCommunities",
+            "timezone"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:623"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/me/blocks"
+      ],
+      "handler": "listBlockedUsers",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:639"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/me/blocks"
+      ],
+      "handler": "blockUser",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:653"
+    },
+    {
+      "method": "DELETE",
+      "paths": [
+        "/v1/me/blocks/:username"
+      ],
+      "handler": "unblockUser",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "username",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "username"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:674"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/auth/logout"
+      ],
+      "handler": "logout",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "reply",
+          "type": "FastifyReply",
+          "decorators": [
+            {
+              "name": "Res"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:687"
+    },
+    {
+      "method": "DELETE",
+      "paths": [
+        "/v1/me"
+      ],
+      "handler": "deleteMe",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:704"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/asset-catalog"
+      ],
+      "handler": "catalog",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:74"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/communities"
+      ],
+      "handler": "createCommunity",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "createCommunitySchema",
+          "direction": "response",
+          "shared": false,
+          "input": "body",
+          "fields": [
+            "blurb",
+            "category",
+            "description",
+            "isPublic",
+            "joinPolicy",
+            "name",
+            "schoolName"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:80"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug"
+      ],
+      "handler": "community",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:124"
+    },
+    {
+      "method": "PATCH",
+      "paths": [
+        "/v1/communities/:slug"
+      ],
+      "handler": "updateCommunity",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:141"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/explore/communities"
+      ],
+      "handler": "exploreCommunities",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "query",
+          "type": "Record<string, string | undefined>",
+          "decorators": [
+            {
+              "name": "Query"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "exploreQuerySchema",
+          "direction": "request",
+          "shared": false,
+          "input": "query",
+          "fields": [
+            "category",
+            "cursor",
+            "limit",
+            "q",
+            "school",
+            "sort"
+          ]
+        }
+      ],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:193"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/communities/:slug/join"
+      ],
+      "handler": "join",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:257"
+    },
+    {
+      "method": "DELETE",
+      "paths": [
+        "/v1/communities/:slug/membership"
+      ],
+      "handler": "leave",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:298"
+    },
+    {
+      "method": "DELETE",
+      "paths": [
+        "/v1/communities/:slug/join-request"
+      ],
+      "handler": "cancelJoinRequest",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:324"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/join-requests"
+      ],
+      "handler": "listJoinRequests",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:338"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/communities/:slug/join-requests/:id/decision"
+      ],
+      "handler": "decideJoinRequest",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "requestId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "joinRequestDecisionSchema",
+          "direction": "response",
+          "shared": false,
+          "input": "body",
+          "fields": [
+            "approve"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:364"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/invites"
+      ],
+      "handler": "listInvites",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:427"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/communities/:slug/invites"
+      ],
+      "handler": "createInvite",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "createInviteSchema",
+          "direction": "response",
+          "shared": false,
+          "input": "body",
+          "fields": [
+            "expiresIn",
+            "maxUses"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:453"
+    },
+    {
+      "method": "DELETE",
+      "paths": [
+        "/v1/communities/:slug/invites/:code"
+      ],
+      "handler": "revokeInvite",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "code",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "code"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:487"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/invites/:code"
+      ],
+      "handler": "previewInvite",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "code",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "code"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:519"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/invites/:code/accept"
+      ],
+      "handler": "acceptInvite",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "code",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "code"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:547"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/me/communities"
+      ],
+      "handler": "myCommunities",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:595"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/members"
+      ],
+      "handler": "communityMembers",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "q"
+            }
+          ]
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "role"
+            }
+          ]
+        },
+        {
+          "name": "cursor",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "cursor"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:608"
+    },
+    {
+      "method": "PATCH",
+      "paths": [
+        "/v1/communities/:slug/members/:userId"
+      ],
+      "handler": "updateCommunityMember",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "userId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "userId"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "memberRoleRequestSchema",
+          "direction": "request",
+          "shared": false,
+          "input": "body",
+          "fields": [
+            "role"
+          ]
+        }
+      ],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:658"
+    },
+    {
+      "method": "DELETE",
+      "paths": [
+        "/v1/communities/:slug/members/:userId"
+      ],
+      "handler": "removeCommunityMember",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "userId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "userId"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:683"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/assets"
+      ],
+      "handler": "assets",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:723"
+    },
+    {
+      "method": "PUT",
+      "paths": [
+        "/v1/communities/:slug/assets/order"
+      ],
+      "handler": "reorderAssets",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "assetOrderSchema",
+          "direction": "response",
+          "shared": false,
+          "input": "body",
+          "fields": [
+            "assetIds"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:749"
+    },
+    {
+      "method": "PATCH",
+      "paths": [
+        "/v1/assets/:id/permissions"
+      ],
+      "handler": "updateAssetPermissions",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:787"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/communities/:slug/assets"
+      ],
+      "handler": "addAsset",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:828"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/assets/:key"
+      ],
+      "handler": "resolveAsset",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "key"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:854"
+    },
+    {
+      "method": "DELETE",
+      "paths": [
+        "/v1/assets/:id"
+      ],
+      "handler": "deleteAsset",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:872"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/me/unread"
+      ],
+      "handler": "unreadSummary",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "ConversationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "unreadSummarySchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{\n      dm: dm.rows[0] ?? { unread: 0, mentions: 0 },\n      assets: assets.rows.filter((asset) => asset.unread > 0),\n    }",
+          "fields": [
+            "assets",
+            "dm"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "chat/dm/mentions/unread",
+      "controller": "ConversationController",
+      "source": "backend/gateway/src/conversation.controller.ts:58"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/assets/:id/messages"
+      ],
+      "handler": "chatMessages",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ConversationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "before",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "before"
+            }
+          ]
+        },
+        {
+          "name": "limitValue",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "limit"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "chat/dm/mentions/unread",
+      "controller": "ConversationController",
+      "source": "backend/gateway/src/conversation.controller.ts:113"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/assets/:id/messages"
+      ],
+      "handler": "sendChat",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ConversationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "chat/dm/mentions/unread",
+      "controller": "ConversationController",
+      "source": "backend/gateway/src/conversation.controller.ts:145"
+    },
+    {
+      "method": "PATCH",
+      "paths": [
+        "/v1/messages/:id"
+      ],
+      "handler": "editChat",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ConversationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "chat/dm/mentions/unread",
+      "controller": "ConversationController",
+      "source": "backend/gateway/src/conversation.controller.ts:231"
+    },
+    {
+      "method": "DELETE",
+      "paths": [
+        "/v1/messages/:id"
+      ],
+      "handler": "deleteChat",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ConversationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "chat/dm/mentions/unread",
+      "controller": "ConversationController",
+      "source": "backend/gateway/src/conversation.controller.ts:247"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/assets/:id/read"
+      ],
+      "handler": "markAssetRead",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ConversationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "readCursorSchema",
+          "direction": "response",
+          "shared": false,
+          "input": "body",
+          "fields": [
+            "seq"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "chat/dm/mentions/unread",
+      "controller": "ConversationController",
+      "source": "backend/gateway/src/conversation.controller.ts:262"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/assets/:id/mentions"
+      ],
+      "handler": "chatMentions",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ConversationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "chat/dm/mentions/unread",
+      "controller": "ConversationController",
+      "source": "backend/gateway/src/conversation.controller.ts:288"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/assets/:id/mentions/seen"
+      ],
+      "handler": "seenChatMentions",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ConversationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "mentionSeenSchema",
+          "direction": "response",
+          "shared": false,
+          "input": "body",
+          "fields": [
+            "all"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "chat/dm/mentions/unread",
+      "controller": "ConversationController",
+      "source": "backend/gateway/src/conversation.controller.ts:307"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/dm/conversations"
+      ],
+      "handler": "dmList",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "ConversationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "chat/dm/mentions/unread",
+      "controller": "ConversationController",
+      "source": "backend/gateway/src/conversation.controller.ts:336"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/dm/conversations"
+      ],
+      "handler": "createDm",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "ConversationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "dmStartSchema",
+          "direction": "response",
+          "shared": false,
+          "input": "body",
+          "fields": [
+            "username"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "chat/dm/mentions/unread",
+      "controller": "ConversationController",
+      "source": "backend/gateway/src/conversation.controller.ts:362"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/dm/conversations/:id/messages"
+      ],
+      "handler": "dmMessages",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ConversationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "chat/dm/mentions/unread",
+      "controller": "ConversationController",
+      "source": "backend/gateway/src/conversation.controller.ts:396"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/dm/conversations/:id/messages"
+      ],
+      "handler": "sendDm",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ConversationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "chat/dm/mentions/unread",
+      "controller": "ConversationController",
+      "source": "backend/gateway/src/conversation.controller.ts:416"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/dm/conversations/:id/read"
+      ],
+      "handler": "readDm",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ConversationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "readCursorSchema",
+          "direction": "response",
+          "shared": false,
+          "input": "body",
+          "fields": [
+            "seq"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "chat/dm/mentions/unread",
+      "controller": "ConversationController",
+      "source": "backend/gateway/src/conversation.controller.ts:489"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/assets/:id/posts"
+      ],
+      "handler": "listPosts",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ContentRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "cursor",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "cursor"
+            }
+          ]
+        },
+        {
+          "name": "after",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "after"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "assets/feeds/events/lists/boards/campaigns",
+      "controller": "ContentController",
+      "source": "backend/gateway/src/content.controller.ts:141"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/assets/:id/posts"
+      ],
+      "handler": "createPost",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ContentRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "assets/feeds/events/lists/boards/campaigns",
+      "controller": "ContentController",
+      "source": "backend/gateway/src/content.controller.ts:167"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/assets/:id/events"
+      ],
+      "handler": "listEvents",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ContentRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "assets/feeds/events/lists/boards/campaigns",
+      "controller": "ContentController",
+      "source": "backend/gateway/src/content.controller.ts:192"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/assets/:id/events"
+      ],
+      "handler": "createEvent",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ContentRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "assets/feeds/events/lists/boards/campaigns",
+      "controller": "ContentController",
+      "source": "backend/gateway/src/content.controller.ts:202"
+    },
+    {
+      "method": "PUT",
+      "paths": [
+        "/v1/events/:id/rsvp"
+      ],
+      "handler": "rsvp",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "eventId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ContentRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "assets/feeds/events/lists/boards/campaigns",
+      "controller": "ContentController",
+      "source": "backend/gateway/src/content.controller.ts:217"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/assets/:id/entries"
+      ],
+      "handler": "listEntries",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ContentRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "assets/feeds/events/lists/boards/campaigns",
+      "controller": "ContentController",
+      "source": "backend/gateway/src/content.controller.ts:234"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/assets/:id/entries"
+      ],
+      "handler": "createEntry",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ContentRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "assets/feeds/events/lists/boards/campaigns",
+      "controller": "ContentController",
+      "source": "backend/gateway/src/content.controller.ts:244"
+    },
+    {
+      "method": "PUT",
+      "paths": [
+        "/v1/entries/:id/save"
+      ],
+      "handler": "saveEntry",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "entryId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ContentRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "assets/feeds/events/lists/boards/campaigns",
+      "controller": "ContentController",
+      "source": "backend/gateway/src/content.controller.ts:257"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/assets/:id/items"
+      ],
+      "handler": "listBoardItems",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ContentRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "assets/feeds/events/lists/boards/campaigns",
+      "controller": "ContentController",
+      "source": "backend/gateway/src/content.controller.ts:272"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/assets/:id/items"
+      ],
+      "handler": "createBoardItem",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ContentRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "assets/feeds/events/lists/boards/campaigns",
+      "controller": "ContentController",
+      "source": "backend/gateway/src/content.controller.ts:282"
+    },
+    {
+      "method": "DELETE",
+      "paths": [
+        "/v1/assets/:id/items/:itemId"
+      ],
+      "handler": "deleteBoardItem",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "itemId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "itemId"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ContentRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "assets/feeds/events/lists/boards/campaigns",
+      "controller": "ContentController",
+      "source": "backend/gateway/src/content.controller.ts:295"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/assets/:id/campaigns"
+      ],
+      "handler": "createCampaign",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ContentRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "assets/feeds/events/lists/boards/campaigns",
+      "controller": "ContentController",
+      "source": "backend/gateway/src/content.controller.ts:317"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/assets/:id/campaigns"
+      ],
+      "handler": "listCampaigns",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ContentRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "assets/feeds/events/lists/boards/campaigns",
+      "controller": "ContentController",
+      "source": "backend/gateway/src/content.controller.ts:340"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/campaigns/:id/join"
+      ],
+      "handler": "joinCampaign",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "campaignId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ContentRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "assets/feeds/events/lists/boards/campaigns",
+      "controller": "ContentController",
+      "source": "backend/gateway/src/content.controller.ts:350"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/tasks/:id/complete"
+      ],
+      "handler": "completeTask",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "taskId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ContentRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "assets/feeds/events/lists/boards/campaigns",
+      "controller": "ContentController",
+      "source": "backend/gateway/src/content.controller.ts:365"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/reports"
+      ],
+      "handler": "createReport",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "ModerationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [
+        {
+          "expression": "this.rateLimiter.consume(\"moderation:report\", reporterId, { limit: 5, windowMs: 60 * 60_000 })"
+        }
+      ],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "moderation",
+      "controller": "ModerationController",
+      "source": "backend/gateway/src/moderation.controller.ts:139"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/me/reports"
+      ],
+      "handler": "reportUser",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "ModerationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "moderation",
+      "controller": "ModerationController",
+      "source": "backend/gateway/src/moderation.controller.ts:161"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/reports"
+      ],
+      "handler": "listReports",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ModerationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "statusValue",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "status"
+            }
+          ]
+        },
+        {
+          "name": "cursor",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "cursor"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "moderation",
+      "controller": "ModerationController",
+      "source": "backend/gateway/src/moderation.controller.ts:172"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/reports/:id/resolve"
+      ],
+      "handler": "resolveReport",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ModerationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "moderation",
+      "controller": "ModerationController",
+      "source": "backend/gateway/src/moderation.controller.ts:203"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/timeouts"
+      ],
+      "handler": "listTimeouts",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ModerationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "moderation",
+      "controller": "ModerationController",
+      "source": "backend/gateway/src/moderation.controller.ts:258"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/communities/:slug/timeouts/:userId"
+      ],
+      "handler": "createTimeout",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "userId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "userId"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ModerationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "moderation",
+      "controller": "ModerationController",
+      "source": "backend/gateway/src/moderation.controller.ts:274"
+    },
+    {
+      "method": "DELETE",
+      "paths": [
+        "/v1/communities/:slug/timeouts/:userId"
+      ],
+      "handler": "removeTimeout",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "userId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "userId"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ModerationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "moderation",
+      "controller": "ModerationController",
+      "source": "backend/gateway/src/moderation.controller.ts:320"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/bans"
+      ],
+      "handler": "listBans",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ModerationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "moderation",
+      "controller": "ModerationController",
+      "source": "backend/gateway/src/moderation.controller.ts:344"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/communities/:slug/bans"
+      ],
+      "handler": "createBan",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ModerationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "moderation",
+      "controller": "ModerationController",
+      "source": "backend/gateway/src/moderation.controller.ts:360"
+    },
+    {
+      "method": "DELETE",
+      "paths": [
+        "/v1/communities/:slug/bans/:userId"
+      ],
+      "handler": "removeBan",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "userId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "userId"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ModerationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "moderation",
+      "controller": "ModerationController",
+      "source": "backend/gateway/src/moderation.controller.ts:427"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/audit-log"
+      ],
+      "handler": "communityAuditLog",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ModerationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "cursor",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "cursor"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "moderation",
+      "controller": "ModerationController",
+      "source": "backend/gateway/src/moderation.controller.ts:451"
+    },
+    {
+      "method": "PUT",
+      "paths": [
+        "/v1/messages/:id/reactions/me"
+      ],
+      "handler": "setAssetMyReaction",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "messageId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        },
+        {
+          "name": "clientId",
+          "type": "string | undefined",
+          "decorators": [
+            {
+              "name": "Headers",
+              "argument": "idempotency-key"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "FastifyRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "reactionMessageIdParamsSchema",
+          "direction": "request",
+          "shared": true,
+          "input": "{ messageId }",
+          "fields": [
+            "messageId"
+          ]
+        },
+        {
+          "name": "reactionMeBodySchema",
+          "direction": "request",
+          "shared": true,
+          "input": "body",
+          "fields": [
+            "emoji"
+          ]
+        }
+      ],
+      "responseSchemas": [
+        {
+          "name": "reactionSummaryResponseSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{ reactions }",
+          "fields": [
+            "reactions"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "reactions",
+      "controller": "ReactionsController",
+      "source": "backend/gateway/src/reactions.controller.ts:54"
+    },
+    {
+      "method": "DELETE",
+      "paths": [
+        "/v1/messages/:id/reactions/me"
+      ],
+      "handler": "removeAssetMyReaction",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "messageId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "clientId",
+          "type": "string | undefined",
+          "decorators": [
+            {
+              "name": "Headers",
+              "argument": "idempotency-key"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "FastifyRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "reactionMessageIdParamsSchema",
+          "direction": "request",
+          "shared": true,
+          "input": "{ messageId }",
+          "fields": [
+            "messageId"
+          ]
+        }
+      ],
+      "responseSchemas": [
+        {
+          "name": "reactionSummaryResponseSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{ reactions }",
+          "fields": [
+            "reactions"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "reactions",
+      "controller": "ReactionsController",
+      "source": "backend/gateway/src/reactions.controller.ts:69"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/messages/:id/reactions/:emoji/users"
+      ],
+      "handler": "assetReactionUsers",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "messageId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "emoji",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "emoji"
+            }
+          ]
+        },
+        {
+          "name": "cursor",
+          "type": "string | undefined",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "cursor"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "FastifyRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "reactionMessageParamsSchema",
+          "direction": "request",
+          "shared": true,
+          "input": "{ messageId, emoji }",
+          "fields": [
+            "emoji",
+            "messageId"
+          ]
+        },
+        {
+          "name": "reactionUsersQuerySchema",
+          "direction": "request",
+          "shared": true,
+          "input": "{ cursor }",
+          "fields": [
+            "cursor"
+          ]
+        }
+      ],
+      "responseSchemas": [
+        {
+          "name": "reactionUsersPageSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{ ...page, items: page.items.map(user => ({ ...user, rank: ranks.get(user.id) ?? \"nobis\" })) }",
+          "fields": [
+            "items",
+            "nextCursor"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "reactions",
+      "controller": "ReactionsController",
+      "source": "backend/gateway/src/reactions.controller.ts:82"
+    },
+    {
+      "method": "DELETE",
+      "paths": [
+        "/v1/messages/:id/reactions/:emoji"
+      ],
+      "handler": "clearAssetEmoji",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "messageId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "emoji",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "emoji"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "FastifyRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "reactionMessageParamsSchema",
+          "direction": "request",
+          "shared": true,
+          "input": "{ messageId, emoji }",
+          "fields": [
+            "emoji",
+            "messageId"
+          ]
+        }
+      ],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "reactions",
+      "controller": "ReactionsController",
+      "source": "backend/gateway/src/reactions.controller.ts:97"
+    },
+    {
+      "method": "DELETE",
+      "paths": [
+        "/v1/messages/:id/reactions"
+      ],
+      "handler": "clearAssetReactions",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "messageId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "FastifyRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "reactionMessageIdParamsSchema",
+          "direction": "request",
+          "shared": true,
+          "input": "{ messageId }",
+          "fields": [
+            "messageId"
+          ]
+        }
+      ],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "reactions",
+      "controller": "ReactionsController",
+      "source": "backend/gateway/src/reactions.controller.ts:109"
+    },
+    {
+      "method": "PUT",
+      "paths": [
+        "/v1/dm/messages/:id/reactions/me"
+      ],
+      "handler": "setDmMyReaction",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "messageId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        },
+        {
+          "name": "clientId",
+          "type": "string | undefined",
+          "decorators": [
+            {
+              "name": "Headers",
+              "argument": "idempotency-key"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "FastifyRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "reactionMessageIdParamsSchema",
+          "direction": "request",
+          "shared": true,
+          "input": "{ messageId }",
+          "fields": [
+            "messageId"
+          ]
+        },
+        {
+          "name": "reactionMeBodySchema",
+          "direction": "request",
+          "shared": true,
+          "input": "body",
+          "fields": [
+            "emoji"
+          ]
+        }
+      ],
+      "responseSchemas": [
+        {
+          "name": "reactionSummaryResponseSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{ reactions }",
+          "fields": [
+            "reactions"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "reactions",
+      "controller": "ReactionsController",
+      "source": "backend/gateway/src/reactions.controller.ts:120"
+    },
+    {
+      "method": "DELETE",
+      "paths": [
+        "/v1/dm/messages/:id/reactions/me"
+      ],
+      "handler": "removeDmMyReaction",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "messageId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "clientId",
+          "type": "string | undefined",
+          "decorators": [
+            {
+              "name": "Headers",
+              "argument": "idempotency-key"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "FastifyRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "reactionMessageIdParamsSchema",
+          "direction": "request",
+          "shared": true,
+          "input": "{ messageId }",
+          "fields": [
+            "messageId"
+          ]
+        }
+      ],
+      "responseSchemas": [
+        {
+          "name": "reactionSummaryResponseSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{ reactions }",
+          "fields": [
+            "reactions"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "reactions",
+      "controller": "ReactionsController",
+      "source": "backend/gateway/src/reactions.controller.ts:135"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/dm/messages/:id/reactions/:emoji/users"
+      ],
+      "handler": "dmReactionUsers",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "messageId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "emoji",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "emoji"
+            }
+          ]
+        },
+        {
+          "name": "cursor",
+          "type": "string | undefined",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "cursor"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "FastifyRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "reactionMessageParamsSchema",
+          "direction": "request",
+          "shared": true,
+          "input": "{ messageId, emoji }",
+          "fields": [
+            "emoji",
+            "messageId"
+          ]
+        },
+        {
+          "name": "reactionUsersQuerySchema",
+          "direction": "request",
+          "shared": true,
+          "input": "{ cursor }",
+          "fields": [
+            "cursor"
+          ]
+        }
+      ],
+      "responseSchemas": [
+        {
+          "name": "reactionUsersPageSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{ ...page, items: page.items.map(user => ({ ...user, rank: ranks.get(user.id) ?? \"nobis\" })) }",
+          "fields": [
+            "items",
+            "nextCursor"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "reactions",
+      "controller": "ReactionsController",
+      "source": "backend/gateway/src/reactions.controller.ts:148"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/reactions/stream"
+      ],
+      "handler": "streamRoomReactions",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "scopeValue",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "scope"
+            }
+          ]
+        },
+        {
+          "name": "roomId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "roomId"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "FastifyRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "reply",
+          "type": "FastifyReply",
+          "decorators": [
+            {
+              "name": "Res"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "reactionScopeSchema",
+          "direction": "request",
+          "shared": true,
+          "input": "scopeValue",
+          "fields": []
+        },
+        {
+          "name": "reactionRoomParamsSchema",
+          "direction": "request",
+          "shared": true,
+          "input": "{ roomId }",
+          "fields": [
+            "roomId"
+          ]
+        }
+      ],
+      "responseSchemas": [],
+      "eventSchemas": [
+        {
+          "name": "reactionUpdatedEventSchema",
+          "direction": "event",
+          "shared": true,
+          "input": "{ ...data, type: \"reaction.updated\" }",
+          "fields": [
+            "clientId",
+            "count",
+            "emoji",
+            "messageId",
+            "op",
+            "roomId",
+            "scope",
+            "type",
+            "userId"
+          ]
+        },
+        {
+          "name": "reactionResyncEventSchema",
+          "direction": "event",
+          "shared": true,
+          "input": "await this.reactions.roomResync(scope, roomId, user.id)",
+          "fields": [
+            "messages",
+            "roomId",
+            "scope",
+            "type"
+          ]
+        }
+      ],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "reactions",
+      "controller": "ReactionsController",
+      "source": "backend/gateway/src/reactions.controller.ts:163"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/users/:username/rank"
+      ],
+      "handler": "publicRank",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "username",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "username"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "ranks",
+      "controller": "ReputationController",
+      "source": "backend/gateway/src/reputation.controller.ts:36"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/me/rank"
+      ],
+      "handler": "myRank",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "FastifyRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "reply",
+          "type": "FastifyReply",
+          "decorators": [
+            {
+              "name": "Res"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [
+        {
+          "expression": "this.rateLimiter.consume(\"rank_me\", user.id, { limit: 30, windowMs: 60_000 })"
+        }
+      ],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "ranks",
+      "controller": "ReputationController",
+      "source": "backend/gateway/src/reputation.controller.ts:50"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/me/rank/seen"
+      ],
+      "handler": "markSeen",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "FastifyRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "ranks",
+      "controller": "ReputationController",
+      "source": "backend/gateway/src/reputation.controller.ts:78"
+    }
+  ]
+}

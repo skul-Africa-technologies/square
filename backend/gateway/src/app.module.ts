@@ -24,11 +24,13 @@ import { ModerationController } from "./moderation.controller";
 import { ReputationController } from "./reputation.controller";
 import { ReputationService } from "./reputation.service";
 import { loadScoringConfig, SCORING_CONFIG, type ScoringConfig } from "./reputation.config";
+import { PublicRankCacheService } from "./public-rank-cache.service";
+import { UtilityController } from "./utility.controller";
 
 const config = parseBackendConfig(process.env);
 
 @Module({
-  controllers: [HealthController, GatewayController, IdentityController, PlatformController, ConversationController, ContentController, ModerationController, ReactionsController, ReputationController],
+  controllers: [HealthController, GatewayController, IdentityController, PlatformController, ConversationController, ContentController, ModerationController, ReactionsController, ReputationController, UtilityController],
   providers: [
     { provide: BACKEND_CONFIG, useValue: config },
     { provide: DatabaseService, useFactory: () => new DatabaseService(config) },
@@ -39,6 +41,7 @@ const config = parseBackendConfig(process.env);
       inject: [RedisService],
     },
     ReactionsService,
+    PublicRankCacheService,
     { provide: SCORING_CONFIG, useFactory: () => loadScoringConfig() },
     {
       provide: ReputationService,

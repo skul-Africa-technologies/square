@@ -12,12 +12,16 @@ import {
   apiOkResponseSchema,
   authVerifyCodeRequestSchema,
   authVerifyCodeResponseSchema,
+  emailChangeStartSchema,
+  emailChangeVerifySchema,
   mentionRecordSchema,
   mentionScopeSchema,
   mentionSeenRequestSchema,
   mentionableMembersPageSchema,
   mentionableQuerySchema,
+  normalizeReactionEmoji,
   reactionPathSchema,
+  reactionMeBodySchema,
   reactionSummaryResponseSchema,
   reactionStreamEventSchema,
   reactionUsersPageSchema,
@@ -25,11 +29,16 @@ import {
   schoolSchema,
   schoolSearchQuerySchema,
   userSchema,
+  userUpdateSchema,
   userSettingsSchema,
   sessionDeviceSchema,
   usernameAvailableQuerySchema,
   usernameAvailableResponseSchema,
   unreadSummarySchema,
+  userSettingsUpdateSchema,
+  dmMessageQuerySchema,
+  feedbackRequestSchema,
+  communityNotificationSchema,
 } from "@square/shared";
 
 let refreshInFlight: Promise<boolean> | undefined;
@@ -164,23 +173,40 @@ export const realApi: ApiClient = {
     return schoolSchema.array().parse(response);
   },
   me: async () => userSchema.parse(await req("/me")),
-  updateMe: async (data) => userSchema.parse(await req("/me", { method: "PATCH", body: JSON.stringify(data) })),
-  // PROPOSED: settings redesign
+  updateMe: async (data) => {
+    const body = userUpdateSchema.parse(data);
+    return userSchema.parse(await req("/me", { method: "PATCH", body: JSON.stringify(body) }));
+  },
   getSettings: async () => userSettingsSchema.parse(await req("/me/settings")),
-  // PROPOSED: settings redesign
-  updateSettings: async (data) => userSettingsSchema.parse(await req("/me/settings", { method: "PATCH", body: JSON.stringify(data) })),
-  // PROPOSED: settings redesign
+  updateSettings: async (data) => {
+    const body = userSettingsUpdateSchema.parse(data);
+    return userSettingsSchema.parse(await req("/me/settings", { method: "PATCH", body: JSON.stringify(body) }));
+  },
   listSessionDevices: async () => sessionDeviceSchema.array().parse(await req("/me/sessions")),
+  startEmailChange: async (email) => {
+    const body = emailChangeStartSchema.parse({ email });
+    const response: unknown = await req("/me/email-change/start", { method: "POST", body: JSON.stringify(body) });
+    return apiOkResponseSchema.parse(response);
+  },
+  verifyEmailChange: async (code) => {
+    const body = emailChangeVerifySchema.parse({ code });
+    const response: unknown = await req("/me/email-change/verify", { method: "POST", body: JSON.stringify(body) });
+    return apiOkResponseSchema.parse(response);
+  },
   // PROPOSED: settings redesign
-  startEmailChange: async (email) => req("/me/email-change/start", { method: "POST", body: JSON.stringify({ email }) }),
-  // PROPOSED: settings redesign
-  verifyEmailChange: async (code) => req("/me/email-change/verify", { method: "POST", body: JSON.stringify({ code }) }),
-  // PROPOSED: settings redesign
-  sendFeedback: async (data) => req("/feedback", { method: "POST", body: JSON.stringify(data) }),
+  sendFeedback: async (data) => {
+    const body = feedbackRequestSchema.parse(data);
+    const response: unknown = await req("/feedback", { method: "POST", body: JSON.stringify(body) });
+    return apiOkResponseSchema.parse(response);
+  },
   // PROPOSED: settings redesign
   deleteAccount: async (username) => req("/me", { method: "DELETE", body: JSON.stringify({ username }) }),
   // PROPOSED: settings redesign
-  setCommunityNotification: async (communityId, value) => req(`/me/communities/${encodeURIComponent(communityId)}/notification`, { method: "PATCH", body: JSON.stringify({ value }) }),
+  setCommunityNotification: async (communityId, value) => {
+    const valid = communityNotificationSchema.parse(value);
+    const response: unknown = await req(`/me/communities/${encodeURIComponent(communityId)}/notification`, { method: "PATCH", body: JSON.stringify({ value: valid }) });
+    return apiOkResponseSchema.parse(response);
+  },
 
   // PROPOSED: not in backend doc
   createCommunity: (data) => req("/communities", { method: "POST", body: JSON.stringify(data) }),
@@ -234,59 +260,47 @@ export const realApi: ApiClient = {
   signUpload: (data: UploadSignRequest) => req("/uploads/sign", { method: "POST", body: JSON.stringify(data) }),
 
   // PROPOSED: not in backend doc
-  homeFeed: (opts) => req(`/me/feed${opts?.after ? `?after=${encodeURIComponent(opts.after)}` : ""}`),
-
-  // PROPOSED: not in backend doc
   listProjects: (assetId) => req(`/assets/${assetId}/projects`),
-  // PROPOSED: not in backend doc
-  getProject: (id) => req(`/projects/${id}`),
   // PROPOSED: not in backend doc
   createProject: (assetId, data) => req(`/assets/${assetId}/projects`, { method: "POST", body: JSON.stringify(data) }),
   // PROPOSED: not in backend doc
   listCampaigns: (assetId) => req(`/assets/${assetId}/campaigns`),
   // PROPOSED: not in backend doc
-  getCampaign: (id) => req(`/campaigns/${id}`),
-  // PROPOSED: not in backend doc
-  joinCampaign: (id) => req(`/campaigns/${id}/join`, { method: "POST" }),
-  // PROPOSED: not in backend doc
-  completeCampaignTask: (_campaignId, taskId) => req(`/tasks/${encodeURIComponent(taskId)}/complete`, { method: "POST" }),
-  // PROPOSED: not in backend doc
-  listBadges: () => req(`/badges`),
-  // PROPOSED: not in backend doc
   getProfile: (username) => req(`/u/${encodeURIComponent(username)}`),
-  // PROPOSED: not in backend doc
-  getProfileProjects: (username) => req(`/u/${encodeURIComponent(username)}/projects`),
-  // PROPOSED: not in backend doc
-  getProfileActivity: (username) => req(`/u/${encodeURIComponent(username)}/activity`),
-  // PROPOSED: not in backend doc
-  getProfileBadges: (username) => req(`/u/${encodeURIComponent(username)}/badges`),
-  // PROPOSED: not in backend doc
-  sharedCommunities: (username) => req(`/u/${encodeURIComponent(username)}/shared-communities`),
 
   getPublicRank: (username) => req(`/users/${encodeURIComponent(username)}/rank`),
   getMyRank: () => req(`/me/rank`),
   markRankSeen: () => req(`/me/rank/seen`, { method: "POST" }),
 
   // PROPOSED: not in backend doc
-  listConversations: () => req(`/me/conversations`),
+  listConversations: () => req(`/dm/conversations`),
   // PROPOSED: not in backend doc
-  getOrCreateConversation: (username) => req(`/me/conversations`, { method: "POST", body: JSON.stringify({ username }) }),
+  getOrCreateConversation: (username) => req(`/dm/conversations`, { method: "POST", body: JSON.stringify({ username }) }),
   // PROPOSED: not in backend doc
-  getConversation: (id) => req(`/me/conversations/${id}`),
+  getConversation: (id) => req(`/dm/conversations/${id}`),
   // PROPOSED: not in backend doc
-  listMessages: (conversationId, opts) => req(`/me/conversations/${conversationId}/messages${opts?.after ? `?after=${encodeURIComponent(opts.after)}` : ""}`),
+  listMessages: (conversationId, opts) => {
+    const query = dmMessageQuerySchema.parse(opts ?? {});
+    return req(`/dm/conversations/${conversationId}/messages${query.after ? `?after=${encodeURIComponent(query.after)}` : ""}`);
+  },
   // PROPOSED: not in backend doc (reply fields)
-  sendMessage: (conversationId, text, opts) => req(`/me/conversations/${conversationId}/messages`, { method: "POST", body: JSON.stringify({ text, ...opts }) }),
+  sendMessage: (conversationId, text, opts) => req(`/dm/conversations/${conversationId}/messages`, { method: "POST", body: JSON.stringify({ text, ...opts }) }),
   // PROPOSED: not in backend doc
-  deleteMessage: (conversationId, messageId) => req(`/me/conversations/${conversationId}/messages/${messageId}`, { method: "DELETE" }),
+  deleteMessage: (conversationId, messageId) => req(`/dm/conversations/${conversationId}/messages/${messageId}`, { method: "DELETE" }),
   // PROPOSED: not in backend doc
-  setMyReaction: async (scope: ReactionScope, roomId: string, messageId: string, emoji: string | null, clientId: string) => {
-    if (emoji !== null && !emoji.trim()) throw new Error("setMyReaction requires a non-empty emoji; use null to remove");
+  setMyReaction: async (scope: ReactionScope, roomId: string, messageId: string, emoji: string, clientId: string) => {
+    const normalizedEmoji = normalizeReactionEmoji(emoji);
+    if (!normalizedEmoji.trim()) throw new Error("setMyReaction requires a non-empty emoji");
+    const body = reactionMeBodySchema.parse({ emoji: normalizedEmoji });
     const root = scope === "dm" ? "/dm/messages" : "/messages";
     const path = `${root}/${encodeURIComponent(messageId)}/reactions/me`;
-    const response: unknown = emoji === null
-      ? await req(path, { method: "DELETE", headers: { "Idempotency-Key": clientId } })
-      : await req(path, { method: "PUT", body: JSON.stringify({ emoji }), headers: { "Idempotency-Key": clientId } });
+    const response: unknown = await req(path, { method: "PUT", body: JSON.stringify(body), headers: { "Idempotency-Key": clientId } });
+    return reactionSummaryResponseSchema.parse(response);
+  },
+  removeMyReaction: async (scope: ReactionScope, roomId: string, messageId: string, clientId: string) => {
+    const root = scope === "dm" ? "/dm/messages" : "/messages";
+    const path = `${root}/${encodeURIComponent(messageId)}/reactions/me`;
+    const response: unknown = await req(path, { method: "DELETE", headers: { "Idempotency-Key": clientId } });
     return reactionSummaryResponseSchema.parse(response);
   },
   // PROPOSED: not in backend doc
@@ -301,8 +315,13 @@ export const realApi: ApiClient = {
   },
   // PROPOSED: not in backend doc
   subscribeReactionEvents: (scope, roomId, listener) => {
-    const params = new URLSearchParams({ scope, roomId });
-    const source = new EventSource(`${appConfig.apiUrl}/reactions/stream?${params}`, { withCredentials: true });
+    const source = new EventSource(`${appConfig.apiUrl}/stream`, { withCredentials: true });
+    void fetch(`${appConfig.apiUrl}/stream/rooms`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ scope, roomId }),
+    }).catch(() => undefined);
     const onReaction = (message: MessageEvent<string>) => {
       try {
         const event: unknown = JSON.parse(message.data);
@@ -313,7 +332,15 @@ export const realApi: ApiClient = {
     };
     source.addEventListener("reaction.updated", onReaction as EventListener);
     source.addEventListener("reaction.resync", onReaction as EventListener);
-    return () => source.close();
+    return () => {
+      void fetch(`${appConfig.apiUrl}/stream/rooms`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ scope, roomId }),
+      }).catch(() => undefined);
+      source.close();
+    };
   },
   // PROPOSED: not in backend doc
   listMentions: async (scope: MentionScope, roomId: string) => {
@@ -343,7 +370,7 @@ export const realApi: ApiClient = {
     return mentionableMembersPageSchema.parse(response);
   },
   // PROPOSED: not in backend doc
-  markRead: (conversationId) => req(`/me/conversations/${conversationId}/read`, { method: "POST" }),
+  markRead: (conversationId) => req(`/dm/conversations/${conversationId}/read`, { method: "POST", body: JSON.stringify({}) }),
   // PROPOSED: not in backend doc
   unreadCount: async () => {
     const rawSummary: unknown = await req("/me/unread");
@@ -361,7 +388,7 @@ export const realApi: ApiClient = {
   // PROPOSED: not in backend doc
   listBlocked: () => req(`/me/blocks`),
   // PROPOSED: not in backend doc
-  reportUser: (username, reason, note) => req(`/me/reports`, { method: "POST", body: JSON.stringify({ username, reason, note }) }),
+  reportUser: (username, reason, note) => req(`/reports`, { method: "POST", body: JSON.stringify({ targetKind: "user", targetId: username.replace(/^#/, ""), reason, details: note }) }),
 
   // PROPOSED: not in backend doc
   search: (q) => req(`/search?q=${encodeURIComponent(q)}`),
@@ -371,22 +398,14 @@ export const realApi: ApiClient = {
   // PROPOSED: not in backend doc
   setPresence: (mode) => req(`/me/presence`, { method: "PATCH", body: JSON.stringify({ mode }) }),
   // PROPOSED: not in backend doc
-  recentDms: (limit = 6) => req(`/dms/recent?limit=${limit}`),
+  recentDms: (limit = 6) => req(`/dm/conversations?limit=${limit}`),
   // PROPOSED: not in backend doc
-  setConversationMuted: (conversationId, muted) => req(`/me/conversations/${conversationId}`, { method: "PATCH", body: JSON.stringify({ muted }) }),
+  setConversationMuted: (conversationId, muted) => req(`/dm/conversations/${conversationId}`, { method: "PATCH", body: JSON.stringify({ muted }) }),
   // PROPOSED: not in backend doc
-  hideConversation: (conversationId) => req(`/me/conversations/${conversationId}`, { method: "DELETE" }),
+  hideConversation: (conversationId) => req(`/dm/conversations/${conversationId}`, { method: "DELETE" }),
 
   // PROPOSED: not in backend doc
   discover: () => req("/discover"),
   // PROPOSED: not in backend doc
-  dismissPerson: (id) => req(`/discover/people/${id}/dismiss`, { method: "POST" }),
-  // PROPOSED: not in backend doc
-  updatePrivacy: async (data) => {
-    await req("/me/settings", {
-      method: "PATCH",
-      body: JSON.stringify({ birthdayOptIn: data.showBirthday }),
-    });
-    return { ok: true };
-  },
+  dismissPerson: async (id) => apiOkResponseSchema.parse(await req(`/discover/people/${encodeURIComponent(id)}/dismiss`, { method: "POST" })),
 };

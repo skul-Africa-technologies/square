@@ -1,5 +1,5 @@
 import type { Asset, AssetItem, Activity, Badge, BlockedUser, Campaign, Community, Conversation, DirectMessage, Post, Project, Role, School, User } from "@square/shared";
-import { DEFAULT_ASSETS, ASSET_CATALOG } from "@square/shared";
+import { DEFAULT_ASSETS, ASSET_CATALOG, RANKS } from "@square/shared";
 
 export const schools: School[] = [
   { id: "fut-minna", name: "FUT Minna", institutionType: "university", ownership: "federal" },
@@ -20,7 +20,7 @@ const todayMonthDay = `${String(today.getMonth() + 1).padStart(2, '0')}-${String
 
 const grad = (a: string, b: string) => `linear-gradient(135deg, ${a}, ${b})`;
 
-type SeedUser = Omit<User, "birthdayToday"> & { dob?: string; birthdayToday?: boolean };
+type SeedUser = Omit<User, "birthdayToday" | "rank"> & { rank?: string; dob?: string; birthdayToday?: boolean };
 const userSeeds: SeedUser[] = [
   { id: "u1", username: "amaka-eze", displayName: "Amaka Eze", schoolId: "fut-minna", schoolName: "FUT Minna", verifiedStudent: true, joinedAt: "2026-01-10", skills: ["Frontend", "Design", "Web3"], badgeIds: ["verified", "shipped"], presence: "online", dob: `2000-${todayMonthDay}`, showBirthday: true, joinedCommunitySlugs: ["web3-club", "design-lab", "ai-circle"], status: "Building campus products.", department: "Computer Science", level: "300", bannerUrl: grad("#1d2a10", "#0b0d0b"), links: [{ label: "GitHub", url: "https://github.com/amaka-eze" }, { label: "X", url: "https://x.com/amaka-eze" }], location: "Minna, Nigeria", languages: ["English", "Hausa"] },
   { id: "u2", username: "tunde-ade", displayName: "Tunde Ade", schoolId: "fut-minna", schoolName: "FUT Minna", verifiedStudent: true, joinedAt: "2026-02-02", skills: ["Backend", "AI"], badgeIds: ["verified"], presence: "online", dob: "1999-03-15", showBirthday: true, joinedCommunitySlugs: ["web3-club", "design-lab", "ai-circle", "campus-builders", "robotics"], status: "Open to collabs.", department: "Computer Science", level: "400", bannerUrl: grad("#152219", "#0b0d0b"), links: [{ label: "GitHub", url: "https://github.com/tunde-ade" }], location: "Minna, Nigeria", languages: ["English", "Yoruba"] },
@@ -32,10 +32,15 @@ const userSeeds: SeedUser[] = [
   { id: "u8", username: "david-k", displayName: "David K", schoolId: "fut-minna", schoolName: "FUT Minna", verifiedStudent: true, joinedAt: "2026-04-11", skills: ["Photography"], badgeIds: ["verified"], presence: "online", dob: "2002-01-18", showBirthday: true, joinedCommunitySlugs: ["photography-club", "design-lab", "web3-club"], status: "Capturing moments.", department: "Mass Comm", level: "300", bannerUrl: grad("#231a12", "#0b0d0b"), links: [{ label: "Instagram", url: "https://instagram.com/david-k" }], location: "Minna, Nigeria", languages: ["English"] },
   { id: "u9", username: "abcdefghij-klmnopqrstuv", schoolId: "fut-minna", schoolName: "FUT Minna", verifiedStudent: true, joinedAt: "2026-05-01", skills: [], badgeIds: [], presence: "online", dob: "2000-01-01", showBirthday: false, joinedCommunitySlugs: [], status: undefined, department: "General Studies", level: "100", bannerUrl: undefined, links: [], location: "Minna, Nigeria", languages: ["English"] },
   { id: "u10", username: "long-school-student", schoolId: "fut-minna", schoolName: "A Very Long Indeed School Name That Exceeds Reasonable Length For Testing Truncation Behavior", verifiedStudent: true, joinedAt: "2026-05-02", skills: ["Design"], badgeIds: [], presence: "online", dob: "2000-02-02", showBirthday: false, joinedCommunitySlugs: [], status: undefined, department: "Design", level: "100", bannerUrl: undefined, links: [], location: "Minna, Nigeria", languages: ["English"] },
+  { id: "u11", username: "nora-protocol", schoolId: "fut-minna", schoolName: "FUT Minna", verifiedStudent: true, joinedAt: "2026-05-03", skills: ["Protocol"], badgeIds: [], presence: "online", dob: "2000-03-03", showBirthday: false, joinedCommunitySlugs: [], department: "Computer Science", level: "100", links: [], languages: ["English"] },
+  { id: "u12", username: "tobi-sovereign", schoolId: "fut-minna", schoolName: "FUT Minna", verifiedStudent: true, joinedAt: "2026-05-04", skills: ["Security"], badgeIds: [], presence: "offline", dob: "2000-04-04", showBirthday: false, joinedCommunitySlugs: [], department: "Computer Science", level: "100", links: [], languages: ["English"] },
+  { id: "u13", username: "nkechi-infinity", schoolId: "fut-minna", schoolName: "FUT Minna", verifiedStudent: true, joinedAt: "2026-05-05", skills: ["Web3"], badgeIds: [], presence: "online", dob: "2000-05-05", showBirthday: false, joinedCommunitySlugs: [], department: "Computer Science", level: "100", links: [], languages: ["English"] },
 ];
 
-export const users: User[] = userSeeds.map(({ dob, ...user }) => ({
+const seedRanks = ["pioneer", "node", "byte", "pixel", "sentinel", "validator", "nexus", "overclock", "quantum", "nobis", "protocol", "sovereign", "infinity"];
+export const users: User[] = userSeeds.map(({ dob, ...user }, index) => ({
   ...user,
+  rank: RANKS.find(rank => rank.key === seedRanks[index])?.key ?? "nobis",
   verifiedStudent: false,
   educationStatus: user.educationStatus ?? "student",
   badgeIds: user.badgeIds?.filter((badgeId) => badgeId !== "verified"),
@@ -164,7 +169,7 @@ function post(id: string, assetId: string, authorId: string, content: string, mi
   const community = communities.find(c => c.id === asset?.communityId);
   const author = users.find(u => u.id === authorId);
   return {
-    id, assetId, authorId, authorUsername: author?.username, content, createdAt: ago(mins),
+    id, assetId, authorId, authorUsername: author?.username, rank: author?.rank ?? "nobis", content, createdAt: ago(mins),
     communityId: community?.id, communityName: community?.name, communitySlug: community?.slug,
     assetName: asset?.name, assetSlug: asset?.slug, ...extra,
   };
@@ -234,9 +239,9 @@ unread("wc-support", 3);
 unread("dl-general", 2);
 
 export const projects: Project[] = [
-  { id: "pr1", assetId: "wc-projects", communityId: "wc", title: "Campus Wallet", status: "building", description: "Simple wallet onboarding for students.", needs: ["backend"], teamCount: 3, team: [{ id: "u1", username: "amaka-eze" }, { id: "u2", username: "tunde-ade" }, { id: "u3", username: "kemi-obi" }], milestones: [{ id: "m1", text: "Auth flow", done: true }, { id: "m2", text: "Wallet placeholder UI", done: true }, { id: "m3", text: "Pilot testers", done: false }], rolesNeeded: ["backend", "QA"], updates: [{ id: "up1", text: "Shared login flow in the community", createdAt: "2026-11-16T10:00:00Z" }] },
-  { id: "pr2", assetId: "dl-projects", communityId: "dl", title: "Campus Chronicle", status: "idea", description: "Student-run publication and blog platform.", needs: ["writers", "editors"], teamCount: 2, team: [{ id: "u7", username: "zainab-b" }], milestones: [{ id: "m1", text: "Editorial calendar", done: false }], rolesNeeded: ["writers"], updates: [] },
-  { id: "pr3", assetId: "rb-projects", communityId: "rb", title: "Line-follower robot", status: "launched", description: "Autonomous line-following robot for the robotics lab.", needs: ["firmware"], teamCount: 2, team: [{ id: "u6", username: "sam-okoro" }, { id: "u2", username: "tunde-ade" }], milestones: [{ id: "m1", text: "Chassis build", done: true }, { id: "m2", text: "Sensor calibration", done: true }], rolesNeeded: ["firmware"], updates: [{ id: "up1", text: "First successful run", createdAt: "2026-10-01T00:00:00Z" }] },
+  { id: "pr1", assetId: "wc-projects", communityId: "wc", title: "Campus Wallet", status: "building", description: "Simple wallet onboarding for students.", needs: ["backend"], teamCount: 3, team: [{ id: "u1", username: "amaka-eze", rank: "pioneer" }, { id: "u2", username: "tunde-ade", rank: "node" }, { id: "u3", username: "kemi-obi", rank: "byte" }], milestones: [{ id: "m1", text: "Auth flow", done: true }, { id: "m2", text: "Wallet placeholder UI", done: true }, { id: "m3", text: "Pilot testers", done: false }], rolesNeeded: ["backend", "QA"], updates: [{ id: "up1", text: "Shared login flow in the community", createdAt: "2026-11-16T10:00:00Z" }] },
+  { id: "pr2", assetId: "dl-projects", communityId: "dl", title: "Campus Chronicle", status: "idea", description: "Student-run publication and blog platform.", needs: ["writers", "editors"], teamCount: 2, team: [{ id: "u7", username: "zainab-b", rank: "infinity" }], milestones: [{ id: "m1", text: "Editorial calendar", done: false }], rolesNeeded: ["writers"], updates: [] },
+  { id: "pr3", assetId: "rb-projects", communityId: "rb", title: "Line-follower robot", status: "launched", description: "Autonomous line-following robot for the robotics lab.", needs: ["firmware"], teamCount: 2, team: [{ id: "u6", username: "sam-okoro", rank: "validator" }, { id: "u2", username: "tunde-ade", rank: "node" }], milestones: [{ id: "m1", text: "Chassis build", done: true }, { id: "m2", text: "Sensor calibration", done: true }], rolesNeeded: ["firmware"], updates: [{ id: "up1", text: "First successful run", createdAt: "2026-10-01T00:00:00Z" }] },
 ];
 
 export const campaigns: Campaign[] = [];

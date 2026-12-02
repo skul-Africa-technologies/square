@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import clsx from "clsx";
 import { PAGE_FADE_MS, PAGE_TRANSITIONS } from "@/lib/pageTransitions";
 
 function firstSegment(pathname: string): string {
@@ -13,7 +14,7 @@ function firstSegment(pathname: string): string {
  * in (opacity only). No slide, parallax, dim or outgoing snapshot — never two
  * screens in the DOM. Same-area channel/DM switches are instant.
  */
-export function PageTransition({ children }: { children: ReactNode }) {
+export function PageTransition({ children, className }: { children: ReactNode; className?: string }) {
   const pathname = usePathname();
   const previous = useRef(pathname);
   const sameArea = firstSegment(previous.current) === firstSegment(pathname);
@@ -30,7 +31,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
     <div
       key={pathname}
       data-route-screen
-      className={enabled ? "pt-fade" : undefined}
+      className={clsx(className, enabled && "pt-fade")}
       style={enabled ? { animationDuration: `${PAGE_FADE_MS}ms` } : undefined}
     >
       {children}

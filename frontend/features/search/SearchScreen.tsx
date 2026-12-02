@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { Username } from "@/components/ui/Username";
 import { formatUsername, getInitials, plural, type SearchResult } from "@square/shared";
 import { relativeTime, useNow } from "@/lib/time";
 import { useBack } from "@/lib/navigation";
@@ -99,7 +100,7 @@ export function SearchScreen() {
     queryKey: ["search", term, chip],
     queryFn: () => api.search(term),
     enabled: term.length >= 2,
-    staleTime: 30_000,
+    staleTime: 300_000,
   });
 
   const groups = useMemo(() => {
@@ -186,7 +187,7 @@ export function SearchScreen() {
         >
           <RobotAvatar id={r.id} pictureUrl={r.avatarUrl} size={40} online={r.presence === "online"} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[15px] font-bold text-lime"><Highlight text={`#${formatUsername(r.username)}`} term={term} /></span>
+            <span className="block min-w-0 truncate text-[15px]"><Username username={r.username} rank={r.rank} size={15} /></span>
             <span className="block truncate text-[13px] text-muted"><Highlight text={sub} term={term} /></span>
           </span>
         </button>
@@ -206,7 +207,7 @@ export function SearchScreen() {
         >
           <RobotAvatar id={r.id} pictureUrl={r.avatarUrl} size={40} online={r.presence === "online"} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[15px] font-semibold text-text"><Highlight text={`#${formatUsername(r.username)}`} term={term} /></span>
+            <span className="block min-w-0 truncate text-[15px]"><Username username={r.username} rank={r.rank} size={15} /></span>
             <span className="block truncate text-[13px] text-muted"><Highlight text={r.preview || ""} term={term} /></span>
           </span>
           <Badge unread={0} />

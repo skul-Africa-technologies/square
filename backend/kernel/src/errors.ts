@@ -15,6 +15,7 @@ export class ApiException extends Error {
     readonly code: string,
     message: string,
     readonly field: string | null = null,
+    readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = "ApiException";
@@ -32,6 +33,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const requestId = request.id;
 
     if (exception instanceof ApiException) {
+      if (exception.status === 429) {
+        reply.header("Retry-After", String(Math.max(1, exception.retryAfterSeconds ?? 60)));
+      }
       reply.status(exception.status).send({
         error: {
           code: exception.code,
@@ -58,6 +62,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
 
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
+      if (status === HttpStatus.TOO_MANY_REQUESTS) reply.header("Retry-After", "60");
       const code =
         status === HttpStatus.UNAUTHORIZED
           ? "unauthenticated"

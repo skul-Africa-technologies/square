@@ -1,14 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
-import type { DatabaseService } from "@square/kernel";
+import type { DatabaseService, RedisRateLimiter } from "@square/kernel";
 import { ContentController } from "../src/content.controller";
 
-function controller() {
+function controller(rateLimitAllowed = true) {
   const database = {
     pool: {
       query: vi.fn(async () => ({ rows: [], rowCount: 0 })),
     },
   } as unknown as DatabaseService;
-  return new ContentController(database);
+  const limiter = {
+    consume: vi.fn(async () => ({
+      allowed: rateLimitAllowed,
+      limit: 20,
+      remaining: rateLimitAllowed ? 19 : 0,
+      retryAfterMs: rateLimitAllowed ? 0 : 10_000,
+    })),
+  } as unknown as RedisRateLimiter;
+  return new ContentController(database, { load: vi.fn() } as never, limiter);
 }
 
 describe("ContentController", () => {
@@ -27,6 +35,16 @@ describe("ContentController", () => {
     } as never, { body: "A valid post" })).rejects.toMatchObject({
       status: 404,
       code: "not_found",
+    });
+  });
+
+  it("applies the post creation limit and reports retry timing before database work", async () => {
+    await expect(controller(false).createPost("asset-1", {
+      user: { id: "user-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+    } as never, { body: "A valid post" })).rejects.toMatchObject({
+      status: 429,
+      code: "rate_limited",
+      retryAfterSeconds: 10,
     });
   });
 

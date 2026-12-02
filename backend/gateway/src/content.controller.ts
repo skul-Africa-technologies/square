@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, Req } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Optional, Param, Patch, Post, Put, Query, Req } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import type { AuthenticatedUser } from "@square/kernel";
-import { ApiException, DatabaseService } from "@square/kernel";
+import { ApiException, DatabaseService, RedisRateLimiter } from "@square/kernel";
 import { z } from "zod";
+import { PublicRankCacheService } from "./public-rank-cache.service";
 
 type ContentRequest = FastifyRequest & { user?: AuthenticatedUser };
 
@@ -63,6 +64,13 @@ const campaignSchema = z.object({
   message: "Campaign end must be after its start",
 });
 const taskCompletionSchema = z.object({ proof: z.string().max(2_000).optional() }).strict().default({});
+const projectSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  status: z.enum(["idea", "building", "launched"]),
+  description: z.string().trim().max(10_000).optional(),
+  needs: z.array(z.string().trim().min(1).max(120)).max(20).optional(),
+  rolesNeeded: z.array(z.string().trim().min(1).max(120)).max(20).optional(),
+}).strict();
 
 function parseBody<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
   const parsed = schema.safeParse(body);
@@ -75,7 +83,19 @@ function parseBody<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
 
 @Controller()
 export class ContentController {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly publicRanks: PublicRankCacheService,
+    @Optional() private readonly limiter?: RedisRateLimiter,
+  ) {}
+
+  private async limit(userId: string, family: string, limit: number): Promise<void> {
+    if (!this.limiter) throw new Error("RedisRateLimiter is required for content mutations");
+    const result = await this.limiter.consume(family, userId, { limit, windowMs: 60_000 });
+    if (!result.allowed) {
+      throw new ApiException(429, "rate_limited", "Too many requests. Try again later.", null, Math.ceil(result.retryAfterMs / 1000));
+    }
+  }
 
   private async assetAccess(
     assetId: string,
@@ -154,12 +174,16 @@ export class ContentController {
        ORDER BY p.pinned DESC,p.created_at DESC,p.id DESC LIMIT 31`,
       [assetId, pageCursor || null],
     );
-    return { items: result.rows.slice(0, 30), page: { next: result.rows.length > 30 ? result.rows[29].id : null, prev: null } };
+    const rows = result.rows.slice(0, 30);
+    const ranks = await this.publicRanks.load(rows.map(row => String(row.author_id)));
+    const items = rows.map(row => ({ ...row, rank: ranks.get(String(row.author_id)) ?? "nobis" }));
+    return { items, page: { next: result.rows.length > 30 ? result.rows[29].id : null, prev: null } };
   }
 
   @Post("assets/:id/posts")
   async createPost(@Param("id") assetId: string, @Req() request: ContentRequest, @Body() body: unknown) {
     const input = parseBody(postSchema, body);
+    await this.limit(request.user!.id, "post-create", 20);
     const access = await this.assetAccess(assetId, request.user!.id, "post");
     if (input.pin && !access.can_pin) {
       throw new ApiException(403, "asset_forbidden", "Only moderators can pin posts");
@@ -171,7 +195,15 @@ export class ContentController {
       [id, assetId, request.user!.id, input.title ?? null, text,
         input.mediaIds ?? [], input.pin ?? false, input.commentsEnabled ?? true, input.status ?? null],
     );
-    return { id, assetId, authorId: request.user!.id, body: text, title: input.title ?? null };
+    const ranks = await this.publicRanks.load([request.user!.id]);
+    return {
+      id,
+      assetId,
+      authorId: request.user!.id,
+      rank: ranks.get(request.user!.id) ?? "nobis",
+      body: text,
+      title: input.title ?? null,
+    };
   }
 
   @Get("assets/:id/events")
@@ -187,6 +219,7 @@ export class ContentController {
   @Post("assets/:id/events")
   async createEvent(@Param("id") assetId: string, @Req() request: ContentRequest, @Body() body: unknown) {
     const input = parseBody(eventSchema, body);
+    await this.limit(request.user!.id, "event-create", 10);
     await this.assetAccess(assetId, request.user!.id, "post");
     const id = randomUUID();
     await this.database.pool.query(
@@ -202,6 +235,7 @@ export class ContentController {
   @Put("events/:id/rsvp")
   async rsvp(@Param("id") eventId: string, @Req() request: ContentRequest, @Body() body: unknown) {
     const { state } = parseBody(rsvpSchema, body);
+    await this.limit(request.user!.id, "event-rsvp", 30);
     const event = await this.database.pool.query<{ asset_id: string }>(
       "SELECT asset_id FROM events.events WHERE id=$1 AND cancelled_at IS NULL",
       [eventId],
@@ -229,6 +263,7 @@ export class ContentController {
   @Post("assets/:id/entries")
   async createEntry(@Param("id") assetId: string, @Req() request: ContentRequest, @Body() body: unknown) {
     const input = parseBody(entrySchema, body);
+    await this.limit(request.user!.id, "entry-create", 20);
     await this.assetAccess(assetId, request.user!.id, "post");
     const id = randomUUID();
     await this.database.pool.query(
@@ -267,6 +302,7 @@ export class ContentController {
   @Post("assets/:id/items")
   async createBoardItem(@Param("id") assetId: string, @Req() request: ContentRequest, @Body() body: unknown) {
     const input = parseBody(boardItemSchema, body);
+    await this.limit(request.user!.id, "board-item-create", 20);
     await this.assetAccess(assetId, request.user!.id, "post");
     const id = randomUUID();
     await this.database.pool.query(
@@ -297,6 +333,43 @@ export class ContentController {
       [itemId, assetId],
     );
     return { ok: true };
+  }
+
+  @Get("assets/:id/projects")
+  async listProjects(@Param("id") assetId: string, @Req() request: ContentRequest) {
+    await this.assetAccess(assetId, request.user!.id, "read");
+    const result = await this.database.pool.query(
+      "SELECT * FROM projects.projects WHERE asset_id=$1 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 100",
+      [assetId],
+    );
+    return result.rows;
+  }
+
+  @Post("assets/:id/projects")
+  async createProject(@Param("id") assetId: string, @Req() request: ContentRequest, @Body() body: unknown) {
+    const input = parseBody(projectSchema, body);
+    await this.limit(request.user!.id, "project-create", 20);
+    await this.assetAccess(assetId, request.user!.id, "post");
+    const id = randomUUID();
+    await this.database.pool.query(
+      `INSERT INTO projects.projects
+       (id,asset_id,owner_id,title,status,description,needs,roles_needed)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [id, assetId, request.user!.id, input.title, input.status, input.description ?? "", input.needs ?? [], input.rolesNeeded ?? []],
+    );
+    return {
+      id,
+      assetId,
+      title: input.title,
+      status: input.status,
+      description: input.description ?? "",
+      needs: input.needs ?? [],
+      teamCount: 1,
+      team: [],
+      milestones: [],
+      rolesNeeded: input.rolesNeeded ?? [],
+      updates: [],
+    };
   }
 
   @Post("assets/:id/campaigns")

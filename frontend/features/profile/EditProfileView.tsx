@@ -32,6 +32,7 @@ export function EditProfileView() {
   const [saving, setSaving] = useState(false);
 
   const { data } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });
+  const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: () => api.getSettings(), staleTime: 30_000 });
   const searchParams = useSearchParams();
 
   useEffect(() => {
@@ -51,8 +52,13 @@ export function EditProfileView() {
     setLevel(data.level || "");
     setInterests(data.skills || []);
     setLinks(data.links || []);
-    setShowBirthday(data.showBirthday !== false);
   }, [data]);
+  useEffect(() => {
+    if (!settings) return;
+    setShowBirthday(settings.showBirthday);
+    setAppearOffline(!settings.showOnline);
+    setShowCommunities(settings.showCommunities);
+  }, [settings]);
 
   const fields = [bio, status, department, level, interests, links];
   useEffect(() => { if (data) setDirty(false); }, [data, ...fields]);
@@ -60,9 +66,10 @@ export function EditProfileView() {
   const save = async () => {
     setSaving(true);
     try {
-      await api.updateMe({ bio, status, department, level, skills: interests, links, showBirthday });
+      await api.updateMe({ bio, status, department, level, skills: interests, links, showBirthday, appearOffline, showCommunities });
       await qc.invalidateQueries({ queryKey: ["me"] });
       await qc.invalidateQueries({ queryKey: ["profile", data?.username] });
+      await qc.invalidateQueries({ queryKey: ["settings"] });
       router.push(`/u/${data?.username}`);
     } catch {
       // noop

@@ -27,6 +27,7 @@ export const userSchema = z.object({
   id: idSchema,
   email: z.string().email().optional(),
   username: z.string().min(1).max(64),
+  rank: z.string().min(1).default("nobis"),
   displayName: z.string().max(100).optional(),
   schoolId: idSchema.optional(),
   schoolName: z.string().max(200).optional(),
@@ -49,6 +50,23 @@ export const userSchema = z.object({
   location: z.string().max(120).optional(),
   languages: z.array(z.string().max(60)).optional(),
 }).strict();
+export const userUpdateSchema = userSchema.pick({
+  displayName: true,
+  avatarUrl: true,
+  bannerUrl: true,
+  bio: true,
+  status: true,
+  department: true,
+  level: true,
+  location: true,
+  educationStatus: true,
+  skills: true,
+  links: true,
+}).extend({
+  showBirthday: z.boolean().optional(),
+  appearOffline: z.boolean().optional(),
+  showCommunities: z.boolean().optional(),
+}).partial().strict();
 export const authUserSchema = userSchema.extend({ profileComplete: z.boolean() }).strict();
 export const authRequestCodeRequestSchema = z.object({ email: emailSchema }).strict();
 export const authRequestCodeResponseSchema = z.object({ ok: z.literal(true) }).strict();
@@ -119,6 +137,7 @@ export const reactionSummaryResponseSchema = z.object({
 export const reactionUserSchema = z.object({
   id: idSchema,
   username: z.string().min(1).max(64),
+  rank: z.string().min(1).default("nobis"),
   avatarUrl: z.string().url().optional(),
   me: z.boolean(),
 }).strict();
@@ -160,6 +179,7 @@ export const reactionStreamEventSchema = z.discriminatedUnion("type", [
 ]);
 
 export const mentionScopeSchema = z.enum(["asset", "dm"]);
+export const MAX_MENTIONS = 5;
 export const mentionRecordSchema = z.object({
   messageId: idSchema,
   seq: z.number().int().positive(),
@@ -168,6 +188,7 @@ export const mentionRecordSchema = z.object({
 export const mentionableMemberSchema = z.object({
   id: idSchema,
   username: z.string().min(1).max(64),
+  rank: z.string().min(1).default("nobis"),
   avatarUrl: z.string().url().optional(),
   schoolName: z.string().max(200).optional(),
   role: z.enum(["owner", "moderator", "member"]).optional(),
@@ -185,6 +206,9 @@ export const mentionableQuerySchema = z.object({
 export const mentionableMembersPageSchema = z.object({
   items: z.array(mentionableMemberSchema),
   nextCursor: cursorSchema.nullable().optional(),
+}).strict();
+export const dmMessageQuerySchema = z.object({
+  after: cursorSchema.optional(),
 }).strict();
 export const apiOkResponseSchema = z.object({ ok: z.literal(true) }).strict();
 export const unreadCountsSchema = z.object({
@@ -206,7 +230,6 @@ export const unreadSummarySchema = z.object({
   })),
 }).strict();
 
-// PROPOSED: settings redesign
 export const dmPolicySchema = z.enum(["communities", "everyone", "none"]);
 export const notificationSettingsSchema = z.object({
   directMessages: z.boolean(),
@@ -223,6 +246,8 @@ export const userSettingsSchema = z.object({
   dmPolicy: dmPolicySchema,
   showOnline: z.boolean(),
   showBirthday: z.boolean(),
+  showCommunities: z.boolean(),
+  discoverable: z.boolean().default(true),
   notifications: notificationSettingsSchema,
 }).strict();
 export const userSettingsUpdateSchema = userSettingsSchema.partial().strict();
@@ -234,6 +259,7 @@ export const feedbackSchema = z.object({
   message: z.string().trim().min(1).max(2000),
   screenshotUrl: z.string().max(2048).optional(),
 }).strict();
+export const feedbackRequestSchema = feedbackSchema;
 export const deleteAccountSchema = z.object({ username: usernameSchema }).strict();
 export const sessionDeviceSchema = z.object({
   id: idSchema,

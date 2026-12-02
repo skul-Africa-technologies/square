@@ -51,6 +51,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build:frontend
+      - run: pnpm run parity:contracts
       - run: pnpm run test --filter=@square/shared[origin/main]
 
   e2e:

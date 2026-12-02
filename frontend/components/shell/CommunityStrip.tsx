@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 import { getInitials, type User } from "@square/shared";
 import { CreateCommunityModal } from "./CreateCommunityModal";
 import { HexBadge, HEX_POINTS } from "@/components/ui/redesign";
-import { Badge } from "@/components/ui/badge";
+import { Badge, BadgeCorner } from "@/components/ui/badge";
 
 const ICON_SIZE = 36; // hex 36x40 (HexBadge derives height from the 52x58 ratio)
 
@@ -128,12 +128,10 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
           data-testid="strip-icon"
           className="relative flex h-11 w-11 items-center justify-center"
         >
-          <HexBadge label="Square home" imageSrc="/logo-mark.png" active={isHub} unread={homeUnread} size={ICON_SIZE} />
-          {homeUnread > 0 && (
-            <span className="pointer-events-none absolute right-0 top-0">
-              <Badge unread={homeUnread} mentions={0} />
-            </span>
-          )}
+          <span className="relative inline-flex">
+            <HexBadge label="Square home" imageSrc="/logo-mark.png" active={isHub} unread={homeUnread} size={ICON_SIZE} />
+            {homeUnread > 0 && <BadgeCorner><Badge unread={homeUnread} mentions={0} /></BadgeCorner>}
+          </span>
         </Link>
 
         <div className="my-2 h-px w-6 shrink-0 bg-border" aria-hidden="true" />
@@ -156,18 +154,16 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
               data-testid="strip-icon"
               className="relative flex h-11 w-11 shrink-0 items-center justify-center"
             >
-              <HexBadge
-                label={c.name}
-                initials={c.avatar || getInitials(c.name)}
-                active={active}
-                unread={count}
-                size={ICON_SIZE}
-              />
-              {count > 0 && (
-                <span className="pointer-events-none absolute right-0 top-0">
-                  <Badge unread={count} mentions={mentions} />
-                </span>
-              )}
+              <span className="relative inline-flex">
+                <HexBadge
+                  label={c.name}
+                  initials={c.avatar || getInitials(c.name)}
+                  active={active}
+                  unread={count}
+                  size={ICON_SIZE}
+                />
+                {count > 0 && <BadgeCorner><Badge unread={count} mentions={mentions} /></BadgeCorner>}
+              </span>
             </Link>
           );
         })}

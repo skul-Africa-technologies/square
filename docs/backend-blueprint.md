@@ -929,8 +929,8 @@ Both the `/login` and `/signup` screens use exactly these endpoints (Section 5.1
 | GET | `/interests` | P | Interest tags, cacheable |
 | GET | `/me` | U | Own full profile (never includes DOB, only `birthdayOptIn`) |
 | PATCH | `/me` | U | Bio, status, interests, skills, department, level, location, languages, links, avatar/banner (`uploadId`), featured project, privacy |
-| GET | `/me/settings` | U | Privacy and preferences |
-| PATCH | `/me/settings` | U | `birthdayOptIn`, `appearOffline`, `showCommunities`, `dmPrivacy`, `timezone` |
+| GET | `/me/settings` | U | Shared `UserSettings`: `dmPolicy`, `showOnline`, `showBirthday`, `showCommunities`, `discoverable`, and notification preferences |
+| PATCH | `/me/settings` | U | Partial shared `UserSettings`; `"communities"` maps to persisted `dm_privacy="shared"`, `showOnline` is inverse to `appear_offline`, and `discoverable=false` excludes the member from search and suggestions |
 | POST | `/me/export` | U | Starts an export job |
 | DELETE | `/me` | U | Starts deletion with a 7-day grace |
 | POST | `/me/delete/cancel` | U | Cancels deletion |
@@ -1604,5 +1604,11 @@ End of blueprint.
   thresholds (states only).
 - `GET /users/:username/rank` (public) returns only `{ rank }` (key). No thresholds, XP,
   dates or ladder states are exposed to other members.
+- Every public user summary, including `/me`, profiles, messages, conversations, members,
+  search results, cards, notifications, reaction users, birthdays and suggestions, includes
+  `rank: "<key>"`. Batch-load uncached keys with one Redis `MGET` per response and return
+  only the key; never expose XP, progress, thresholds or rank history through these payloads.
+- Cache public rank keys for five minutes. Refresh the signed-in member's own rank
+  immediately through an owner-only rank-up event; do not broadcast rank changes to others.
 - Scoring rules (sources, weights, caps, streaks) are internal — see
   `docs/internal/ranks-scoring.md`. They are never exposed to members or the client.

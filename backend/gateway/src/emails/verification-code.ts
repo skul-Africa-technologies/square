@@ -4,6 +4,7 @@ export interface VerificationEmailData {
   expiresInMinutes: number;
   assetBaseUrl: string;
   verifyUrl?: string;
+  purpose?: "sign-in" | "email-change";
 }
 
 const FONT = "'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
@@ -22,11 +23,19 @@ export function codeCells(code: string): string {
 }
 
 export function verificationEmailText(data: VerificationEmailData): string {
+  if (data.purpose !== "email-change") {
+    return [
+      `Your Square sign-in code is ${data.code}. It expires in ${data.expiresInMinutes} minutes.`,
+      `We sent this code to ${data.email}. Enter it in Square to continue.`,
+      "Never share this code with anyone. Square will never ask you for it.",
+      "Didn't request this? You can safely ignore this email, and no one can log in without the code.",
+    ].join("\n");
+  }
   return [
-    `Your Square sign-in code is ${data.code}. It expires in ${data.expiresInMinutes} minutes.`,
-    `We sent this code to ${data.email}. Enter it in Square to continue.`,
+    `Your Square verification code is ${data.code}. It expires in ${data.expiresInMinutes} minutes.`,
+    `We sent this code to ${data.email}. Enter it in Square to verify your new email address.`,
     "Never share this code with anyone. Square will never ask you for it.",
-    "Didn't request this? You can safely ignore this email, and no one can log in without the code.",
+    "Didn't request this? You can safely ignore this email.",
   ].join("\n");
 }
 
@@ -34,12 +43,17 @@ export function verificationEmailHtml(data: VerificationEmailData): string {
   const { code, email, expiresInMinutes, assetBaseUrl, verifyUrl } = data;
   const base = assetBaseUrl.replace(/\/$/, "");
   const cells = codeCells(code);
+  const heading = data.purpose === "email-change" ? "Verify your new email" : "Verify and log in";
+  const instruction = data.purpose === "email-change"
+    ? "Enter this code in Square to confirm your new email address."
+    : "Enter it in Square to continue.";
+  const buttonLabel = data.purpose === "email-change" ? "Verify new email" : "Verify and log in";
 
   const buttonRow = verifyUrl
     ? `<tr><td align="center" style="padding:18px 28px 4px 28px;">
-<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="${verifyUrl}" style="height:46px;v-text-anchor:middle;width:240px;" arcsize="22%" stroke="f" fillcolor="#a6ff1a"><w:anchorlock/><center style="color:#0a0e0c;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;">Verify and log in</center></v:roundrect><![endif]-->
+<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="${verifyUrl}" style="height:46px;v-text-anchor:middle;width:240px;" arcsize="22%" stroke="f" fillcolor="#a6ff1a"><w:anchorlock/><center style="color:#0a0e0c;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;">${buttonLabel}</center></v:roundrect><![endif]-->
 <!--[if !mso]><!-->
-<a href="${verifyUrl}" style="display:inline-block;background-color:#a6ff1a;color:#0a0e0c;font-family:${FONT};font-size:15px;font-weight:700;text-decoration:none;padding:13px 34px;border-radius:12px;">Verify and log in</a>
+<a href="${verifyUrl}" style="display:inline-block;background-color:#a6ff1a;color:#0a0e0c;font-family:${FONT};font-size:15px;font-weight:700;text-decoration:none;padding:13px 34px;border-radius:12px;">${buttonLabel}</a>
 <!--<![endif]-->
 </td></tr>`
     : "";
@@ -67,8 +81,8 @@ export function verificationEmailHtml(data: VerificationEmailData): string {
 </td></tr>
 
 <tr><td style="padding:18px 28px 0 28px;font-family:${FONT};">
-<h1 style="margin:0;font-size:26px;line-height:1.25;font-weight:600;color:#ffffff;">Verify and log in</h1>
-<p style="margin:10px 0 0 0;font-size:15px;line-height:1.5;color:#9aa8a0;">We sent this code to <span style="color:#e6ece8;">${email}</span>. Enter it in Square to continue. It expires in ${expiresInMinutes} minutes.</p>
+<h1 style="margin:0;font-size:26px;line-height:1.25;font-weight:600;color:#ffffff;">${heading}</h1>
+<p style="margin:10px 0 0 0;font-size:15px;line-height:1.5;color:#9aa8a0;">We sent this code to <span style="color:#e6ece8;">${email}</span>. ${instruction} It expires in ${expiresInMinutes} minutes.</p>
 </td></tr>
 
 <tr><td align="center" style="padding:24px 10px 6px 10px;">
@@ -81,7 +95,7 @@ ${buttonRow}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#12303f" style="background-color:#12303f;border:1px solid #2a6b8c;border-radius:12px;"><tr>
 <td style="padding:12px 14px;font-size:13px;line-height:1.5;color:#bfe6f7;">Never share this code with anyone. Square will never ask you for it.</td>
 </tr></table>
-<p style="margin:14px 0 0 0;font-size:13px;line-height:1.5;color:#7f8c85;">Didn&rsquo;t request this? You can safely ignore this email, and no one can log in without the code.</p>
+<p style="margin:14px 0 0 0;font-size:13px;line-height:1.5;color:#7f8c85;">${data.purpose === "email-change" ? "Didn&rsquo;t request this? You can safely ignore this email." : "Didn&rsquo;t request this? You can safely ignore this email, and no one can log in without the code."}</p>
 </td></tr>
 
 <tr><td style="padding:22px 28px 26px 28px;font-family:${FONT};">

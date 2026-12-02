@@ -39,7 +39,11 @@ function makeController(handlers: {
   const rateLimiter = { consume: vi.fn(async () => ({ allowed: true })) } as unknown as RedisRateLimiter;
   const backend = { RANK_EXPOSE_XP: handlers.exposeXp ?? true } as unknown as BackendConfig;
   const service = new ReputationService(DEFAULT_SCORING);
-  const controller = new ReputationController(service, database, redis, rateLimiter, DEFAULT_SCORING, backend);
+  const publicRanks = {
+    load: vi.fn(async (ids: string[]) => new Map(ids.map(id => [id, "node"]))),
+    store: vi.fn(async () => undefined),
+  };
+  const controller = new ReputationController(service, database, redis, rateLimiter, DEFAULT_SCORING, backend, publicRanks as never);
   const reply = { header: vi.fn() } as never;
   return { controller, query, tx, set, reply };
 }

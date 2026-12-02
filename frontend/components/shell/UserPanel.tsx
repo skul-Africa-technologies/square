@@ -4,12 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { toDisplayUsername } from "@square/shared";
 import { PresenceDot } from "./PresenceDot";
 import clsx from "clsx";
 import { clearSession } from "@/lib/session";
 import { useRouter } from "next/navigation";
 import { RobotAvatar } from "@/components/ui/redesign";
+import { Username } from "@/components/ui/Username";
 
 export function UserPanel({ onOpenProfile, className }: { onOpenProfile?: () => void; className?: string }) {
   const qc = useQueryClient();
@@ -54,7 +54,7 @@ export function UserPanel({ onOpenProfile, className }: { onOpenProfile?: () => 
               {me ? <RobotAvatar id={me.id} pictureUrl={me.avatarUrl} size={32} online={status === "online"} /> : <span className="block h-8 w-8 rounded-[12px] bg-surface" />}
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-sm text-name-self">{me ? toDisplayUsername(me.username) : "…"}</span>
+              <span className="block min-w-0 truncate text-sm">{me ? <Username user={me} size={14} /> : "…"}</span>
             </span>
           </Link>
         )}

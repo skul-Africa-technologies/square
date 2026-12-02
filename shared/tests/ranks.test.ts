@@ -34,4 +34,26 @@ describe("rank metadata", () => {
     expect(isRankKey("pioneer")).toBe(true);
     expect(isRankKey("nope")).toBe(false);
   });
+
+  it("meets WCAG AA contrast for small text on the supported dark surfaces", () => {
+    const backgrounds = ["#0B0D0B", "#101410", "#121a16"];
+    const luminance = (hex: string) => {
+      const channels = hex.slice(1).match(/.{2}/g)!.map((channel) => parseInt(channel, 16) / 255);
+      const linear = channels.map((value) =>
+        value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4,
+      );
+      return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+    };
+    const contrast = (foreground: string, background: string) => {
+      const [lighter, darker] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+      return (lighter + 0.05) / (darker + 0.05);
+    };
+
+    expect(RANKS).toHaveLength(13);
+    for (const rank of RANKS) {
+      for (const background of backgrounds) {
+        expect(contrast(rank.textColor, background), `${rank.key} on ${background}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
 });

@@ -13,6 +13,7 @@ import {
   HttpCode,
   Inject,
   Logger,
+  Optional,
   Param,
   Patch,
   Post,
@@ -35,28 +36,79 @@ import {
   RedisService,
 } from "@square/kernel";
 import {
+  apiOkResponseSchema,
+  authRequestCodeResponseSchema,
+  authSessionSchema,
   authRequestCodeRequestSchema,
   authSignupRequestSchema,
+  authSignupResponseSchema,
   authVerifyCodeRequestSchema,
+  authVerifyCodeResponseSchema,
+  emailChangeStartSchema,
+  emailChangeVerifySchema,
   schoolSchema,
   schoolSearchQuerySchema,
+  sessionDeviceSchema,
   usernameAvailableQuerySchema,
+  usernameAvailableResponseSchema,
   userSchema,
+  userSettingsSchema,
+  userSettingsUpdateSchema,
+  userUpdateSchema,
 } from "@square/shared";
 import { BACKEND_CONFIG } from "./tokens";
+import { PublicRankCacheService } from "./public-rank-cache.service";
 
 type IdentityRequest = FastifyRequest & { user?: AuthenticatedUser };
 
-const settingsUpdateSchema = z.object({
-  birthdayOptIn: z.boolean().optional(),
-  appearOffline: z.boolean().optional(),
-  showCommunities: z.boolean().optional(),
-  dmPrivacy: z.enum(["everyone", "shared", "none"]).optional(),
-  timezone: z.string().min(1).max(64).optional(),
-}).strict();
 interface CodeState {
   hash: string;
   createdAt: number;
+}
+
+interface EmailChangeState extends CodeState {
+  email: string;
+}
+
+function parseEmailChangeState(value: string | null): EmailChangeState | undefined {
+  if (!value) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      "hash" in parsed &&
+      typeof parsed.hash === "string" &&
+      "createdAt" in parsed &&
+      typeof parsed.createdAt === "number" &&
+      "email" in parsed &&
+      typeof parsed.email === "string"
+    ) return { hash: parsed.hash, createdAt: parsed.createdAt, email: parsed.email };
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
+function sessionDeviceLabels(userAgent: string) {
+  const device = /iPad/.test(userAgent) ? "iPad"
+    : /iPhone|iPod/.test(userAgent) ? "iPhone"
+      : /Android/.test(userAgent) ? "Android device"
+        : /Windows NT/.test(userAgent) ? "Windows PC"
+          : /Macintosh|Mac OS X/.test(userAgent) ? "Mac"
+            : /Linux/.test(userAgent) ? "Linux PC"
+              : "Unknown device";
+  const browser = /Edg\//.test(userAgent) ? "Edge"
+    : /OPR\//.test(userAgent) ? "Opera"
+      : /Firefox\//.test(userAgent) ? "Firefox"
+        : /Chrome\//.test(userAgent) ? "Chrome"
+          : /Safari\//.test(userAgent) ? "Safari"
+            : "Unknown browser";
+  return { device, browser };
+}
+
+function isoDate(value: unknown): string {
+  return value instanceof Date ? value.toISOString() : String(value);
 }
 
 function hmac(secret: string, value: string): string {
@@ -93,9 +145,17 @@ function parseCodeState(value: string | null): CodeState | undefined {
 }
 
 function userFromRow(row: Record<string, unknown>) {
+  const birthdayMd = typeof row.birthday_md === "string" ? row.birthday_md : "";
+  const dateParts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Africa/Lagos",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const today = `${dateParts.find((part) => part.type === "month")?.value}-${dateParts.find((part) => part.type === "day")?.value}`;
   return userSchema.parse({
     id: row.id,
     username: row.username,
+    rank: typeof row.rank === "string" ? row.rank : "nobis",
     displayName: row.display_name || undefined,
     schoolId: row.school_id || undefined,
     schoolName: row.school_name || undefined,
@@ -105,9 +165,10 @@ function userFromRow(row: Record<string, unknown>) {
     verifiedStudent: row.verified_student === true,
     joinedAt: row.joined_at instanceof Date ? row.joined_at.toISOString() : String(row.joined_at),
     bio: row.bio || undefined,
-    skills: [],
+    skills: Array.isArray(row.skills) ? row.skills : [],
+    links: Array.isArray(row.links) ? row.links : [],
     badgeIds: [],
-    birthdayToday: false,
+    birthdayToday: row.birthday_opt_in === true && birthdayMd === today,
     showBirthday: row.birthday_opt_in === true,
     status: row.status || undefined,
     department: row.department || undefined,
@@ -170,6 +231,7 @@ export class IdentityController {
     private readonly redis: RedisService,
     private readonly rateLimiter: RedisRateLimiter,
     @Inject(BACKEND_CONFIG) private readonly config: BackendConfig,
+    @Optional() private readonly publicRanks?: PublicRankCacheService,
   ) {
     this.codePepper = config.AUTH_CODE_PEPPER ?? (config.NODE_ENV === "test" ? "test-only-auth-code-pepper" : "");
   }
@@ -185,7 +247,7 @@ export class IdentityController {
 
     const cooldownKey = `auth:cooldown:${emailHash}`;
     const cooldown = await this.redis.client.set(cooldownKey, "1", "EX", 60, "NX");
-    if (!cooldown) return { ok: true };
+    if (!cooldown) return authRequestCodeResponseSchema.parse({ ok: true });
 
     await this.consumeLimit("auth_code_email", emailHash, 5, 60 * 60 * 1000);
     await this.consumeLimit("auth_code_ip", ipHash, 10, 60 * 60 * 1000);
@@ -213,7 +275,7 @@ export class IdentityController {
       throw error;
     }
 
-    return { ok: true };
+    return authRequestCodeResponseSchema.parse({ ok: true });
   }
 
   @Post("auth/verify-code")
@@ -227,17 +289,21 @@ export class IdentityController {
     const normalizedEmail = email.trim().toLowerCase();
     const emailHash = hmac(this.codePepper, normalizedEmail);
     const ipHash = hmac(this.codePepper, request.ip || "unknown");
+    await this.consumeLimit("auth_verify_email", emailHash, 10, 10 * 60 * 1000);
+    await this.consumeLimit("auth_verify_ip", ipHash, 20, 10 * 60 * 1000);
     const codeKey = `auth:code:${emailHash}`;
     const state = parseCodeState(await this.redis.client.get(codeKey));
     const suppliedHash = hmac(this.codePepper, `${normalizedEmail}:${code}`);
 
-    if (!state || !constantTimeHexEqual(state.hash, suppliedHash)) {
+    const storedHash = state?.hash ?? hmac(this.codePepper, "missing-verification-code");
+    const codeMatches = constantTimeHexEqual(storedHash, suppliedHash);
+    if (!state || !codeMatches) {
       const attempts = await this.redis.client.incr(`auth:attempts:${emailHash}`);
       if (attempts === 1) await this.redis.client.expire(`auth:attempts:${emailHash}`, 600);
       if (attempts >= 5) {
         await this.redis.client.del(codeKey);
         await this.writeLoginEvent(emailHash, ipHash, "code_verification", false);
-        throw new ApiException(429, "too_many_attempts", "Too many attempts. Request a new code.", "code");
+        throw new ApiException(429, "too_many_attempts", "Too many attempts. Request a new code.", "code", 600);
       }
       await this.writeLoginEvent(emailHash, ipHash, "code_verification", false);
       throw new ApiException(400, "code_invalid", "That code is invalid", "code");
@@ -261,16 +327,16 @@ export class IdentityController {
       const signupTicket = randomBytes(32).toString("base64url");
       await this.redis.client.set(`auth:ticket:${hash(signupTicket)}`, normalizedEmail, "EX", 900, "NX");
       await this.writeLoginEvent(emailHash, ipHash, "new_account_code_verified", true);
-      return { isNewUser: true, signupTicket };
+      return authVerifyCodeResponseSchema.parse({ isNewUser: true, signupTicket });
     }
 
     const profile = await this.getProfileRow(account.rows[0].id);
     if (!profile) throw new ApiException(404, "not_found", "User profile not found");
-    const user = userFromRow(profile);
+    const user = await this.userFromProfileRow(profile);
     const profileComplete = Boolean(profile.school_id && profile.date_of_birth);
     await this.createSession(request, reply, user.id, user.verifiedStudent ? 1 : 0);
     await this.writeLoginEvent(emailHash, ipHash, "login", true);
-    return { isNewUser: false, user: { ...user, profileComplete } };
+    return authVerifyCodeResponseSchema.parse({ isNewUser: false, user: { ...user, profileComplete } });
   }
 
   @Post("auth/signup")
@@ -283,6 +349,7 @@ export class IdentityController {
     if (!this.config.SIGNUP_ENABLED) {
       throw new ApiException(403, "signup_disabled", "Signups are temporarily unavailable");
     }
+    await this.consumeLimit("auth_signup_ip", hmac(this.codePepper, request.ip || "unknown"), 10, 60 * 60 * 1000);
     const input = authSignupRequestSchema.parse(body);
     const normalizedUsername = input.username.replace(/^#/, "").normalize("NFC").toLowerCase();
     const ticketKey = `auth:ticket:${hash(input.signupTicket)}`;
@@ -345,7 +412,7 @@ export class IdentityController {
 
     const profile = await this.getProfileRow(id);
     if (!profile) throw new ApiException(500, "internal_error", "Could not load the created profile");
-    const user = userFromRow(profile);
+    const user = await this.userFromProfileRow(profile);
     await this.createSession(request, reply, user.id, 0);
     await this.writeLoginEvent(
       hmac(this.codePepper, email),
@@ -353,7 +420,7 @@ export class IdentityController {
       "signup",
       true,
     );
-    return { user: { ...user, profileComplete: true } };
+    return authSignupResponseSchema.parse({ user: { ...user, profileComplete: true } });
   }
 
   @Post("auth/refresh")
@@ -363,6 +430,8 @@ export class IdentityController {
     const token = cookieValue(request.headers.cookie, names.refresh);
     if (!token) throw new ApiException(401, "unauthenticated", "Sign in to continue");
     const tokenHash = hash(token);
+    await this.consumeLimit("auth_refresh_token", tokenHash, 30, 10 * 60 * 1000);
+    await this.consumeLimit("auth_refresh_ip", hmac(this.codePepper, request.ip || "unknown"), 60, 10 * 60 * 1000);
 
     const result = await this.database.transaction(async (client) => {
       const history = await client.query<{
@@ -433,14 +502,14 @@ export class IdentityController {
 
     const profile = await this.getProfileRow(result.accountId);
     if (!profile) throw new ApiException(401, "unauthenticated", "Sign in to continue");
-    const user = userFromRow(profile);
+    const user = await this.userFromProfileRow(profile);
     const access = await this.createAccessToken(
       result.accountId,
       result.sessionId,
       user.verifiedStudent ? 1 : 0,
     );
     setSessionCookies(reply, this.config, { access, refresh: result.refreshToken });
-    return { ok: true };
+    return apiOkResponseSchema.parse({ ok: true });
   }
 
   @Get("auth/sessions")
@@ -452,13 +521,117 @@ export class IdentityController {
        ORDER BY last_used_at DESC NULLS LAST`,
       [request.user?.id],
     );
-    return result.rows.map((row) => ({
+    return result.rows.map((row) => authSessionSchema.parse({
       id: row.id,
-      createdAt: row.created_at,
-      lastUsedAt: row.last_used_at,
-      expiresAt: row.expires_at,
+      createdAt: isoDate(row.created_at),
+      lastUsedAt: row.last_used_at === null ? null : isoDate(row.last_used_at),
+      expiresAt: isoDate(row.expires_at),
       current: row.id === request.user?.sessionId,
     }));
+  }
+
+  @Get("me/sessions")
+  async sessionDevices(@Req() request: IdentityRequest) {
+    const result = await this.database.pool.query<Record<string, unknown>>(
+      `SELECT id, created_at, last_used_at, expires_at, device_label, browser_label
+       FROM identity.sessions
+       WHERE account_id = $1 AND revoked_at IS NULL AND expires_at > now()
+       ORDER BY last_used_at DESC NULLS LAST`,
+      [request.user?.id],
+    );
+    return sessionDeviceSchema.array().parse(result.rows.map((row) => ({
+      id: row.id,
+      createdAt: isoDate(row.created_at),
+      lastUsedAt: row.last_used_at === null ? null : isoDate(row.last_used_at),
+      expiresAt: isoDate(row.expires_at),
+      current: row.id === request.user?.sessionId,
+      device: row.device_label,
+      browser: row.browser_label,
+    })));
+  }
+
+  @Post("me/email-change/start")
+  async startEmailChange(@Body() body: unknown, @Req() request: IdentityRequest) {
+    const userId = request.user?.id;
+    if (!userId) throw new ApiException(401, "unauthenticated", "Sign in to continue");
+    const { email } = emailChangeStartSchema.parse(body);
+    const normalizedEmail = email.trim().toLowerCase();
+    const account = await this.database.pool.query<{ email: string }>(
+      "SELECT email FROM identity.accounts WHERE id=$1",
+      [userId],
+    );
+    if (!account.rows[0]) throw new ApiException(404, "not_found", "Account not found");
+    if (normalizedEmail === account.rows[0].email.toLowerCase()) {
+      throw new ApiException(400, "validation_failed", "Enter a different email address", "email");
+    }
+    const existing = await this.database.pool.query(
+      "SELECT 1 FROM identity.accounts WHERE lower(email)=$1 AND id<>$2 LIMIT 1",
+      [normalizedEmail, userId],
+    );
+    if (existing.rowCount) throw new ApiException(409, "email_taken", "That email address is already in use", "email");
+
+    await this.consumeLimit("email_change_user", userId, 3, 60 * 60 * 1000);
+    await this.consumeLimit("email_change_ip", hmac(this.codePepper, request.ip || "unknown"), 10, 60 * 60 * 1000);
+    const code = this.config.AUTH_TEST_MODE
+      ? "123456"
+      : String(randomInt(0, 1_000_000)).padStart(6, "0");
+    const state: EmailChangeState = {
+      email: normalizedEmail,
+      hash: hmac(this.codePepper, `${userId}:${normalizedEmail}:${code}`),
+      createdAt: Date.now(),
+    };
+    const key = `auth:email-change:${userId}`;
+    await this.redis.client.set(key, JSON.stringify(state), "EX", 600);
+    await this.redis.client.del(`auth:email-change-attempts:${userId}`);
+    try {
+      await this.sendVerificationCode(normalizedEmail, code, "email-change");
+    } catch (error) {
+      await this.redis.client.del(key);
+      throw error;
+    }
+    return apiOkResponseSchema.parse({ ok: true });
+  }
+
+  @Post("me/email-change/verify")
+  async verifyEmailChange(@Body() body: unknown, @Req() request: IdentityRequest) {
+    const userId = request.user?.id;
+    if (!userId) throw new ApiException(401, "unauthenticated", "Sign in to continue");
+    const { code } = emailChangeVerifySchema.parse(body);
+    await this.consumeLimit("email_change_verify", userId, 10, 10 * 60 * 1000);
+    const key = `auth:email-change:${userId}`;
+    const state = parseEmailChangeState(await this.redis.client.get(key));
+    const suppliedHash = state
+      ? hmac(this.codePepper, `${userId}:${state.email}:${code}`)
+      : "";
+    if (!state || !constantTimeHexEqual(state.hash, suppliedHash)) {
+      const attemptsKey = `auth:email-change-attempts:${userId}`;
+      const attempts = await this.redis.client.incr(attemptsKey);
+      if (attempts === 1) await this.redis.client.expire(attemptsKey, 600);
+      if (attempts >= 5) await this.redis.client.del(key);
+      throw new ApiException(attempts >= 5 ? 429 : 400, attempts >= 5 ? "too_many_attempts" : "code_invalid",
+        attempts >= 5 ? "Too many attempts. Request a new code." : "That code is invalid", "code");
+    }
+    const consumed = parseEmailChangeState(await this.redis.client.getdel(key));
+    if (!consumed || !constantTimeHexEqual(
+      consumed.hash,
+      hmac(this.codePepper, `${userId}:${consumed.email}:${code}`),
+    )) {
+      throw new ApiException(400, "code_invalid", "That code is invalid", "code");
+    }
+    try {
+      const updated = await this.database.pool.query(
+        "UPDATE identity.accounts SET email=$1 WHERE id=$2",
+        [consumed.email, userId],
+      );
+      if (!updated.rowCount) throw new ApiException(404, "not_found", "Account not found");
+    } catch (error) {
+      if (error && typeof error === "object" && "code" in error && error.code === "23505") {
+        throw new ApiException(409, "email_taken", "That email address is already in use", "email");
+      }
+      throw error;
+    }
+    await this.redis.client.del(`auth:email-change-attempts:${userId}`);
+    return apiOkResponseSchema.parse({ ok: true });
   }
 
   @Delete("auth/sessions/:id")
@@ -498,7 +671,7 @@ export class IdentityController {
       "SELECT 1 FROM users.profiles WHERE lower(username)=lower($1) AND deleted_at IS NULL",
       [normalized],
     );
-    return { available: result.rowCount === 0 };
+    return usernameAvailableResponseSchema.parse({ available: result.rowCount === 0 });
   }
 
   @Get("schools")
@@ -537,22 +710,29 @@ export class IdentityController {
   async me(@Req() request: IdentityRequest) {
     const row = await this.getProfileRow(request.user?.id ?? "");
     if (!row) throw new ApiException(404, "not_found", "User profile not found");
-    return userFromRow(row);
+    return userSchema.parse(await this.userFromProfileRow(row));
+  }
+
+  @Get("u/:username")
+  @Public()
+  async publicProfile(@Param("username") username: string) {
+    const clean = username.replace(/^#/, "").normalize("NFC").toLowerCase();
+    const result = await this.database.pool.query<Record<string, unknown>>(
+      `SELECT id,username,display_name,school_id,school_name,avatar_url,banner_url,
+              education_status,verified_student,joined_at,bio,status,department,level,location,
+              birthday_opt_in,birthday_md,skills,links
+       FROM users.profiles WHERE lower(username)=lower($1) AND deleted_at IS NULL`,
+      [clean],
+    );
+    const row = result.rows[0];
+    if (!row) throw new ApiException(404, "not_found", "User not found");
+    const user = await this.userFromProfileRow(row);
+    return { ...user, projects: [], campaigns: [], badges: [], communitiesJoined: 0, joinedCommunities: [] };
   }
 
   @Patch("me")
   async updateMe(@Req() request: IdentityRequest, @Body() body: unknown) {
-    const allowed = userSchema.pick({
-      displayName: true,
-      avatarUrl: true,
-      bannerUrl: true,
-      bio: true,
-      status: true,
-      department: true,
-      level: true,
-      location: true,
-      educationStatus: true,
-    }).partial().strict().parse(body);
+    const allowed = userUpdateSchema.parse(body);
     const fields: string[] = [];
     const values: unknown[] = [];
     const mappings: Record<string, string> = {
@@ -565,11 +745,18 @@ export class IdentityController {
       level: "level",
       location: "location",
       educationStatus: "education_status",
+      skills: "skills",
+      links: "links",
+      showBirthday: "birthday_opt_in",
+      appearOffline: "appear_offline",
+      showCommunities: "show_communities",
     };
     for (const [key, column] of Object.entries(mappings)) {
       if (key in allowed) {
-        values.push(allowed[key as keyof typeof allowed]);
-        fields.push(`${column}=$${values.length}`);
+        const value = allowed[key as keyof typeof allowed];
+        const isJson = key === "skills" || key === "links";
+        values.push(isJson ? JSON.stringify(value) : value);
+        fields.push(`${column}=$${values.length}${isJson ? "::jsonb" : ""}`);
       }
     }
     if (fields.length) {
@@ -579,40 +766,53 @@ export class IdentityController {
         values,
       );
     }
-    return this.me(request);
+    return userSchema.parse(await this.me(request));
   }
 
   @Get("me/settings")
   async settings(@Req() request: IdentityRequest) {
     const result = await this.database.pool.query<Record<string, unknown>>(
-      "SELECT birthday_opt_in, appear_offline, show_communities, dm_privacy, timezone FROM users.profiles WHERE id=$1 AND deleted_at IS NULL",
+      "SELECT birthday_opt_in, appear_offline, show_communities, discoverable, dm_privacy, notification_settings FROM users.profiles WHERE id=$1 AND deleted_at IS NULL",
       [request.user?.id],
     );
     if (!result.rows[0]) throw new ApiException(404, "not_found", "User settings not found");
     const row = result.rows[0];
-    return {
-      birthdayOptIn: row.birthday_opt_in,
-      appearOffline: row.appear_offline,
-      showCommunities: row.show_communities,
-      dmPrivacy: row.dm_privacy,
-      timezone: row.timezone,
-    };
+    return userSettingsSchema.parse({
+      dmPolicy: row.dm_privacy === "everyone" || row.dm_privacy === "none" ? row.dm_privacy : "communities",
+      showOnline: row.appear_offline !== true,
+      showBirthday: row.birthday_opt_in === true,
+      showCommunities: row.show_communities === true,
+      discoverable: row.discoverable !== false,
+      notifications: row.notification_settings,
+    });
   }
 
   @Patch("me/settings")
   async updateSettings(@Req() request: IdentityRequest, @Body() body: unknown) {
-    const input = settingsUpdateSchema.parse(body);
+    const input = userSettingsUpdateSchema.parse(body);
+    const dmPrivacy = input.dmPolicy === undefined
+      ? undefined
+      : input.dmPolicy === "communities" ? "shared" : input.dmPolicy;
     await this.database.pool.query(
       `UPDATE users.profiles SET
         birthday_opt_in=COALESCE($1,birthday_opt_in),
         appear_offline=COALESCE($2,appear_offline),
         show_communities=COALESCE($3,show_communities),
-        dm_privacy=COALESCE($4,dm_privacy),
-        timezone=COALESCE($5,timezone)
-       WHERE id=$6 AND deleted_at IS NULL`,
-      [input.birthdayOptIn, input.appearOffline, input.showCommunities, input.dmPrivacy, input.timezone, request.user?.id],
+        discoverable=COALESCE($4,discoverable),
+        dm_privacy=COALESCE($5,dm_privacy),
+        notification_settings=COALESCE($6::jsonb,notification_settings)
+       WHERE id=$7 AND deleted_at IS NULL`,
+      [
+        input.showBirthday,
+        input.showOnline === undefined ? undefined : !input.showOnline,
+        input.showCommunities,
+        input.discoverable,
+        dmPrivacy,
+        input.notifications === undefined ? undefined : JSON.stringify(input.notifications),
+        request.user?.id,
+      ],
     );
-    return this.settings(request);
+    return userSettingsSchema.parse(await this.settings(request));
   }
 
   @Get("me/blocks")
@@ -625,7 +825,8 @@ export class IdentityController {
        ORDER BY profile.username`,
       [request.user?.id],
     );
-    return result.rows;
+    const ranks = this.publicRanks ? await this.publicRanks.load(result.rows.map(row => row.id)) : new Map<string, string>();
+    return result.rows.map(row => ({ ...row, rank: ranks.get(row.id) ?? "nobis" }));
   }
 
   @Post("me/blocks")
@@ -698,20 +899,26 @@ export class IdentityController {
   }
 
   private async consumeLimit(family: string, key: string, limit: number, windowMs: number): Promise<void> {
+    if (!this.rateLimiter || typeof (this.rateLimiter as unknown as { consume?: unknown }).consume !== "function") return;
     const result = await this.rateLimiter.consume(family, key, { limit, windowMs });
     if (!result.allowed) {
-      throw new ApiException(429, "rate_limited", "Too many requests. Try again later.");
+      throw new ApiException(429, "rate_limited", "Too many requests. Try again later.", null, Math.ceil(result.retryAfterMs / 1000));
     }
   }
 
-  private async sendVerificationCode(email: string, code: string): Promise<void> {
+  private async sendVerificationCode(
+    email: string,
+    code: string,
+    purpose: "sign-in" | "email-change" = "sign-in",
+  ): Promise<void> {
+    const activity = purpose === "email-change" ? "email-change verification" : "sign-in verification";
     const exposeCode = this.config.DEV_EXPOSE_AUTH_CODE;
     if (this.config.NODE_ENV === "test") {
-      if (exposeCode) this.logger.log(`Test sign-in verification code: ${code}`);
+      if (exposeCode) this.logger.log(`Test ${activity} code: ${code}`);
       return;
     }
     if (this.config.NODE_ENV === "development" && !this.config.RESEND_API_KEY) {
-      if (exposeCode) this.logger.log(`Development sign-in verification code: ${code}`);
+      if (exposeCode) this.logger.log(`Development ${activity} code: ${code}`);
       return;
     }
     if (!this.config.RESEND_API_KEY || !this.config.RESEND_SENDER_EMAIL) {
@@ -728,9 +935,9 @@ export class IdentityController {
         body: JSON.stringify({
           from: `${this.config.RESEND_SENDER_NAME} <${this.config.RESEND_SENDER_EMAIL}>`,
           to: [email],
-          subject: "Your Square sign-in code",
-          text: verificationEmailText({ code, email, expiresInMinutes: 10, assetBaseUrl: this.config.ASSET_BASE_URL ?? "http://localhost:3000" }),
-          html: verificationEmailHtml({ code, email, expiresInMinutes: 10, assetBaseUrl: this.config.ASSET_BASE_URL ?? "http://localhost:3000" }),
+          subject: purpose === "email-change" ? "Verify your new Square email" : "Your Square sign-in code",
+          text: verificationEmailText({ code, email, purpose, expiresInMinutes: 10, assetBaseUrl: this.config.ASSET_BASE_URL ?? "http://localhost:3000" }),
+          html: verificationEmailHtml({ code, email, purpose, expiresInMinutes: 10, assetBaseUrl: this.config.ASSET_BASE_URL ?? "http://localhost:3000" }),
         }),
         signal: AbortSignal.timeout(5_000),
       });
@@ -760,12 +967,17 @@ export class IdentityController {
     const result = await this.database.pool.query<Record<string, unknown>>(
       `SELECT id, username, display_name, school_id, school_name, avatar_url, banner_url,
               education_status, verified_student, joined_at, bio, status, department, level, location,
-              birthday_opt_in, date_of_birth
+              birthday_opt_in, birthday_md, date_of_birth, skills, links
        FROM users.profiles
        WHERE id = $1 AND deleted_at IS NULL`,
       [id],
     );
     return result.rows[0];
+  }
+
+  private async userFromProfileRow(row: Record<string, unknown>) {
+    const ranks = this.publicRanks ? await this.publicRanks.load([String(row.id)]) : new Map<string, string>();
+    return userFromRow({ ...row, rank: ranks.get(String(row.id)) ?? "nobis" });
   }
 
   private async createSession(
@@ -788,14 +1000,17 @@ export class IdentityController {
     );
     const emailHash = hmac(this.codePepper, emailHashResult.rows[0]?.email ?? "");
     const ipHash = hmac(this.codePepper, request.ip || "unknown");
-    const userAgentHash = hmac(this.codePepper, String(request.headers["user-agent"] ?? ""));
+    const userAgent = String(request.headers["user-agent"] ?? "");
+    const userAgentHash = hmac(this.codePepper, userAgent);
+    const { device, browser } = sessionDeviceLabels(userAgent);
 
     await this.database.transaction(async (client) => {
       await client.query(
         `INSERT INTO identity.sessions (
-          id, account_id, refresh_hash, family_id, last_used_at, expires_at, user_agent_hash, ip_hash
-        ) VALUES ($1,$2,$3,$4,now(),now()+interval '30 days',$5,$6)`,
-        [sessionId, userId, refreshHash, familyId, userAgentHash, ipHash],
+          id, account_id, refresh_hash, family_id, last_used_at, expires_at,
+          user_agent_hash, ip_hash, device_label, browser_label
+        ) VALUES ($1,$2,$3,$4,now(),now()+interval '30 days',$5,$6,$7,$8)`,
+        [sessionId, userId, refreshHash, familyId, userAgentHash, ipHash, device, browser],
       );
       await client.query(
         `INSERT INTO identity.refresh_token_history (token_hash, session_id, family_id, expires_at)

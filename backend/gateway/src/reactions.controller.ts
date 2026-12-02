@@ -30,6 +30,7 @@ import {
   reactionUsersQuerySchema,
 } from "@square/shared";
 import { ReactionsService } from "./reactions.service";
+import { PublicRankCacheService } from "./public-rank-cache.service";
 
 type RequestWithUser = FastifyRequest & { user?: AuthenticatedUser };
 
@@ -47,6 +48,7 @@ export class ReactionsController {
   constructor(
     private readonly reactions: ReactionsService,
     @Inject(DatabaseService) private readonly database: DatabaseService,
+    private readonly publicRanks: PublicRankCacheService,
   ) {}
 
   @Put("messages/:id/reactions/me")
@@ -87,9 +89,9 @@ export class ReactionsController {
   ) {
     const params = reactionMessageParamsSchema.parse({ messageId, emoji });
     const query = reactionUsersQuerySchema.parse({ cursor });
-    return reactionUsersPageSchema.parse(
-      await this.reactions.listUsers("asset", params.messageId, params.emoji, authenticatedUser(request), query.cursor),
-    );
+    const page = await this.reactions.listUsers("asset", params.messageId, params.emoji, authenticatedUser(request), query.cursor);
+    const ranks = await this.publicRanks.load(page.items.map(user => user.id));
+    return reactionUsersPageSchema.parse({ ...page, items: page.items.map(user => ({ ...user, rank: ranks.get(user.id) ?? "nobis" })) });
   }
 
   @Delete("messages/:id/reactions/:emoji")
@@ -153,9 +155,9 @@ export class ReactionsController {
   ) {
     const params = reactionMessageParamsSchema.parse({ messageId, emoji });
     const query = reactionUsersQuerySchema.parse({ cursor });
-    return reactionUsersPageSchema.parse(
-      await this.reactions.listUsers("dm", params.messageId, params.emoji, authenticatedUser(request), query.cursor),
-    );
+    const page = await this.reactions.listUsers("dm", params.messageId, params.emoji, authenticatedUser(request), query.cursor);
+    const ranks = await this.publicRanks.load(page.items.map(user => user.id));
+    return reactionUsersPageSchema.parse({ ...page, items: page.items.map(user => ({ ...user, rank: ranks.get(user.id) ?? "nobis" })) });
   }
 
   @Get("reactions/stream")

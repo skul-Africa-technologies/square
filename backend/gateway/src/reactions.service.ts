@@ -9,7 +9,7 @@ import {
   insertOutboxEvent,
   type AuthenticatedUser,
 } from "@square/kernel";
-import { MAX_DISTINCT_REACTIONS_PER_MESSAGE, isAllowedReactionEmoji, type ReactionScope, type ReactionSummary } from "@square/shared";
+import { MAX_DISTINCT_REACTIONS_PER_MESSAGE, isAllowedReactionEmoji, normalizeReactionEmoji, type ReactionScope, type ReactionSummary } from "@square/shared";
 import type { PoolClient } from "pg";
 
 type MessageContext = {
@@ -100,7 +100,9 @@ export class ReactionsService {
     user: AuthenticatedUser,
     clientId?: string,
   ): Promise<ReactionSummary[]> {
-    if (emoji !== null) this.validateEmoji(emoji);
+    const normalizedEmoji = emoji === null ? null : normalizeReactionEmoji(emoji);
+    if (normalizedEmoji !== null) this.validateEmoji(normalizedEmoji);
+    emoji = normalizedEmoji;
     if (clientId && (clientId.length > 128 || /[\r\n]/.test(clientId))) {
       throw new ApiException(400, "validation_failed", "Invalid idempotency key", "Idempotency-Key");
     }
@@ -244,6 +246,7 @@ export class ReactionsService {
     user: AuthenticatedUser,
     cursorValue?: string,
   ) {
+    emoji = normalizeReactionEmoji(emoji);
     this.validateEmoji(emoji);
     await this.consumeLimit("reaction-users", user.id, 60, 60_000);
     const cursor = this.decodeUsersCursor(cursorValue);
@@ -294,7 +297,10 @@ export class ReactionsService {
     user: AuthenticatedUser,
     emoji?: string,
   ): Promise<void> {
-    if (emoji !== undefined) this.validateEmoji(emoji);
+    if (emoji !== undefined) {
+      emoji = normalizeReactionEmoji(emoji);
+      this.validateEmoji(emoji);
+    }
     await this.database.transaction(async (client) => {
       const context = await this.assertAssetAccess(client, messageId, user.id, "moderate", true);
       const rows = await client.query<{ emoji: string; count: number }>(
@@ -409,7 +415,9 @@ export class ReactionsService {
 
   private async consumeLimit(family: string, userId: string, limit: number, windowMs: number): Promise<void> {
     const result = await this.rateLimiter.consume(family, userId, { limit, windowMs });
-    if (!result.allowed) throw new ApiException(429, "rate_limited", "Too many reaction requests");
+    if (!result.allowed) {
+      throw new ApiException(429, "rate_limited", "Too many reaction requests", null, Math.ceil(result.retryAfterMs / 1000));
+    }
   }
 
   private decodeUsersCursor(value?: string) {

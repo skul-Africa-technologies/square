@@ -81,5 +81,6 @@ describe("formatUsername", () => {
   });
   it("does not double-prefix # when already present", () => {
     expect(formatUsername("#amaka-eze")).toBe("#amaka-eze");
+    expect(formatUsername("##amaka-eze")).toBe("#amaka-eze");
   });
 });

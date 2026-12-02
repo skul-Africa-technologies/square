@@ -34,12 +34,28 @@ The signup ticket can be used once. An expired or invalid ticket, unavailable us
 
 ### `GET /api/me`
 **Screen:** All (initial load), Settings, Profile
-**Response:** `User`
+**Response:** `User`, including the public `rank` key (for example `"protocol"`). The rank field contains only the key; never include XP, progress, thresholds, or rank history.
 
 ### `PATCH /api/me`
 **Screen:** Settings
 **Request:** `Partial<User>`
 **Response:** `User`
+
+### `GET /api/u/:username`
+**Screen:** Profile
+**Response:** `Profile`, including the public `rank` key. The frontend renders usernames using the rank already present in each response; it must not request rank separately for each list item.
+
+All public user summaries (message authors, conversations, members, search results, cards, notifications, reaction users, birthdays, and suggestions) include `rank: "<key>"`. The gateway batch-loads missing rank keys with one Redis `MGET` per response and returns only the key. Other members' rank-bearing queries use a five-minute stale time and refetch on page load. The signed-in member's own rank must refresh immediately through an owner-only rank-up event; do not add a public realtime broadcast.
+
+### `PATCH /api/me`
+**Screen:** Edit profile, Settings profile section
+**Request:** `Partial<UserUpdate>` — supported fields include profile text, skills, links, avatar/banner URLs, and education status.
+**Response:** Updated `User`. Skills and links are stored as JSONB profile fields.
+
+### `GET /api/me/settings` and `PATCH /api/me/settings`
+**Screen:** Settings, Edit profile privacy section
+**Response:** `UserSettings` — `{ dmPolicy, showOnline, showBirthday, showCommunities, discoverable, notifications }`. `discoverable=false` excludes the member from people search and suggestion results.
+**PATCH request:** `Partial<UserSettings>`. `dmPolicy: "communities"` is persisted as the backend's `"shared"` privacy value; `showOnline` is the inverse of `appear_offline`. Notification preferences are stored per user. This endpoint returns the full updated settings object.
 
 ### `POST /api/upload/sign`
 **Screen:** Settings (avatar), CreateCommunityModal (banner), Composer (post media)

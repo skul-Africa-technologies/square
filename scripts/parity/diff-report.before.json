@@ -1,0 +1,1416 @@
+{
+  "matched": [
+    {
+      "clientMethod": "requestCode",
+      "endpoints": [
+        "POST /v1/auth/request-code"
+      ]
+    },
+    {
+      "clientMethod": "verifyCode",
+      "endpoints": [
+        "POST /v1/auth/verify-code"
+      ]
+    },
+    {
+      "clientMethod": "signup",
+      "endpoints": [
+        "POST /v1/auth/signup"
+      ]
+    },
+    {
+      "clientMethod": "listSessions",
+      "endpoints": [
+        "GET /v1/auth/sessions"
+      ]
+    },
+    {
+      "clientMethod": "revokeSession",
+      "endpoints": [
+        "DELETE /v1/auth/sessions/:id"
+      ]
+    },
+    {
+      "clientMethod": "logout",
+      "endpoints": [
+        "POST /v1/auth/logout"
+      ]
+    },
+    {
+      "clientMethod": "logoutAll",
+      "endpoints": [
+        "POST /v1/auth/logout-all"
+      ]
+    },
+    {
+      "clientMethod": "usernameAvailable",
+      "endpoints": [
+        "GET /v1/users/username-available"
+      ]
+    },
+    {
+      "clientMethod": "listSchools",
+      "endpoints": [
+        "GET /v1/schools"
+      ]
+    },
+    {
+      "clientMethod": "me",
+      "endpoints": [
+        "GET /v1/me"
+      ]
+    },
+    {
+      "clientMethod": "updateMe",
+      "endpoints": [
+        "PATCH /v1/me"
+      ]
+    },
+    {
+      "clientMethod": "getSettings",
+      "endpoints": [
+        "GET /v1/me/settings"
+      ]
+    },
+    {
+      "clientMethod": "updateSettings",
+      "endpoints": [
+        "PATCH /v1/me/settings"
+      ]
+    },
+    {
+      "clientMethod": "deleteAccount",
+      "endpoints": [
+        "DELETE /v1/me"
+      ]
+    },
+    {
+      "clientMethod": "createCommunity",
+      "endpoints": [
+        "POST /v1/communities"
+      ]
+    },
+    {
+      "clientMethod": "getCommunity",
+      "endpoints": [
+        "GET /v1/communities/:slug"
+      ]
+    },
+    {
+      "clientMethod": "joinCommunity",
+      "endpoints": [
+        "POST /v1/communities/:slug/join"
+      ]
+    },
+    {
+      "clientMethod": "leaveCommunity",
+      "endpoints": [
+        "DELETE /v1/communities/:slug/membership"
+      ]
+    },
+    {
+      "clientMethod": "listCommunityMembers",
+      "endpoints": [
+        "GET /v1/communities/:slug/members"
+      ]
+    },
+    {
+      "clientMethod": "myCommunities",
+      "endpoints": [
+        "GET /v1/me/communities"
+      ]
+    },
+    {
+      "clientMethod": "exploreCommunities",
+      "endpoints": [
+        "GET /v1/explore/communities"
+      ]
+    },
+    {
+      "clientMethod": "getAssetCatalog",
+      "endpoints": [
+        "GET /v1/asset-catalog"
+      ]
+    },
+    {
+      "clientMethod": "listCommunityAssets",
+      "endpoints": [
+        "GET /v1/communities/:slug/assets"
+      ]
+    },
+    {
+      "clientMethod": "addAsset",
+      "endpoints": [
+        "POST /v1/communities/:slug/assets"
+      ]
+    },
+    {
+      "clientMethod": "reorderCommunityAssets",
+      "endpoints": [
+        "PUT /v1/communities/:slug/assets/order"
+      ]
+    },
+    {
+      "clientMethod": "deleteAsset",
+      "endpoints": [
+        "DELETE /v1/assets/:id"
+      ]
+    },
+    {
+      "clientMethod": "updateAssetPermissions",
+      "endpoints": [
+        "PATCH /v1/assets/:id/permissions"
+      ]
+    },
+    {
+      "clientMethod": "markAssetRead",
+      "endpoints": [
+        "POST /v1/assets/:id/read"
+      ]
+    },
+    {
+      "clientMethod": "listPosts",
+      "endpoints": [
+        "GET /v1/assets/:id/posts"
+      ]
+    },
+    {
+      "clientMethod": "createPost",
+      "endpoints": [
+        "POST /v1/assets/:id/posts"
+      ]
+    },
+    {
+      "clientMethod": "listItems",
+      "endpoints": [
+        "GET /v1/assets/:id/items"
+      ]
+    },
+    {
+      "clientMethod": "createItem",
+      "endpoints": [
+        "POST /v1/assets/:id/items"
+      ]
+    },
+    {
+      "clientMethod": "deleteItem",
+      "endpoints": [
+        "DELETE /v1/assets/:id/items/:itemId"
+      ]
+    },
+    {
+      "clientMethod": "listCampaigns",
+      "endpoints": [
+        "GET /v1/assets/:id/campaigns"
+      ]
+    },
+    {
+      "clientMethod": "joinCampaign",
+      "endpoints": [
+        "POST /v1/campaigns/:id/join"
+      ]
+    },
+    {
+      "clientMethod": "completeCampaignTask",
+      "endpoints": [
+        "POST /v1/tasks/:id/complete"
+      ]
+    },
+    {
+      "clientMethod": "getProfile",
+      "endpoints": [
+        "GET /v1/u/:username"
+      ]
+    },
+    {
+      "clientMethod": "getPublicRank",
+      "endpoints": [
+        "GET /v1/users/:username/rank"
+      ]
+    },
+    {
+      "clientMethod": "getMyRank",
+      "endpoints": [
+        "GET /v1/me/rank"
+      ]
+    },
+    {
+      "clientMethod": "markRankSeen",
+      "endpoints": [
+        "POST /v1/me/rank/seen"
+      ]
+    },
+    {
+      "clientMethod": "setMyReaction",
+      "endpoints": [
+        "PUT /v1/dm/messages/:id/reactions/me",
+        "PUT /v1/messages/:id/reactions/me"
+      ]
+    },
+    {
+      "clientMethod": "removeMyReaction",
+      "endpoints": [
+        "DELETE /v1/dm/messages/:id/reactions/me",
+        "DELETE /v1/messages/:id/reactions/me"
+      ]
+    },
+    {
+      "clientMethod": "listReactionUsers",
+      "endpoints": [
+        "GET /v1/dm/messages/:id/reactions/:emoji/users",
+        "GET /v1/messages/:id/reactions/:emoji/users"
+      ]
+    },
+    {
+      "clientMethod": "listMentions",
+      "endpoints": [
+        "GET /v1/assets/:id/mentions"
+      ]
+    },
+    {
+      "clientMethod": "markMentionsSeen",
+      "endpoints": [
+        "POST /v1/assets/:id/mentions/seen"
+      ]
+    },
+    {
+      "clientMethod": "unreadCount",
+      "endpoints": [
+        "GET /v1/me/unread"
+      ]
+    },
+    {
+      "clientMethod": "blockUser",
+      "endpoints": [
+        "POST /v1/me/blocks"
+      ]
+    },
+    {
+      "clientMethod": "unblockUser",
+      "endpoints": [
+        "DELETE /v1/me/blocks/:username"
+      ]
+    },
+    {
+      "clientMethod": "listBlocked",
+      "endpoints": [
+        "GET /v1/me/blocks"
+      ]
+    },
+    {
+      "clientMethod": "reportUser",
+      "endpoints": [
+        "POST /v1/me/reports"
+      ]
+    },
+    {
+      "clientMethod": "updatePrivacy",
+      "endpoints": [
+        "PATCH /v1/me/settings"
+      ]
+    }
+  ],
+  "matchedInternalOperations": [
+    {
+      "operation": "refreshSession",
+      "endpoint": "POST /v1/auth/refresh"
+    }
+  ],
+  "missingBackend": [
+    {
+      "clientMethod": "listSessionDevices",
+      "endpoint": "GET /me/sessions"
+    },
+    {
+      "clientMethod": "startEmailChange",
+      "endpoint": "POST /me/email-change/start"
+    },
+    {
+      "clientMethod": "verifyEmailChange",
+      "endpoint": "POST /me/email-change/verify"
+    },
+    {
+      "clientMethod": "sendFeedback",
+      "endpoint": "POST /feedback"
+    },
+    {
+      "clientMethod": "setCommunityNotification",
+      "endpoint": "PATCH /me/communities/:communityId/notification"
+    },
+    {
+      "clientMethod": "signUpload",
+      "endpoint": "POST /uploads/sign"
+    },
+    {
+      "clientMethod": "homeFeed",
+      "endpoint": "GET /me/feed?after=:after"
+    },
+    {
+      "clientMethod": "homeFeed",
+      "endpoint": "GET /me/feed"
+    },
+    {
+      "clientMethod": "listProjects",
+      "endpoint": "GET /assets/:assetId/projects"
+    },
+    {
+      "clientMethod": "getProject",
+      "endpoint": "GET /projects/:id"
+    },
+    {
+      "clientMethod": "createProject",
+      "endpoint": "POST /assets/:assetId/projects"
+    },
+    {
+      "clientMethod": "getCampaign",
+      "endpoint": "GET /campaigns/:id"
+    },
+    {
+      "clientMethod": "listBadges",
+      "endpoint": "GET /badges"
+    },
+    {
+      "clientMethod": "getProfileProjects",
+      "endpoint": "GET /u/:username/projects"
+    },
+    {
+      "clientMethod": "getProfileActivity",
+      "endpoint": "GET /u/:username/activity"
+    },
+    {
+      "clientMethod": "getProfileBadges",
+      "endpoint": "GET /u/:username/badges"
+    },
+    {
+      "clientMethod": "sharedCommunities",
+      "endpoint": "GET /u/:username/shared-communities"
+    },
+    {
+      "clientMethod": "listConversations",
+      "endpoint": "GET /me/conversations"
+    },
+    {
+      "clientMethod": "getOrCreateConversation",
+      "endpoint": "POST /me/conversations"
+    },
+    {
+      "clientMethod": "getConversation",
+      "endpoint": "GET /me/conversations/:id"
+    },
+    {
+      "clientMethod": "sendMessage",
+      "endpoint": "POST /me/conversations/:conversationId/messages"
+    },
+    {
+      "clientMethod": "deleteMessage",
+      "endpoint": "DELETE /me/conversations/:conversationId/messages/:messageId"
+    },
+    {
+      "clientMethod": "listMentions",
+      "endpoint": "GET /dm/conversations/:roomId/mentions?unread=true"
+    },
+    {
+      "clientMethod": "markMentionsSeen",
+      "endpoint": "POST /dm/conversations/:roomId/mentions/seen"
+    },
+    {
+      "clientMethod": "mentionableMembers",
+      "endpoint": "GET /dm/conversations/:roomId/mentionable?{query}"
+    },
+    {
+      "clientMethod": "mentionableMembers",
+      "endpoint": "GET /dm/conversations/:roomId/mentionable"
+    },
+    {
+      "clientMethod": "mentionableMembers",
+      "endpoint": "GET /assets/:roomId/mentionable?{query}"
+    },
+    {
+      "clientMethod": "mentionableMembers",
+      "endpoint": "GET /assets/:roomId/mentionable"
+    },
+    {
+      "clientMethod": "search",
+      "endpoint": "GET /search?q=:q"
+    },
+    {
+      "clientMethod": "searchSuggested",
+      "endpoint": "GET /search/suggested"
+    },
+    {
+      "clientMethod": "getPresence",
+      "endpoint": "GET /presence?ids={,}"
+    },
+    {
+      "clientMethod": "setPresence",
+      "endpoint": "PATCH /me/presence"
+    },
+    {
+      "clientMethod": "recentDms",
+      "endpoint": "GET /dms/recent?limit=:limit"
+    },
+    {
+      "clientMethod": "setConversationMuted",
+      "endpoint": "PATCH /me/conversations/:conversationId"
+    },
+    {
+      "clientMethod": "hideConversation",
+      "endpoint": "DELETE /me/conversations/:conversationId"
+    },
+    {
+      "clientMethod": "discover",
+      "endpoint": "GET /discover"
+    },
+    {
+      "clientMethod": "dismissPerson",
+      "endpoint": "POST /discover/people/:id/dismiss"
+    }
+  ],
+  "missingFrontend": [
+    {
+      "endpoint": "PATCH /v1/communities/:slug",
+      "handler": "updateCommunity",
+      "source": "backend/gateway/src/platform.controller.ts:141"
+    },
+    {
+      "endpoint": "DELETE /v1/communities/:slug/join-request",
+      "handler": "cancelJoinRequest",
+      "source": "backend/gateway/src/platform.controller.ts:324"
+    },
+    {
+      "endpoint": "GET /v1/communities/:slug/join-requests",
+      "handler": "listJoinRequests",
+      "source": "backend/gateway/src/platform.controller.ts:338"
+    },
+    {
+      "endpoint": "POST /v1/communities/:slug/join-requests/:id/decision",
+      "handler": "decideJoinRequest",
+      "source": "backend/gateway/src/platform.controller.ts:364"
+    },
+    {
+      "endpoint": "GET /v1/communities/:slug/invites",
+      "handler": "listInvites",
+      "source": "backend/gateway/src/platform.controller.ts:427"
+    },
+    {
+      "endpoint": "POST /v1/communities/:slug/invites",
+      "handler": "createInvite",
+      "source": "backend/gateway/src/platform.controller.ts:453"
+    },
+    {
+      "endpoint": "DELETE /v1/communities/:slug/invites/:code",
+      "handler": "revokeInvite",
+      "source": "backend/gateway/src/platform.controller.ts:487"
+    },
+    {
+      "endpoint": "GET /v1/invites/:code",
+      "handler": "previewInvite",
+      "source": "backend/gateway/src/platform.controller.ts:519"
+    },
+    {
+      "endpoint": "POST /v1/invites/:code/accept",
+      "handler": "acceptInvite",
+      "source": "backend/gateway/src/platform.controller.ts:547"
+    },
+    {
+      "endpoint": "PATCH /v1/communities/:slug/members/:userId",
+      "handler": "updateCommunityMember",
+      "source": "backend/gateway/src/platform.controller.ts:658"
+    },
+    {
+      "endpoint": "DELETE /v1/communities/:slug/members/:userId",
+      "handler": "removeCommunityMember",
+      "source": "backend/gateway/src/platform.controller.ts:683"
+    },
+    {
+      "endpoint": "GET /v1/communities/:slug/assets/:key",
+      "handler": "resolveAsset",
+      "source": "backend/gateway/src/platform.controller.ts:854"
+    },
+    {
+      "endpoint": "GET /v1/assets/:id/messages",
+      "handler": "chatMessages",
+      "source": "backend/gateway/src/conversation.controller.ts:113"
+    },
+    {
+      "endpoint": "POST /v1/assets/:id/messages",
+      "handler": "sendChat",
+      "source": "backend/gateway/src/conversation.controller.ts:145"
+    },
+    {
+      "endpoint": "PATCH /v1/messages/:id",
+      "handler": "editChat",
+      "source": "backend/gateway/src/conversation.controller.ts:231"
+    },
+    {
+      "endpoint": "DELETE /v1/messages/:id",
+      "handler": "deleteChat",
+      "source": "backend/gateway/src/conversation.controller.ts:247"
+    },
+    {
+      "endpoint": "GET /v1/dm/conversations",
+      "handler": "dmList",
+      "source": "backend/gateway/src/conversation.controller.ts:336"
+    },
+    {
+      "endpoint": "POST /v1/dm/conversations",
+      "handler": "createDm",
+      "source": "backend/gateway/src/conversation.controller.ts:362"
+    },
+    {
+      "endpoint": "GET /v1/dm/conversations/:id/messages",
+      "handler": "dmMessages",
+      "source": "backend/gateway/src/conversation.controller.ts:396"
+    },
+    {
+      "endpoint": "POST /v1/dm/conversations/:id/messages",
+      "handler": "sendDm",
+      "source": "backend/gateway/src/conversation.controller.ts:416"
+    },
+    {
+      "endpoint": "POST /v1/dm/conversations/:id/read",
+      "handler": "readDm",
+      "source": "backend/gateway/src/conversation.controller.ts:489"
+    },
+    {
+      "endpoint": "GET /v1/assets/:id/events",
+      "handler": "listEvents",
+      "source": "backend/gateway/src/content.controller.ts:192"
+    },
+    {
+      "endpoint": "POST /v1/assets/:id/events",
+      "handler": "createEvent",
+      "source": "backend/gateway/src/content.controller.ts:202"
+    },
+    {
+      "endpoint": "PUT /v1/events/:id/rsvp",
+      "handler": "rsvp",
+      "source": "backend/gateway/src/content.controller.ts:217"
+    },
+    {
+      "endpoint": "GET /v1/assets/:id/entries",
+      "handler": "listEntries",
+      "source": "backend/gateway/src/content.controller.ts:234"
+    },
+    {
+      "endpoint": "POST /v1/assets/:id/entries",
+      "handler": "createEntry",
+      "source": "backend/gateway/src/content.controller.ts:244"
+    },
+    {
+      "endpoint": "PUT /v1/entries/:id/save",
+      "handler": "saveEntry",
+      "source": "backend/gateway/src/content.controller.ts:257"
+    },
+    {
+      "endpoint": "POST /v1/assets/:id/campaigns",
+      "handler": "createCampaign",
+      "source": "backend/gateway/src/content.controller.ts:317"
+    },
+    {
+      "endpoint": "POST /v1/reports",
+      "handler": "createReport",
+      "source": "backend/gateway/src/moderation.controller.ts:139"
+    },
+    {
+      "endpoint": "GET /v1/communities/:slug/reports",
+      "handler": "listReports",
+      "source": "backend/gateway/src/moderation.controller.ts:172"
+    },
+    {
+      "endpoint": "POST /v1/reports/:id/resolve",
+      "handler": "resolveReport",
+      "source": "backend/gateway/src/moderation.controller.ts:203"
+    },
+    {
+      "endpoint": "GET /v1/communities/:slug/timeouts",
+      "handler": "listTimeouts",
+      "source": "backend/gateway/src/moderation.controller.ts:258"
+    },
+    {
+      "endpoint": "POST /v1/communities/:slug/timeouts/:userId",
+      "handler": "createTimeout",
+      "source": "backend/gateway/src/moderation.controller.ts:274"
+    },
+    {
+      "endpoint": "DELETE /v1/communities/:slug/timeouts/:userId",
+      "handler": "removeTimeout",
+      "source": "backend/gateway/src/moderation.controller.ts:320"
+    },
+    {
+      "endpoint": "GET /v1/communities/:slug/bans",
+      "handler": "listBans",
+      "source": "backend/gateway/src/moderation.controller.ts:344"
+    },
+    {
+      "endpoint": "POST /v1/communities/:slug/bans",
+      "handler": "createBan",
+      "source": "backend/gateway/src/moderation.controller.ts:360"
+    },
+    {
+      "endpoint": "DELETE /v1/communities/:slug/bans/:userId",
+      "handler": "removeBan",
+      "source": "backend/gateway/src/moderation.controller.ts:427"
+    },
+    {
+      "endpoint": "GET /v1/communities/:slug/audit-log",
+      "handler": "communityAuditLog",
+      "source": "backend/gateway/src/moderation.controller.ts:451"
+    },
+    {
+      "endpoint": "DELETE /v1/messages/:id/reactions/:emoji",
+      "handler": "clearAssetEmoji",
+      "source": "backend/gateway/src/reactions.controller.ts:97"
+    },
+    {
+      "endpoint": "DELETE /v1/messages/:id/reactions",
+      "handler": "clearAssetReactions",
+      "source": "backend/gateway/src/reactions.controller.ts:109"
+    },
+    {
+      "endpoint": "GET /v1/reactions/stream",
+      "handler": "streamRoomReactions",
+      "source": "backend/gateway/src/reactions.controller.ts:163"
+    }
+  ],
+  "pathMethodMismatch": [
+    {
+      "clientMethod": "listMessages",
+      "client": "GET /me/conversations/:conversationId/messages?after=:after",
+      "backend": [
+        "GET /v1/assets/:id/messages",
+        "GET /v1/dm/conversations/:id/messages"
+      ]
+    },
+    {
+      "clientMethod": "listMessages",
+      "client": "GET /me/conversations/:conversationId/messages",
+      "backend": [
+        "GET /v1/assets/:id/messages",
+        "GET /v1/dm/conversations/:id/messages"
+      ]
+    },
+    {
+      "clientMethod": "markRead",
+      "client": "POST /me/conversations/:conversationId/read",
+      "backend": [
+        "POST /v1/assets/:id/read",
+        "POST /v1/dm/conversations/:id/read"
+      ]
+    }
+  ],
+  "shapeMismatch": [
+    {
+      "clientMethod": "requestCode",
+      "direction": "response",
+      "endpoint": "POST /auth/request-code",
+      "clientSchemas": [
+        "authRequestCodeResponseSchema"
+      ],
+      "backendSchemas": [],
+      "reason": "Only one side has a shared Zod schema."
+    },
+    {
+      "clientMethod": "verifyCode",
+      "direction": "response",
+      "endpoint": "POST /auth/verify-code",
+      "clientSchemas": [
+        "authVerifyCodeResponseSchema"
+      ],
+      "backendSchemas": [],
+      "reason": "Only one side has a shared Zod schema."
+    },
+    {
+      "clientMethod": "signup",
+      "direction": "response",
+      "endpoint": "POST /auth/signup",
+      "clientSchemas": [
+        "authSignupResponseSchema"
+      ],
+      "backendSchemas": [],
+      "reason": "Only one side has a shared Zod schema."
+    },
+    {
+      "clientMethod": "listSessions",
+      "direction": "response",
+      "endpoint": "GET /auth/sessions",
+      "clientSchemas": [
+        "authSessionSchema"
+      ],
+      "backendSchemas": [],
+      "reason": "Only one side has a shared Zod schema."
+    },
+    {
+      "clientMethod": "usernameAvailable",
+      "direction": "response",
+      "endpoint": "GET /users/username-available?u=:u",
+      "clientSchemas": [
+        "usernameAvailableResponseSchema"
+      ],
+      "backendSchemas": [],
+      "reason": "Only one side has a shared Zod schema."
+    },
+    {
+      "clientMethod": "me",
+      "direction": "response",
+      "endpoint": "GET /me",
+      "clientSchemas": [
+        "userSchema"
+      ],
+      "backendSchemas": [],
+      "reason": "Only one side has a shared Zod schema."
+    },
+    {
+      "clientMethod": "getSettings",
+      "direction": "response",
+      "endpoint": "GET /me/settings",
+      "clientSchemas": [
+        "userSettingsSchema"
+      ],
+      "backendSchemas": [],
+      "reason": "Only one side has a shared Zod schema."
+    },
+    {
+      "clientMethod": "updateSettings",
+      "direction": "response",
+      "endpoint": "PATCH /me/settings",
+      "clientSchemas": [
+        "userSettingsSchema"
+      ],
+      "backendSchemas": [],
+      "reason": "Only one side has a shared Zod schema."
+    },
+    {
+      "clientMethod": "listMentions",
+      "direction": "response",
+      "endpoint": "GET /assets/:roomId/mentions?unread=true",
+      "clientSchemas": [
+        "mentionRecordSchema"
+      ],
+      "backendSchemas": [],
+      "reason": "Only one side has a shared Zod schema."
+    },
+    {
+      "clientMethod": "markMentionsSeen",
+      "direction": "request",
+      "endpoint": "POST /assets/:roomId/mentions/seen",
+      "clientSchemas": [
+        "mentionSeenRequestSchema"
+      ],
+      "backendSchemas": [],
+      "reason": "Only one side has a shared Zod schema."
+    },
+    {
+      "clientMethod": "markMentionsSeen",
+      "direction": "response",
+      "endpoint": "POST /assets/:roomId/mentions/seen",
+      "clientSchemas": [
+        "apiOkResponseSchema"
+      ],
+      "backendSchemas": [],
+      "reason": "Only one side has a shared Zod schema."
+    }
+  ],
+  "authMismatch": [],
+  "paginationMismatch": [],
+  "errorShapeMismatch": [],
+  "unverifiedShapes": [
+    {
+      "clientMethod": "listSessions",
+      "direction": "request",
+      "endpoint": "GET /auth/sessions",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "revokeSession",
+      "direction": "request",
+      "endpoint": "DELETE /auth/sessions/:id",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "revokeSession",
+      "direction": "response",
+      "endpoint": "DELETE /auth/sessions/:id",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "logout",
+      "direction": "request",
+      "endpoint": "POST /auth/logout",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "logout",
+      "direction": "response",
+      "endpoint": "POST /auth/logout",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "logoutAll",
+      "direction": "request",
+      "endpoint": "POST /auth/logout-all",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "logoutAll",
+      "direction": "response",
+      "endpoint": "POST /auth/logout-all",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "me",
+      "direction": "request",
+      "endpoint": "GET /me",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "updateMe",
+      "direction": "request",
+      "endpoint": "PATCH /me",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "getSettings",
+      "direction": "request",
+      "endpoint": "GET /me/settings",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "updateSettings",
+      "direction": "request",
+      "endpoint": "PATCH /me/settings",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "deleteAccount",
+      "direction": "request",
+      "endpoint": "DELETE /me",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "deleteAccount",
+      "direction": "response",
+      "endpoint": "DELETE /me",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "createCommunity",
+      "direction": "request",
+      "endpoint": "POST /communities",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "createCommunity",
+      "direction": "response",
+      "endpoint": "POST /communities",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "getCommunity",
+      "direction": "request",
+      "endpoint": "GET /communities/:id",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "getCommunity",
+      "direction": "response",
+      "endpoint": "GET /communities/:id",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "joinCommunity",
+      "direction": "request",
+      "endpoint": "POST /communities/:id/join",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "joinCommunity",
+      "direction": "response",
+      "endpoint": "POST /communities/:id/join",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "leaveCommunity",
+      "direction": "request",
+      "endpoint": "DELETE /communities/:id/membership",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "leaveCommunity",
+      "direction": "response",
+      "endpoint": "DELETE /communities/:id/membership",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listCommunityMembers",
+      "direction": "request",
+      "endpoint": "GET /communities/:id/members",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listCommunityMembers",
+      "direction": "response",
+      "endpoint": "GET /communities/:id/members",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "myCommunities",
+      "direction": "request",
+      "endpoint": "GET /me/communities",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "myCommunities",
+      "direction": "response",
+      "endpoint": "GET /me/communities",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "exploreCommunities",
+      "direction": "request",
+      "endpoint": "GET /explore/communities?{query}",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "exploreCommunities",
+      "direction": "response",
+      "endpoint": "GET /explore/communities?{query}",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "exploreCommunities",
+      "direction": "request",
+      "endpoint": "GET /explore/communities",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "exploreCommunities",
+      "direction": "response",
+      "endpoint": "GET /explore/communities",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "getAssetCatalog",
+      "direction": "request",
+      "endpoint": "GET /asset-catalog",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "getAssetCatalog",
+      "direction": "response",
+      "endpoint": "GET /asset-catalog",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listCommunityAssets",
+      "direction": "request",
+      "endpoint": "GET /communities/:slug/assets",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listCommunityAssets",
+      "direction": "response",
+      "endpoint": "GET /communities/:slug/assets",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "addAsset",
+      "direction": "request",
+      "endpoint": "POST /communities/:communitySlug/assets",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "addAsset",
+      "direction": "response",
+      "endpoint": "POST /communities/:communitySlug/assets",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "reorderCommunityAssets",
+      "direction": "request",
+      "endpoint": "PUT /communities/:slug/assets/order",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "reorderCommunityAssets",
+      "direction": "response",
+      "endpoint": "PUT /communities/:slug/assets/order",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "deleteAsset",
+      "direction": "request",
+      "endpoint": "DELETE /assets/:assetId",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "deleteAsset",
+      "direction": "response",
+      "endpoint": "DELETE /assets/:assetId",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "updateAssetPermissions",
+      "direction": "request",
+      "endpoint": "PATCH /assets/:assetId/permissions",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "updateAssetPermissions",
+      "direction": "response",
+      "endpoint": "PATCH /assets/:assetId/permissions",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "markAssetRead",
+      "direction": "request",
+      "endpoint": "POST /assets/:assetId/read",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "markAssetRead",
+      "direction": "response",
+      "endpoint": "POST /assets/:assetId/read",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listPosts",
+      "direction": "request",
+      "endpoint": "GET /assets/:assetId/posts?after=:after",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listPosts",
+      "direction": "response",
+      "endpoint": "GET /assets/:assetId/posts?after=:after",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listPosts",
+      "direction": "request",
+      "endpoint": "GET /assets/:assetId/posts?cursor=:cursor",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listPosts",
+      "direction": "response",
+      "endpoint": "GET /assets/:assetId/posts?cursor=:cursor",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listPosts",
+      "direction": "request",
+      "endpoint": "GET /assets/:assetId/posts",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listPosts",
+      "direction": "response",
+      "endpoint": "GET /assets/:assetId/posts",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "createPost",
+      "direction": "request",
+      "endpoint": "POST /assets/:assetId/posts",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "createPost",
+      "direction": "response",
+      "endpoint": "POST /assets/:assetId/posts",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listItems",
+      "direction": "request",
+      "endpoint": "GET /assets/:assetId/items",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listItems",
+      "direction": "response",
+      "endpoint": "GET /assets/:assetId/items",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "createItem",
+      "direction": "request",
+      "endpoint": "POST /assets/:assetId/items",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "createItem",
+      "direction": "response",
+      "endpoint": "POST /assets/:assetId/items",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "deleteItem",
+      "direction": "request",
+      "endpoint": "DELETE /assets/:assetId/items/:itemId",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "deleteItem",
+      "direction": "response",
+      "endpoint": "DELETE /assets/:assetId/items/:itemId",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listCampaigns",
+      "direction": "request",
+      "endpoint": "GET /assets/:assetId/campaigns",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listCampaigns",
+      "direction": "response",
+      "endpoint": "GET /assets/:assetId/campaigns",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "joinCampaign",
+      "direction": "request",
+      "endpoint": "POST /campaigns/:id/join",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "joinCampaign",
+      "direction": "response",
+      "endpoint": "POST /campaigns/:id/join",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "completeCampaignTask",
+      "direction": "request",
+      "endpoint": "POST /tasks/:taskId/complete",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "completeCampaignTask",
+      "direction": "response",
+      "endpoint": "POST /tasks/:taskId/complete",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "getProfile",
+      "direction": "request",
+      "endpoint": "GET /u/:username",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "getProfile",
+      "direction": "response",
+      "endpoint": "GET /u/:username",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "getPublicRank",
+      "direction": "request",
+      "endpoint": "GET /users/:username/rank",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "getPublicRank",
+      "direction": "response",
+      "endpoint": "GET /users/:username/rank",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "getMyRank",
+      "direction": "request",
+      "endpoint": "GET /me/rank",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "getMyRank",
+      "direction": "response",
+      "endpoint": "GET /me/rank",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "markRankSeen",
+      "direction": "request",
+      "endpoint": "POST /me/rank/seen",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "markRankSeen",
+      "direction": "response",
+      "endpoint": "POST /me/rank/seen",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "removeMyReaction",
+      "direction": "request",
+      "endpoint": "DELETE /dm/messages/:messageId/reactions/me",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "removeMyReaction",
+      "direction": "request",
+      "endpoint": "DELETE /messages/:messageId/reactions/me",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listMentions",
+      "direction": "request",
+      "endpoint": "GET /assets/:roomId/mentions?unread=true",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "unreadCount",
+      "direction": "request",
+      "endpoint": "GET /me/unread",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "blockUser",
+      "direction": "request",
+      "endpoint": "POST /me/blocks",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "blockUser",
+      "direction": "response",
+      "endpoint": "POST /me/blocks",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "unblockUser",
+      "direction": "request",
+      "endpoint": "DELETE /me/blocks/:username",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "unblockUser",
+      "direction": "response",
+      "endpoint": "DELETE /me/blocks/:username",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listBlocked",
+      "direction": "request",
+      "endpoint": "GET /me/blocks",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listBlocked",
+      "direction": "response",
+      "endpoint": "GET /me/blocks",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "reportUser",
+      "direction": "request",
+      "endpoint": "POST /me/reports",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "reportUser",
+      "direction": "response",
+      "endpoint": "POST /me/reports",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "updatePrivacy",
+      "direction": "request",
+      "endpoint": "PATCH /me/settings",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "updatePrivacy",
+      "direction": "response",
+      "endpoint": "PATCH /me/settings",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    }
+  ],
+  "realtime": {
+    "frontendConsumers": {
+      "reaction.resync": [
+        "frontend/features/communities/CommunityAssetView.tsx",
+        "frontend/features/dm/ThreadView.tsx",
+        "frontend/lib/api/real.ts"
+      ],
+      "SSE connection": [
+        "frontend/features/dm/ThreadView.tsx",
+        "frontend/lib/api/real.ts"
+      ],
+      "SSE message": [
+        "frontend/features/dm/ThreadView.tsx"
+      ],
+      "reaction.updated": [
+        "frontend/lib/api/mock.ts",
+        "frontend/lib/api/real.ts"
+      ]
+    },
+    "backendEvents": {
+      "transport": "SSE",
+      "endpoints": [
+        "/v1/reactions/stream"
+      ],
+      "auth": "authenticated cookie session",
+      "supportsLastEventIdResume": false,
+      "sseEventTypes": [
+        "reaction.resync",
+        "reaction.updated"
+      ],
+      "outboxEvents": [
+        {
+          "name": "reaction.toggled",
+          "transport": "outbox",
+          "payloadFields": [
+            "scope",
+            "roomId",
+            "messageId",
+            "emoji",
+            "op",
+            "userId",
+            "spread"
+          ],
+          "source": "backend/gateway/src/reactions.service.ts:229",
+          "sources": [
+            "backend/gateway/src/reactions.service.ts:229"
+          ]
+        },
+        {
+          "name": "reaction.updated",
+          "transport": "outbox",
+          "payloadFields": [
+            "scope",
+            "roomId",
+            "messageId",
+            "emoji",
+            "count",
+            "op",
+            "userId",
+            "spread"
+          ],
+          "source": "backend/gateway/src/reactions.service.ts:519",
+          "sources": [
+            "backend/gateway/src/reactions.service.ts:519"
+          ]
+        }
+      ],
+      "frontendConsumedEvents": {
+        "reaction.resync": [
+          "frontend/features/communities/CommunityAssetView.tsx",
+          "frontend/features/dm/ThreadView.tsx",
+          "frontend/lib/api/real.ts"
+        ],
+        "SSE connection": [
+          "frontend/features/dm/ThreadView.tsx",
+          "frontend/lib/api/real.ts"
+        ],
+        "SSE message": [
+          "frontend/features/dm/ThreadView.tsx"
+        ],
+        "reaction.updated": [
+          "frontend/lib/api/mock.ts",
+          "frontend/lib/api/real.ts"
+        ]
+      }
+    }
+  }
+}

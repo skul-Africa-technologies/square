@@ -1,10 +1,11 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, Req } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Optional, Param, Patch, Post, Put, Query, Req } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import type { AuthenticatedUser } from "@square/kernel";
-import { ApiException, DatabaseService, Public } from "@square/kernel";
+import { ApiException, DatabaseService, Public, RedisRateLimiter } from "@square/kernel";
 import { ASSET_CATALOG, DEFAULT_ASSETS, ASSET_CATEGORY_ORDER } from "@square/shared";
 import { z } from "zod";
+import { PublicRankCacheService } from "./public-rank-cache.service";
 
 type PlatformRequest = FastifyRequest & { user?: AuthenticatedUser };
 
@@ -65,7 +66,19 @@ function inviteCodeHash(code: string) {
 
 @Controller()
 export class PlatformController {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly publicRanks: PublicRankCacheService,
+    @Optional() private readonly limiter?: RedisRateLimiter,
+  ) {}
+
+  private async limit(key: string, family: string, limit: number): Promise<void> {
+    if (!this.limiter) throw new Error("RedisRateLimiter is required for community operations");
+    const result = await this.limiter.consume(family, key, { limit, windowMs: 60_000 });
+    if (!result.allowed) {
+      throw new ApiException(429, "rate_limited", "Too many requests. Try again later.", null, Math.ceil(result.retryAfterMs / 1000));
+    }
+  }
 
   @Get("asset-catalog")
   async catalog(@Req() request: PlatformRequest) {
@@ -76,6 +89,7 @@ export class PlatformController {
   @Post("communities")
   async createCommunity(@Req() request: PlatformRequest, @Body() body: unknown) {
     const input = createCommunitySchema.parse(body);
+    await this.limit(request.user!.id, "community-create", 5);
     const name = input.name;
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
     if (!slug) throw new ApiException(400, "validation_failed", "Community slug is invalid", "name");
@@ -252,6 +266,7 @@ export class PlatformController {
 
   @Post("communities/:slug/join")
   async join(@Param("slug") slug: string, @Req() request: PlatformRequest) {
+    await this.limit(request.user!.id, "community-join", 10);
     const community = await this.database.pool.query<{ id: string; join_policy: string; is_public: boolean }>(
       "SELECT id,join_policy,is_public FROM communities.communities WHERE (slug=$1 OR id=$1) AND deleted_at IS NULL",
       [slug],
@@ -514,7 +529,9 @@ export class PlatformController {
 
   @Get("invites/:code")
   @Public()
-  async previewInvite(@Param("code") code: string) {
+  async previewInvite(@Param("code") code: string, @Req() request: PlatformRequest) {
+    const ipKey = createHash("sha256").update(request.ip || "unknown").digest("hex");
+    await this.limit(ipKey, "invite-preview", 60);
     const result = await this.database.pool.query<Record<string, unknown>>(
       `SELECT invite.id,community.id AS community_id,community.slug,community.name,
               community.avatar,community.member_count,invite.expires_at
@@ -542,6 +559,7 @@ export class PlatformController {
 
   @Post("invites/:code/accept")
   async acceptInvite(@Param("code") code: string, @Req() request: PlatformRequest) {
+    await this.limit(request.user!.id, "invite-accept", 10);
     const userId = request.user?.id;
     if (!userId) throw new ApiException(401, "unauthenticated", "Sign in to continue");
     await this.database.transaction(async client => {
@@ -632,9 +650,12 @@ export class PlatformController {
        LIMIT 101`,
       [community.rows[0].id, query?.trim() || null, requestedRole?.success ? requestedRole.data : null, cursor || null],
     );
-    const people = members.rows.slice(0, 100).map(member => ({
+    const rows = members.rows.slice(0, 100);
+    const ranks = await this.publicRanks.load(rows.map(member => member.id));
+    const people = rows.map(member => ({
       id: member.id,
       username: member.username,
+      rank: ranks.get(member.id) ?? "nobis",
       avatarUrl: member.avatar_url ?? undefined,
       schoolName: member.school_name ?? undefined,
       role: member.role,
@@ -820,6 +841,7 @@ export class PlatformController {
 
   @Post("communities/:slug/assets")
   async addAsset(@Param("slug") slug: string, @Req() request: PlatformRequest, @Body() body: unknown) {
+    await this.limit(request.user!.id, "asset-create", 20);
     const catalogKey = (body as Record<string, unknown>).catalogKey;
     const entry = [...DEFAULT_ASSETS, ...ASSET_CATALOG].find(item => item.key === catalogKey);
     if (!entry) throw new ApiException(400, "asset_not_in_catalog", "Asset is not in the fixed catalog");

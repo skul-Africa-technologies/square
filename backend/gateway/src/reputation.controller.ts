@@ -6,6 +6,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { ReputationService } from "./reputation.service";
 import { SCORING_CONFIG, type ScoringConfig } from "./reputation.config";
 import { BACKEND_CONFIG } from "./tokens";
+import { PublicRankCacheService } from "./public-rank-cache.service";
 
 type RequestWithUser = FastifyRequest & { user?: AuthenticatedUser };
 
@@ -29,6 +30,7 @@ export class ReputationController {
     @Inject(RedisRateLimiter) private readonly rateLimiter: RedisRateLimiter,
     @Inject(SCORING_CONFIG) private readonly config: ScoringConfig,
     @Inject(BACKEND_CONFIG) private readonly backend: BackendConfig,
+    private readonly publicRanks: PublicRankCacheService,
   ) {}
 
   @Get("users/:username/rank")
@@ -54,10 +56,13 @@ export class ReputationController {
   ) {
     const user = authenticatedUser(request);
     const limit = await this.rateLimiter.consume("rank_me", user.id, { limit: 30, windowMs: 60_000 });
-    if (!limit.allowed) throw new ApiException(429, "rate_limited", "Too many requests. Try again later.");
+    if (!limit.allowed) {
+      throw new ApiException(429, "rate_limited", "Too many requests. Try again later.", null, Math.ceil(limit.retryAfterMs / 1000));
+    }
     // Short private cache so xpTotal cannot be read after every single action.
     reply.header("Cache-Control", "private, max-age=60");
     const progress = await this.database.transaction((client) => this.reputation.getProgress(client, user.id));
+    await this.publicRanks.store(user.id, progress.rank);
     if (!this.backend.RANK_EXPOSE_XP) {
       // Flag off: expose states only — no xpTotal, no numeric thresholds.
       return {
@@ -82,10 +87,6 @@ export class ReputationController {
   }
 
   private async rankKey(userId: string): Promise<string> {
-    const res = await this.database.pool.query<{ rank_key: string }>(
-      "SELECT rank_key FROM reputation.member_progress WHERE user_id = $1",
-      [userId],
-    );
-    return res.rows[0]?.rank_key ?? "nobis";
+    return (await this.publicRanks.load([userId])).get(userId) ?? "nobis";
   }
 }

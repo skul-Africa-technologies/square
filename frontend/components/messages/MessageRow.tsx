@@ -1,11 +1,12 @@
 "use client";
 import React, { forwardRef, lazy, Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { toDisplayUsername, getInitials, setMyReactionSummary, type Paginated, type ReactionSummary, type ReactionUser, type ReplyPreview } from "@square/shared";
+import { getInitials, type Paginated, type ReactionSummary, type ReactionUser, type ReplyPreview } from "@square/shared";
 import clsx from "clsx";
 import { SmilePlus } from "lucide-react";
-import { getNameColor, isSelf } from "@/lib/nameColor";
+import { isSelf } from "@/lib/nameColor";
 import { RobotAvatar } from "@/components/ui/redesign";
+import { Username } from "@/components/ui/Username";
 import { openReactionPicker, closeReactionPicker, useReactionPicker } from "./reactionPickerStore";
 import { friendlyErrorMessage, showErrorToast } from "@/lib/errors";
 
@@ -15,6 +16,7 @@ export type MessageItem = {
   id: string;
   authorId: string;
   authorUsername?: string;
+  rank?: string;
   authorAvatarUrl?: string;
   content: string;
   createdAt: string;
@@ -99,14 +101,11 @@ export const MessageRow = forwardRef<HTMLDivElement, {
   reactionDisabledReason?: string;
   currentUsername?: string;
   onFloatingUiChange?: (open: boolean) => void;
-  onReaction?: (emoji: string | null, clientId: string) => Promise<void>;
+  onReaction?: (emoji: string, clientId: string) => Promise<void>;
   onReactionUsers?: (emoji: string, cursor?: string) => Promise<Paginated<ReactionUser>>;
 }>(function MessageRow({ item, currentUserId, grouped, showSeen, flash, onReply, onDelete, onRetry, onJumpToReply, showReactions, canReact = true, reactionDisabledReason, currentUsername = "amaka-eze", onFloatingUiChange, onReaction, onReactionUsers }, ref) {
-  const name = item.authorUsername ? toDisplayUsername(item.authorUsername) : (item.authorId || "user");
-  const nameColor = getNameColor(item.authorId, currentUserId);
   const self = isSelf(item.authorId, currentUserId);
-  const [reactions, setReactions] = useState(item.reactions || []);
-  const reactionsRef = useRef(item.reactions || []);
+  const reactions = item.reactions || [];
   const { messageId: openMessageId } = useReactionPicker();
   const pickerOpen = openMessageId === item.id;
   const [usersEmoji, setUsersEmoji] = useState<string | null>(null);
@@ -115,47 +114,30 @@ export const MessageRow = forwardRef<HTMLDivElement, {
   const [loadingUsers, setLoadingUsers] = useState(false);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const busy = useRef(false);
-  const pending = useRef<string | null | undefined>(undefined);
+  const pending = useRef<string | undefined>(undefined);
   const longPress = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => { reactionsRef.current = item.reactions || []; setReactions(item.reactions || []); }, [item.reactions]);
   useEffect(() => () => { if (longPress.current) clearTimeout(longPress.current); }, []);
   useEffect(() => onFloatingUiChange?.(pickerOpen || !!usersEmoji), [onFloatingUiChange, pickerOpen, usersEmoji]);
 
-  async function toggleReaction(emoji: string | null, _fromPicker = false) {
+  async function toggleReaction(emoji: string) {
     if (!canReact || !onReaction || item.deleted) return;
-    const previous = reactionsRef.current;
-    const mineReaction = previous.find(reaction => reaction.me);
-    // Tapping my own chip (or the same emoji in the picker) removes it.
-    const intent = mineReaction && mineReaction.emoji === emoji ? null : emoji;
-    let next: ReactionSummary[];
-    try {
-      next = setMyReactionSummary(previous, intent, currentUserId || "u1");
-    } catch {
-      showErrorToast("This message has too many different reactions.");
-      return;
-    }
-    if (next === previous) return;
     if (busy.current) {
-      // Last intent wins; run it once the in-flight request settles.
-      pending.current = intent;
+      pending.current = emoji;
       return;
     }
     const clientId = `react:${item.id}:${currentUserId}`;
     busy.current = true;
-    reactionsRef.current = next;
-    setReactions(next);
     try {
-      await onReaction(intent, clientId);
+      await onReaction(emoji, clientId);
     } catch (error) {
-      reactionsRef.current = previous;
-      setReactions(previous);
-      showErrorToast(friendlyErrorMessage(error));
+      if (process.env.NODE_ENV !== "production") console.error("[square] Could not update reaction", error);
+      showErrorToast(friendlyErrorMessage(error, "Couldn't update your reaction. Try again."));
     } finally {
       busy.current = false;
       const queued = pending.current;
       pending.current = undefined;
-      if (queued !== undefined) void toggleReaction(queued, true);
+      if (queued !== undefined) void toggleReaction(queued);
     }
   }
 
@@ -198,7 +180,7 @@ export const MessageRow = forwardRef<HTMLDivElement, {
         <div className="min-w-0 flex-1">
           {!grouped && (
             <div className="flex items-baseline gap-2 mb-0.5">
-              <span className={clsx("text-sm font-semibold", nameColor)}>{name}{self && <span className="sr-only"> (you)</span>}</span>
+              <span className="min-w-0 max-w-full truncate"><Username username={item.authorUsername || item.authorId || "user"} rank={item.rank ?? "nobis"} size={14} />{self && <span className="sr-only"> (you)</span>}</span>
               <span className="text-[11px] text-muted">{new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
               {item.pinned && <span className="text-[11px] text-lime">Pinned</span>}
             </div>
@@ -206,8 +188,8 @@ export const MessageRow = forwardRef<HTMLDivElement, {
           {item.replyPreview && (
             <button type="button" onClick={() => item.replyPreview && onJumpToReply?.(item.replyPreview.id)} className="mb-1 flex items-center gap-2 text-xs text-muted hover:text-text w-full min-w-0">
               <span className="w-4 h-3 border-l-2 border-t-2 border-blue rounded-tl-sm translate-y-1 shrink-0" aria-hidden />
-              <span className="font-medium shrink-0 text-blue">
-                {toDisplayUsername(item.replyPreview.authorUsername || "unknown")}
+              <span className="shrink-0">
+                <Username username={item.replyPreview.authorUsername || "unknown"} rank={item.replyPreview.rank ?? "nobis"} size={12} />
                 {currentUserId === "u1" && item.replyPreview.authorUsername === "amaka-eze" && <span className="sr-only"> (you)</span>}
               </span>
               <span className="truncate min-w-0">{item.replyPreview.deleted ? "Original message deleted" : item.replyPreview.snippet || "Message"}</span>
@@ -261,7 +243,7 @@ export const MessageRow = forwardRef<HTMLDivElement, {
                     existing={reactions.map(reaction => reaction.emoji)}
                     mine={reactions.filter(reaction => reaction.me).map(reaction => reaction.emoji)}
                     disableNewDistinct={reactions.length >= 20}
-                    onSelect={emoji => { void toggleReaction(emoji, true); }}
+                    onSelect={emoji => { void toggleReaction(emoji); }}
                     onLimitReached={() => showErrorToast("This message has too many different reactions.")}
                     onClose={closePicker}
                   />
@@ -276,9 +258,10 @@ export const MessageRow = forwardRef<HTMLDivElement, {
                   <div className="mb-2 flex gap-1">{reactions.map(reaction => <button key={reaction.emoji} type="button" onClick={() => openReactors(reaction.emoji)} className="rounded px-2 py-1 text-xs hover:bg-surface">{reaction.emoji} {reaction.count}</button>)}</div>
                   <ul className="space-y-2">
                     {reactionUsers.map(user => (
-                      <li key={user.id} className={clsx("flex items-center gap-2 text-sm", user.me ? "text-blue" : "text-name-other")}>
+                      <li key={user.id} className="flex items-center gap-2 text-sm">
                         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-surface text-[10px]">{getInitials(user.username)}</span>
-                        #{user.me ? "you" : user.username}
+                        <Username username={user.username} rank={user.rank} size={14} />
+                        {user.me && <span className="text-muted">(you)</span>}
                       </li>
                     ))}
                   </ul>

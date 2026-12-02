@@ -46,29 +46,31 @@ export interface RankDefinition {
   readonly name: string;
   readonly icon: RankIconName;
   readonly color: string;
+  readonly textColor: string;
   readonly tier: RankTier;
   readonly gradient?: string;
 }
 
 export const RANKS: readonly RankDefinition[] = [
-  { key: "nobis", position: 1, name: "Nobis", icon: "circle-dot", color: "#60A5FA", tier: 1 },
-  { key: "node", position: 2, name: "Node", icon: "network", color: "#F87171", tier: 1 },
-  { key: "byte", position: 3, name: "Byte", icon: "binary", color: "#22D3EE", tier: 1 },
-  { key: "pixel", position: 4, name: "Pixel", icon: "grid-3x3", color: "#A78BFA", tier: 1 },
-  { key: "pioneer", position: 5, name: "Pioneer", icon: "compass", color: "#4ADE80", tier: 2 },
-  { key: "sentinel", position: 6, name: "Sentinel", icon: "shield-check", color: "#2DD4BF", tier: 2 },
-  { key: "validator", position: 7, name: "Validator", icon: "badge-check", color: "#10B981", tier: 2 },
-  { key: "protocol", position: 8, name: "Protocol", icon: "workflow", color: "#818CF8", tier: 2 },
-  { key: "nexus", position: 9, name: "Nexus", icon: "orbit", color: "#C084FC", tier: 3 },
-  { key: "overclock", position: 10, name: "Overclock", icon: "zap", color: "#FB923C", tier: 3 },
-  { key: "quantum", position: 11, name: "Quantum", icon: "atom", color: "#2F80FF", tier: 3 },
-  { key: "sovereign", position: 12, name: "Sovereign", icon: "crown", color: "#7C3AED", tier: 4 },
+  { key: "nobis", position: 1, name: "Nobis", icon: "circle-dot", color: "#60A5FA", textColor: "#60A5FA", tier: 1 },
+  { key: "node", position: 2, name: "Node", icon: "network", color: "#F87171", textColor: "#F87171", tier: 1 },
+  { key: "byte", position: 3, name: "Byte", icon: "binary", color: "#22D3EE", textColor: "#22D3EE", tier: 1 },
+  { key: "pixel", position: 4, name: "Pixel", icon: "grid-3x3", color: "#A78BFA", textColor: "#A78BFA", tier: 1 },
+  { key: "pioneer", position: 5, name: "Pioneer", icon: "compass", color: "#4ADE80", textColor: "#4ADE80", tier: 2 },
+  { key: "sentinel", position: 6, name: "Sentinel", icon: "shield-check", color: "#2DD4BF", textColor: "#2DD4BF", tier: 2 },
+  { key: "validator", position: 7, name: "Validator", icon: "badge-check", color: "#10B981", textColor: "#10B981", tier: 2 },
+  { key: "protocol", position: 8, name: "Protocol", icon: "workflow", color: "#818CF8", textColor: "#818CF8", tier: 2 },
+  { key: "nexus", position: 9, name: "Nexus", icon: "orbit", color: "#C084FC", textColor: "#C084FC", tier: 3 },
+  { key: "overclock", position: 10, name: "Overclock", icon: "zap", color: "#FB923C", textColor: "#FB923C", tier: 3 },
+  { key: "quantum", position: 11, name: "Quantum", icon: "atom", color: "#2F80FF", textColor: "#2F80FF", tier: 3 },
+  { key: "sovereign", position: 12, name: "Sovereign", icon: "crown", color: "#7C3AED", textColor: "#9762F1", tier: 4 },
   {
     key: "infinity",
     position: 13,
     name: "Infinity",
     icon: "infinity",
     color: "#38BDF8",
+    textColor: "#38BDF8",
     tier: 5,
     gradient: "linear-gradient(90deg,#38BDF8,#818CF8,#C084FC)",
   },

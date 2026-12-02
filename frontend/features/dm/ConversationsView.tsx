@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Empty } from "@/components/ui/empty";
 import { CountBadge, RobotAvatar } from "@/components/ui/redesign";
 import { BadgeCorner } from "@/components/ui/badge";
+import { Username } from "@/components/ui/Username";
 
 export function ConversationsView({ compact }: { compact?: boolean }) {
   const { data, isLoading } = useQuery({ queryKey: ["conversations"], queryFn: () => api.listConversations(), staleTime: 10_000, refetchInterval: 20_000 }); // PROPOSED
@@ -24,7 +25,7 @@ export function ConversationsView({ compact }: { compact?: boolean }) {
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-sm truncate">#{c.participant.username}</span>
+                <span className="min-w-0 truncate text-sm"><Username username={c.participant.username} rank={c.participant.rank} size={14} /></span>
                 <span className="text-xs text-muted">{c.lastMessageAt ? new Date(c.lastMessageAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</span>
               </div>
               <p className="text-xs text-muted truncate">{c.blocked ? "You can't message this user" : c.lastMessage || "No messages yet"}</p>

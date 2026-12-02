@@ -1,4 +1,4 @@
-import { Controller, Get, Header, Inject, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
+import { Controller, Get, Header, Inject } from "@nestjs/common";
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import type { BackendConfig } from "@square/kernel";
 import { Public } from "@square/kernel";
@@ -28,22 +28,4 @@ export class GatewayController {
     };
   }
 
-  @Get("_dev/dummy/health")
-  @Public()
-  @ApiOperation({ summary: "Check the development dummy service" })
-  @ApiResponse({ status: 200, description: "Dummy service health" })
-  async dummyHealth() {
-    if (this.config.NODE_ENV !== "development") throw new NotFoundException();
-
-    let response: Response;
-    try {
-      response = await fetch(new URL("/healthz", this.config.DUMMY_SERVICE_URL), {
-        signal: AbortSignal.timeout(1_000),
-      });
-    } catch {
-      throw new ServiceUnavailableException("Dummy service is unavailable");
-    }
-    if (!response.ok) throw new ServiceUnavailableException("Dummy service is unavailable");
-    return response.json();
-  }
 }

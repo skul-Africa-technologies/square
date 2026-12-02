@@ -24,12 +24,12 @@ export function toStoredUsername(displayOrInput: string): string {
 }
 
 export function toDisplayUsername(stored: string): string {
-  const clean = stored.startsWith("#") ? stored.slice(1) : stored;
+  const clean = stored.replace(/^#+/, "");
   return `#${clean}`;
 }
 
 export function formatUsername(storedOrInput: string): string {
-  const clean = storedOrInput.startsWith("#") ? storedOrInput.slice(1) : storedOrInput;
+  const clean = storedOrInput.replace(/^#+/, "");
   return `#${clean}`;
 }
 

@@ -11,6 +11,7 @@ import { CountBadge, RobotAvatar } from "@/components/ui/redesign";
 import { BadgeCorner } from "@/components/ui/badge";
 import { QueryError } from "@/components/ui/query-error";
 import clsx from "clsx";
+import { Username } from "@/components/ui/Username";
 
 export function MobileHub() {
   const qc = useQueryClient();
@@ -56,7 +57,7 @@ export function MobileHub() {
                     <RobotAvatar id={c.participant.id} pictureUrl={c.participant.avatarUrl} size={56} online={c.presence === "online"} />
                     {c.unreadCount > 0 && <BadgeCorner><CountBadge count={c.unreadCount} /></BadgeCorner>}
                   </span>
-                  <span className="mt-1 block truncate text-[11px] text-muted">{toDisplayUsername(c.participant.username)}</span>
+                  <span className="mt-1 block min-w-0 truncate text-[11px]"><Username username={c.participant.username} rank={c.participant.rank} size={11} /></span>
                 </Link>
               ))}
             </div>
@@ -79,7 +80,7 @@ export function MobileHub() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
-                      <span className={clsx("truncate text-sm", unread ? "font-semibold" : "text-text/90")}>{toDisplayUsername(c.participant.username)}</span>
+                      <span className="min-w-0 truncate text-sm"><Username username={c.participant.username} rank={c.participant.rank} size={14} /></span>
                       <span className="shrink-0 text-[10px] text-muted">{relativeTime(c.lastMessageAt, now)}</span>
                     </span>
                     <span className={clsx("block truncate text-xs", unread ? "text-text/80" : "text-muted")}>{c.lastMessagePreview || c.lastMessage || "No messages yet"}</span>
@@ -104,7 +105,7 @@ export function MobileHub() {
             {me ? <RobotAvatar id={me.id} pictureUrl={me.avatarUrl} size={32} online /> : <span className="block h-8 w-8 rounded-[12px] bg-surface" />}
           </span>
           <button type="button" onClick={() => setUserOpen(v => !v)} aria-expanded={userOpen} className="flex min-w-0 flex-1 items-center gap-1 text-left">
-            <span className="truncate text-sm text-name-self">{me ? toDisplayUsername(me.username) : "…"}</span>
+            <span className="min-w-0 truncate text-sm">{me ? <Username user={me} size={14} /> : "…"}</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={clsx("shrink-0 text-muted transition", userOpen && "rotate-180")} aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </button>
           <button type="button" disabled aria-label="Notifications coming soon" title="Coming soon" className="flex h-8 w-8 items-center justify-center rounded-full text-muted/60">

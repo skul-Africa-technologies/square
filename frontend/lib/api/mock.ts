@@ -56,6 +56,25 @@ let conversationsState: Conversation[] = JSON.parse(JSON.stringify(seedConversat
 let dms: DirectMessage[] = JSON.parse(JSON.stringify(seedDMs)) as DirectMessage[];
 let blocked: BlockedUser[] = [...seedBlocked];
 const mockSettings = new Map<string, UserSettings>();
+function defaultMockSettings(): UserSettings {
+  return userSettingsSchema.parse({
+    dmPolicy: "communities",
+    showOnline: true,
+    showBirthday: false,
+    showCommunities: true,
+    notifications: {
+      directMessages: true,
+      mentions: true,
+      replies: true,
+      eventReminders: true,
+      communityAnnouncements: true,
+      birthdays: false,
+      reactions: false,
+      inApp: true,
+      email: true,
+    },
+  });
+}
 const mockCommunityNotifications = new Map<string, CommunityNotification>();
 const mockPendingEmail = new Map<string, string>();
 const authAttempts = new Map<string, number>();
@@ -214,6 +233,42 @@ function emitReactionEvent(event: ReactionUpdatedEvent) {
   const validatedEvent = reactionUpdatedEventSchema.parse(event);
   reactionListeners.get(reactionRoomKey(event.scope, event.roomId))?.listeners.forEach(listener => listener(validatedEvent));
 }
+async function applyMyReaction(scope: ReactionScope, roomId: string, messageId: string, emoji: string | null, clientId: string) {
+  await delay(70);
+  if (emoji !== null && !emoji.trim()) throw new Error("setMyReaction requires a non-empty emoji");
+  const normalized = emoji === null ? null : normalizeReactionEmoji(emoji);
+  if (normalized !== null && !normalized.trim()) throw new Error("setMyReaction requires a non-empty emoji");
+  if (normalized !== null && !isAllowedReactionEmoji(normalized)) throw new ClientApiError({ code: "EMOJI_NOT_ALLOWED", message: "This emoji is not allowed" });
+  const message = getReactionMessage(scope, roomId, messageId);
+  if (!message || message.deleted) throw new ClientApiError({ code: "NOT_FOUND", message: "Message not found" });
+  if (scope === "asset") {
+    const asset = assetById(roomId);
+    const role = asset ? roleIn(asset.communityId) : null;
+    if (!asset || !canRead(asset, role) || !canPost(asset, role)) {
+      throw new ClientApiError({ code: "ASSET_FORBIDDEN", message: "You cannot react in this asset" });
+    }
+  } else {
+    const conversation = conversationsState.find(item => item.id === roomId);
+    const blockedPeer = conversation && blocked.some(user => user.username === conversation.participant.username);
+    if (!conversation || conversation.blocked || blockedPeer) {
+      throw new ClientApiError({ code: "DM_BLOCKED", message: "You can't message this user" });
+    }
+  }
+
+  const currentReactions = message.reactions || [];
+  const mineBefore = currentReactions.find(reaction => reaction.me)?.emoji;
+  try {
+    message.reactions = setMyReactionSummary(currentReactions, normalized, currentUser.id);
+  } catch {
+    throw new ClientApiError({ code: "REACTION_LIMIT_REACHED", message: "Reaction limit reached" });
+  }
+  const reactions = message.reactions.map(reaction => ({ ...reaction }));
+  const eventEmoji = normalized ?? mineBefore;
+  if (eventEmoji) {
+    emitReactionEvent({ type: "reaction.updated", scope, roomId, messageId, emoji: eventEmoji, count: reactions.find(r => r.emoji === eventEmoji)?.count ?? 0, op: normalized === null ? "remove" : "add", userId: currentUser.id, clientId });
+  }
+  return reactionSummaryResponseSchema.parse({ reactions });
+}
 function updateReactionCount(message: Post | DirectMessage, emoji: string, count: number) {
   const reactions = message.reactions || [];
   const exists = reactions.some(reaction => reaction.emoji === emoji);
@@ -315,11 +370,16 @@ function summarizeAsset(asset: Asset): Asset {
   return { ...asset, mentions: unreadMentionCount("asset", asset.id, unread) };
 }
 function summarizeConversation(conversation: Conversation): Conversation {
-  return { ...conversation, mentions: unreadMentionCount("dm", conversation.id, conversation.unreadCount) };
+  const participant = users.find(user => user.id === conversation.participant.id);
+  return {
+    ...conversation,
+    participant: { ...conversation.participant, rank: participant?.rank ?? conversation.participant.rank ?? "nobis" },
+    mentions: unreadMentionCount("dm", conversation.id, conversation.unreadCount),
+  };
 }
 const largePickerMembers: MentionableMember[] = Array.from({ length: 500 }, (_, index) => {
   const suffix = String(index + 1).padStart(3, "0");
-  return { id: `wc-picker-${suffix}`, username: `campus-member-${suffix}`, schoolName: "Western College", role: "member", presence: index % 4 === 0 ? "online" : "offline" };
+  return { id: `wc-picker-${suffix}`, username: `campus-member-${suffix}`, rank: RANKS[index % RANKS.length].key, schoolName: "Western College", role: "member", presence: index % 4 === 0 ? "online" : "offline" };
 });
 function mentionableCandidates(scope: MentionScope, roomId: string): MentionableMember[] {
   if (scope === "dm") {
@@ -329,6 +389,7 @@ function mentionableCandidates(scope: MentionScope, roomId: string): Mentionable
     return [{
       id: conversation.participant.id,
       username: conversation.participant.username,
+      rank: person?.rank ?? "nobis",
       avatarUrl: person?.avatarUrl,
       schoolName: person?.schoolName,
       presence: person?.presence,
@@ -342,7 +403,7 @@ function mentionableCandidates(scope: MentionScope, roomId: string): Mentionable
     .map((row): MentionableMember | null => {
       const person = users.find(user => user.id === row.userId);
       return person ? {
-        id: person.id, username: person.username, avatarUrl: person.avatarUrl, schoolName: person.schoolName,
+        id: person.id, username: person.username, rank: person.rank ?? "nobis", avatarUrl: person.avatarUrl, schoolName: person.schoolName,
         role: row.role, presence: person.presence,
       } : null;
     })
@@ -377,7 +438,7 @@ function todayBirthdays(): DiscoverBirthday[] {
   const today = new Date();
   const todayStr = `${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   const bdayUsers = users.filter(u => u.birthdayToday && u.showBirthday);
-  return bdayUsers.map(u => ({ id: u.id, username: u.username, displayName: u.displayName, avatarUrl: u.avatarUrl, isCurrentUser: u.id === currentUser.id }));
+  return bdayUsers.map(u => ({ id: u.id, username: u.username, rank: u.rank ?? "nobis", displayName: u.displayName, avatarUrl: u.avatarUrl, isCurrentUser: u.id === currentUser.id }));
 }
 
 function upcomingEvents(): DiscoverEvent[] {
@@ -394,7 +455,7 @@ function newStudents(): DiscoverStudent[] {
   const currentSchool = currentUser.schoolId;
   if (!currentSchool) return [];
   const recentUsers = users.filter(u => u.schoolId === currentSchool && u.id !== currentUser.id).slice(0, 4);
-  return recentUsers.map(u => ({ id: u.id, username: u.username, displayName: u.displayName, avatarUrl: u.avatarUrl }));
+  return recentUsers.map(u => ({ id: u.id, username: u.username, rank: u.rank ?? "nobis", displayName: u.displayName, avatarUrl: u.avatarUrl }));
 }
 
 function suggestedPeople(): DiscoverPerson[] {
@@ -408,7 +469,7 @@ function suggestedPeople(): DiscoverPerson[] {
       const sharedCommunities = myCommunityIds.size > 0 ? [...myCommunityIds].filter(id => memberships[id]?.some(m => m.userId === u.id)).length : 0;
       const sharedInterests = (u.skills || []).filter(s => mySkills.has(s));
       const canMessage = !blocked.some(b => b.username === u.username);
-      return { id: u.id, username: u.username, displayName: u.displayName, avatarUrl: u.avatarUrl, schoolName: u.schoolName, sharedCommunities, sharedInterests, interests: u.skills || [], canMessage };
+      return { id: u.id, username: u.username, rank: u.rank ?? "nobis", displayName: u.displayName, avatarUrl: u.avatarUrl, schoolName: u.schoolName, sharedCommunities, sharedInterests, interests: u.skills || [], canMessage };
     })
     .filter(p => p.sharedCommunities > 0 || p.sharedInterests.length > 0)
     .sort((a, b) => b.sharedCommunities - a.sharedCommunities || b.sharedInterests.length - a.sharedInterests.length)
@@ -496,6 +557,7 @@ export const mockApi: ApiClient = withTimeout({
     const created: User = {
       id: `u_${crypto.randomUUID()}`,
       username: normalized,
+      rank: "nobis",
       schoolId: school.id,
       schoolName: school.name,
       educationStatus: request.educationStatus,
@@ -591,32 +653,15 @@ export const mockApi: ApiClient = withTimeout({
     currentUser = userSchema.parse({ ...toPublicUser(currentUser), ...data });
     return currentUser;
   },
-  // PROPOSED: settings redesign
   async getSettings() {
     await delay(100);
     const userId = requireMockSession();
-    return userSettingsSchema.parse(mockSettings.get(userId) ?? {
-      dmPolicy: "communities",
-      showOnline: true,
-      showBirthday: false,
-      notifications: {
-        directMessages: true,
-        mentions: true,
-        replies: true,
-        eventReminders: true,
-        communityAnnouncements: true,
-        birthdays: false,
-        reactions: false,
-        inApp: true,
-        email: true,
-      },
-    });
+    return mockSettings.get(userId) ?? defaultMockSettings();
   },
-  // PROPOSED: settings redesign
   async updateSettings(data) {
     await delay(120);
     const userId = requireMockSession();
-    const current = mockSettings.get(userId) ?? await this.getSettings();
+    const current = mockSettings.get(userId) ?? defaultMockSettings();
     const next = userSettingsSchema.parse({ ...current, ...data, notifications: { ...current.notifications, ...(data.notifications || {}) } });
     mockSettings.set(userId, next);
     if (data.showOnline !== undefined) {
@@ -627,7 +672,6 @@ export const mockApi: ApiClient = withTimeout({
     }
     return next;
   },
-  // PROPOSED: settings redesign
   async listSessionDevices() {
     await delay(100);
     const userId = requireMockSession();
@@ -642,14 +686,12 @@ export const mockApi: ApiClient = withTimeout({
       browser: i === 0 ? "Chrome 126" : "Firefox 127",
     })) as SessionDevice[];
   },
-  // PROPOSED: settings redesign
   async startEmailChange(email) {
     await delay(120);
     requireMockSession();
     mockPendingEmail.set(currentUser.id, email);
     return { ok: true } as const;
   },
-  // PROPOSED: settings redesign
   async verifyEmailChange(code) {
     await delay(120);
     const userId = requireMockSession();
@@ -735,7 +777,7 @@ export const mockApi: ApiClient = withTimeout({
     const rows: CommunityMember[] = (memberships[c.id] || []).map(m => {
       const u = users.find(x => x.id === m.userId);
       const p = u?.presence;
-      return { id: m.userId, username: u?.username || m.userId, role: m.role, presence: !p || p === "hidden" ? "offline" : p };
+      return { id: m.userId, username: u?.username || m.userId, rank: u?.rank ?? "nobis", role: m.role, presence: !p || p === "hidden" ? "offline" : p };
     });
     const byName = (a: CommunityMember, b: CommunityMember) => a.username.localeCompare(b.username);
     const owners = rows.filter(r => r.role === "owner").sort(byName);
@@ -893,7 +935,7 @@ export const mockApi: ApiClient = withTimeout({
     await delay(120);
     const a = assetById(assetId);
     const c = a ? communityById(a.communityId) : undefined;
-    const p: Post = { id: `p_${Date.now()}`, assetId, authorId: currentUser.id, authorUsername: currentUser.username, content: data.content, createdAt: new Date().toISOString(), media: data.media, communityId: c?.id, communityName: c?.name, communitySlug: c?.slug, assetName: a?.name, assetSlug: a?.slug, replyToId: data.replyToId, replyPreview: data.replyPreview };
+    const p: Post = { id: `p_${Date.now()}`, assetId, authorId: currentUser.id, authorUsername: currentUser.username, rank: currentUser.rank ?? "nobis", content: data.content, createdAt: new Date().toISOString(), media: data.media, communityId: c?.id, communityName: c?.name, communitySlug: c?.slug, assetName: a?.name, assetSlug: a?.slug, replyToId: data.replyToId, replyPreview: data.replyPreview };
     const taggedIds = resolveMentionIds("asset", assetId, data.content);
     if (taggedIds.length) {
       p.mentionedUserIds = taggedIds;
@@ -916,17 +958,7 @@ export const mockApi: ApiClient = withTimeout({
   async signUpload(_data: UploadSignRequest): Promise<UploadSignResponse> { void _data; await delay(120); return { signature: "mock", timestamp: Date.now(), cloudName: "demo", apiKey: "mock", folder: "square" }; },
 
   // PROPOSED: not in backend doc
-  async homeFeed(opts) {
-    await delay(120);
-    const feedAssetIds = new Set(assets.filter(a => a.kind === "feed" && roleIn(a.communityId)).map(a => a.id));
-    const list = afterFilter(posts.filter(p => feedAssetIds.has(p.assetId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)), opts?.after);
-    return paginate(list.slice(0, 40));
-  },
-
-  // PROPOSED: not in backend doc
   async listProjects(assetId) { await delay(100); return projects.filter(p => p.assetId === assetId); },
-  // PROPOSED: not in backend doc
-  async getProject(id) { await delay(80); const p = projects.find(x => x.id === id); if (!p) throw new ClientApiError({ code: "NOT_FOUND", message: "Project not found" }); return p; },
   // PROPOSED: not in backend doc
   async createProject(assetId, data) {
     await delay(120);
@@ -936,20 +968,6 @@ export const mockApi: ApiClient = withTimeout({
   },
   // PROPOSED: not in backend doc
   async listCampaigns(assetId) { await delay(100); return campaignState.filter(c => c.assetId === assetId); },
-  // PROPOSED: not in backend doc
-  async getCampaign(id) { await delay(80); const c = campaignState.find(x => x.id === id); if (!c) throw new ClientApiError({ code: "NOT_FOUND", message: "Campaign not found" }); return c; },
-  // PROPOSED: not in backend doc
-  async joinCampaign(id) { await delay(100); campaignState = campaignState.map(c => c.id === id ? { ...c, joined: c.joined + 1 } : c); const c = campaignState.find(x => x.id === id); if (!c) throw new ClientApiError({ code: "NOT_FOUND", message: "Campaign not found" }); return c; },
-  // PROPOSED: not in backend doc
-  async completeCampaignTask(campaignId, taskId) {
-    await delay(100);
-    campaignState = campaignState.map(c => c.id === campaignId ? { ...c, tasks: c.tasks.map(t => t.id === taskId ? { ...t, done: true } : t) } : c);
-    const c = campaignState.find(x => x.id === campaignId);
-    if (!c) throw new ClientApiError({ code: "NOT_FOUND", message: "Campaign not found" });
-    return c;
-  },
-  // PROPOSED: not in backend doc
-  async listBadges() { await delay(80); return badges; },
   // PROPOSED: not in backend doc
   async getProfile(username) {
     await delay(120);
@@ -965,7 +983,7 @@ export const mockApi: ApiClient = withTimeout({
       .filter(id => id !== currentUser.id)
       .map(id => {
         const uu = users.find(x => x.id === id);
-        return { id: uu?.id || id, username: uu?.username || id, avatarUrl: uu?.avatarUrl };
+        return { id: uu?.id || id, username: uu?.username || id, rank: uu?.rank ?? "nobis", avatarUrl: uu?.avatarUrl };
       })
       .slice(0, 3);
     const badgePins = (u.badgeIds || []).slice(0, 5);
@@ -990,28 +1008,6 @@ export const mockApi: ApiClient = withTimeout({
     };
     return profile;
   },
-  // PROPOSED: not in backend doc
-  async getProfileProjects(username) {
-    await delay(100);
-    return projects.filter(p => p.team.some(t => t.username === username));
-  },
-  // PROPOSED: not in backend doc
-  async getProfileActivity(username) {
-    await delay(100);
-    return [...seedActivities].filter(a => a.actorUsername === username).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  },
-  // PROPOSED: not in backend doc
-  async getProfileBadges(username) {
-    await delay(80);
-    const u = users.find(x => x.username === username);
-    if (!u) throw new ClientApiError({ code: "NOT_FOUND", message: "User not found" });
-    return badges.filter(b => (u.badgeIds || []).includes(b.id));
-  },
-  // PROPOSED: not in backend doc
-  async sharedCommunities(username) {
-    await delay(80);
-    return communitiesState.filter(c => roleFor(c.id, username) && roleIn(c.id)).map(withCommunityState);
-  },
 
   async getPublicRank(username) {
     await delay(60);
@@ -1020,7 +1016,7 @@ export const mockApi: ApiClient = withTimeout({
     let h = 0;
     for (let i = 0; i < username.length; i++) h = (h * 31 + username.charCodeAt(i)) | 0;
     const idx = Math.abs(h) % RANKS.length;
-    return { rank: RANKS[idx].key };
+    return { rank: u.rank ?? RANKS[idx].key };
   },
   async getMyRank() {
     await delay(80);
@@ -1082,13 +1078,20 @@ export const mockApi: ApiClient = withTimeout({
   // PROPOSED: not in backend doc
   async getConversation(id) { await delay(80); const c = conversationsState.find(x => x.id === id); if (!c) throw new ClientApiError({ code: "NOT_FOUND", message: "Conversation not found" }); return summarizeConversation(c); },
   // PROPOSED: not in backend doc
-  async listMessages(conversationId, opts) { await delay(100); const out = afterFilter(dms.filter(m => m.conversationId === conversationId).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)), opts?.after); return paginate(out); },
+  async listMessages(conversationId, opts) {
+    await delay(100);
+    const out = afterFilter(dms.filter(m => m.conversationId === conversationId).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)), opts?.after).map(message => {
+      const author = users.find(user => user.id === message.senderId);
+      return { ...message, authorUsername: author?.username ?? currentUser.username, rank: author?.rank ?? "nobis", authorAvatarUrl: author?.avatarUrl };
+    });
+    return paginate(out);
+  },
   // PROPOSED: not in backend doc
   async sendMessage(conversationId, text, opts) {
     await delay(120);
     const conv = conversationsState.find(c => c.id === conversationId);
     if (conv?.blocked) throw new ClientApiError({ code: "BLOCKED", message: "Blocked" });
-    const m: DirectMessage = { id: `m_${Date.now()}`, conversationId, senderId: currentUser.id, text, createdAt: new Date().toISOString(), status: "sent", replyToId: opts?.replyToId, replyPreview: opts?.replyPreview };
+    const m: DirectMessage = { id: `m_${Date.now()}`, conversationId, senderId: currentUser.id, authorUsername: currentUser.username, rank: currentUser.rank ?? "nobis", authorAvatarUrl: currentUser.avatarUrl, text, createdAt: new Date().toISOString(), status: "sent", replyToId: opts?.replyToId, replyPreview: opts?.replyPreview };
     const taggedIds = resolveMentionIds("dm", conversationId, text);
     if (taggedIds.length) {
       m.mentionedUserIds = taggedIds;
@@ -1102,39 +1105,10 @@ export const mockApi: ApiClient = withTimeout({
   async deleteMessage(conversationId, messageId) { await delay(80); dms = dms.map(m => m.id === messageId && m.conversationId === conversationId ? { ...m, deleted: true, text: "", reactions: [] } : m); return { ok: true }; },
   // PROPOSED: not in backend doc
   async setMyReaction(scope, roomId, messageId, emoji, clientId) {
-    await delay(70);
-    if (emoji !== null && !emoji.trim()) throw new Error("setMyReaction requires a non-empty emoji; use null to remove");
-    const normalized = emoji === null ? null : normalizeReactionEmoji(emoji);
-    if (normalized !== null && !isAllowedReactionEmoji(normalized)) throw new ClientApiError({ code: "EMOJI_NOT_ALLOWED", message: "This emoji is not allowed" });
-    const message = getReactionMessage(scope, roomId, messageId);
-    if (!message || message.deleted) throw new ClientApiError({ code: "NOT_FOUND", message: "Message not found" });
-    if (scope === "asset") {
-      const asset = assetById(roomId);
-      const role = asset ? roleIn(asset.communityId) : null;
-      if (!asset || !canRead(asset, role) || !canPost(asset, role)) {
-        throw new ClientApiError({ code: "ASSET_FORBIDDEN", message: "You cannot react in this asset" });
-      }
-    } else {
-      const conversation = conversationsState.find(item => item.id === roomId);
-      const blockedPeer = conversation && blocked.some(user => user.username === conversation.participant.username);
-      if (!conversation || conversation.blocked || blockedPeer) {
-        throw new ClientApiError({ code: "DM_BLOCKED", message: "You can't message this user" });
-      }
-    }
-
-    const currentReactions = message.reactions || [];
-    const mineBefore = currentReactions.find(reaction => reaction.me)?.emoji;
-    try {
-      message.reactions = setMyReactionSummary(currentReactions, normalized, currentUser.id);
-    } catch {
-      throw new ClientApiError({ code: "REACTION_LIMIT_REACHED", message: "Reaction limit reached" });
-    }
-    const reactions = message.reactions.map(reaction => ({ ...reaction }));
-    const eventEmoji = normalized ?? mineBefore;
-    if (eventEmoji) {
-      emitReactionEvent({ type: "reaction.updated", scope, roomId, messageId, emoji: eventEmoji, count: reactions.find(r => r.emoji === eventEmoji)?.count ?? 0, op: normalized === null ? "remove" : "add", userId: currentUser.id, clientId });
-    }
-    return reactionSummaryResponseSchema.parse({ reactions });
+    return applyMyReaction(scope, roomId, messageId, emoji, clientId);
+  },
+  async removeMyReaction(scope, roomId, messageId, clientId) {
+    return applyMyReaction(scope, roomId, messageId, null, clientId);
   },
   // PROPOSED: not in backend doc
   async listReactionUsers(scope, roomId, messageId, emoji, cursor) {
@@ -1146,14 +1120,14 @@ export const mockApi: ApiClient = withTimeout({
     const summary = message.reactions?.find(reaction => reaction.emoji === request.emoji);
     if (!summary) return reactionUsersPageSchema.parse(paginate([]));
     const candidates: ReactionUser[] = [];
-    if (summary.me) candidates.push({ id: currentUser.id, username: currentUser.username, avatarUrl: currentUser.avatarUrl, me: true });
+    if (summary.me) candidates.push({ id: currentUser.id, username: currentUser.username, rank: currentUser.rank ?? "nobis", avatarUrl: currentUser.avatarUrl, me: true });
     const otherCount = Math.max(0, summary.count - Number(summary.me));
     const visibleUsers = users.filter(user => user.id !== currentUser.id && !blocked.some(block => block.id === user.id));
     for (let index = 0; index < otherCount; index += 1) {
       const user = visibleUsers[index];
       candidates.push(user
-        ? { id: user.id, username: user.username, avatarUrl: user.avatarUrl, me: false }
-        : { id: `mock-user-${index}`, username: `member-${index + 1}`, me: false });
+        ? { id: user.id, username: user.username, rank: user.rank ?? "nobis", avatarUrl: user.avatarUrl, me: false }
+        : { id: `mock-user-${index}`, username: `member-${index + 1}`, rank: "nobis", me: false });
     }
     const offset = Math.max(0, Number(query.cursor || 0) || 0);
     const page = candidates.slice(offset, offset + 20);
@@ -1203,7 +1177,7 @@ export const mockApi: ApiClient = withTimeout({
   // PROPOSED: not in backend doc
   async unblockUser(username) { await delay(100); blocked = blocked.filter(b => b.username !== username); conversationsState = conversationsState.map(c => c.participant.username === username ? { ...c, blocked: false } : c); return { ok: true }; },
   // PROPOSED: not in backend doc
-  async listBlocked() { await delay(80); return blocked; },
+  async listBlocked() { await delay(80); return blocked.map(user => ({ ...user, rank: users.find(entry => entry.id === user.id)?.rank ?? "nobis" })); },
   // PROPOSED: not in backend doc
   async reportUser() { await delay(120); return { ok: true }; },
 
@@ -1213,8 +1187,8 @@ export const mockApi: ApiClient = withTimeout({
     const term = q.trim().toLowerCase();
     if (term.length < 2) return { people: [], dms: [], communities: [] };
     const pres = (id: string): PresenceStatus => { const p = users.find(u => u.id === id)?.presence; return !p || p === "hidden" ? "offline" : p; };
-    const people: SearchResult[] = users.filter(u => u.username.toLowerCase().includes(term)).slice(0, 5).map(u => ({ kind: "person", id: u.id, username: u.username, presence: pres(u.id) }));
-    const dmResults: SearchResult[] = conversationsState.filter(c => !c.blocked && c.participant.username.toLowerCase().includes(term)).slice(0, 5).map(c => ({ kind: "dm", id: c.id, username: c.participant.username, preview: c.lastMessagePreview || c.lastMessage, presence: c.presence }));
+    const people: SearchResult[] = users.filter(u => u.username.toLowerCase().includes(term)).slice(0, 5).map(u => ({ kind: "person", id: u.id, username: u.username, rank: u.rank ?? "nobis", presence: pres(u.id) }));
+    const dmResults: SearchResult[] = conversationsState.filter(c => !c.blocked && c.participant.username.toLowerCase().includes(term)).slice(0, 5).map(c => ({ kind: "dm", id: c.id, username: c.participant.username, rank: users.find(user => user.id === c.participant.id)?.rank ?? "nobis", preview: c.lastMessagePreview || c.lastMessage, presence: c.presence }));
     const comms: SearchResult[] = communitiesState.filter(c => c.isPublic !== false && c.name.toLowerCase().includes(term)).slice(0, 6).map(c => ({ kind: "community", id: c.id, name: c.name, slug: c.slug, blurb: c.blurb, memberCount: c.memberCount }));
     return { people, dms: dmResults, communities: comms } as SearchResults;
   },
@@ -1222,7 +1196,7 @@ export const mockApi: ApiClient = withTimeout({
   async searchSuggested() {
     await delay(100);
     const pres = (id: string): PresenceStatus => { const p = users.find(u => u.id === id)?.presence; return !p || p === "hidden" ? "offline" : p; };
-    const people: SearchResult[] = users.filter(u => u.id !== currentUser.id).slice(0, 3).map(u => ({ kind: "person", id: u.id, username: u.username, schoolName: u.schoolName, presence: pres(u.id) }));
+    const people: SearchResult[] = users.filter(u => u.id !== currentUser.id).slice(0, 3).map(u => ({ kind: "person", id: u.id, username: u.username, rank: u.rank ?? "nobis", schoolName: u.schoolName, presence: pres(u.id) }));
     const comms: SearchResult[] = communitiesState.filter(c => c.isPublic !== false).slice(0, 3).map(c => ({ kind: "community", id: c.id, name: c.name, slug: c.slug, memberCount: c.memberCount, category: c.category }));
     return { people, communities: comms } as SearchSuggested;
   },
@@ -1244,7 +1218,7 @@ export const mockApi: ApiClient = withTimeout({
   // PROPOSED: not in backend doc
   async recentDms(limit = 6) {
     await delay(80);
-    return [...conversationsState].filter(c => !c.blocked).sort((a, b) => (b.lastMessageAt || "").localeCompare(a.lastMessageAt || "")).slice(0, limit);
+    return [...conversationsState].filter(c => !c.blocked).sort((a, b) => (b.lastMessageAt || "").localeCompare(a.lastMessageAt || "")).slice(0, limit).map(summarizeConversation);
   },
   // PROPOSED: not in backend doc
   async setConversationMuted(conversationId, muted) {
@@ -1273,12 +1247,6 @@ export const mockApi: ApiClient = withTimeout({
   // PROPOSED: not in backend doc
   async dismissPerson() {
     await delay(60);
-    return { ok: true };
-  },
-  // PROPOSED: not in backend doc
-  async updatePrivacy(data) {
-    await delay(100);
-    currentUser = { ...currentUser, showBirthday: data.showBirthday };
     return { ok: true };
   },
 });

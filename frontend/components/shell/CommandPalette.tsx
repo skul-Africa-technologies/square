@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { getInitials, toDisplayUsername, plural } from "@square/shared";
 import type { SearchResult } from "@square/shared";
 import clsx from "clsx";
+import { Username } from "@/components/ui/Username";
 
 type Mode = "search" | "new-message";
 
@@ -32,6 +33,11 @@ function labelFor(r: SearchResult): string {
     case "dm": return toDisplayUsername(r.username);
     case "community": return r.name;
   }
+}
+
+function labelNodeFor(r: SearchResult) {
+  if (r.kind === "community") return r.name;
+  return <Username username={r.username} rank={r.rank} size={14} />;
 }
 
 function metaFor(r: SearchResult): string {
@@ -295,7 +301,7 @@ export function CommandPalette({
                       {(suggested?.people || []).slice(0, 3).map((r: SearchResult) => (
                         <div key={r.id} role="button" onClick={() => pick(r)} className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border/60 bg-surface hover:bg-surface-hi cursor-pointer min-h-[56px]">
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-hi text-[10px] font-semibold">{getInitials((r as { username: string }).username)}</span>
-                          <span className="min-w-0 flex-1 truncate text-sm">{labelFor(r)}</span>
+                          <span className="min-w-0 flex-1 truncate text-sm">{labelNodeFor(r)}</span>
                           <span className="text-[11px] text-muted">{((r as { schoolName?: string }).schoolName) || ""}</span>
                         </div>
                       ))}
@@ -356,7 +362,7 @@ export function CommandPalette({
                             {r.kind === "community" ? getInitials(r.name) : getInitials(r.username)}
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-text">{labelFor(r)}</span>
+                            <span className="block min-w-0 truncate text-text">{labelNodeFor(r)}</span>
                             <span className="block text-[11px] text-muted">{metaFor(r)}</span>
                           </span>
                           {r.kind === "person" ? (
@@ -451,7 +457,7 @@ export function CommandPalette({
                       {(suggested?.people || []).slice(0, 3).map((r: SearchResult) => (
                         <div key={r.id} role="button" onClick={() => pick(r)} className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border/60 bg-surface hover:bg-surface-hi cursor-pointer min-h-[52px]">
                           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-hi text-[10px] font-semibold">{getInitials((r as { username: string }).username)}</span>
-                          <span className="min-w-0 flex-1 truncate text-sm">{labelFor(r)}</span>
+                          <span className="min-w-0 flex-1 truncate text-sm">{labelNodeFor(r)}</span>
                           <span className="text-[11px] text-muted">{((r as { schoolName?: string }).schoolName) || ""}</span>
                         </div>
                       ))}
@@ -516,7 +522,7 @@ export function CommandPalette({
                             {r.kind === "community" ? getInitials(r.name) : getInitials(r.username)}
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-text">{labelFor(r)}</span>
+                            <span className="block min-w-0 truncate text-text">{labelNodeFor(r)}</span>
                             <span className="block text-[11px] text-muted">{metaFor(r)}</span>
                           </span>
                           {r.kind === "person" ? (

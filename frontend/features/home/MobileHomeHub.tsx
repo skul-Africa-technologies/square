@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { Username } from "@/components/ui/Username";
 import { formatUsername, getInitials, plural } from "@square/shared";
 import { relativeTime, useNow } from "@/lib/time";
 import { UnreadBadge } from "@/components/messages/UnreadBadge";
@@ -33,6 +34,7 @@ interface CommunityItem {
 interface PersonItem {
   id: string;
   username: string;
+  rank?: string;
   displayName?: string;
   avatarUrl?: string;
   schoolName?: string;
@@ -45,6 +47,7 @@ interface PersonItem {
 interface BirthdayItem {
   id: string;
   username: string;
+  rank?: string;
   displayName?: string;
   avatarUrl?: string;
   isCurrentUser?: boolean;
@@ -63,6 +66,7 @@ interface EventItem {
 interface StudentItem {
   id: string;
   username: string;
+  rank?: string;
   displayName?: string;
   avatarUrl?: string;
 }
@@ -240,7 +244,7 @@ export function MobileHomeHub() {
             aria-expanded={userOpen}
             className="flex min-w-0 flex-1 items-center gap-1 text-left"
           >
-            <span className="truncate text-sm text-name-self">{me ? formatUsername(me.username) : "…"}</span>
+            <span className="min-w-0 truncate text-sm">{me ? <Username user={me} size={14} /> : "…"}</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={clsx("shrink-0 text-muted transition", userOpen && "rotate-180")} aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </button>
           <button type="button" disabled aria-label="Notifications coming soon" title="Coming soon" className="flex h-8 w-8 items-center justify-center rounded-full text-muted/60">
@@ -329,7 +333,7 @@ function MobileDiscoverView({
   );
 }
 
-function MobileGreetingRow({ user, now }: { user?: { username: string; displayName?: string } | null; now: number }) {
+function MobileGreetingRow({ user, now }: { user?: { username: string; rank?: string; displayName?: string } | null; now: number }) {
   const date = new Date(now);
   const hour = date.getHours();
   const timeOfDay = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
@@ -341,7 +345,7 @@ function MobileGreetingRow({ user, now }: { user?: { username: string; displayNa
         {timeOfDay[0].toUpperCase()}
       </div>
       <div>
-        <p className="font-heading text-base font-semibold">Good {timeOfDay}, <span className="text-name-self">{formatUsername(name)}</span></p>
+        <p className="font-heading text-base font-semibold">Good {timeOfDay}, {user?.displayName || (user ? <Username user={user} size={16} /> : "there")}</p>
         <p className="text-xs text-muted">{dateStr}</p>
       </div>
     </div>
@@ -501,7 +505,7 @@ function MobilePersonCard({ person, onDismiss }: { person: PersonItem; onDismiss
         )}
       </div>
 
-      <div className="username">{formatUsername(person.username)}</div>
+      <div className="username"><Username username={person.username} rank={person.rank} size={14} /></div>
       {person.schoolName && <div className="school">{person.schoolName}</div>}
       <div className="shared">{sharedText}</div>
 
@@ -561,7 +565,7 @@ function MobileBirthdayStrip({ people, currentUserId }: { people: BirthdayItem[]
               style={{ borderColor: "var(--panel)", background: "var(--raised)" }}
             >🎂</span>
           </div>
-          <div className="mt-2 w-full truncate text-center text-[12px] font-semibold">{formatUsername(p.username)}</div>
+          <div className="mt-2 w-full text-center"><Username username={p.username} rank={p.rank} size={12} /></div>
           <AngleButton
             type="button"
             small
@@ -626,7 +630,7 @@ function MobileNewStudentsRow({ students }: { students: StudentItem[] }) {
           <span className="h-6 w-6 shrink-0 rounded-full bg-lime-tint text-lime flex items-center justify-center text-[11px] font-semibold select-none">
             {getInitials(s.username)}
           </span>
-          <span className="text-lime font-medium">{formatUsername(s.username)}</span>
+          <Username username={s.username} rank={s.rank} size={13} />
           <span className="text-muted">Say hi</span>
         </button>
       ))}
@@ -651,7 +655,7 @@ function MobileMessagesView({
   isLoading: boolean;
   now: number;
   onMarkAllRead: () => void;
-  me?: { username: string } | null;
+  me?: { username: string; rank?: string } | null;
 }) {
   return (
     <div className="space-y-6 pb-24">
@@ -672,7 +676,7 @@ function MobileMessagesView({
                   <RobotAvatar id={c.participant.id} pictureUrl={c.participant.avatarUrl} size={56} online={c.presence === "online"} />
                   {c.unreadCount > 0 && <BadgeCorner><CountBadge count={c.unreadCount} /></BadgeCorner>}
                 </span>
-                <span className="mt-1 block truncate text-[11px] text-muted">{formatUsername(c.participant.username)}</span>
+                <span className="mt-1 block min-w-0 truncate text-[11px]"><Username username={c.participant.username} rank={c.participant.rank} size={11} /></span>
               </Link>
             ))}
           </div>
@@ -699,8 +703,8 @@ function MobileMessagesView({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className={clsx("truncate text-sm", unread ? "font-semibold" : "text-text/90")}>
-                      {formatUsername(c.participant.username)}
+                    <span className="min-w-0 truncate text-sm">
+                      <Username username={c.participant.username} rank={c.participant.rank} size={14} />
                     </span>
                     <span className="shrink-0 text-[10px] text-muted">{relativeTime(c.lastMessageAt, now)}</span>
                   </span>

@@ -146,18 +146,18 @@ export function AppSidebar() {
                             prefetch={false}
                             aria-current={active ? "page" : undefined}
                             className={clsx(
-                              "flex h-9 items-center gap-2 rounded-lg px-3 pr-9 text-[15px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-strong",
-                              active ? "bg-blue-soft font-semibold" : "hover:bg-surface",
-                              active || unread ? "font-semibold" : "font-medium",
+                              "group flex h-9 items-center gap-2 px-3 pr-9 text-[15px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-strong",
                             )}
-                            style={active ? { boxShadow: "inset 3px 0 0 var(--blue-strong)" } : undefined}
                           >
                             {unread && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-strong" aria-hidden="true" />}
                             <span data-testid="asset-hash" className="w-4 shrink-0 text-center text-base leading-none" style={{ color: "var(--blue)", opacity: 0.6 }}>#</span>
                             <span
                               data-testid="asset-name"
-                              className={clsx("min-w-0 flex-1 truncate font-medium", (active || unread) && "font-semibold")}
-                              style={{ color: active || unread ? "var(--blue-strong)" : "var(--blue)", opacity: active || unread ? 1 : 0.8 }}
+                              className={clsx(
+                                "min-w-0 flex-1 truncate",
+                                active || unread ? "font-semibold" : "font-medium",
+                                active ? "text-[#F5F7F2]" : unread ? "text-blue-strong" : "text-blue opacity-80 transition-opacity group-hover:opacity-100",
+                              )}
                             >
                               {getAssetCatalogEntry(a.catalogKey)?.name}
                             </span>

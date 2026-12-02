@@ -89,6 +89,16 @@ describe(`API parity (${target ?? "unset"})`, () => {
     await expect(api.unreadCount()).resolves.toEqual({ unread: 23, mentions: 6 });
   });
 
+  it("persists the discoverability preference in settings", async () => {
+    await signIn("amaka@example.com");
+    const initial = await api.getSettings();
+    const next = await api.updateSettings({ discoverable: !initial.discoverable });
+
+    expect(next.discoverable).toBe(!initial.discoverable);
+    await expect(api.getSettings()).resolves.toMatchObject({ discoverable: !initial.discoverable });
+    await api.updateSettings({ discoverable: initial.discoverable });
+  });
+
   it("uses the same validation helpers during profile setup", async () => {
     await expect(api.usernameAvailable("parity-signup")).resolves.toEqual({ available: true });
     await expect(api.listSchools("FUTMINNA")).resolves.toContainEqual(
@@ -161,6 +171,25 @@ describe(`API parity (${target ?? "unset"})`, () => {
     }
     await expect(api.verifyCode("parity-invalid-code@example.com", "000000"))
       .rejects.toMatchObject({ code: "too_many_attempts" });
+  });
+
+  it("lists session devices and verifies an email change through the public API", async () => {
+    await api.requestCode("parity-email-change@example.com");
+    const verification = await api.verifyCode("parity-email-change@example.com", "123456");
+    if (!verification.isNewUser) throw new Error("Email-change fixture unexpectedly exists");
+    await api.signup({
+      signupTicket: verification.signupTicket,
+      username: "parity-email-change",
+      schoolId: "fut-minna",
+      educationStatus: "student",
+      dateOfBirth: "2000-01-01",
+    });
+
+    await expect(api.listSessionDevices()).resolves.toEqual([
+      expect.objectContaining({ current: true, device: expect.any(String), browser: expect.any(String) }),
+    ]);
+    await expect(api.startEmailChange("parity-email-change-updated@example.com")).resolves.toEqual({ ok: true });
+    await expect(api.verifyEmailChange("123456")).resolves.toEqual({ ok: true });
   });
 
   it("isolates sessions by account and protects authenticated routes", async () => {
