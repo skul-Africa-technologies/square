@@ -23,7 +23,7 @@
     "parity:mock": "PARITY_TARGET=mock NEXT_PUBLIC_USE_MOCK=true NEXT_PUBLIC_API_URL= pnpm --filter @square/frontend exec vitest run lib/api/parity.test.ts",
     "parity:real": "node scripts/parity-backend.mjs reset && PARITY_TARGET=real NEXT_PUBLIC_USE_MOCK=false NEXT_PUBLIC_API_URL=http://127.0.0.1:4400/v1 pnpm --filter @square/frontend exec vitest run lib/api/parity.test.ts",
     "parity:integration": "pnpm run parity:mock && pnpm run parity:real",
-    "parity:contracts": "pnpm --filter @square/shared build && node scripts/parity/frontend-contract.mjs && pnpm --filter @square/gateway build && backend/gateway/node_modules/.bin/tsx --tsconfig backend/gateway/tsconfig.json scripts/parity/backend-contract.ts && backend/gateway/node_modules/.bin/tsx --tsconfig backend/gateway/tsconfig.json scripts/parity/diff.ts --check-baseline && node scripts/parity/report.mjs",
+    "parity:contracts": "pnpm --filter @square/shared build && pnpm --filter @square/kernel build && node scripts/parity/frontend-contract.mjs && pnpm --filter @square/gateway build && backend/gateway/node_modules/.bin/tsx --tsconfig backend/gateway/tsconfig.json scripts/parity/backend-contract.ts && backend/gateway/node_modules/.bin/tsx --tsconfig backend/gateway/tsconfig.json scripts/parity/diff.ts --check-baseline && node scripts/parity/report.mjs",
     "parity:baseline:update": "node scripts/parity/baseline.mjs",
     "parity": "pnpm run parity:contracts && pnpm run parity:integration",
     "build:frontend": "pnpm --filter @square/shared typecheck && pnpm --filter @square/frontend build:prod",
