@@ -439,7 +439,7 @@ describe("IdentityController sessions", () => {
       device_label: "Mac",
       browser_label: "Chrome",
     }];
-    const query = vi.fn(async () => ({ rows: sessions, rowCount: 1 }));
+    const query = vi.fn(async (..._args: unknown[]) => ({ rows: sessions, rowCount: 1 }));
     const controller = new IdentityController(
       { pool: { query } } as unknown as DatabaseService,
       {} as RedisService,
@@ -488,7 +488,7 @@ describe("IdentityController email change", () => {
     const query = vi.fn()
       .mockResolvedValueOnce({ rows: [{ email: "old@example.com" }], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [], rowCount: 0 });
-    const set = vi.fn(async () => "OK");
+    const set = vi.fn(async (..._args: unknown[]) => "OK");
     const limiter = { consume: vi.fn(async () => ({ allowed: true, limit: 3, remaining: 2, retryAfterMs: 0 })) };
     const controller = new IdentityController(
       { pool: { query } } as unknown as DatabaseService,

@@ -3,7 +3,7 @@ import type { BackendConfig, DatabaseService, RedisRateLimiter, RedisService } f
 import { UtilityController } from "../src/utility.controller";
 
 function utilityController(rows: Record<string, unknown>[]) {
-  const query = vi.fn(async () => ({ rows, rowCount: rows.length }));
+  const query = vi.fn(async (..._args: unknown[]) => ({ rows, rowCount: rows.length }));
   const limiter = {
     consume: vi.fn(async () => ({ allowed: true, limit: 60, remaining: 59, retryAfterMs: 0 })),
   } as unknown as RedisRateLimiter;
