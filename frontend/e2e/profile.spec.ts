@@ -35,7 +35,7 @@ test.describe("profile redesign — mobile 360x740", () => {
   test("banner 92, avatar 88x99, overlaps banner by 46", async ({ page }) => {
     await page.goto(OWN);
     await page.waitForLoadState("networkidle");
-    const banner = page.locator('[data-testid="profile-page"] svg[viewBox="0 0 300 92"]').first();
+    const banner = page.locator('[data-testid="profile-banner"]:visible').first();
     const bannerBox = await banner.boundingBox();
     expect(Math.round(bannerBox!.height)).toBe(92);
     const avatar = page.getByRole("img", { name: /Robot avatar/ }).first();

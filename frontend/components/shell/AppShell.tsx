@@ -10,6 +10,7 @@ import { MessagesPanel } from "@/features/dm/MessagesPanel";
 import { MobileHub } from "@/features/dm/MobileHub";
 import { MobileHomeHub } from "@/features/home/MobileHomeHub";
 import { ServerBanner } from "./ServerBanner";
+import { ToastHost } from "@/components/ui/ToastHost";
 import { markNavigation } from "@/lib/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -42,6 +43,21 @@ export function AppShell({ children, rightRail }: { children: ReactNode; rightRa
       setProfileBanner("Your profile is missing required information. Please complete it here.");
       router.replace("/settings/profile");
     }
+  }, [pathname, router]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        if (pathname.startsWith("/search")) {
+          document.querySelector<HTMLInputElement>('[role="searchbox"]')?.focus();
+        } else {
+          router.push("/search?focus=1");
+        }
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
   }, [pathname, router]);
 
   // Track in-app navigation for the shared back mechanism.
@@ -93,6 +109,7 @@ export function AppShell({ children, rightRail }: { children: ReactNode; rightRa
   return (
     <div className="bg-bg text-text" suppressHydrationWarning>
       <ServerBanner />
+      <ToastHost />
       {toast && <div role="status" aria-live="polite" className="fixed left-1/2 top-4 z-[100] -translate-x-1/2 rounded-lg border border-lime/40 bg-surface px-4 py-3 text-sm shadow-xl">{toast}</div>}
       {profileBanner && <div role="status" aria-live="polite" className="fixed left-1/2 top-4 z-[100] -translate-x-1/2 rounded-lg border border-lime/40 bg-surface px-4 py-3 text-sm shadow-xl">{profileBanner}</div>}
       {!isMobile ? (

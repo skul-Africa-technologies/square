@@ -46,6 +46,11 @@ function Icon({ name, size = 16, className = "" }: { name: string; size?: number
     case "share": return <svg {...common}><circle cx="12" cy="3.5" r="2" /><circle cx="4" cy="8" r="2" /><circle cx="12" cy="12.5" r="2" /><path d="M5.8 7l4.4-2.5M5.8 9l4.4 2.5" /></svg>;
     case "school": return <svg {...common}><path d="M1 6l7-4 7 4-7 4zM4 8v4c2 1.5 6 1.5 8 0V8" /></svg>;
     case "cal": return <svg {...common}><rect x="2" y="3" width="12" height="11" rx="2" /><path d="M2 7h12M5 1v3M11 1v3" /></svg>;
+    case "grid": return <svg {...common}><rect x="2" y="2" width="5" height="5" rx="1" /><rect x="9" y="2" width="5" height="5" rx="1" /><rect x="2" y="9" width="5" height="5" rx="1" /><rect x="9" y="9" width="5" height="5" rx="1" /></svg>;
+    case "users": return <svg {...common}><circle cx="6" cy="5" r="2.5" /><path d="M1.5 14c0-3 2-4.5 4.5-4.5s4.5 1.5 4.5 4.5" /><circle cx="12" cy="6" r="2" /><path d="M11 9.5c2.5 0 3.5 1.5 3.5 4.5" /></svg>;
+    case "trophy": return <svg {...common}><path d="M5 2h6v4a3 3 0 0 1-6 0zM5 3H2v2a3 3 0 0 0 3 3M11 3h3v2a3 3 0 0 1-3 3M8 9v3M5 14h6" /></svg>;
+    case "badge": return <svg {...common}><path d="M8 1l2 2 2.8.4L11 6l1.8 2.6-2.8.4L8 11l-2-2-2.8-.4L5 6 3.2 3.4 6 3z" /><path d="M6 14l2-2 2 2" /></svg>;
+    case "hash": return <svg {...common}><path d="M6 2L4 14M12 2l-2 12M2 6h12M2 10h12" /></svg>;
     default: return null;
   }
 }
@@ -58,15 +63,43 @@ function HexIcon({ className = "", filled = false }: { className?: string; fille
   );
 }
 
-function Banner({ tall }: { tall: boolean }) {
+function Banner({ tall, coverUrl }: { tall: boolean; coverUrl?: string }) {
+  const h = tall ? 160 : 92;
+  const r = tall ? 28 : 20;
+  const w = Math.round(Math.sqrt(3) * r * 10) / 10;
+  const pid = `hexp-${tall ? "lg" : "sm"}`;
+  const gid = `hexg-${tall ? "lg" : "sm"}`;
+  const hex = (cx: number, cy: number) => `${cx},${cy - r} ${cx + w / 2},${cy - r / 2} ${cx + w / 2},${cy + r / 2} ${cx},${cy + r} ${cx - w / 2},${cy + r / 2} ${cx - w / 2},${cy - r / 2}`;
   return (
-    <div className="relative overflow-hidden" style={{ height: tall ? 160 : 92, margin: tall ? 0 : "0 12px", borderRadius: 16, background: "#14201a" }}>
-      <svg viewBox="0 0 300 92" preserveAspectRatio="xMidYMid slice" fill="none" stroke="var(--profile-lime)" aria-hidden="true" className="absolute inset-0 h-full w-full">
-        <polygon points="250,-20 290,3 290,49 250,72 210,49 210,3" strokeOpacity=".25" strokeWidth={2} />
-        <polygon points="250,6 272,19 272,45 250,58 228,45 228,19" fill="var(--profile-lime)" fillOpacity=".1" stroke="none" />
-        <polygon points="170,40 190,52 190,76 170,88 150,76 150,52" strokeOpacity=".18" strokeWidth={2} />
-        <polygon points="40,-6 60,6 60,30 40,42 20,30 20,6" strokeOpacity=".15" strokeWidth={2} />
-      </svg>
+    <div data-testid="profile-banner" className="relative overflow-hidden" style={{ height: h, borderRadius: 16, background: "#14201a" }}>
+      {coverUrl ? (
+        <img src={coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      ) : (
+        <>
+          <svg className="absolute inset-0 h-full w-full" aria-hidden="true">
+            <defs>
+              <pattern id={pid} width={w} height={r * 3} patternUnits="userSpaceOnUse" patternTransform={`translate(0 ${r * 0.08})`}>
+                <polygon points={hex(w / 2, r)} fill="none" stroke="var(--profile-lime)" strokeOpacity=".16" strokeWidth="1.5" />
+                <polygon points={hex(0, r * 2.5)} fill="none" stroke="var(--profile-lime)" strokeOpacity=".12" strokeWidth="1.5" />
+                <polygon points={hex(w, r * 2.5)} fill="none" stroke="var(--profile-lime)" strokeOpacity=".12" strokeWidth="1.5" />
+              </pattern>
+              <linearGradient id={gid} x1="0" x2="1">
+                <stop offset="0" stopColor="#14201a" stopOpacity=".95" />
+                <stop offset=".45" stopColor="#14201a" stopOpacity=".55" />
+                <stop offset="1" stopColor="#14201a" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <rect width="100%" height="100%" fill={`url(#${pid})`} />
+            <rect width="100%" height="100%" fill={`url(#${gid})`} />
+          </svg>
+          <svg className="absolute right-6 top-1/2 hidden -translate-y-1/2 md:block" width="120" height="138" viewBox="0 0 52 58" aria-hidden="true">
+            <polygon points={HEX_POINTS} fill="var(--profile-lime)" fillOpacity=".1" />
+          </svg>
+          <svg className="absolute right-4 top-1/2 -translate-y-1/2 md:hidden" width="72" height="83" viewBox="0 0 52 58" aria-hidden="true">
+            <polygon points={HEX_POINTS} fill="var(--profile-lime)" fillOpacity=".1" />
+          </svg>
+        </>
+      )}
     </div>
   );
 }
@@ -119,8 +152,8 @@ function SecondaryButton({ children, onClick, label }: { children: React.ReactNo
 
 function EmptyState({ title, line }: { title: string; line: string }) {
   return (
-    <div className="flex flex-col items-center text-center" style={{ padding: "26px 14px 10px", color: "var(--profile-muted)" }}>
-      <span className="mb-2" style={{ color: "var(--profile-line)" }}><HexIcon className="h-[52px] w-[46px]" /></span>
+    <div className="flex flex-col items-center text-center" style={{ padding: "28px 14px", color: "var(--profile-muted)" }}>
+      <span className="mb-2" style={{ color: "var(--profile-line)" }}><HexIcon className="h-12 w-[42px]" /></span>
       <b style={{ color: "var(--profile-text)", fontSize: 14 }}>{title}</b>
       <span style={{ fontSize: 13 }}>{line}</span>
     </div>
@@ -285,69 +318,82 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
     document.getElementById(`tab-${TABS[next].key}`)?.focus();
   };
 
+  const coverUrl = (data as { coverUrl?: string }).coverUrl;
+  const actionButtons = isOwn ? (
+    <Link href="/settings/profile" aria-label="Edit profile"><PrimaryButton><Icon name="edit" size={14} /> Edit profile</PrimaryButton></Link>
+  ) : canMessage ? (
+    <PrimaryButton onClick={() => msg.mutate()} disabled={msg.isPending}><Icon name="msg" size={14} /> Message</PrimaryButton>
+  ) : (
+    <PrimaryButton disabled title="You can't message this user"><Icon name="msg" size={14} /> Message</PrimaryButton>
+  );
+
+
+
   return (
-    <div data-testid="profile-page" className="pb-[96px] md:pb-16">
+    <div data-testid="profile-page" className="pb-[calc(120px+env(safe-area-inset-bottom))] md:h-[100dvh] md:overflow-y-auto md:pb-10">
       {toast && <div role="status" aria-live="polite" className="fixed left-1/2 top-4 z-[100] -translate-x-1/2 rounded-lg px-4 py-2 text-sm shadow-xl" style={{ background: "var(--profile-chip)", color: "var(--profile-text)", border: "1px solid var(--profile-line)" }}>{toast}</div>}
 
-      <header data-testid="profile-header" className="sticky top-0 z-30 flex items-center gap-2 px-3.5 py-2.5" style={{ background: "var(--profile-panel)", borderBottom: "1px solid var(--profile-line)" }}>
+      <header data-testid="profile-header" className="sticky top-0 z-30 flex h-14 items-center gap-2 px-3.5" style={{ background: "var(--profile-panel)", borderBottom: "1px solid var(--profile-line)" }}>
         {showBack ? (
           <button type="button" onClick={back} aria-label="Back" className="flex items-center justify-center rounded-[10px]" style={{ width: 32, height: 32, background: "var(--profile-chip)", color: "var(--profile-text)" }}>
             <Icon name="back" size={16} />
           </button>
         ) : <span style={{ width: 32 }} />}
-        <b className="truncate font-heading" style={{ fontSize: 15 }}>{formatUsername(data.username)}</b>
+        <b className="truncate font-heading text-[15px] font-medium" style={{ color: "var(--profile-text)" }}>{formatUsername(data.username)}</b>
       </header>
 
-      <div className="mx-auto w-full md:px-6" style={{ maxWidth: 960 }}>
-        <div className="md:hidden"><Banner tall={false} /></div>
-        <div className="hidden md:block"><Banner tall /></div>
+      <div data-profile-container className="relative mx-auto w-full max-w-[960px] px-3 md:px-5 lg:px-6">
+        <div className="mt-3 md:mt-5">
+          <div className="md:hidden"><Banner tall={false} coverUrl={coverUrl} /></div>
+          <div className="hidden md:block"><Banner tall coverUrl={coverUrl} /></div>
+        </div>
 
-        <div className="relative flex items-start justify-between max-md:mt-[-46px] md:mt-[-56px]" style={{ paddingLeft: 14, paddingRight: 14 }}>
-          <div className="md:hidden"><HexAvatar data={data} size="sm" isOwn={isOwn} /></div>
-          <div className="hidden md:block"><HexAvatar data={data} size="lg" isOwn={isOwn} /></div>
-          <div className="flex items-center" style={{ gap: 8, marginTop: 54 }}>
-            {isOwn ? (
-              <Link href="/settings/profile" aria-label="Edit profile"><PrimaryButton><Icon name="edit" size={14} /> Edit profile</PrimaryButton></Link>
-            ) : canMessage ? (
-              <PrimaryButton onClick={() => msg.mutate()} disabled={msg.isPending}><Icon name="msg" size={14} /> Message</PrimaryButton>
-            ) : (
-              <PrimaryButton disabled title="You can't message this user"><Icon name="msg" size={14} /> Message</PrimaryButton>
-            )}
+        <div className="relative flex flex-wrap items-end justify-between max-md:mt-[-46px] md:mt-[-56px]" style={{ paddingLeft: 14, paddingRight: 14 }}>
+          <div data-testid="profile-avatar-mobile" className="md:hidden"><HexAvatar data={data} size="sm" isOwn={isOwn} /></div>
+          <div data-testid="profile-avatar-desktop" className="hidden md:block"><HexAvatar data={data} size="lg" isOwn={isOwn} /></div>
+          <div className="ml-auto hidden items-center md:mb-2 md:flex" style={{ gap: 8 }}>
+            {actionButtons}
             <SecondaryButton onClick={onShare} label="Share profile"><Icon name="share" size={16} /></SecondaryButton>
           </div>
         </div>
 
-        <div className="md:text-[28px]" style={{ padding: "8px 14px 0", fontSize: 22, fontWeight: 700, lineHeight: 1.2 }}>
-          <span style={{ color: "var(--profile-lime)" }}>#</span>{data.username}
-        </div>
+        <div style={{ paddingLeft: 14, paddingRight: 14 }}>
+          <div data-testid="profile-name" className="mt-3 md:mt-2" style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.2 }}>
+            {formatUsername(data.username)}
+          </div>
+          <div className="mt-2 flex items-center md:hidden" style={{ gap: 8 }}>
+            {actionButtons}
+            <SecondaryButton onClick={onShare} label="Share profile"><Icon name="share" size={16} /></SecondaryButton>
+          </div>
 
-        <div className="flex flex-wrap" style={{ gap: 6, padding: "8px 14px 0" }}>
-          {rankKey && (isOwn ? (
-            <Link href="/profile/rank" className="inline-flex items-center" style={{ background: "var(--profile-chip)", borderRadius: 9, padding: "4px 10px" }} aria-label="View your rank">
-              <RankBadge rankKey={rankKey} size={18} showName />
-            </Link>
-          ) : (
-            <span className="inline-flex items-center" style={{ background: "var(--profile-chip)", borderRadius: 9, padding: "4px 10px" }}>
-              <RankBadge rankKey={rankKey} size={18} showName />
-            </span>
-          ))}
-          {data.schoolName && (
+          <div className="mt-2.5 flex flex-wrap md:mt-2" style={{ gap: 6 }}>
+            {rankKey && (isOwn ? (
+              <Link href="/profile/rank" className="inline-flex items-center" style={{ background: "var(--profile-chip)", borderRadius: 9, padding: "4px 10px" }} aria-label="View your rank">
+                <RankBadge rankKey={rankKey} size={18} showName />
+              </Link>
+            ) : (
+              <span className="inline-flex items-center" style={{ background: "var(--profile-chip)", borderRadius: 9, padding: "4px 10px" }}>
+                <RankBadge rankKey={rankKey} size={18} showName />
+              </span>
+            ))}
+            {data.schoolName && (
+              <span className="inline-flex items-center" style={{ gap: 6, background: "var(--profile-chip)", color: "var(--profile-chip-text)", fontSize: 12, padding: "4px 10px", borderRadius: 9 }}>
+                <Icon name="school" size={13} /> {data.schoolName}
+              </span>
+            )}
             <span className="inline-flex items-center" style={{ gap: 6, background: "var(--profile-chip)", color: "var(--profile-chip-text)", fontSize: 12, padding: "4px 10px", borderRadius: 9 }}>
-              <Icon name="school" size={13} /> {data.schoolName}
+              <Icon name="cal" size={13} /> Joined {monthYear(data.joinedAt)}
             </span>
-          )}
-          <span className="inline-flex items-center" style={{ gap: 6, background: "var(--profile-chip)", color: "var(--profile-chip-text)", fontSize: 12, padding: "4px 10px", borderRadius: 9 }}>
-            <Icon name="cal" size={13} /> Joined {monthYear(data.joinedAt)}
-          </span>
+          </div>
+
+          <div className="mt-3 md:mt-2.5" style={{ color: "var(--profile-muted)" }}>
+            {data.bio ? <p className="md:max-w-[60ch]">{data.bio}</p> : (
+              <span>No bio yet.{isOwn && <Link href="/settings/profile?focus=bio" role="button" className="ml-1 font-semibold" style={{ color: "var(--profile-lime)" }}>Add a bio</Link>}</span>
+            )}
+          </div>
         </div>
 
-        <div style={{ padding: "10px 14px 0", color: "var(--profile-muted)" }}>
-          {data.bio ? <p className="md:max-w-[60ch]">{data.bio}</p> : (
-            <span>No bio yet.{isOwn && <Link href="/settings/profile?focus=bio" role="button" className="ml-1 font-semibold" style={{ color: "var(--profile-lime)" }}>Add a bio</Link>}</span>
-          )}
-        </div>
-
-        <div data-testid="profile-stats" style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 6, padding: "14px 12px 0" }}>
+        <div data-testid="profile-stats" className="mt-5 grid grid-cols-4 md:mt-3.5 md:gap-3" style={{ gap: 6 }}>
           {[
             { label: "Communities", value: stats.communities },
             { label: "Badges", value: stats.badges },
@@ -355,64 +401,91 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
             { label: "Joined", value: joinedShort },
           ].map((s) => (
             <div data-testid="profile-stat" key={s.label} className="text-center" style={{ background: "var(--profile-card)", border: "1px solid var(--profile-line)", borderRadius: 12, padding: "9px 4px", minWidth: 0 }}>
-              <b className="block md:text-[22px]" style={{ fontSize: 17 }}>{typeof s.value === "number" ? s.value.toLocaleString() : s.value}</b>
-              <small style={{ color: "var(--profile-muted)", fontSize: 10, display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.label}</small>
+              <b className="block text-[17px] md:text-[22px]">{typeof s.value === "number" ? s.value.toLocaleString() : s.value}</b>
+              <small className="block text-[11px] md:text-[12px]" style={{ color: "var(--profile-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.label}</small>
             </div>
           ))}
         </div>
 
-        <div role="tablist" aria-label="Profile sections" className="flex overflow-x-auto" style={{ gap: 4, padding: "16px 12px 0", borderBottom: "1px solid var(--profile-line)", position: "sticky", top: 53, zIndex: 20, background: "var(--profile-panel)" }}>
-          {TABS.map((t, i) => {
-            const active = tab === t.key;
-            const count = t.count ? counts[t.key] : undefined;
-            return (
-              <button
-                key={t.key}
-                id={`tab-${t.key}`}
-                role="tab"
-                aria-selected={active}
-                tabIndex={active ? 0 : -1}
-                onClick={() => onSetTab(t.key)}
-                onKeyDown={(e) => onTabKeyDown(e, i)}
-                className="flex shrink-0 items-center"
-                style={{ gap: 6, border: 0, background: "none", color: active ? "var(--profile-text)" : "var(--profile-muted)", fontSize: 13, fontWeight: 600, padding: "8px 11px", borderBottom: "2px solid", borderBottomColor: active ? "var(--profile-blue)" : "transparent", marginBottom: -1 }}
-              >
-                {t.label}
-                {count != null && <em style={{ fontStyle: "normal", fontSize: 10, background: "var(--profile-chip)", color: "var(--profile-muted)", borderRadius: 8, padding: "0 6px" }}>{count}</em>}
-              </button>
-            );
-          })}
+        <div className="contents">
+          <div className="contents md:hidden">
+            <div data-testid="profile-tabs-mobile" role="tablist" aria-label="Profile sections" className="scrollbar-hide relative sticky top-14 z-20 mt-5 flex h-11 overflow-x-auto" style={{ gap: 4, borderBottom: "1px solid var(--profile-line)", background: "var(--profile-panel)" }}>
+              {TABS.map((t, i) => {
+                const active = tab === t.key;
+                const count = t.count ? counts[t.key] : undefined;
+                return (
+                  <button
+                    key={t.key}
+                    id={`tab-${t.key}`}
+                    role="tab"
+                    aria-selected={active}
+                    tabIndex={active ? 0 : -1}
+                    onClick={() => onSetTab(t.key)}
+                    onKeyDown={(e) => onTabKeyDown(e, i)}
+                    className="flex h-11 shrink-0 items-center"
+                    style={{ gap: 6, border: 0, background: "none", color: active ? "var(--profile-text)" : "var(--profile-muted)", fontSize: 13, fontWeight: 600, padding: "0 11px", borderBottom: "2px solid", borderBottomColor: active ? "var(--profile-blue)" : "transparent" }}
+                  >
+                    {t.label}
+                    {count != null && <em style={{ fontStyle: "normal", fontSize: 10, background: "var(--profile-chip)", color: "var(--profile-muted)", borderRadius: 8, padding: "0 6px" }}>{count}</em>}
+                  </button>
+                );
+              })}
+              <span className="pointer-events-none absolute inset-y-0 right-0 w-8" style={{ background: "linear-gradient(to left, var(--profile-panel), transparent)" }} aria-hidden="true" />
+            </div>
+          </div>
+
+          <div className="contents">
+            <div data-testid="profile-tabs-desktop" role="tablist" aria-label="Profile sections" className="sticky top-14 z-20 mt-5 hidden h-12 items-stretch gap-1 rounded-[14px] border p-1 md:flex" style={{ background: "#121a16", borderColor: "#222c27" }}>
+              {TABS.map((t, i) => {
+                const active = tab === t.key;
+                const count = t.count ? counts[t.key] : undefined;
+                return (
+                  <button
+                    key={t.key}
+                    id={`tab-${t.key}`}
+                    role="tab"
+                    aria-selected={active}
+                    tabIndex={active ? 0 : -1}
+                    onClick={() => onSetTab(t.key)}
+                    onKeyDown={(e) => onTabKeyDown(e, i)}
+                    className="flex flex-1 items-center justify-center rounded-[10px] text-[14px] font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue motion-reduce:transition-none"
+                    style={active ? { background: "#283128", border: "1px solid rgba(56,192,255,.35)", color: "#e6ece8" } : { border: "1px solid transparent", color: "var(--profile-muted)" }}
+                  >
+                    <span className="flex items-center" style={{ gap: 6, color: active ? "var(--profile-blue)" : "inherit" }}><Icon name={t.key === "overview" ? "grid" : t.key === "people" ? "users" : t.key === "awards" ? "trophy" : t.key === "badges" ? "badge" : "hash"} size={16} /></span>
+                    <span style={{ marginLeft: 6 }}>{t.label}</span>
+                    {count != null && <em className="text-[11px]" style={{ fontStyle: "normal", marginLeft: 6, background: active ? "rgba(56,192,255,.12)" : "var(--profile-chip)", color: active ? "var(--profile-blue)" : "var(--profile-muted)", borderRadius: 8, padding: "0 6px" }}>{count}</em>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
-        <div role="tabpanel" aria-labelledby={`tab-${tab}`} className="md:px-0" style={{ padding: "0 0" }}>
+        <div role="tabpanel" aria-labelledby={`tab-${tab}`} className="mt-5 md:mt-3.5">
           {tab === "overview" && (
-            <div data-testid="profile-overview-grid" className="md:grid md:grid-cols-12 md:gap-5">
-              <div className="md:col-span-7">
-                <section style={{ margin: "14px 12px 0", background: "var(--profile-card)", border: "1px solid var(--profile-line)", borderRadius: 16, padding: 14 }}>
-                  <h4 className="font-heading" style={{ margin: "0 0 6px", fontSize: 14 }}>About me</h4>
-                  {data.bio ? <p className="text-sm">{data.bio}</p> : (
-                    <p className="text-sm" style={{ color: "var(--profile-muted)" }}>
-                      {isOwn ? "You haven't written anything yet. Tell people what you're working on." : "This person hasn't written an about section yet."}
-                    </p>
-                  )}
-                </section>
-              </div>
-              <div className="md:col-span-5">
-                <section style={{ margin: "14px 12px 0", background: "var(--profile-card)", border: "1px solid var(--profile-line)", borderRadius: 16, padding: 14 }}>
-                  <h4 className="font-heading" style={{ margin: "0 0 6px", fontSize: 14 }}>Communities</h4>
-                  {communities.length === 0 ? (
-                    <EmptyState title="No communities joined" line="Communities you join will show up here." />
-                  ) : (
-                    <div className="flex flex-col gap-2">{communities.map((c) => <CommunityRow key={c.id} c={c} />)}</div>
-                  )}
-                </section>
-              </div>
+            <div data-testid="profile-overview-grid" className="grid gap-3 md:grid-cols-12 md:gap-5">
+              <section className="h-full md:col-span-7" style={{ background: "var(--profile-card)", border: "1px solid var(--profile-line)", borderRadius: 16, padding: 14 }}>
+                <h4 className="font-heading" style={{ margin: "0 0 6px", fontSize: 14 }}>About me</h4>
+                {data.bio ? <p className="text-sm">{data.bio}</p> : (
+                  <p className="text-sm" style={{ color: "var(--profile-muted)" }}>
+                    {isOwn ? "You haven't written anything yet. Tell people what you're working on." : "This person hasn't written an about section yet."}
+                  </p>
+                )}
+              </section>
+              <section className="h-full md:col-span-5" style={{ background: "var(--profile-card)", border: "1px solid var(--profile-line)", borderRadius: 16, padding: 14 }}>
+                <h4 className="font-heading" style={{ margin: "0 0 6px", fontSize: 14 }}>Communities</h4>
+                {communities.length === 0 ? (
+                  <EmptyState title="No communities joined" line="Communities you join will show up here." />
+                ) : (
+                  <div className="flex flex-col gap-2">{communities.map((c) => <CommunityRow key={c.id} c={c} />)}</div>
+                )}
+              </section>
             </div>
           )}
 
           {tab === "people" && (
             peopleQuery.data && peopleQuery.data.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-3" style={{ padding: "14px 12px 0" }}>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
                 {peopleQuery.data.map((p) => (
                   <Link key={p.id} href={`/u/${p.username}`} className="flex items-center gap-2 rounded-xl p-2.5" style={{ background: "var(--profile-card)", border: "1px solid var(--profile-line)" }}>
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold" style={{ background: "var(--profile-chip)" }}>{p.avatarUrl ? <img src={p.avatarUrl} alt="" className="h-full w-full rounded-full object-cover" /> : getInitials(p.username)}</span>
@@ -427,7 +500,7 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
 
           {tab === "awards" && (
             earnedBadges.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-3" style={{ padding: "14px 12px 0" }}>{earnedBadges.map((b) => <BadgeTile key={b.id} b={b} locked={false} />)}</div>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">{earnedBadges.map((b) => <BadgeTile key={b.id} b={b} locked={false} />)}</div>
             ) : (
               <EmptyState title="No awards yet" line="Awards earned in communities will show up here." />
             )
@@ -437,7 +510,7 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
             (earnedBadges.length === 0 && (!isOwn || lockedBadges.length === 0)) ? (
               <EmptyState title="No badges yet" line="Badges you collect will show up here." />
             ) : (
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-3" style={{ padding: "14px 12px 0" }}>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
                 {earnedBadges.map((b) => <BadgeTile key={b.id} b={b} locked={false} />)}
                 {isOwn && lockedBadges.map((b) => <BadgeTile key={b.id} b={b} locked />)}
               </div>
@@ -446,7 +519,7 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
 
           {tab === "communities" && (
             communities.length > 0 ? (
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2" style={{ padding: "14px 12px 0" }}>{communities.map((c) => <CommunityRow key={c.id} c={c} />)}</div>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">{communities.map((c) => <CommunityRow key={c.id} c={c} />)}</div>
             ) : (
               <EmptyState title="No communities joined" line="Communities you join will show up here." />
             )

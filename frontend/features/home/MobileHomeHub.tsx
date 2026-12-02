@@ -7,7 +7,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { formatUsername, getInitials, plural } from "@square/shared";
 import { relativeTime, useNow } from "@/lib/time";
-import { CommandPalette } from "@/components/shell/CommandPalette";
 import { UnreadBadge } from "@/components/messages/UnreadBadge";
 import clsx from "clsx";
 import { AngleButton, CountBadge, HexBadge, RobotAvatar } from "@/components/ui/redesign";
@@ -129,7 +128,6 @@ export function MobileHomeHub() {
   const router = useRouter();
   const now = useNow();
   const [activeTab, setActiveTab] = useState<"discover" | "messages">(MOBILE_HOME_DEFAULT);
-  const [paletteOpen, setPaletteOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
 
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });
@@ -149,17 +147,6 @@ export function MobileHomeHub() {
   const totalMentions = items.reduce((sum, conversation) => sum + (conversation.mentions || 0), 0);
   const recent = items.filter((c: { blocked?: boolean }) => !c.blocked).slice(0, 6);
   const firstUnread = items.findIndex((c: { unreadCount: number }) => c.unreadCount > 0);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setPaletteOpen(true);
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
 
   async function markAllRead() {
     for (const c of items) if (c.unreadCount > 0) await api.markRead(c.id);
@@ -203,10 +190,10 @@ export function MobileHomeHub() {
             </span>
           </button>
         </div>
-        <button type="button" onClick={() => setPaletteOpen(true)} aria-label="Search" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
+        <button type="button" onClick={() => router.push("/search?focus=1")} aria-label="Search" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         </button>
-        <button type="button" onClick={() => setPaletteOpen(true)} aria-label="New message" className="flex h-9 w-9 items-center justify-center rounded-lg bg-lime text-bg hover:bg-lime-hover">
+        <button type="button" onClick={() => router.push("/search?focus=1")} aria-label="New message" className="flex h-9 w-9 items-center justify-center rounded-lg bg-lime text-bg hover:bg-lime-hover">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         </button>
       </header>
@@ -262,7 +249,6 @@ export function MobileHomeHub() {
         </div>
       </div>
 
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );
 }

@@ -16,6 +16,10 @@ export function stripWidthForViewport(viewportWidth: number): number {
 export function isRoomRoute(pathname: string): boolean {
   // DM thread: /dm/[conversationId] (but not the /dm list)
   if (/^\/dm\/[^/]+/.test(pathname)) return true;
+  // Search screen: full width, back arrow is the primary control
+  if (/^\/search/.test(pathname)) return true;
+  // Settings sub-pages: full width with their own back arrow (the hub keeps the strip)
+  if (/^\/settings\/.+/.test(pathname)) return true;
   // Asset page and its item/detail pages: /c/[community]/[asset](/[itemId])
   if (/^\/c\/[^/]+\/[^/]+/.test(pathname)) return true;
   return false;

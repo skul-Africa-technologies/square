@@ -25,6 +25,8 @@ import {
   schoolSchema,
   schoolSearchQuerySchema,
   userSchema,
+  userSettingsSchema,
+  sessionDeviceSchema,
   usernameAvailableQuerySchema,
   usernameAvailableResponseSchema,
   unreadSummarySchema,
@@ -163,6 +165,22 @@ export const realApi: ApiClient = {
   },
   me: async () => userSchema.parse(await req("/me")),
   updateMe: async (data) => userSchema.parse(await req("/me", { method: "PATCH", body: JSON.stringify(data) })),
+  // PROPOSED: settings redesign
+  getSettings: async () => userSettingsSchema.parse(await req("/me/settings")),
+  // PROPOSED: settings redesign
+  updateSettings: async (data) => userSettingsSchema.parse(await req("/me/settings", { method: "PATCH", body: JSON.stringify(data) })),
+  // PROPOSED: settings redesign
+  listSessionDevices: async () => sessionDeviceSchema.array().parse(await req("/me/sessions")),
+  // PROPOSED: settings redesign
+  startEmailChange: async (email) => req("/me/email-change/start", { method: "POST", body: JSON.stringify({ email }) }),
+  // PROPOSED: settings redesign
+  verifyEmailChange: async (code) => req("/me/email-change/verify", { method: "POST", body: JSON.stringify({ code }) }),
+  // PROPOSED: settings redesign
+  sendFeedback: async (data) => req("/feedback", { method: "POST", body: JSON.stringify(data) }),
+  // PROPOSED: settings redesign
+  deleteAccount: async (username) => req("/me", { method: "DELETE", body: JSON.stringify({ username }) }),
+  // PROPOSED: settings redesign
+  setCommunityNotification: async (communityId, value) => req(`/me/communities/${encodeURIComponent(communityId)}/notification`, { method: "PATCH", body: JSON.stringify({ value }) }),
 
   // PROPOSED: not in backend doc
   createCommunity: (data) => req("/communities", { method: "POST", body: JSON.stringify(data) }),
@@ -263,6 +281,7 @@ export const realApi: ApiClient = {
   deleteMessage: (conversationId, messageId) => req(`/me/conversations/${conversationId}/messages/${messageId}`, { method: "DELETE" }),
   // PROPOSED: not in backend doc
   setMyReaction: async (scope: ReactionScope, roomId: string, messageId: string, emoji: string | null, clientId: string) => {
+    if (emoji !== null && !emoji.trim()) throw new Error("setMyReaction requires a non-empty emoji; use null to remove");
     const root = scope === "dm" ? "/dm/messages" : "/messages";
     const path = `${root}/${encodeURIComponent(messageId)}/reactions/me`;
     const response: unknown = emoji === null

@@ -32,6 +32,7 @@ import {
   usernameAvailableQuerySchema,
   usernameAvailableResponseSchema,
   unreadCountsSchema,
+  userSettingsSchema,
 } from "@square/shared";
 import { clearSession } from "../session";
 import {
@@ -40,7 +41,7 @@ import {
   setMyReactionSummary,
 } from "@square/shared";
 import { activities as seedActivities, assets as seedAssets, badges, blockedUsers as seedBlocked, campaigns as seedCampaigns, communities as seedCommunities, conversations as seedConversations, directMessages as seedDMs, items as seedItems, memberships as seedMemberships, posts as seedPosts, projects as seedProjects, reservedTaken, schoolAliases, schools, users } from "./seed";
-import type { Asset, AssetCatalogEntry, AssetCategoryGroup, AssetItem, AssetPermissions, AuthSession, BlockedUser, Campaign, Community, CommunityDetail, CommunityMember, CommunityMembers, Conversation, DirectMessage, DiscoverBirthday, DiscoverCommunity, DiscoverEvent, DiscoverPerson, DiscoverResponse, DiscoverStudent, ExploreCommunity, MentionRecord, MentionScope, MentionableMember, Post, PresenceStatus, Project, ReactionScope, ReactionSummary, ReactionUpdatedEvent, ReactionUser, Role, SearchResult, SearchResults, SearchSuggested, User } from "@square/shared";
+import type { Asset, AssetCatalogEntry, AssetCategoryGroup, AssetItem, AssetPermissions, AuthSession, BlockedUser, Campaign, Community, CommunityDetail, CommunityMember, CommunityMembers, Conversation, DirectMessage, DiscoverBirthday, DiscoverCommunity, DiscoverEvent, DiscoverPerson, DiscoverResponse, DiscoverStudent, ExploreCommunity, MentionRecord, MentionScope, MentionableMember, Post, PresenceStatus, Project, ReactionScope, ReactionSummary, ReactionUpdatedEvent, ReactionUser, Role, SearchResult, SearchResults, SearchSuggested, User, UserSettings, SessionDevice, CommunityNotification } from "@square/shared";
 
 const delay = (ms = 200) => new Promise((r) => setTimeout(r, ms));
 let posts: Post[] = [...seedPosts];
@@ -54,6 +55,9 @@ let currentUser: User = { ...users[0] };
 let conversationsState: Conversation[] = JSON.parse(JSON.stringify(seedConversations)) as Conversation[];
 let dms: DirectMessage[] = JSON.parse(JSON.stringify(seedDMs)) as DirectMessage[];
 let blocked: BlockedUser[] = [...seedBlocked];
+const mockSettings = new Map<string, UserSettings>();
+const mockCommunityNotifications = new Map<string, CommunityNotification>();
+const mockPendingEmail = new Map<string, string>();
 const authAttempts = new Map<string, number>();
 const initialMockSessions = authSessionSchema.array().parse([{
   id: "mock-session-current",
@@ -587,6 +591,101 @@ export const mockApi: ApiClient = withTimeout({
     currentUser = userSchema.parse({ ...toPublicUser(currentUser), ...data });
     return currentUser;
   },
+  // PROPOSED: settings redesign
+  async getSettings() {
+    await delay(100);
+    const userId = requireMockSession();
+    return userSettingsSchema.parse(mockSettings.get(userId) ?? {
+      dmPolicy: "communities",
+      showOnline: true,
+      showBirthday: false,
+      notifications: {
+        directMessages: true,
+        mentions: true,
+        replies: true,
+        eventReminders: true,
+        communityAnnouncements: true,
+        birthdays: false,
+        reactions: false,
+        inApp: true,
+        email: true,
+      },
+    });
+  },
+  // PROPOSED: settings redesign
+  async updateSettings(data) {
+    await delay(120);
+    const userId = requireMockSession();
+    const current = mockSettings.get(userId) ?? await this.getSettings();
+    const next = userSettingsSchema.parse({ ...current, ...data, notifications: { ...current.notifications, ...(data.notifications || {}) } });
+    mockSettings.set(userId, next);
+    if (data.showOnline !== undefined) {
+      currentUser = { ...currentUser, presence: data.showOnline ? "online" : "hidden" };
+    }
+    if (data.showBirthday !== undefined) {
+      currentUser = { ...currentUser, showBirthday: data.showBirthday };
+    }
+    return next;
+  },
+  // PROPOSED: settings redesign
+  async listSessionDevices() {
+    await delay(100);
+    const userId = requireMockSession();
+    const sessions = mockSessionsByUser.get(userId) ?? [];
+    return sessions.map((session, i) => ({
+      id: session.id,
+      createdAt: session.createdAt,
+      lastUsedAt: session.lastUsedAt,
+      expiresAt: session.expiresAt,
+      current: session.current,
+      device: i === 0 ? "MacBook Pro" : "Windows PC",
+      browser: i === 0 ? "Chrome 126" : "Firefox 127",
+    })) as SessionDevice[];
+  },
+  // PROPOSED: settings redesign
+  async startEmailChange(email) {
+    await delay(120);
+    requireMockSession();
+    mockPendingEmail.set(currentUser.id, email);
+    return { ok: true } as const;
+  },
+  // PROPOSED: settings redesign
+  async verifyEmailChange(code) {
+    await delay(120);
+    const userId = requireMockSession();
+    const pending = mockPendingEmail.get(userId);
+    if (!pending || code.length < 4) throw new ClientApiError({ code: "validation_failed", message: "Invalid code" });
+    const account = mockAccounts.find(a => a.user.id === userId);
+    if (account) account.email = pending;
+    mockPendingEmail.delete(userId);
+    return { ok: true } as const;
+  },
+  // PROPOSED: settings redesign
+  async sendFeedback(data) {
+    await delay(150);
+    requireMockSession();
+    void data;
+    return { ok: true } as const;
+  },
+  // PROPOSED: settings redesign
+  async deleteAccount(username) {
+    await delay(200);
+    const userId = requireMockSession();
+    if (username.replace(/^#/, "").toLowerCase() !== currentUser.username.toLowerCase()) {
+      throw new ClientApiError({ code: "validation_failed", message: "Username does not match" });
+    }
+    mockSessionsByUser.set(userId, []);
+    mockAuthenticatedUserId = null;
+    if (typeof window !== "undefined") await clearSession();
+    return { ok: true } as const;
+  },
+  // PROPOSED: settings redesign
+  async setCommunityNotification(communityId, value) {
+    await delay(80);
+    requireMockSession();
+    mockCommunityNotifications.set(communityId, value);
+    return { ok: true } as const;
+  },
 
   // PROPOSED: not in backend doc
   async createCommunity(data) {
@@ -1004,6 +1103,7 @@ export const mockApi: ApiClient = withTimeout({
   // PROPOSED: not in backend doc
   async setMyReaction(scope, roomId, messageId, emoji, clientId) {
     await delay(70);
+    if (emoji !== null && !emoji.trim()) throw new Error("setMyReaction requires a non-empty emoji; use null to remove");
     const normalized = emoji === null ? null : normalizeReactionEmoji(emoji);
     if (normalized !== null && !isAllowedReactionEmoji(normalized)) throw new ClientApiError({ code: "EMOJI_NOT_ALLOWED", message: "This emoji is not allowed" });
     const message = getReactionMessage(scope, roomId, messageId);
@@ -1023,13 +1123,17 @@ export const mockApi: ApiClient = withTimeout({
     }
 
     const currentReactions = message.reactions || [];
+    const mineBefore = currentReactions.find(reaction => reaction.me)?.emoji;
     try {
       message.reactions = setMyReactionSummary(currentReactions, normalized, currentUser.id);
     } catch {
       throw new ClientApiError({ code: "REACTION_LIMIT_REACHED", message: "Reaction limit reached" });
     }
     const reactions = message.reactions.map(reaction => ({ ...reaction }));
-    emitReactionEvent({ type: "reaction.updated", scope, roomId, messageId, emoji: normalized ?? "", count: reactions.find(r => r.emoji === normalized)?.count ?? 0, op: normalized === null ? "remove" : "add", userId: currentUser.id, clientId });
+    const eventEmoji = normalized ?? mineBefore;
+    if (eventEmoji) {
+      emitReactionEvent({ type: "reaction.updated", scope, roomId, messageId, emoji: eventEmoji, count: reactions.find(r => r.emoji === eventEmoji)?.count ?? 0, op: normalized === null ? "remove" : "add", userId: currentUser.id, clientId });
+    }
     return reactionSummaryResponseSchema.parse({ reactions });
   },
   // PROPOSED: not in backend doc

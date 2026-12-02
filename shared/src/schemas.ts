@@ -25,6 +25,7 @@ export const institutionOwnershipSchema = z.enum(["federal", "state", "private",
 
 export const userSchema = z.object({
   id: idSchema,
+  email: z.string().email().optional(),
   username: z.string().min(1).max(64),
   displayName: z.string().max(100).optional(),
   schoolId: idSchema.optional(),
@@ -204,3 +205,43 @@ export const unreadSummarySchema = z.object({
     path: ["mentions"],
   })),
 }).strict();
+
+// PROPOSED: settings redesign
+export const dmPolicySchema = z.enum(["communities", "everyone", "none"]);
+export const notificationSettingsSchema = z.object({
+  directMessages: z.boolean(),
+  mentions: z.boolean(),
+  replies: z.boolean(),
+  eventReminders: z.boolean(),
+  communityAnnouncements: z.boolean(),
+  birthdays: z.boolean(),
+  reactions: z.boolean(),
+  inApp: z.boolean(),
+  email: z.boolean(),
+}).strict();
+export const userSettingsSchema = z.object({
+  dmPolicy: dmPolicySchema,
+  showOnline: z.boolean(),
+  showBirthday: z.boolean(),
+  notifications: notificationSettingsSchema,
+}).strict();
+export const userSettingsUpdateSchema = userSettingsSchema.partial().strict();
+export const emailChangeStartSchema = z.object({ email: emailSchema }).strict();
+export const emailChangeVerifySchema = z.object({ code: codeSchema }).strict();
+export const feedbackCategorySchema = z.enum(["bug", "idea", "other"]);
+export const feedbackSchema = z.object({
+  category: feedbackCategorySchema,
+  message: z.string().trim().min(1).max(2000),
+  screenshotUrl: z.string().max(2048).optional(),
+}).strict();
+export const deleteAccountSchema = z.object({ username: usernameSchema }).strict();
+export const sessionDeviceSchema = z.object({
+  id: idSchema,
+  createdAt: z.string().min(1),
+  lastUsedAt: z.string().min(1).nullable(),
+  expiresAt: z.string().min(1),
+  current: z.boolean(),
+  device: z.string().max(120),
+  browser: z.string().max(120),
+}).strict();
+export const communityNotificationSchema = z.enum(["all", "mentions", "muted"]);

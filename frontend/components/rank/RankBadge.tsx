@@ -60,7 +60,7 @@ export function RankBadge({
       >
         <Icon size={Math.round(size * 0.6)} strokeWidth={2.2} />
       </span>
-      {showName && <span className="text-xs font-medium" style={{ color: rank.color }}>{rank.name}</span>}
+      {showName && <span className="font-kaushan text-[13px]" style={{ color: rank.color }}>{rank.name}</span>}
     </span>
   );
 }

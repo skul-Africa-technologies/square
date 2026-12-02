@@ -1,2 +1,2 @@
-import { SettingsView } from "@/features/profile/SettingsView";
-export default function SettingsPage() { return <SettingsView />; }
+import { SettingsHub } from "@/features/settings/SettingsScreens";
+export default function SettingsPage() { return <SettingsHub />; }

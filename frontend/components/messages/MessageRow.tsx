@@ -7,6 +7,7 @@ import { SmilePlus } from "lucide-react";
 import { getNameColor, isSelf } from "@/lib/nameColor";
 import { RobotAvatar } from "@/components/ui/redesign";
 import { openReactionPicker, closeReactionPicker, useReactionPicker } from "./reactionPickerStore";
+import { friendlyErrorMessage, showErrorToast } from "@/lib/errors";
 
 const LazyReactionPicker = lazy(() => import("./ReactionPicker").then(module => ({ default: module.ReactionPicker })));
 
@@ -105,35 +106,33 @@ export const MessageRow = forwardRef<HTMLDivElement, {
   const nameColor = getNameColor(item.authorId, currentUserId);
   const self = isSelf(item.authorId, currentUserId);
   const [reactions, setReactions] = useState(item.reactions || []);
+  const reactionsRef = useRef(item.reactions || []);
   const { messageId: openMessageId } = useReactionPicker();
   const pickerOpen = openMessageId === item.id;
   const [usersEmoji, setUsersEmoji] = useState<string | null>(null);
   const [reactionUsers, setReactionUsers] = useState<ReactionUser[]>([]);
   const [usersCursor, setUsersCursor] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
   const [loadingUsers, setLoadingUsers] = useState(false);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const busy = useRef(false);
   const pending = useRef<string | null | undefined>(undefined);
   const longPress = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => setReactions(item.reactions || []), [item.reactions]);
+  useEffect(() => { reactionsRef.current = item.reactions || []; setReactions(item.reactions || []); }, [item.reactions]);
   useEffect(() => () => { if (longPress.current) clearTimeout(longPress.current); }, []);
   useEffect(() => onFloatingUiChange?.(pickerOpen || !!usersEmoji), [onFloatingUiChange, pickerOpen, usersEmoji]);
 
-  async function toggleReaction(emoji: string | null, fromPicker = false) {
+  async function toggleReaction(emoji: string | null, _fromPicker = false) {
     if (!canReact || !onReaction || item.deleted) return;
-    const previous = reactions;
+    const previous = reactionsRef.current;
     const mineReaction = previous.find(reaction => reaction.me);
-    // Same emoji in the picker is a no-op; tapping my own chip removes it.
-    if (fromPicker && mineReaction && mineReaction.emoji === emoji) return;
+    // Tapping my own chip (or the same emoji in the picker) removes it.
     const intent = mineReaction && mineReaction.emoji === emoji ? null : emoji;
     let next: ReactionSummary[];
     try {
       next = setMyReactionSummary(previous, intent, currentUserId || "u1");
     } catch {
-      setNotice("Reaction limit reached");
-      window.setTimeout(() => setNotice(""), 2400);
+      showErrorToast("This message has too many different reactions.");
       return;
     }
     if (next === previous) return;
@@ -144,13 +143,14 @@ export const MessageRow = forwardRef<HTMLDivElement, {
     }
     const clientId = `react:${item.id}:${currentUserId}`;
     busy.current = true;
+    reactionsRef.current = next;
     setReactions(next);
     try {
       await onReaction(intent, clientId);
     } catch (error) {
+      reactionsRef.current = previous;
       setReactions(previous);
-      setNotice(error instanceof Error ? error.message : "Could not update reaction");
-      window.setTimeout(() => setNotice(""), 2400);
+      showErrorToast(friendlyErrorMessage(error));
     } finally {
       busy.current = false;
       const queued = pending.current;
@@ -168,8 +168,7 @@ export const MessageRow = forwardRef<HTMLDivElement, {
       setReactionUsers(current => cursor ? [...current, ...page.items] : page.items);
       setUsersCursor(page.nextCursor || null);
     } catch {
-      setNotice("Could not load reactions");
-      window.setTimeout(() => setNotice(""), 2400);
+      showErrorToast("Couldn't load reactions. Try again.");
     } finally {
       setLoadingUsers(false);
     }
@@ -263,12 +262,11 @@ export const MessageRow = forwardRef<HTMLDivElement, {
                     mine={reactions.filter(reaction => reaction.me).map(reaction => reaction.emoji)}
                     disableNewDistinct={reactions.length >= 20}
                     onSelect={emoji => { void toggleReaction(emoji, true); }}
-                    onLimitReached={() => { setNotice("Reaction limit reached"); window.setTimeout(() => setNotice(""), 2400); }}
+                    onLimitReached={() => showErrorToast("This message has too many different reactions.")}
                     onClose={closePicker}
                   />
                 </Suspense>
               )}
-              {notice && <span role="status" className="basis-full text-xs text-blue">{notice}</span>}
               {usersEmoji && (
                 <div role="dialog" aria-label={`Who reacted with ${usersEmoji}`} className="fixed inset-x-0 bottom-0 z-[101] max-h-[50vh] overflow-y-auto rounded-t-[var(--sheet-radius)] border border-blue-border bg-bg-2 p-4 shadow-2xl md:absolute md:inset-x-auto md:bottom-8 md:left-0 md:w-72 md:rounded-xl">
                   <div className="mb-3 flex items-center justify-between">

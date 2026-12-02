@@ -8,7 +8,6 @@ import { api } from "@/lib/api";
 import { toDisplayUsername } from "@square/shared";
 import { relativeTime, useNow } from "@/lib/time";
 import { UserPanel } from "@/components/shell/UserPanel";
-import { CommandPalette } from "@/components/shell/CommandPalette";
 import { CountBadge, RobotAvatar } from "@/components/ui/redesign";
 import { BadgeCorner } from "@/components/ui/badge";
 import { QueryError } from "@/components/ui/query-error";
@@ -19,7 +18,6 @@ export function MessagesPanel() {
   const router = useRouter();
   const qc = useQueryClient();
   const now = useNow();
-  const [paletteOpen, setPaletteOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["conversations"], queryFn: () => api.listConversations(), staleTime: 10_000, refetchInterval: 20_000 }); // PROPOSED
@@ -30,14 +28,6 @@ export function MessagesPanel() {
     const onDoc = (e: MouseEvent) => { if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuFor(null); };
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
-  }, []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPaletteOpen(true); }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
   }, []);
 
   async function markRead(id: string) {
@@ -61,7 +51,7 @@ export function MessagesPanel() {
   return (
     <aside className="flex h-full min-h-0 flex-col border-r bg-bg-2">
       <div className="space-y-3 p-3">
-        <button type="button" onClick={() => setPaletteOpen(true)} className="flex w-full items-center gap-2 rounded-lg border bg-bg px-2.5 py-2 text-left text-sm text-muted hover:border-lime/60 hover:text-text" aria-label="Search or start a chat">
+        <button type="button" onClick={() => router.push("/search?focus=1")} className="flex w-full items-center gap-2 rounded-lg border bg-bg px-2.5 py-2 text-left text-sm text-muted hover:border-lime/60 hover:text-text" aria-label="Search or start a chat">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <span className="flex-1 truncate">Search or start a chat</span>
           <kbd className="hidden rounded border px-1.5 py-0.5 text-[10px] text-muted xl:block">Ctrl K</kbd>
@@ -80,7 +70,7 @@ export function MessagesPanel() {
 
       <div className="flex items-center justify-between px-4 pb-1 pt-2">
         <h2 className="text-[11px] font-semibold uppercase tracking-wide text-muted">Direct Messages</h2>
-        <button type="button" onClick={() => setPaletteOpen(true)} aria-label="New message" className="flex h-6 w-6 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-text">
+        <button type="button" onClick={() => router.push("/search?focus=1")} aria-label="New message" className="flex h-6 w-6 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-text">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         </button>
       </div>
@@ -126,7 +116,6 @@ export function MessagesPanel() {
       </div>
 
       <UserPanel />
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </aside>
   );
 }

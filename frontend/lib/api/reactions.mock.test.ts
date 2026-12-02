@@ -16,3 +16,20 @@ describe("mock reaction realtime contract", () => {
     expect(events).toEqual([]);
   });
 });
+
+describe("mock reaction removal", () => {
+  it("removes my reaction without an emoji body", async () => {
+    const before = await mockApi.listPosts("wc-general");
+    const target = before.items.find(p => p.id === "p2")!;
+    expect(target.reactions?.find(r => r.emoji === "🔥")?.me).toBe(true);
+
+    const result = await mockApi.setMyReaction("asset", "wc-general", "p2", null, "test");
+    const fire = result.reactions.find(r => r.emoji === "🔥");
+    expect(fire?.me).toBe(false);
+    expect(fire?.count).toBe(3);
+  });
+
+  it("rejects an empty emoji on set", async () => {
+    await expect(mockApi.setMyReaction("asset", "wc-general", "p2", "", "test")).rejects.toThrow(/non-empty emoji/);
+  });
+});

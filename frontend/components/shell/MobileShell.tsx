@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { TouchEvent as ReactTouchEvent } from "react";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -8,7 +8,6 @@ import { api } from "@/lib/api";
 import { getInitials } from "@square/shared";
 import { useBack } from "@/lib/navigation";
 import { CommunityStrip } from "./CommunityStrip";
-import { HexBadge } from "@/components/ui/redesign";
 import {
   STRIP_ANIMATION_MS,
   STRIP_EXPAND_GESTURE,
@@ -18,6 +17,20 @@ import {
 } from "./mobileShell";
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+type RoomShellValue = {
+  openStrip: () => void;
+  back: () => void;
+  unreadCount: number;
+  switcherInitials: string;
+  switcherLabel: string;
+};
+
+export const RoomShellContext = createContext<RoomShellValue | null>(null);
+
+export function useRoomShell(): RoomShellValue | null {
+  return useContext(RoomShellContext);
+}
 
 import { PageTransition } from "./PageTransition";
 
@@ -38,7 +51,6 @@ export function MobileShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("resize", check);
   }, []);
 
-  const switcherRef = useRef<HTMLButtonElement | null>(null);
   const stripRef = useRef<HTMLDivElement | null>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const gesture = useRef<{ startX: number; startY: number; horizontal: boolean; active: boolean } | null>(null);
@@ -222,33 +234,9 @@ export function MobileShell({ children }: { children: ReactNode }) {
             : undefined
         }
       >
-        {isRoom && (
-          <header className="flex h-14 shrink-0 items-center gap-1 border-b bg-bg-2 px-2">
-            <button
-              ref={switcherRef}
-              type="button"
-              data-no-drag
-              onClick={openStrip}
-              aria-label={`Open communities${unreadCount ? `, ${unreadCount} unread` : ""}`}
-              className="relative flex h-8 w-8 items-center justify-center rounded-full"
-            >
-              <HexBadge label={switcherLabel} initials={switcherInitials} unread={0} size={30} />
-              {unreadCount > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-bg-2 bg-blue-strong" aria-hidden="true" />
-              )}
-            </button>
-            <button
-              type="button"
-              data-no-drag
-              onClick={back}
-              aria-label="Back"
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>
-            </button>
-          </header>
-        )}
-        <div className="mobile-sheet-content min-h-0 flex-1 overflow-y-auto"><PageTransition>{children}</PageTransition></div>
+        <RoomShellContext.Provider value={{ openStrip, back, unreadCount, switcherInitials, switcherLabel }}>
+          <div className="mobile-sheet-content min-h-0 flex-1 overflow-y-auto"><PageTransition>{children}</PageTransition></div>
+        </RoomShellContext.Provider>
       </div>
     </div>
   );

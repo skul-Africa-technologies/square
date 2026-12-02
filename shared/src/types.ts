@@ -363,3 +363,33 @@ export interface DiscoverStudent {
   displayName?: string;
   avatarUrl?: string;
 }
+
+// PROPOSED: settings redesign
+export type DmPolicy = "communities" | "everyone" | "none";
+export type CommunityNotification = "all" | "mentions" | "muted";
+export interface NotificationSettings {
+  directMessages: boolean;
+  mentions: boolean;
+  replies: boolean;
+  eventReminders: boolean;
+  communityAnnouncements: boolean;
+  birthdays: boolean;
+  reactions: boolean;
+  inApp: boolean;
+  email: boolean;
+}
+export interface UserSettings {
+  dmPolicy: DmPolicy;
+  showOnline: boolean;
+  showBirthday: boolean;
+  notifications: NotificationSettings;
+}
+export interface SessionDevice {
+  id: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string;
+  current: boolean;
+  device: string;
+  browser: string;
+}

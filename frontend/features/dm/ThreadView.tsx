@@ -13,6 +13,7 @@ import { applyReactionCount, config, setMyReactionSummary, type DirectMessage, t
 import { RobotAvatar } from "@/components/ui/redesign";
 import { QueryError } from "@/components/ui/query-error";
 import { BackButton } from "@/components/ui/back-button";
+import { RoomHeader } from "@/components/shell/RoomHeader";
 
 const draftKey = (id: string) => `square:draft:${id}`;
 function readDraft(id: string): string {
@@ -183,8 +184,15 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
   }
 
   return (
-    <div className="flex flex-col h-full min-h-[70vh]">
-      <header className="border-b px-4 py-3 flex items-center justify-between gap-3">
+    <div className="flex flex-col h-full min-h-0">
+      <div className="md:hidden">
+        <RoomHeader
+          avatar={conv?.participant ? <RobotAvatar id={conv.participant.id} pictureUrl={conv.participant.avatarUrl} size={32} online={conv.presence === "online"} /> : null}
+          title={`#${peer}`}
+          subtitle={<Link href={`/u/${peer}`} prefetch={false} className="hover:text-text">Online · View profile</Link>}
+        />
+      </div>
+      <header className="hidden border-b px-4 py-3 md:flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <span className="hidden lg:block">
             <BackButton fallback="/messages" />
@@ -199,7 +207,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
       <div ref={listRef} onScroll={event => {
         const element = event.currentTarget;
         setShowJumpLatest(element.scrollHeight - element.scrollTop - element.clientHeight > 160);
-      }} className="relative flex-1 overflow-auto p-3 [overflow-anchor:auto]">
+      }} className="relative min-h-0 flex-1 overflow-auto p-3 [overflow-anchor:auto]">
         {isLoading && <Skeleton className="h-24" />}
         {isError && <QueryError message="Could not load messages." onRetry={() => refetch()} />}
         {!isLoading && !isError && items.length === 0 && <p className="text-sm text-muted px-2">No messages yet.</p>}
@@ -223,7 +231,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
           </button>
         )}
       </div>
-      <div className="border-t bg-bg-2">
+      <div className="shrink-0 border-t bg-bg-2">
         {replyTo && !blocked && (
           <div className="px-3 pt-2 flex items-center justify-between gap-2 text-xs">
             <div className="min-w-0">

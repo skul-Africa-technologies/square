@@ -1,7 +1,7 @@
 import type {
   Asset, AssetCatalogEntry, AssetCategoryGroup, AssetItem, AssetPermissions, Activity, AuthRequestCodeResponse, AuthSignupRequest, AuthSignupResponse, AuthVerifyCodeResponse,
   AuthSession, Badge, BlockedUser, Campaign, Community, CommunityDetail, CommunityMembers, Conversation, DirectMessage, DiscoverResponse, ExploreCommunity, MentionRecord, MentionScope, MentionableMember,
-  Paginated, Post, PresenceStatus, Project, ReactionScope, ReactionStreamEvent, ReactionSummary, ReactionSummaryResponse, ReactionUser, ReplyPreview, School,
+  Paginated, Post, PresenceStatus, Project, ReactionScope, ReactionStreamEvent, ReactionSummary, ReactionSummaryResponse, ReactionUser, ReplyPreview, School, UserSettings, SessionDevice, CommunityNotification,
   SearchResults, SearchSuggested, User,
   PublicRank, MeRank, RankSeen
 } from "@square/shared";
@@ -41,6 +41,15 @@ export interface ApiClient {
   listSchools(query?: string): Promise<School[]>;
   me(): Promise<User>;
   updateMe(data: Partial<User>): Promise<User>;
+  // PROPOSED: settings redesign
+  getSettings(): Promise<UserSettings>;
+  updateSettings(data: Partial<UserSettings>): Promise<UserSettings>;
+  listSessionDevices(): Promise<SessionDevice[]>;
+  startEmailChange(email: string): Promise<{ ok: true }>;
+  verifyEmailChange(code: string): Promise<{ ok: true }>;
+  sendFeedback(data: { category: "bug" | "idea" | "other"; message: string; screenshotUrl?: string }): Promise<{ ok: true }>;
+  deleteAccount(username: string): Promise<{ ok: true }>;
+  setCommunityNotification(communityId: string, value: CommunityNotification): Promise<{ ok: true }>;
 
   // PROPOSED: not in backend doc
   createCommunity(data: Partial<Community>): Promise<Community>;

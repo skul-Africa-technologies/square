@@ -16,6 +16,8 @@ import { MentionInput } from "@/components/messages/MentionInput";
 import { useMentionJump } from "@/components/messages/useMentionJump";
 import { applyReactionCount, config, setMyReactionSummary, type Asset, type AssetItem, type AssetKind, type Post, type Project, type Campaign, type ReactionStreamEvent } from "@square/shared";
 import { Skeleton } from "@/components/ui/skeleton";
+import { HexBadge } from "@/components/ui/redesign";
+import { RoomHeader } from "@/components/shell/RoomHeader";
 import clsx from "clsx";
 
 const KIND_ICON: Record<AssetKind, string> = {
@@ -215,7 +217,29 @@ export function CommunityAssetView({ community, asset }: { community: string; as
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      <header className="flex h-11 shrink-0 items-center gap-3 border-b px-4 bg-bg-2">
+      <div className="md:hidden">
+        <RoomHeader
+          avatar={<HexBadge label={communityDetail?.community?.name || community} initials={communityDetail?.community?.avatar || getInitials(communityDetail?.community?.name || community)} size={32} />}
+          title={`# ${peer}`}
+          subtitle={assetDesc || "Online"}
+          actions={
+            <>
+            <button type="button" aria-label="Pinned messages" className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text" title="Pinned messages">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M12 17v5M9 12v8m6-8v8M4 12c0-4.4 3.6-8 8-8s8 3.6 8 8" /></svg>
+            </button>
+            <button type="button" onClick={() => setMembersOpen(!membersOpen)} aria-label="Members" aria-expanded={membersOpen} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text" title="Members">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+            </button>
+            <div className="relative ml-2 hidden sm:block">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <input ref={searchRef} type="search" placeholder={`Search ${communityDetail?.community?.name || community}`} className="h-8 w-52 rounded-lg border bg-bg-2 pl-9 pr-3 text-sm outline-none focus:border-blue-strong placeholder:text-muted" aria-label={`Search ${communityDetail?.community?.name || community}`} />
+            </div>
+            </>
+          }
+        />
+      </div>
+
+      <header className="hidden h-11 shrink-0 items-center gap-3 border-b px-4 bg-bg-2 md:flex">
         <span className="font-semibold text-sm"># {peer}</span>
         {assetDesc && <span className="text-muted text-sm truncate max-w-[300px]">· {assetDesc}</span>}
         <div className="ml-auto flex items-center gap-1">
@@ -335,7 +359,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
         )}
       </div>
 
-      <div className="border-t bg-bg-2">
+      <div className="shrink-0 border-t bg-bg-2">
         {replyTo && canPost && (
           <div className="px-3 pt-2 flex items-center justify-between gap-2 text-xs">
             <div className="min-w-0">

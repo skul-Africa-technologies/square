@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { toDisplayUsername } from "@square/shared";
 import { relativeTime, useNow } from "@/lib/time";
-import { CommandPalette } from "@/components/shell/CommandPalette";
 import { CountBadge, RobotAvatar } from "@/components/ui/redesign";
 import { BadgeCorner } from "@/components/ui/badge";
 import { QueryError } from "@/components/ui/query-error";
@@ -14,20 +14,14 @@ import clsx from "clsx";
 
 export function MobileHub() {
   const qc = useQueryClient();
+  const router = useRouter();
   const now = useNow();
-  const [paletteOpen, setPaletteOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["conversations"], queryFn: () => api.listConversations(), staleTime: 10_000, refetchInterval: 20_000 }); // PROPOSED
   const items = data || [];
   const recent = items.filter(c => !c.blocked).slice(0, 6);
   const firstUnread = items.findIndex(c => c.unreadCount > 0);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPaletteOpen(true); } };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
 
   async function markAllRead() {
     for (const c of items) if (c.unreadCount > 0) await api.markRead(c.id); // PROPOSED
@@ -39,11 +33,11 @@ export function MobileHub() {
     <div className="flex min-h-full flex-col">
       <header className="sticky top-0 z-10 flex items-center gap-2 border-b bg-bg-2 px-4 py-2">
         <h1 className="flex-1 font-heading text-base font-semibold">Messages</h1>
-        <button type="button" onClick={() => setPaletteOpen(true)} aria-label="Search" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
+        <button type="button" onClick={() => router.push("/search?focus=1")} aria-label="Search" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         </button>
-        <button type="button" onClick={() => setPaletteOpen(true)} className="rounded-lg px-2 py-1.5 text-xs text-muted hover:bg-surface hover:text-text">New message</button>
-        <button type="button" onClick={() => setPaletteOpen(true)} aria-label="New message" className="flex h-9 w-9 items-center justify-center rounded-lg bg-lime text-bg hover:bg-lime-hover">
+        <button type="button" onClick={() => router.push("/search?focus=1")} className="rounded-lg px-2 py-1.5 text-xs text-muted hover:bg-surface hover:text-text">New message</button>
+        <button type="button" onClick={() => router.push("/search?focus=1")} aria-label="New message" className="flex h-9 w-9 items-center justify-center rounded-lg bg-lime text-bg hover:bg-lime-hover">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         </button>
       </header>
@@ -119,7 +113,6 @@ export function MobileHub() {
         </div>
       </div>
 
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );
 }
