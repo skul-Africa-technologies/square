@@ -26,6 +26,7 @@ import { ReputationService } from "./reputation.service";
 import { loadScoringConfig, SCORING_CONFIG, type ScoringConfig } from "./reputation.config";
 import { PublicRankCacheService } from "./public-rank-cache.service";
 import { UtilityController } from "./utility.controller";
+import { exchangeGoogleCode, GOOGLE_OAUTH, verifyGoogleIdToken } from "./google-oauth";
 
 const config = parseBackendConfig(process.env);
 
@@ -33,6 +34,7 @@ const config = parseBackendConfig(process.env);
   controllers: [HealthController, GatewayController, IdentityController, PlatformController, ConversationController, ContentController, ModerationController, ReactionsController, ReputationController, UtilityController],
   providers: [
     { provide: BACKEND_CONFIG, useValue: config },
+    { provide: GOOGLE_OAUTH, useValue: { exchangeCode: exchangeGoogleCode, verifyIdToken: verifyGoogleIdToken } },
     { provide: DatabaseService, useFactory: () => new DatabaseService(config) },
     { provide: RedisService, useFactory: () => new RedisService(config) },
     {

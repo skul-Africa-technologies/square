@@ -1,12 +1,54 @@
 import type {
-  Asset, AssetCatalogEntry, AssetCategoryGroup, AssetItem, AssetPermissions, Activity, AuthRequestCodeResponse, AuthSignupRequest, AuthSignupResponse, AuthVerifyCodeResponse,
-  AuthSession, Badge, BlockedUser, Campaign, Community, CommunityDetail, CommunityMembers, Conversation, DirectMessage, DiscoverResponse, ExploreCommunity, MentionRecord, MentionScope, MentionableMember,
-  Paginated, Post, PresenceStatus, Project, ReactionScope, ReactionStreamEvent, ReactionSummary, ReactionSummaryResponse, ReactionUser, ReplyPreview, School, UserSettings, UserUpdate, SessionDevice, CommunityNotification,
-  SearchResults, SearchSuggested, User,
-  PublicRank, MeRank, RankSeen, UploadSignRequest, UploadSignResponse
-} from "@square/shared";
+  Asset,
+  AssetCatalogEntry,
+  AssetCategoryGroup,
+  AssetItem,
+  AssetPermissions,
+  Activity,
+  AuthRequestCodeResponse,
+  AuthSignupRequest,
+  AuthSignupResponse,
+  AuthVerifyCodeResponse,
+  AuthSession,
+  Badge,
+  BlockedUser,
+  Campaign,
+  Community,
+  CommunityDetail,
+  CommunityMembers,
+  Conversation,
+  DirectMessage,
+  DiscoverResponse,
+  ExploreCommunity,
+  MentionRecord,
+  MentionScope,
+  MentionableMember,
+  Paginated,
+  Post,
+  PresenceStatus,
+  Project,
+  ReactionScope,
+  ReactionStreamEvent,
+  ReactionSummary,
+  ReactionSummaryResponse,
+  ReactionUser,
+  ReplyPreview,
+  School,
+  UserSettings,
+  UserUpdate,
+  SessionDevice,
+  CommunityNotification,
+  SearchResults,
+  SearchSuggested,
+  User,
+  PublicRank,
+  MeRank,
+  RankSeen,
+  UploadSignRequest,
+  UploadSignResponse,
+} from '@square/shared';
 
-export type { UploadSignRequest, UploadSignResponse } from "@square/shared";
+export type { UploadSignRequest, UploadSignResponse } from '@square/shared';
 
 // PROPOSED: not in backend doc
 export interface Profile extends User {
@@ -29,8 +71,17 @@ export interface Profile extends User {
 }
 
 export interface ApiClient {
+  googleStart(mode: 'login' | 'signup'): Promise<void>;
+  googleCallback(params: {
+    code?: string;
+    state?: string;
+    error?: string;
+  }): Promise<void>;
   requestCode(email: string): Promise<AuthRequestCodeResponse & { retryAfter?: number }>;
-  verifyCode(email: string, code: string): Promise<AuthVerifyCodeResponse & { retryAfter?: number }>;
+  verifyCode(
+    email: string,
+    code: string
+  ): Promise<AuthVerifyCodeResponse & { retryAfter?: number }>;
   signup(data: AuthSignupRequest): Promise<AuthSignupResponse>;
   listSessions(): Promise<AuthSession[]>;
   revokeSession(id: string): Promise<void>;
@@ -45,9 +96,16 @@ export interface ApiClient {
   listSessionDevices(): Promise<SessionDevice[]>;
   startEmailChange(email: string): Promise<{ ok: true }>;
   verifyEmailChange(code: string): Promise<{ ok: true }>;
-  sendFeedback(data: { category: "bug" | "idea" | "other"; message: string; screenshotUrl?: string }): Promise<{ ok: true }>;
+  sendFeedback(data: {
+    category: 'bug' | 'idea' | 'other';
+    message: string;
+    screenshotUrl?: string;
+  }): Promise<{ ok: true }>;
   deleteAccount(username: string): Promise<{ ok: true }>;
-  setCommunityNotification(communityId: string, value: CommunityNotification): Promise<{ ok: true }>;
+  setCommunityNotification(
+    communityId: string,
+    value: CommunityNotification
+  ): Promise<{ ok: true }>;
 
   // PROPOSED: not in backend doc
   createCommunity(data: Partial<Community>): Promise<Community>;
@@ -62,7 +120,13 @@ export interface ApiClient {
   // PROPOSED: not in backend doc
   myCommunities(): Promise<Community[]>;
   // PROPOSED: not in backend doc
-  exploreCommunities(params?: { q?: string; category?: string; sort?: "top" | "new"; school?: string; cursor?: string }): Promise<Paginated<ExploreCommunity>>;
+  exploreCommunities(params?: {
+    q?: string;
+    category?: string;
+    sort?: 'top' | 'new';
+    school?: string;
+    cursor?: string;
+  }): Promise<Paginated<ExploreCommunity>>;
 
   // PROPOSED: not in backend doc
   getAssetCatalog(): Promise<AssetCatalogEntry[]>;
@@ -82,7 +146,15 @@ export interface ApiClient {
   // PROPOSED: not in backend doc
   listPosts(assetId: string, opts?: { cursor?: string; after?: string }): Promise<Paginated<Post>>;
   // PROPOSED: not in backend doc (reply fields)
-  createPost(assetId: string, data: { content: string; media?: Post["media"]; replyToId?: string; replyPreview?: ReplyPreview }): Promise<Post>;
+  createPost(
+    assetId: string,
+    data: {
+      content: string;
+      media?: Post['media'];
+      replyToId?: string;
+      replyPreview?: ReplyPreview;
+    }
+  ): Promise<Post>;
   // PROPOSED: not in backend doc
   listItems(assetId: string): Promise<AssetItem[]>;
   // PROPOSED: not in backend doc
@@ -111,24 +183,61 @@ export interface ApiClient {
   // PROPOSED: not in backend doc
   getConversation(id: string): Promise<Conversation>;
   // PROPOSED: not in backend doc
-  listMessages(conversationId: string, opts?: { after?: string }): Promise<Paginated<DirectMessage>>;
+  listMessages(
+    conversationId: string,
+    opts?: { after?: string }
+  ): Promise<Paginated<DirectMessage>>;
   // PROPOSED: not in backend doc (reply fields)
-  sendMessage(conversationId: string, text: string, opts?: { replyToId?: string; replyPreview?: ReplyPreview }): Promise<DirectMessage>;
+  sendMessage(
+    conversationId: string,
+    text: string,
+    opts?: { replyToId?: string; replyPreview?: ReplyPreview }
+  ): Promise<DirectMessage>;
   // PROPOSED: not in backend doc
   deleteMessage(conversationId: string, messageId: string): Promise<{ ok: true }>;
   // PROPOSED: not in backend doc
-  setMyReaction(scope: ReactionScope, roomId: string, messageId: string, emoji: string, clientId: string): Promise<ReactionSummaryResponse>;
-  removeMyReaction(scope: ReactionScope, roomId: string, messageId: string, clientId: string): Promise<ReactionSummaryResponse>;
+  setMyReaction(
+    scope: ReactionScope,
+    roomId: string,
+    messageId: string,
+    emoji: string,
+    clientId: string
+  ): Promise<ReactionSummaryResponse>;
+  removeMyReaction(
+    scope: ReactionScope,
+    roomId: string,
+    messageId: string,
+    clientId: string
+  ): Promise<ReactionSummaryResponse>;
   // PROPOSED: not in backend doc
-  listReactionUsers(scope: ReactionScope, roomId: string, messageId: string, emoji: string, cursor?: string): Promise<Paginated<ReactionUser>>;
+  listReactionUsers(
+    scope: ReactionScope,
+    roomId: string,
+    messageId: string,
+    emoji: string,
+    cursor?: string
+  ): Promise<Paginated<ReactionUser>>;
   // PROPOSED: not in backend doc
-  subscribeReactionEvents(scope: ReactionScope, roomId: string, listener: (event: ReactionStreamEvent) => void): () => void;
+  subscribeReactionEvents(
+    scope: ReactionScope,
+    roomId: string,
+    listener: (event: ReactionStreamEvent) => void
+  ): () => void;
   // PROPOSED: not in backend doc
   listMentions(scope: MentionScope, roomId: string): Promise<MentionRecord[]>;
   // PROPOSED: not in backend doc
-  markMentionsSeen(scope: MentionScope, roomId: string, data: { messageIds?: string[]; all?: true }, options?: { keepalive?: boolean }): Promise<{ ok: true }>;
+  markMentionsSeen(
+    scope: MentionScope,
+    roomId: string,
+    data: { messageIds?: string[]; all?: true },
+    options?: { keepalive?: boolean }
+  ): Promise<{ ok: true }>;
   // PROPOSED: not in backend doc
-  mentionableMembers(scope: MentionScope, roomId: string, params?: { q?: string; cursor?: string; limit?: number }): Promise<Paginated<MentionableMember>>;
+  mentionableMembers(
+    scope: MentionScope,
+    roomId: string,
+    params?: { q?: string; cursor?: string; limit?: number }
+  ): Promise<Paginated<MentionableMember>>;
   // PROPOSED: not in backend doc
   markRead(conversationId: string): Promise<{ ok: true }>;
   // PROPOSED: not in backend doc
@@ -150,7 +259,7 @@ export interface ApiClient {
   // PROPOSED: not in backend doc
   getPresence(ids: string[]): Promise<Record<string, PresenceStatus>>;
   // PROPOSED: not in backend doc
-  setPresence(mode: "online" | "offline"): Promise<{ presence: PresenceStatus }>;
+  setPresence(mode: 'online' | 'offline'): Promise<{ presence: PresenceStatus }>;
   // PROPOSED: not in backend doc
   recentDms(limit?: number): Promise<Conversation[]>;
   // PROPOSED: not in backend doc

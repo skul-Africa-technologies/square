@@ -1,142 +1,89 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from '@playwright/test';
 
-async function requestCode(page: Page, path: "/login" | "/signup", email: string) {
-  await page.goto(path);
-  await page.getByLabel("Email").fill(email);
-  await page.getByRole("button", { name: "Send code" }).click();
-  await expect(page.getByRole("heading", { name: /Verify and (log in|continue)/ })).toBeVisible();
-}
-
-async function enterValidCode(page: Page) {
-  const digits = page.locator('input[inputmode="numeric"]');
-  for (let index = 0; index < 6; index++) await digits.nth(index).fill(String(index + 1));
-}
-
-async function submitProfile(page: Page, username: string) {
-  await expect(page.getByRole("heading", { name: "Set up your profile" })).toBeVisible();
-  await page.getByLabel("Username").fill(username);
-  await expect(page.getByText(`#${username} is available`)).toBeVisible({ timeout: 5000 });
-  await page.getByLabel("School").fill("FUT");
-  await page.getByRole("option", { name: "FUT Minna" }).click();
-  await page.getByLabel("Date of birth").fill("2002-05-10");
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/home/);
-}
-
-test("existing login goes directly home without rendering setup", async ({ page }) => {
-  const visited: string[] = [];
-  page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname); });
-  await requestCode(page, "/login", "amaka@example.com");
-  await enterValidCode(page);
-  await expect(page).toHaveURL(/\/home/);
-  expect(visited).not.toContain("/signup/setup");
-  await expect(page.getByText("Set up your profile")).toHaveCount(0);
+test('Google sign-in button renders on login and signup without changing their shells', async ({
+  page,
+}) => {
+  for (const route of ['/login', '/signup']) {
+    await page.goto(route);
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+    await expect(page.getByLabel('Email')).toHaveCount(0);
+    await expect(page.locator('input[inputmode="numeric"]')).toHaveCount(0);
+  }
 });
 
-test("invalid verification codes show the backend-compatible error", async ({ page }) => {
-  await requestCode(page, "/login", "invalid-code@example.com");
-  const digits = page.locator('input[inputmode="numeric"]');
-  for (let index = 0; index < 6; index++) await digits.nth(index).fill("0");
-  await expect(page.locator('p[role="alert"]')).toHaveText("That code is wrong or expired. Try again.");
+test('returning Google user goes directly to Home', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('square.mock-google-existing', '1'));
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  await expect(page).toHaveURL(/\/home$/, { timeout: 15_000 });
+  await expect(page.getByText('Set up your profile')).toHaveCount(0);
 });
 
-test("login with a new email continues through the verified ticket into signup", async ({ page }) => {
-  await requestCode(page, "/login", "login-new@example.com");
-  await enterValidCode(page);
-  await expect(page.getByRole("heading", { name: "No account for this email yet" })).toBeVisible();
-  await page.getByRole("button", { name: "Create account" }).click();
+test('unknown Google email on login offers signup without creating an account', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('square.mock-google-unknown', '1'));
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'No account found for this email' })
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page).toHaveURL(/\/signup$/);
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+});
+
+test('new Google signup creates an account only after setup', async ({ page }) => {
+  await page.goto('/signup');
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
   await expect(page).toHaveURL(/\/signup\/setup/);
-  await submitProfile(page, "login-new-user");
+  await expect(page.getByRole('heading', { name: 'Set up your profile' })).toBeVisible();
+  await page.getByLabel('Username').fill('google-new-member');
+  await expect(page.getByText('#google-new-member is available')).toBeVisible();
+  await page.getByLabel('School or institution').fill('FUT');
+  await page.getByRole('option', { name: 'FUT Minna' }).click();
+  await page.getByLabel('Date of birth').fill('2000-05-10');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page).toHaveURL(/\/home$/);
 });
 
-test("signup account persists and logs in directly on the next visit", async ({ page }) => {
-  await requestCode(page, "/signup", "signup-new@example.com");
-  await enterValidCode(page);
-  await submitProfile(page, "signup-new-user");
-  await page.locator('button[aria-haspopup="menu"]').click();
-  await page.getByRole("menuitem", { name: "Log out" }).click();
-  await expect(page).toHaveURL(/\/login/);
-  await requestCode(page, "/login", "signup-new@example.com");
-  await enterValidCode(page);
-  await expect(page).toHaveURL(/\/home/);
-  await expect(page.getByText("Set up your profile")).toHaveCount(0);
+test('existing Google account on signup signs in without setup', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('square.mock-google-existing', '1'));
+  await page.goto('/signup');
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByText('Set up your profile')).toHaveCount(0);
 });
 
-test("signup with an existing email signs in with an informational toast", async ({ page }) => {
-  await requestCode(page, "/signup", "amaka@example.com");
-  await enterValidCode(page);
-  await expect(page).toHaveURL(/\/home/);
-  await expect(page.getByRole("status").filter({ hasText: "You already have an account. We signed you in." })).toBeVisible();
-  await expect(page.getByText("Set up your profile")).toHaveCount(0);
+test('Google callback errors map to friendly copy', async ({ page }) => {
+  await page.goto('/login?google_error=failed');
+  await expect(page.getByRole('status')).toHaveText(
+    "Google sign-in couldn't be completed. Please try again."
+  );
+  await expect(page.locator('body')).not.toContainText(
+    /invalid state|nonce mismatch|id_token|access_denied/i
+  );
 });
 
-test("setup route requires an unexpired signup ticket", async ({ page }) => {
-  await page.goto("/signup/setup");
-  await expect(page).toHaveURL(/\/signup\?message=start-again/);
-  await expect(page.getByRole("status").filter({ hasText: "Start again to verify your email" })).toBeVisible();
-  await page.evaluate(() => sessionStorage.setItem("square.auth-flow.v1", JSON.stringify({
-    mode: "signup", email: "expired@example.com", ticket: "expired-ticket", ticketExpiresAt: Date.now() - 1,
-  })));
-  await page.goto("/signup/setup");
-  await expect(page).toHaveURL(/\/signup\?message=start-again/);
-  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
-});
-
-test("route guards preserve relative next paths and reject external destinations", async ({ page }) => {
-  await page.goto("/home");
-  await expect(page).toHaveURL(/\/login\?next=%2Fhome/);
-  await page.getByLabel("Email").fill("amaka@example.com");
-  await page.getByRole("button", { name: "Send code" }).click();
-  await expect(page.getByRole("heading", { name: "Verify and log in" })).toBeVisible();
-  await enterValidCode(page);
-  await expect(page).toHaveURL(/\/home/);
-  await page.goto("/login");
-  await expect(page).toHaveURL(/\/home/);
-  await page.goto("/signup");
-  await expect(page).toHaveURL(/\/home/);
-  await page.context().clearCookies();
-  await page.goto("/login?next=https%3A%2F%2Fexample.org%2F");
-  await page.getByLabel("Email").fill("amaka@example.com");
-  await page.getByRole("button", { name: "Send code" }).click();
-  await enterValidCode(page);
-  await expect(page).toHaveURL(/\/home/);
-  expect(page.url()).not.toContain("example.org");
-});
-
-test("auth screens render at desktop and mobile reference sizes", async ({ browser }, testInfo) => {
-  test.setTimeout(120_000);
-  for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
-    const suffix = viewport.width === 1366 ? "desktop" : "mobile";
-    async function freshPage() {
-      const context = await browser.newContext({ viewport });
-      return { context, page: await context.newPage() };
+test('login and signup screens retain their layout at desktop and mobile sizes', async ({
+  page,
+}) => {
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+    for (const route of ['/login', '/signup']) {
+      await page.goto(route);
+      await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+      await page.screenshot({
+        path: `test-results/google-auth-${route.slice(1)}-${viewport.width}.png`,
+      });
     }
-    const login = await freshPage();
-    await login.page.goto("/login");
-    await login.page.screenshot({ path: testInfo.outputPath(`auth-${suffix}-login.png`) });
-    await login.context.close();
-
-    const signup = await freshPage();
-    await signup.page.goto("/signup");
-    await signup.page.screenshot({ path: testInfo.outputPath(`auth-${suffix}-signup.png`) });
-    await signup.context.close();
-
-    const code = await freshPage();
-    await requestCode(code.page, "/login", "screenshot-new@example.com");
-    await code.page.screenshot({ path: testInfo.outputPath(`auth-${suffix}-code.png`) });
-    await enterValidCode(code.page);
-    await expect(code.page.getByRole("heading", { name: "No account for this email yet" })).toBeVisible();
-    await code.page.screenshot({ path: testInfo.outputPath(`auth-${suffix}-no-account.png`) });
-    await code.page.getByRole("button", { name: "Create account" }).click();
-    await expect(code.page.getByRole("heading", { name: "Set up your profile" })).toBeVisible();
-    await code.page.screenshot({ path: testInfo.outputPath(`auth-${suffix}-setup.png`) });
-    await code.context.close();
-
-    const toast = await freshPage();
-    await requestCode(toast.page, "/signup", "amaka@example.com");
-    await enterValidCode(toast.page);
-    await expect(toast.page.getByRole("status").filter({ hasText: "You already have an account. We signed you in." })).toBeVisible();
-    await toast.page.screenshot({ path: testInfo.outputPath(`auth-${suffix}-existing-account-toast.png`) });
-    await toast.context.close();
+    await page.goto('/signup');
+    await page.getByRole('button', { name: 'Continue with Google' }).click();
+    await expect(page).toHaveURL(/\/signup\/setup/);
+    await expect(page.getByRole('heading', { name: 'Set up your profile' })).toBeVisible();
+    await page.screenshot({ path: `test-results/google-auth-setup-${viewport.width}.png` });
   }
 });

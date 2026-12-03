@@ -53,6 +53,78 @@
         ],
         "type": "object"
       },
+      "authGoogleCallbackQuerySchema": {
+        "additionalProperties": false,
+        "properties": {
+          "authuser": {
+            "maxLength": 8,
+            "type": "string"
+          },
+          "code": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "error": {
+            "maxLength": 128,
+            "type": "string"
+          },
+          "include_granted_scopes": {
+            "maxLength": 8,
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32,
+            "type": "string"
+          },
+          "scope": {
+            "maxLength": 512,
+            "type": "string"
+          },
+          "state": {
+            "maxLength": 256,
+            "minLength": 32,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "authGoogleSignupTicketSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "schoolId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "signupTicket": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "signupTicket"
+        ],
+        "type": "object"
+      },
+      "authGoogleStartQuerySchema": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "default": "login",
+            "enum": [
+              "login",
+              "signup"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "type": "object"
+      },
       "authRequestCodeRequestSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2882,6 +2954,7 @@
             "name": "q",
             "required": false,
             "schema": {
+              "maxLength": 100,
               "type": "string"
             }
           },
@@ -2890,6 +2963,8 @@
             "name": "cursor",
             "required": false,
             "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -2898,7 +2973,9 @@
             "name": "limit",
             "required": false,
             "schema": {
-              "type": "string"
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
             }
           }
         ],
@@ -3450,6 +3527,129 @@
         "x-rate-limit": "No route-local limiter detected."
       }
     },
+    "/v1/auth/google/callback": {
+      "get": {
+        "description": "Exchanges the authorization code server-side, verifies the ID token and redirects without exposing tokens.",
+        "operationId": "Identity_googleCallback",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "maxLength": 4096,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "maxLength": 256,
+              "minLength": 32,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "required": false,
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirects to the login, signup setup, or Home route on the frontend.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [],
+        "summary": "Complete Google sign-in callback",
+        "tags": [
+          "auth/users/settings"
+        ],
+        "x-rate-limit": [
+          "this.consumeLimit(\n        'google_callback_ip',\n        hmac(this.codePepper, request.ip || 'unknown'),\n        20,\n        60_000\n      )"
+        ]
+      }
+    },
+    "/v1/auth/google/start": {
+      "get": {
+        "description": "Starts an Authorization Code flow with PKCE and stores single-use state in a short-lived HttpOnly cookie.",
+        "operationId": "Identity_startGoogle",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "login",
+              "enum": [
+                "login",
+                "signup"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirects to Google's authorization endpoint.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Google sign-in is disabled."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [],
+        "summary": "Start Google sign-in with OpenID Connect",
+        "tags": [
+          "auth/users/settings"
+        ],
+        "x-rate-limit": [
+          "this.consumeLimit(\n        'google_start_ip',\n        hmac(this.codePepper, request.ip || 'unknown'),\n        15,\n        60_000\n      )"
+        ]
+      }
+    },
     "/v1/auth/logout": {
       "post": {
         "description": "Requires an authenticated cookie session.",
@@ -3577,8 +3777,8 @@
           "auth/users/settings"
         ],
         "x-rate-limit": [
-          "this.consumeLimit(\"auth_refresh_token\", tokenHash, 30, 10 * 60 * 1000)",
-          "this.consumeLimit(\"auth_refresh_ip\", hmac(this.codePepper, request.ip || \"unknown\"), 60, 10 * 60 * 1000)"
+          "this.consumeLimit('auth_refresh_token', tokenHash, 30, 10 * 60 * 1000)",
+          "this.consumeLimit(\n      'auth_refresh_ip',\n      hmac(this.codePepper, request.ip || 'unknown'),\n      60,\n      10 * 60 * 1000\n    )"
         ]
       }
     },
@@ -3635,8 +3835,8 @@
           "auth/users/settings"
         ],
         "x-rate-limit": [
-          "this.consumeLimit(\"auth_code_email\", emailHash, 5, 60 * 60 * 1000)",
-          "this.consumeLimit(\"auth_code_ip\", ipHash, 10, 60 * 60 * 1000)"
+          "this.consumeLimit('auth_code_email', emailHash, 5, 60 * 60 * 1000)",
+          "this.consumeLimit('auth_code_ip', ipHash, 10, 60 * 60 * 1000)"
         ]
       }
     },
@@ -3782,7 +3982,7 @@
           "auth/users/settings"
         ],
         "x-rate-limit": [
-          "this.consumeLimit(\"auth_signup_ip\", hmac(this.codePepper, request.ip || \"unknown\"), 10, 60 * 60 * 1000)"
+          "this.consumeLimit(\n      'auth_signup_ip',\n      hmac(this.codePepper, request.ip || 'unknown'),\n      10,\n      60 * 60 * 1000\n    )"
         ]
       }
     },
@@ -3839,8 +4039,8 @@
           "auth/users/settings"
         ],
         "x-rate-limit": [
-          "this.consumeLimit(\"auth_verify_email\", emailHash, 10, 10 * 60 * 1000)",
-          "this.consumeLimit(\"auth_verify_ip\", ipHash, 20, 10 * 60 * 1000)"
+          "this.consumeLimit('auth_verify_email', emailHash, 10, 10 * 60 * 1000)",
+          "this.consumeLimit('auth_verify_ip', ipHash, 20, 10 * 60 * 1000)"
         ]
       }
     },
@@ -5603,6 +5803,7 @@
             "name": "q",
             "required": false,
             "schema": {
+              "maxLength": 100,
               "type": "string"
             }
           },
@@ -5611,6 +5812,8 @@
             "name": "cursor",
             "required": false,
             "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -5619,7 +5822,9 @@
             "name": "limit",
             "required": false,
             "schema": {
-              "type": "string"
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
             }
           }
         ],
@@ -5675,6 +5880,8 @@
             "name": "after",
             "required": false,
             "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
               "type": "string"
             }
           }
@@ -5937,6 +6144,8 @@
             "name": "emoji",
             "required": true,
             "schema": {
+              "maxLength": 32,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -5945,6 +6154,8 @@
             "name": "cursor",
             "required": false,
             "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
               "type": "string"
             }
           }
@@ -6799,8 +7010,8 @@
           "auth/users/settings"
         ],
         "x-rate-limit": [
-          "this.consumeLimit(\"email_change_user\", userId, 3, 60 * 60 * 1000)",
-          "this.consumeLimit(\"email_change_ip\", hmac(this.codePepper, request.ip || \"unknown\"), 10, 60 * 60 * 1000)"
+          "this.consumeLimit('email_change_user', userId, 3, 60 * 60 * 1000)",
+          "this.consumeLimit(\n      'email_change_ip',\n      hmac(this.codePepper, request.ip || 'unknown'),\n      10,\n      60 * 60 * 1000\n    )"
         ]
       }
     },
@@ -6861,7 +7072,7 @@
           "auth/users/settings"
         ],
         "x-rate-limit": [
-          "this.consumeLimit(\"email_change_verify\", userId, 10, 10 * 60 * 1000)"
+          "this.consumeLimit('email_change_verify', userId, 10, 10 * 60 * 1000)"
         ]
       }
     },
@@ -7323,6 +7534,8 @@
             "name": "emoji",
             "required": true,
             "schema": {
+              "maxLength": 32,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -7381,6 +7594,8 @@
             "name": "emoji",
             "required": true,
             "schema": {
+              "maxLength": 32,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -7389,6 +7604,8 @@
             "name": "cursor",
             "required": false,
             "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
               "type": "string"
             }
           }
@@ -7615,6 +7832,8 @@
             "name": "roomId",
             "required": false,
             "schema": {
+              "maxLength": 128,
+              "minLength": 1,
               "type": "string"
             }
           }
@@ -7750,6 +7969,8 @@
             "name": "q",
             "required": false,
             "schema": {
+              "maxLength": 100,
+              "minLength": 2,
               "type": "string"
             }
           }
@@ -8211,7 +8432,7 @@
           "auth/users/settings"
         ],
         "x-rate-limit": [
-          "this.consumeLimit(\"username_available_ip\", ipHash, 30, 60 * 60 * 1000)"
+          "this.consumeLimit('username_available_ip', ipHash, 30, 60 * 60 * 1000)"
         ]
       }
     }

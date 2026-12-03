@@ -1,292 +1,396 @@
-import { z } from "zod";
-import { validateUsername } from "./username";
+import { z } from 'zod';
+import { validateUsername } from './username';
 
 export const usernameSchema = z.string().superRefine((v, ctx) => {
   const r = validateUsername(v);
   if (!r.ok) ctx.addIssue({ code: z.ZodIssueCode.custom, message: r.reason });
 });
 
-export const emailSchema = z.string().email("Enter a valid email");
-export const codeSchema = z.string().regex(/^\d{6}$/, "Enter the 6-digit code");
-export const dobSchema = z.string().min(1, "Date of birth is required");
+export const emailSchema = z.string().email('Enter a valid email');
+export const codeSchema = z.string().regex(/^\d{6}$/, 'Enter the 6-digit code');
+export const dobSchema = z.string().min(1, 'Date of birth is required');
 
 const idSchema = z.string().min(1).max(128);
 const cursorSchema = z.string().min(1).max(2048);
-export const educationStatusSchema = z.enum(["student", "alumni"]);
+export const educationStatusSchema = z.enum(['student', 'alumni']);
 export const institutionTypeSchema = z.enum([
-  "university",
-  "polytechnic",
-  "college_of_education",
-  "monotechnic",
-  "specialized",
-  "other",
+  'university',
+  'polytechnic',
+  'college_of_education',
+  'monotechnic',
+  'specialized',
+  'other',
 ]);
-export const institutionOwnershipSchema = z.enum(["federal", "state", "private", "unknown"]);
+export const institutionOwnershipSchema = z.enum(['federal', 'state', 'private', 'unknown']);
 
-export const userSchema = z.object({
-  id: idSchema,
-  email: z.string().email().optional(),
-  username: z.string().min(1).max(64),
-  rank: z.string().min(1).default("nobis"),
-  displayName: z.string().max(100).optional(),
-  schoolId: idSchema.optional(),
-  schoolName: z.string().max(200).optional(),
-  educationStatus: educationStatusSchema.optional(),
-  avatarUrl: z.string().url().optional(),
-  bannerUrl: z.string().max(2048).optional(),
-  verifiedStudent: z.boolean(),
-  joinedAt: z.string().min(1),
-  bio: z.string().max(500).optional(),
-  skills: z.array(z.string().max(64)).optional(),
-  badgeIds: z.array(idSchema).optional(),
-  presence: z.enum(["online", "offline", "hidden"]).optional(),
-  birthdayToday: z.boolean().optional(),
-  showBirthday: z.boolean().optional(),
-  joinedCommunitySlugs: z.array(z.string().max(100)).optional(),
-  status: z.string().max(160).optional(),
-  department: z.string().max(120).optional(),
-  level: z.string().max(40).optional(),
-  links: z.array(z.object({ label: z.string().max(60), url: z.string().url() }).strict()).optional(),
-  location: z.string().max(120).optional(),
-  languages: z.array(z.string().max(60)).optional(),
-}).strict();
-export const userUpdateSchema = userSchema.pick({
-  displayName: true,
-  avatarUrl: true,
-  bannerUrl: true,
-  bio: true,
-  status: true,
-  department: true,
-  level: true,
-  location: true,
-  educationStatus: true,
-  skills: true,
-  links: true,
-}).extend({
-  showBirthday: z.boolean().optional(),
-  appearOffline: z.boolean().optional(),
-  showCommunities: z.boolean().optional(),
-}).partial().strict();
+export const userSchema = z
+  .object({
+    id: idSchema,
+    email: z.string().email().optional(),
+    username: z.string().min(1).max(64),
+    rank: z.string().min(1).default('nobis'),
+    displayName: z.string().max(100).optional(),
+    schoolId: idSchema.optional(),
+    schoolName: z.string().max(200).optional(),
+    educationStatus: educationStatusSchema.optional(),
+    avatarUrl: z.string().url().optional(),
+    bannerUrl: z.string().max(2048).optional(),
+    verifiedStudent: z.boolean(),
+    joinedAt: z.string().min(1),
+    bio: z.string().max(500).optional(),
+    skills: z.array(z.string().max(64)).optional(),
+    badgeIds: z.array(idSchema).optional(),
+    presence: z.enum(['online', 'offline', 'hidden']).optional(),
+    birthdayToday: z.boolean().optional(),
+    showBirthday: z.boolean().optional(),
+    joinedCommunitySlugs: z.array(z.string().max(100)).optional(),
+    status: z.string().max(160).optional(),
+    department: z.string().max(120).optional(),
+    level: z.string().max(40).optional(),
+    links: z
+      .array(z.object({ label: z.string().max(60), url: z.string().url() }).strict())
+      .optional(),
+    location: z.string().max(120).optional(),
+    languages: z.array(z.string().max(60)).optional(),
+  })
+  .strict();
+export const userUpdateSchema = userSchema
+  .pick({
+    displayName: true,
+    avatarUrl: true,
+    bannerUrl: true,
+    bio: true,
+    status: true,
+    department: true,
+    level: true,
+    location: true,
+    educationStatus: true,
+    skills: true,
+    links: true,
+  })
+  .extend({
+    showBirthday: z.boolean().optional(),
+    appearOffline: z.boolean().optional(),
+    showCommunities: z.boolean().optional(),
+  })
+  .partial()
+  .strict();
 export const authUserSchema = userSchema.extend({ profileComplete: z.boolean() }).strict();
 export const authRequestCodeRequestSchema = z.object({ email: emailSchema }).strict();
+export const authGoogleStartQuerySchema = z
+  .object({
+    mode: z.enum(['login', 'signup']).default('login'),
+  })
+  .strict();
+export const authGoogleCallbackQuerySchema = z
+  .object({
+    code: z.string().min(1).max(4096).optional(),
+    state: z.string().min(32).max(256).optional(),
+    error: z.string().max(128).optional(),
+    scope: z.string().max(512).optional(),
+    authuser: z.string().max(8).optional(),
+    prompt: z.string().max(32).optional(),
+    include_granted_scopes: z.string().max(8).optional(),
+  })
+  .strict();
+export const authGoogleSignupTicketSchema = z
+  .object({
+    signupTicket: z.string().min(1).max(4096),
+    schoolId: idSchema.optional(),
+  })
+  .strict();
 export const authRequestCodeResponseSchema = z.object({ ok: z.literal(true) }).strict();
-export const authVerifyCodeRequestSchema = z.object({
-  email: emailSchema,
-  code: codeSchema,
-}).strict();
-export const authVerifyCodeResponseSchema = z.discriminatedUnion("isNewUser", [
+export const authVerifyCodeRequestSchema = z
+  .object({
+    email: emailSchema,
+    code: codeSchema,
+  })
+  .strict();
+export const authVerifyCodeResponseSchema = z.discriminatedUnion('isNewUser', [
   z.object({ isNewUser: z.literal(false), user: authUserSchema }).strict(),
   z.object({ isNewUser: z.literal(true), signupTicket: z.string().min(1).max(4096) }).strict(),
 ]);
-export const authSignupRequestSchema = z.object({
-  signupTicket: z.string().min(1).max(4096),
-  username: usernameSchema,
-  schoolId: idSchema,
-  educationStatus: educationStatusSchema,
-  dateOfBirth: dobSchema,
-}).strict();
+export const authSignupRequestSchema = z
+  .object({
+    signupTicket: z.string().min(1).max(4096),
+    username: usernameSchema,
+    schoolId: idSchema,
+    educationStatus: educationStatusSchema,
+    dateOfBirth: dobSchema,
+  })
+  .strict();
 export const authSignupResponseSchema = z.object({ user: authUserSchema }).strict();
-export const authSessionSchema = z.object({
-  id: idSchema,
-  createdAt: z.string().min(1),
-  lastUsedAt: z.string().min(1).nullable(),
-  expiresAt: z.string().min(1),
-  current: z.boolean(),
-}).strict();
+export const authSessionSchema = z
+  .object({
+    id: idSchema,
+    createdAt: z.string().min(1),
+    lastUsedAt: z.string().min(1).nullable(),
+    expiresAt: z.string().min(1),
+    current: z.boolean(),
+  })
+  .strict();
 export const usernameAvailableQuerySchema = z.object({ u: usernameSchema }).strict();
 export const usernameAvailableResponseSchema = z.object({ available: z.boolean() }).strict();
 export const schoolSearchQuerySchema = z.object({ q: z.string().trim().min(2).max(100) }).strict();
-export const schoolSchema = z.object({
-  id: idSchema,
-  name: z.string().min(1).max(200),
-  institutionType: institutionTypeSchema,
-  ownership: institutionOwnershipSchema,
-}).strict();
-export const uploadSignRequestSchema = z.object({
-  kind: z.enum(["avatar", "banner", "post-media"]),
-}).strict();
-export const uploadSignResponseSchema = z.object({
-  signature: z.string().min(1),
-  timestamp: z.number().int().positive(),
-  cloudName: z.string().min(1),
-  apiKey: z.string().min(1),
-  folder: z.string().min(1),
-  uploadPreset: z.string().min(1).optional(),
-}).strict();
+export const schoolSchema = z
+  .object({
+    id: idSchema,
+    name: z.string().min(1).max(200),
+    institutionType: institutionTypeSchema,
+    ownership: institutionOwnershipSchema,
+  })
+  .strict();
+export const uploadSignRequestSchema = z
+  .object({
+    kind: z.enum(['avatar', 'banner', 'post-media']),
+  })
+  .strict();
+export const uploadSignResponseSchema = z
+  .object({
+    signature: z.string().min(1),
+    timestamp: z.number().int().positive(),
+    cloudName: z.string().min(1),
+    apiKey: z.string().min(1),
+    folder: z.string().min(1),
+    uploadPreset: z.string().min(1).optional(),
+  })
+  .strict();
 
-export const reactionScopeSchema = z.enum(["asset", "dm"]);
-export const reactionRoomParamsSchema = z.object({
-  roomId: idSchema,
-}).strict();
-export const reactionMessageParamsSchema = z.object({
-  messageId: idSchema,
-  emoji: z.string().min(1).max(32),
-}).strict();
-export const reactionMessageIdParamsSchema = z.object({
-  messageId: idSchema,
-}).strict();
-export const reactionMeBodySchema = z.object({
-  emoji: z.string().min(1).max(32),
-}).strict();
-export const reactionPathSchema = z.object({
-  scope: reactionScopeSchema,
-  roomId: idSchema,
-  messageId: idSchema,
-  emoji: z.string().min(1).max(32),
-}).strict();
-export const reactionUsersQuerySchema = z.object({
-  cursor: cursorSchema.optional(),
-}).strict();
-export const reactionSummarySchema = z.object({
-  emoji: z.string().min(1).max(32),
-  count: z.number().int().positive(),
-  me: z.boolean(),
-}).strict();
-export const reactionSummaryResponseSchema = z.object({
-  reactions: z.array(reactionSummarySchema),
-}).strict();
-export const reactionUserSchema = z.object({
-  id: idSchema,
-  username: z.string().min(1).max(64),
-  rank: z.string().min(1).default("nobis"),
-  avatarUrl: z.string().url().optional(),
-  me: z.boolean(),
-}).strict();
-export const reactionRequestSchema = z.object({
-  scope: reactionScopeSchema,
-  roomId: idSchema,
-  messageId: idSchema,
-  emoji: z.string().min(1).max(32),
-  add: z.boolean(),
-  clientId: z.string().min(1).max(128),
-}).strict();
-export const reactionUsersPageSchema = z.object({
-  items: z.array(reactionUserSchema),
-  nextCursor: cursorSchema.nullable().optional(),
-}).strict();
-export const reactionUpdatedEventSchema = z.object({
-  type: z.literal("reaction.updated"),
-  scope: reactionScopeSchema,
-  roomId: idSchema,
-  messageId: idSchema,
-  emoji: z.string().min(1).max(32),
-  count: z.number().int().nonnegative(),
-  op: z.enum(["add", "remove"]),
-  userId: idSchema,
-  clientId: z.string().max(128).optional(),
-}).strict();
-export const reactionResyncEventSchema = z.object({
-  type: z.literal("reaction.resync"),
-  scope: reactionScopeSchema,
-  roomId: idSchema,
-  messages: z.array(z.object({
+export const reactionScopeSchema = z.enum(['asset', 'dm']);
+export const reactionRoomParamsSchema = z
+  .object({
+    roomId: idSchema,
+  })
+  .strict();
+export const reactionMessageParamsSchema = z
+  .object({
     messageId: idSchema,
+    emoji: z.string().min(1).max(32),
+  })
+  .strict();
+export const reactionMessageIdParamsSchema = z
+  .object({
+    messageId: idSchema,
+  })
+  .strict();
+export const reactionMeBodySchema = z
+  .object({
+    emoji: z.string().min(1).max(32),
+  })
+  .strict();
+export const reactionPathSchema = z
+  .object({
+    scope: reactionScopeSchema,
+    roomId: idSchema,
+    messageId: idSchema,
+    emoji: z.string().min(1).max(32),
+  })
+  .strict();
+export const reactionUsersQuerySchema = z
+  .object({
+    cursor: cursorSchema.optional(),
+  })
+  .strict();
+export const reactionSummarySchema = z
+  .object({
+    emoji: z.string().min(1).max(32),
+    count: z.number().int().positive(),
+    me: z.boolean(),
+  })
+  .strict();
+export const reactionSummaryResponseSchema = z
+  .object({
     reactions: z.array(reactionSummarySchema),
-  }).strict()),
-}).strict();
-export const reactionStreamEventSchema = z.discriminatedUnion("type", [
+  })
+  .strict();
+export const reactionUserSchema = z
+  .object({
+    id: idSchema,
+    username: z.string().min(1).max(64),
+    rank: z.string().min(1).default('nobis'),
+    avatarUrl: z.string().url().optional(),
+    me: z.boolean(),
+  })
+  .strict();
+export const reactionRequestSchema = z
+  .object({
+    scope: reactionScopeSchema,
+    roomId: idSchema,
+    messageId: idSchema,
+    emoji: z.string().min(1).max(32),
+    add: z.boolean(),
+    clientId: z.string().min(1).max(128),
+  })
+  .strict();
+export const reactionUsersPageSchema = z
+  .object({
+    items: z.array(reactionUserSchema),
+    nextCursor: cursorSchema.nullable().optional(),
+  })
+  .strict();
+export const reactionUpdatedEventSchema = z
+  .object({
+    type: z.literal('reaction.updated'),
+    scope: reactionScopeSchema,
+    roomId: idSchema,
+    messageId: idSchema,
+    emoji: z.string().min(1).max(32),
+    count: z.number().int().nonnegative(),
+    op: z.enum(['add', 'remove']),
+    userId: idSchema,
+    clientId: z.string().max(128).optional(),
+  })
+  .strict();
+export const reactionResyncEventSchema = z
+  .object({
+    type: z.literal('reaction.resync'),
+    scope: reactionScopeSchema,
+    roomId: idSchema,
+    messages: z.array(
+      z
+        .object({
+          messageId: idSchema,
+          reactions: z.array(reactionSummarySchema),
+        })
+        .strict()
+    ),
+  })
+  .strict();
+export const reactionStreamEventSchema = z.discriminatedUnion('type', [
   reactionUpdatedEventSchema,
   reactionResyncEventSchema,
 ]);
 
-export const mentionScopeSchema = z.enum(["asset", "dm"]);
+export const mentionScopeSchema = z.enum(['asset', 'dm']);
 export const MAX_MENTIONS = 5;
-export const mentionRecordSchema = z.object({
-  messageId: idSchema,
-  seq: z.number().int().positive(),
-  createdAt: z.string().datetime(),
-}).strict();
-export const mentionableMemberSchema = z.object({
-  id: idSchema,
-  username: z.string().min(1).max(64),
-  rank: z.string().min(1).default("nobis"),
-  avatarUrl: z.string().url().optional(),
-  schoolName: z.string().max(200).optional(),
-  role: z.enum(["owner", "moderator", "member"]).optional(),
-  presence: z.enum(["online", "offline", "hidden"]).optional(),
-}).strict();
+export const mentionRecordSchema = z
+  .object({
+    messageId: idSchema,
+    seq: z.number().int().positive(),
+    createdAt: z.string().datetime(),
+  })
+  .strict();
+export const mentionableMemberSchema = z
+  .object({
+    id: idSchema,
+    username: z.string().min(1).max(64),
+    rank: z.string().min(1).default('nobis'),
+    avatarUrl: z.string().url().optional(),
+    schoolName: z.string().max(200).optional(),
+    role: z.enum(['owner', 'moderator', 'member']).optional(),
+    presence: z.enum(['online', 'offline', 'hidden']).optional(),
+  })
+  .strict();
 export const mentionSeenRequestSchema = z.union([
   z.object({ messageIds: z.array(idSchema).min(1).max(200) }).strict(),
   z.object({ all: z.literal(true) }).strict(),
 ]);
-export const mentionableQuerySchema = z.object({
-  q: z.string().max(100).optional(),
-  cursor: cursorSchema.optional(),
-  limit: z.coerce.number().int().min(1).max(50).optional(),
-}).strict();
-export const mentionableMembersPageSchema = z.object({
-  items: z.array(mentionableMemberSchema),
-  nextCursor: cursorSchema.nullable().optional(),
-}).strict();
-export const dmMessageQuerySchema = z.object({
-  after: cursorSchema.optional(),
-}).strict();
+export const mentionableQuerySchema = z
+  .object({
+    q: z.string().max(100).optional(),
+    cursor: cursorSchema.optional(),
+    limit: z.coerce.number().int().min(1).max(50).optional(),
+  })
+  .strict();
+export const mentionableMembersPageSchema = z
+  .object({
+    items: z.array(mentionableMemberSchema),
+    nextCursor: cursorSchema.nullable().optional(),
+  })
+  .strict();
+export const dmMessageQuerySchema = z
+  .object({
+    after: cursorSchema.optional(),
+  })
+  .strict();
 export const apiOkResponseSchema = z.object({ ok: z.literal(true) }).strict();
-export const apiErrorEnvelopeSchema = z.object({
-  error: z.object({
-    code: z.string().min(1),
-    message: z.string().min(1),
-    field: z.string().nullable(),
-    requestId: z.string().min(1),
-  }).strict(),
-}).strict();
-export const unreadCountsSchema = z.object({
-  unread: z.number().int().nonnegative(),
-  mentions: z.number().int().nonnegative(),
-}).strict().refine(({ unread, mentions }) => mentions <= unread, {
-  message: "Mention count cannot exceed unread count",
-  path: ["mentions"],
-});
-export const unreadSummarySchema = z.object({
-  dm: unreadCountsSchema,
-  assets: z.array(z.object({
-    assetId: idSchema,
+export const apiErrorEnvelopeSchema = z
+  .object({
+    error: z
+      .object({
+        code: z.string().min(1),
+        message: z.string().min(1),
+        field: z.string().nullable(),
+        requestId: z.string().min(1),
+      })
+      .strict(),
+  })
+  .strict();
+export const unreadCountsSchema = z
+  .object({
     unread: z.number().int().nonnegative(),
     mentions: z.number().int().nonnegative(),
-  }).strict().refine(({ unread, mentions }) => mentions <= unread, {
-    message: "Mention count cannot exceed unread count",
-    path: ["mentions"],
-  })),
-}).strict();
+  })
+  .strict()
+  .refine(({ unread, mentions }) => mentions <= unread, {
+    message: 'Mention count cannot exceed unread count',
+    path: ['mentions'],
+  });
+export const unreadSummarySchema = z
+  .object({
+    dm: unreadCountsSchema,
+    assets: z.array(
+      z
+        .object({
+          assetId: idSchema,
+          unread: z.number().int().nonnegative(),
+          mentions: z.number().int().nonnegative(),
+        })
+        .strict()
+        .refine(({ unread, mentions }) => mentions <= unread, {
+          message: 'Mention count cannot exceed unread count',
+          path: ['mentions'],
+        })
+    ),
+  })
+  .strict();
 
-export const dmPolicySchema = z.enum(["communities", "everyone", "none"]);
-export const notificationSettingsSchema = z.object({
-  directMessages: z.boolean(),
-  mentions: z.boolean(),
-  replies: z.boolean(),
-  eventReminders: z.boolean(),
-  communityAnnouncements: z.boolean(),
-  birthdays: z.boolean(),
-  reactions: z.boolean(),
-  inApp: z.boolean(),
-  email: z.boolean(),
-}).strict();
-export const userSettingsSchema = z.object({
-  dmPolicy: dmPolicySchema,
-  showOnline: z.boolean(),
-  showBirthday: z.boolean(),
-  showCommunities: z.boolean(),
-  discoverable: z.boolean().default(true),
-  notifications: notificationSettingsSchema,
-}).strict();
+export const dmPolicySchema = z.enum(['communities', 'everyone', 'none']);
+export const notificationSettingsSchema = z
+  .object({
+    directMessages: z.boolean(),
+    mentions: z.boolean(),
+    replies: z.boolean(),
+    eventReminders: z.boolean(),
+    communityAnnouncements: z.boolean(),
+    birthdays: z.boolean(),
+    reactions: z.boolean(),
+    inApp: z.boolean(),
+    email: z.boolean(),
+  })
+  .strict();
+export const userSettingsSchema = z
+  .object({
+    dmPolicy: dmPolicySchema,
+    showOnline: z.boolean(),
+    showBirthday: z.boolean(),
+    showCommunities: z.boolean(),
+    discoverable: z.boolean().default(true),
+    notifications: notificationSettingsSchema,
+  })
+  .strict();
 export const userSettingsUpdateSchema = userSettingsSchema.partial().strict();
 export const emailChangeStartSchema = z.object({ email: emailSchema }).strict();
 export const emailChangeVerifySchema = z.object({ code: codeSchema }).strict();
-export const feedbackCategorySchema = z.enum(["bug", "idea", "other"]);
-export const feedbackSchema = z.object({
-  category: feedbackCategorySchema,
-  message: z.string().trim().min(1).max(2000),
-  screenshotUrl: z.string().max(2048).optional(),
-}).strict();
+export const feedbackCategorySchema = z.enum(['bug', 'idea', 'other']);
+export const feedbackSchema = z
+  .object({
+    category: feedbackCategorySchema,
+    message: z.string().trim().min(1).max(2000),
+    screenshotUrl: z.string().max(2048).optional(),
+  })
+  .strict();
 export const feedbackRequestSchema = feedbackSchema;
 export const deleteAccountSchema = z.object({ username: usernameSchema }).strict();
-export const sessionDeviceSchema = z.object({
-  id: idSchema,
-  createdAt: z.string().min(1),
-  lastUsedAt: z.string().min(1).nullable(),
-  expiresAt: z.string().min(1),
-  current: z.boolean(),
-  device: z.string().max(120),
-  browser: z.string().max(120),
-}).strict();
-export const communityNotificationSchema = z.enum(["all", "mentions", "muted"]);
+export const sessionDeviceSchema = z
+  .object({
+    id: idSchema,
+    createdAt: z.string().min(1),
+    lastUsedAt: z.string().min(1).nullable(),
+    expiresAt: z.string().min(1),
+    current: z.boolean(),
+    device: z.string().max(120),
+    browser: z.string().max(120),
+  })
+  .strict();
+export const communityNotificationSchema = z.enum(['all', 'mentions', 'muted']);

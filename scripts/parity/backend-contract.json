@@ -4,13 +4,13 @@
     "introspection": "Nest controller/method PATH_METADATA and METHOD_METADATA",
     "compiledModule": "backend/gateway/dist/app.module.js",
     "controllerCount": 10,
-    "routeCount": 123,
+    "routeCount": 125,
     "prefix": "/v1 except /healthz, /readyz, /metrics"
   },
   "services": [
     {
       "name": "gateway",
-      "routeCount": 123,
+      "routeCount": 125,
       "ownsControllers": [
         "HealthController",
         "GatewayController",
@@ -167,6 +167,7 @@
       "reaction.resync": [
         "frontend/features/communities/CommunityAssetView.tsx",
         "frontend/features/dm/ThreadView.tsx",
+        "frontend/lib/api/generated/openapi.d.ts",
         "frontend/lib/api/real.ts"
       ],
       "SSE connection": [
@@ -177,6 +178,7 @@
         "frontend/features/dm/ThreadView.tsx"
       ],
       "reaction.updated": [
+        "frontend/lib/api/generated/openapi.d.ts",
         "frontend/lib/api/mock.ts",
         "frontend/lib/api/real.ts"
       ]
@@ -955,6 +957,85 @@
       "type": "object",
       "properties": {
         "email": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "authGoogleStartQuerySchema": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "default",
+          "inner": {
+            "type": "enum",
+            "values": [
+              "login",
+              "signup"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "authGoogleCallbackQuerySchema": {
+      "type": "object",
+      "properties": {
+        "authuser": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "code": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "error": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "include_granted_scopes": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "prompt": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "scope": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "state": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "authGoogleSignupTicketSchema": {
+      "type": "object",
+      "properties": {
+        "schoolId": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "signupTicket": {
           "type": "string"
         }
       },
@@ -2803,6 +2884,162 @@
       "source": "backend/gateway/src/gateway.controller.ts:12"
     },
     {
+      "method": "GET",
+      "paths": [
+        "/v1/auth/google/start"
+      ],
+      "handler": "startGoogle",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "modeValue",
+          "type": "string | undefined",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "mode"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "reply",
+          "type": "FastifyReply",
+          "decorators": [
+            {
+              "name": "Res"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "authGoogleStartQuerySchema",
+          "direction": "request",
+          "shared": true,
+          "input": "{ mode: modeValue }",
+          "fields": [
+            "mode"
+          ]
+        }
+      ],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [
+        {
+          "expression": "this.consumeLimit(\n        'google_start_ip',\n        hmac(this.codePepper, request.ip || 'unknown'),\n        15,\n        60_000\n      )"
+        }
+      ],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:313"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/auth/google/callback"
+      ],
+      "handler": "googleCallback",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "code",
+          "type": "string | undefined",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "code"
+            }
+          ]
+        },
+        {
+          "name": "state",
+          "type": "string | undefined",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "state"
+            }
+          ]
+        },
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "error"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "reply",
+          "type": "FastifyReply",
+          "decorators": [
+            {
+              "name": "Res"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "authGoogleCallbackQuerySchema",
+          "direction": "request",
+          "shared": true,
+          "input": "{ code, state, error }",
+          "fields": [
+            "authuser",
+            "code",
+            "error",
+            "include_granted_scopes",
+            "prompt",
+            "scope",
+            "state"
+          ]
+        }
+      ],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [
+        {
+          "expression": "this.consumeLimit(\n        'google_callback_ip',\n        hmac(this.codePepper, request.ip || 'unknown'),\n        20,\n        60_000\n      )"
+        }
+      ],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:390"
+    },
+    {
       "method": "POST",
       "paths": [
         "/v1/auth/request-code"
@@ -2859,17 +3096,17 @@
       "eventSchemas": [],
       "rateLimits": [
         {
-          "expression": "this.consumeLimit(\"auth_code_email\", emailHash, 5, 60 * 60 * 1000)"
+          "expression": "this.consumeLimit('auth_code_email', emailHash, 5, 60 * 60 * 1000)"
         },
         {
-          "expression": "this.consumeLimit(\"auth_code_ip\", ipHash, 10, 60 * 60 * 1000)"
+          "expression": "this.consumeLimit('auth_code_ip', ipHash, 10, 60 * 60 * 1000)"
         }
       ],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:240"
+      "source": "backend/gateway/src/identity.controller.ts:564"
     },
     {
       "method": "POST",
@@ -2929,24 +3166,24 @@
           "name": "authVerifyCodeResponseSchema",
           "direction": "response",
           "shared": true,
-          "input": "{ isNewUser: false, user: { ...user, profileComplete } }",
+          "input": "{\n      isNewUser: false,\n      user: { ...user, profileComplete },\n    }",
           "fields": []
         }
       ],
       "eventSchemas": [],
       "rateLimits": [
         {
-          "expression": "this.consumeLimit(\"auth_verify_email\", emailHash, 10, 10 * 60 * 1000)"
+          "expression": "this.consumeLimit('auth_verify_email', emailHash, 10, 10 * 60 * 1000)"
         },
         {
-          "expression": "this.consumeLimit(\"auth_verify_ip\", ipHash, 20, 10 * 60 * 1000)"
+          "expression": "this.consumeLimit('auth_verify_ip', ipHash, 20, 10 * 60 * 1000)"
         }
       ],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:282"
+      "source": "backend/gateway/src/identity.controller.ts:606"
     },
     {
       "method": "POST",
@@ -3018,14 +3255,14 @@
       "eventSchemas": [],
       "rateLimits": [
         {
-          "expression": "this.consumeLimit(\"auth_signup_ip\", hmac(this.codePepper, request.ip || \"unknown\"), 10, 60 * 60 * 1000)"
+          "expression": "this.consumeLimit(\n      'auth_signup_ip',\n      hmac(this.codePepper, request.ip || 'unknown'),\n      10,\n      60 * 60 * 1000\n    )"
         }
       ],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:343"
+      "source": "backend/gateway/src/identity.controller.ts:685"
     },
     {
       "method": "POST",
@@ -3074,17 +3311,17 @@
       "eventSchemas": [],
       "rateLimits": [
         {
-          "expression": "this.consumeLimit(\"auth_refresh_token\", tokenHash, 30, 10 * 60 * 1000)"
+          "expression": "this.consumeLimit('auth_refresh_token', tokenHash, 30, 10 * 60 * 1000)"
         },
         {
-          "expression": "this.consumeLimit(\"auth_refresh_ip\", hmac(this.codePepper, request.ip || \"unknown\"), 60, 10 * 60 * 1000)"
+          "expression": "this.consumeLimit(\n      'auth_refresh_ip',\n      hmac(this.codePepper, request.ip || 'unknown'),\n      60,\n      10 * 60 * 1000\n    )"
         }
       ],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:427"
+      "source": "backend/gateway/src/identity.controller.ts:792"
     },
     {
       "method": "GET",
@@ -3114,7 +3351,7 @@
           "name": "authSessionSchema",
           "direction": "response",
           "shared": true,
-          "input": "{\n      id: row.id,\n      createdAt: isoDate(row.created_at),\n      lastUsedAt: row.last_used_at === null ? null : isoDate(row.last_used_at),\n      expiresAt: isoDate(row.expires_at),\n      current: row.id === request.user?.sessionId,\n    }",
+          "input": "{\n        id: row.id,\n        createdAt: isoDate(row.created_at),\n        lastUsedAt: row.last_used_at === null ? null : isoDate(row.last_used_at),\n        expiresAt: isoDate(row.expires_at),\n        current: row.id === request.user?.sessionId,\n      }",
           "fields": [
             "createdAt",
             "current",
@@ -3130,7 +3367,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:516"
+      "source": "backend/gateway/src/identity.controller.ts:886"
     },
     {
       "method": "GET",
@@ -3160,7 +3397,7 @@
           "name": "sessionDeviceSchema",
           "direction": "response",
           "shared": true,
-          "input": "result.rows.map((row) => ({\n      id: row.id,\n      createdAt: isoDate(row.created_at),\n      lastUsedAt: row.last_used_at === null ? null : isoDate(row.last_used_at),\n      expiresAt: isoDate(row.expires_at),\n      current: row.id === request.user?.sessionId,\n      device: row.device_label,\n      browser: row.browser_label,\n    }))",
+          "input": "result.rows.map((row) => ({\n        id: row.id,\n        createdAt: isoDate(row.created_at),\n        lastUsedAt: row.last_used_at === null ? null : isoDate(row.last_used_at),\n        expiresAt: isoDate(row.expires_at),\n        current: row.id === request.user?.sessionId,\n        device: row.device_label,\n        browser: row.browser_label,\n      }))",
           "fields": [
             "browser",
             "createdAt",
@@ -3178,7 +3415,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:534"
+      "source": "backend/gateway/src/identity.controller.ts:906"
     },
     {
       "method": "POST",
@@ -3237,17 +3474,17 @@
       "eventSchemas": [],
       "rateLimits": [
         {
-          "expression": "this.consumeLimit(\"email_change_user\", userId, 3, 60 * 60 * 1000)"
+          "expression": "this.consumeLimit('email_change_user', userId, 3, 60 * 60 * 1000)"
         },
         {
-          "expression": "this.consumeLimit(\"email_change_ip\", hmac(this.codePepper, request.ip || \"unknown\"), 10, 60 * 60 * 1000)"
+          "expression": "this.consumeLimit(\n      'email_change_ip',\n      hmac(this.codePepper, request.ip || 'unknown'),\n      10,\n      60 * 60 * 1000\n    )"
         }
       ],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:554"
+      "source": "backend/gateway/src/identity.controller.ts:928"
     },
     {
       "method": "POST",
@@ -3306,14 +3543,14 @@
       "eventSchemas": [],
       "rateLimits": [
         {
-          "expression": "this.consumeLimit(\"email_change_verify\", userId, 10, 10 * 60 * 1000)"
+          "expression": "this.consumeLimit('email_change_verify', userId, 10, 10 * 60 * 1000)"
         }
       ],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:596"
+      "source": "backend/gateway/src/identity.controller.ts:979"
     },
     {
       "method": "DELETE",
@@ -3356,7 +3593,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:638"
+      "source": "backend/gateway/src/identity.controller.ts:1029"
     },
     {
       "method": "POST",
@@ -3398,7 +3635,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:651"
+      "source": "backend/gateway/src/identity.controller.ts:1042"
     },
     {
       "method": "GET",
@@ -3457,14 +3694,14 @@
       "eventSchemas": [],
       "rateLimits": [
         {
-          "expression": "this.consumeLimit(\"username_available_ip\", ipHash, 30, 60 * 60 * 1000)"
+          "expression": "this.consumeLimit('username_available_ip', ipHash, 30, 60 * 60 * 1000)"
         }
       ],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:664"
+      "source": "backend/gateway/src/identity.controller.ts:1058"
     },
     {
       "method": "GET",
@@ -3520,7 +3757,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:678"
+      "source": "backend/gateway/src/identity.controller.ts:1072"
     },
     {
       "method": "GET",
@@ -3586,7 +3823,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:710"
+      "source": "backend/gateway/src/identity.controller.ts:1104"
     },
     {
       "method": "GET",
@@ -3619,7 +3856,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:717"
+      "source": "backend/gateway/src/identity.controller.ts:1111"
     },
     {
       "method": "PATCH",
@@ -3718,7 +3955,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:734"
+      "source": "backend/gateway/src/identity.controller.ts:1135"
     },
     {
       "method": "GET",
@@ -3748,7 +3985,7 @@
           "name": "userSettingsSchema",
           "direction": "response",
           "shared": true,
-          "input": "{\n      dmPolicy: row.dm_privacy === \"everyone\" || row.dm_privacy === \"none\" ? row.dm_privacy : \"communities\",\n      showOnline: row.appear_offline !== true,\n      showBirthday: row.birthday_opt_in === true,\n      showCommunities: row.show_communities === true,\n      discoverable: row.discoverable !== false,\n      notifications: row.notification_settings,\n    }",
+          "input": "{\n      dmPolicy:\n        row.dm_privacy === 'everyone' || row.dm_privacy === 'none' ? row.dm_privacy : 'communities',\n      showOnline: row.appear_offline !== true,\n      showBirthday: row.birthday_opt_in === true,\n      showCommunities: row.show_communities === true,\n      discoverable: row.discoverable !== false,\n      notifications: row.notification_settings,\n    }",
           "fields": [
             "discoverable",
             "dmPolicy",
@@ -3765,7 +4002,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:773"
+      "source": "backend/gateway/src/identity.controller.ts:1174"
     },
     {
       "method": "PATCH",
@@ -3837,7 +4074,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:791"
+      "source": "backend/gateway/src/identity.controller.ts:1193"
     },
     {
       "method": "GET",
@@ -3869,7 +4106,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:819"
+      "source": "backend/gateway/src/identity.controller.ts:1224"
     },
     {
       "method": "POST",
@@ -3911,7 +4148,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:833"
+      "source": "backend/gateway/src/identity.controller.ts:1240"
     },
     {
       "method": "DELETE",
@@ -3954,7 +4191,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:854"
+      "source": "backend/gateway/src/identity.controller.ts:1270"
     },
     {
       "method": "POST",
@@ -3996,7 +4233,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:867"
+      "source": "backend/gateway/src/identity.controller.ts:1283"
     },
     {
       "method": "DELETE",
@@ -4029,7 +4266,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:884"
+      "source": "backend/gateway/src/identity.controller.ts:1300"
     },
     {
       "method": "GET",
@@ -4206,7 +4443,25 @@
         }
       ],
       "requestSchemas": [],
-      "responseSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "updateCommunitySchema",
+          "direction": "response",
+          "shared": false,
+          "input": "body",
+          "fields": [
+            "avatar",
+            "bannerUrl",
+            "blurb",
+            "category",
+            "description",
+            "isPublic",
+            "joinPolicy",
+            "name",
+            "schoolName"
+          ]
+        }
+      ],
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
@@ -4852,7 +5107,15 @@
         }
       ],
       "requestSchemas": [],
-      "responseSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "communityRoleSchema",
+          "direction": "response",
+          "shared": false,
+          "input": "role",
+          "fields": []
+        }
+      ],
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
@@ -5133,7 +5396,19 @@
         }
       ],
       "requestSchemas": [],
-      "responseSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "assetPermissionsSchema",
+          "direction": "response",
+          "shared": false,
+          "input": "body",
+          "fields": [
+            "canPin",
+            "canPost",
+            "canRead"
+          ]
+        }
+      ],
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
@@ -7303,7 +7578,15 @@
         }
       ],
       "requestSchemas": [],
-      "responseSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "reportStatusSchema",
+          "direction": "response",
+          "shared": false,
+          "input": "statusValue",
+          "fields": []
+        }
+      ],
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",

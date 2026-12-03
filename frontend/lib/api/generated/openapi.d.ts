@@ -332,6 +332,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/google/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Complete Google sign-in callback
+         * @description Exchanges the authorization code server-side, verifies the ID token and redirects without exposing tokens.
+         */
+        get: operations["Identity_googleCallback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/google/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start Google sign-in with OpenID Connect
+         * @description Starts an Authorization Code flow with PKCE and stores single-use state in a short-lived HttpOnly cookie.
+         */
+        get: operations["Identity_startGoogle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/logout": {
         parameters: {
             query?: never;
@@ -2020,6 +2060,26 @@ export interface components {
             /** @constant */
             ok: true;
         };
+        authGoogleCallbackQuerySchema: {
+            authuser?: string;
+            code?: string;
+            error?: string;
+            include_granted_scopes?: string;
+            prompt?: string;
+            scope?: string;
+            state?: string;
+        };
+        authGoogleSignupTicketSchema: {
+            schoolId?: string;
+            signupTicket: string;
+        };
+        authGoogleStartQuerySchema: {
+            /**
+             * @default login
+             * @enum {string}
+             */
+            mode: "login" | "signup";
+        };
         authRequestCodeRequestSchema: {
             /** Format: email */
             email: string;
@@ -2895,7 +2955,7 @@ export interface operations {
             query?: {
                 q?: string;
                 cursor?: string;
-                limit?: string;
+                limit?: number;
             };
             header?: never;
             path: {
@@ -3231,6 +3291,75 @@ export interface operations {
         responses: {
             /** @description Successful response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
+    Identity_googleCallback: {
+        parameters: {
+            query?: {
+                code?: string;
+                state?: string;
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirects to the login, signup setup, or Home route on the frontend. */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
+    Identity_startGoogle: {
+        parameters: {
+            query?: {
+                mode?: "login" | "signup";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirects to Google's authorization endpoint. */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Google sign-in is disabled. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4635,7 +4764,7 @@ export interface operations {
             query?: {
                 q?: string;
                 cursor?: string;
-                limit?: string;
+                limit?: number;
             };
             header?: never;
             path: {

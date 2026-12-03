@@ -75,7 +75,7 @@ const handlerHints: Record<string, RegExp> = {
 };
 
 const publicMethods = new Set([
-  "requestCode", "verifyCode", "signup", "usernameAvailable", "listSchools",
+  "googleStart", "googleCallback", "requestCode", "verifyCode", "signup", "usernameAvailable", "listSchools",
   "exploreCommunities", "getCommunity", "getProfile", "getProfileProjects",
   "getProfileActivity", "getProfileBadges", "sharedCommunities", "getPublicRank", "refreshSession",
 ]);

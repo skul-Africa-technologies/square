@@ -1,9 +1,11 @@
-import type { ApiError, MentionScope, ReactionScope } from "@square/shared";
-import type { ApiClient, UploadSignRequest } from "./types";
-import { ClientApiError } from "./errors";
-import { appConfig } from "../config";
-import { CSRF_HEADER, getCsrfToken } from "../csrf";
+import type { ApiError, MentionScope, ReactionScope } from '@square/shared';
+import type { ApiClient, UploadSignRequest } from './types';
+import { ClientApiError } from './errors';
+import { appConfig } from '../config';
+import { CSRF_HEADER, getCsrfToken } from '../csrf';
 import {
+  authGoogleStartQuerySchema,
+  authGoogleCallbackQuerySchema,
   authRequestCodeRequestSchema,
   authRequestCodeResponseSchema,
   authSessionSchema,
@@ -41,15 +43,16 @@ import {
   dmMessageQuerySchema,
   feedbackRequestSchema,
   communityNotificationSchema,
-} from "@square/shared";
+} from '@square/shared';
 
 let refreshInFlight: Promise<boolean> | undefined;
 
 function requestHeaders(init?: RequestInit) {
-  const method = (init?.method || "GET").toUpperCase();
+  const method = (init?.method || 'GET').toUpperCase();
   const headers = new Headers(init?.headers);
-  if (init?.body != null && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
-  if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+  if (init?.body != null && !headers.has('Content-Type'))
+    headers.set('Content-Type', 'application/json');
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
     const csrf = getCsrfToken();
     if (csrf) headers.set(CSRF_HEADER, csrf);
   }
@@ -59,13 +62,14 @@ function requestHeaders(init?: RequestInit) {
 const REQUEST_TIMEOUT_MS = Number(process.env.NEXT_PUBLIC_REQUEST_TIMEOUT_MS) || 20_000;
 const MAX_GET_RETRIES = 3;
 
-const retryDelay = (attempt: number) => new Promise((resolve) => {
-  setTimeout(resolve, 250 * 2 ** attempt);
-});
+const retryDelay = (attempt: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 250 * 2 ** attempt);
+  });
 
 async function performRequest(path: string, init?: RequestInit) {
   const { method, headers } = requestHeaders(init);
-  const maxAttempts = method === "GET" ? MAX_GET_RETRIES + 1 : 1;
+  const maxAttempts = method === 'GET' ? MAX_GET_RETRIES + 1 : 1;
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -74,11 +78,11 @@ async function performRequest(path: string, init?: RequestInit) {
         ...init,
         method,
         headers,
-        credentials: "include",
-        cache: "no-store",
+        credentials: 'include',
+        cache: 'no-store',
         signal: controller.signal,
       });
-      if (method === "GET" && response.status >= 500 && attempt < maxAttempts - 1) {
+      if (method === 'GET' && response.status >= 500 && attempt < maxAttempts - 1) {
         await response.body?.cancel();
         await retryDelay(attempt);
         continue;
@@ -86,53 +90,53 @@ async function performRequest(path: string, init?: RequestInit) {
       return response;
     } catch (error: unknown) {
       if (attempt === maxAttempts - 1) {
-        if (error instanceof DOMException && error.name === "AbortError") {
-          throw new ClientApiError({ code: "timeout", message: `Request timed out after ${REQUEST_TIMEOUT_MS / 1000}s` });
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          throw new ClientApiError({
+            code: 'timeout',
+            message: `Request timed out after ${REQUEST_TIMEOUT_MS / 1000}s`,
+          });
         }
-        throw new ClientApiError({ code: "network", message: "Cannot reach the server" });
+        throw new ClientApiError({ code: 'network', message: 'Cannot reach the server' });
       }
       await retryDelay(attempt);
     } finally {
       clearTimeout(timer);
     }
   }
-  throw new ClientApiError({ code: "network", message: "Cannot reach the server" });
+  throw new ClientApiError({ code: 'network', message: 'Cannot reach the server' });
 }
 
 function shouldRefresh(path: string) {
-  return ![
-    "/auth/request-code",
-    "/auth/verify-code",
-    "/auth/signup",
-    "/auth/refresh",
-  ].some(authPath => path === authPath || path.startsWith(`${authPath}/`));
+  return !['/auth/request-code', '/auth/verify-code', '/auth/signup', '/auth/refresh'].some(
+    (authPath) => path === authPath || path.startsWith(`${authPath}/`)
+  );
 }
 
 function apiErrorFromResponse(data: unknown): ApiError {
-  const envelope = data && typeof data === "object" && "error" in data
-    ? data.error
-    : data;
+  const envelope = data && typeof data === 'object' && 'error' in data ? data.error : data;
   if (
     envelope &&
-    typeof envelope === "object" &&
-    "code" in envelope &&
-    typeof envelope.code === "string" &&
-    "message" in envelope &&
-    typeof envelope.message === "string"
+    typeof envelope === 'object' &&
+    'code' in envelope &&
+    typeof envelope.code === 'string' &&
+    'message' in envelope &&
+    typeof envelope.message === 'string'
   ) {
     return {
       code: envelope.code,
       message: envelope.message,
-      ...("field" in envelope && typeof envelope.field === "string" ? { field: envelope.field } : {}),
+      ...('field' in envelope && typeof envelope.field === 'string'
+        ? { field: envelope.field }
+        : {}),
     };
   }
-  return { code: "ERROR", message: "Request failed" };
+  return { code: 'ERROR', message: 'Request failed' };
 }
 
 async function refreshSession() {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
-      const response = await performRequest("/auth/refresh", { method: "POST" });
+      const response = await performRequest('/auth/refresh', { method: 'POST' });
       if (response.status === 401 || response.status === 403) return false;
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as unknown;
@@ -148,7 +152,7 @@ async function refreshSession() {
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   let res = await performRequest(path, init);
-  if (res.status === 401 && shouldRefresh(path) && await refreshSession()) {
+  if (res.status === 401 && shouldRefresh(path) && (await refreshSession())) {
     res = await performRequest(path, init);
   }
   const data = (await res.json().catch(() => ({}))) as unknown;
@@ -159,34 +163,60 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const realApi: ApiClient = {
+  googleStart: async (mode) => {
+    const query = authGoogleStartQuerySchema.parse({ mode });
+    await req(`/auth/google/start?mode=${encodeURIComponent(query.mode)}`, { method: 'GET', redirect: 'manual' });
+  },
+  googleCallback: async (params) => {
+    const query = authGoogleCallbackQuerySchema.parse(params);
+    const search = new URLSearchParams();
+    if (query.code) search.set('code', query.code);
+    if (query.state) search.set('state', query.state);
+    if (query.error) search.set('error', query.error);
+    await req(`/auth/google/callback${search.size ? `?${search.toString()}` : ''}`, {
+      method: 'GET',
+      redirect: 'manual',
+    });
+  },
   requestCode: async (email) => {
     const request = authRequestCodeRequestSchema.parse({ email });
-    const response: unknown = await req("/auth/request-code", { method: "POST", body: JSON.stringify(request) });
+    const response: unknown = await req('/auth/request-code', {
+      method: 'POST',
+      body: JSON.stringify(request),
+    });
     return authRequestCodeResponseSchema.parse(response);
   },
   verifyCode: async (email, code) => {
     const request = authVerifyCodeRequestSchema.parse({ email, code });
-    const response: unknown = await req("/auth/verify-code", { method: "POST", body: JSON.stringify(request) });
+    const response: unknown = await req('/auth/verify-code', {
+      method: 'POST',
+      body: JSON.stringify(request),
+    });
     return authVerifyCodeResponseSchema.parse(response);
   },
   signup: async (data) => {
     const request = authSignupRequestSchema.parse(data);
-    const response: unknown = await req("/auth/signup", { method: "POST", body: JSON.stringify(request) });
+    const response: unknown = await req('/auth/signup', {
+      method: 'POST',
+      body: JSON.stringify(request),
+    });
     return authSignupResponseSchema.parse(response);
   },
-  listSessions: async () => authSessionSchema.array().parse(await req("/auth/sessions")),
+  listSessions: async () => authSessionSchema.array().parse(await req('/auth/sessions')),
   revokeSession: async (id) => {
-    await req(`/auth/sessions/${encodeURIComponent(id)}`, { method: "DELETE" });
+    await req(`/auth/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
   logout: async () => {
-    await req("/auth/logout", { method: "POST" });
+    await req('/auth/logout', { method: 'POST' });
   },
   logoutAll: async () => {
-    await req("/auth/logout-all", { method: "POST" });
+    await req('/auth/logout-all', { method: 'POST' });
   },
   usernameAvailable: async (username) => {
-    const query = usernameAvailableQuerySchema.parse({ u: username.replace(/^#/, "") });
-    const response: unknown = await req(`/users/username-available?u=${encodeURIComponent(query.u)}`);
+    const query = usernameAvailableQuerySchema.parse({ u: username.replace(/^#/, '') });
+    const response: unknown = await req(
+      `/users/username-available?u=${encodeURIComponent(query.u)}`
+    );
     return usernameAvailableResponseSchema.parse(response);
   },
   listSchools: async (query) => {
@@ -196,50 +226,66 @@ export const realApi: ApiClient = {
     const response: unknown = await req(`/schools?q=${encodeURIComponent(parsed.q)}`);
     return schoolSchema.array().parse(response);
   },
-  me: async () => userSchema.parse(await req("/me")),
+  me: async () => userSchema.parse(await req('/me')),
   updateMe: async (data) => {
     const body = userUpdateSchema.parse(data);
-    return userSchema.parse(await req("/me", { method: "PATCH", body: JSON.stringify(body) }));
+    return userSchema.parse(await req('/me', { method: 'PATCH', body: JSON.stringify(body) }));
   },
-  getSettings: async () => userSettingsSchema.parse(await req("/me/settings")),
+  getSettings: async () => userSettingsSchema.parse(await req('/me/settings')),
   updateSettings: async (data) => {
     const body = userSettingsUpdateSchema.parse(data);
-    return userSettingsSchema.parse(await req("/me/settings", { method: "PATCH", body: JSON.stringify(body) }));
+    return userSettingsSchema.parse(
+      await req('/me/settings', { method: 'PATCH', body: JSON.stringify(body) })
+    );
   },
-  listSessionDevices: async () => sessionDeviceSchema.array().parse(await req("/me/sessions")),
+  listSessionDevices: async () => sessionDeviceSchema.array().parse(await req('/me/sessions')),
   startEmailChange: async (email) => {
     const body = emailChangeStartSchema.parse({ email });
-    const response: unknown = await req("/me/email-change/start", { method: "POST", body: JSON.stringify(body) });
+    const response: unknown = await req('/me/email-change/start', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
     return apiOkResponseSchema.parse(response);
   },
   verifyEmailChange: async (code) => {
     const body = emailChangeVerifySchema.parse({ code });
-    const response: unknown = await req("/me/email-change/verify", { method: "POST", body: JSON.stringify(body) });
+    const response: unknown = await req('/me/email-change/verify', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
     return apiOkResponseSchema.parse(response);
   },
   // PROPOSED: settings redesign
   sendFeedback: async (data) => {
     const body = feedbackRequestSchema.parse(data);
-    const response: unknown = await req("/feedback", { method: "POST", body: JSON.stringify(body) });
+    const response: unknown = await req('/feedback', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
     return apiOkResponseSchema.parse(response);
   },
   // PROPOSED: settings redesign
-  deleteAccount: async (username) => req("/me", { method: "DELETE", body: JSON.stringify({ username }) }),
+  deleteAccount: async (username) =>
+    req('/me', { method: 'DELETE', body: JSON.stringify({ username }) }),
   // PROPOSED: settings redesign
   setCommunityNotification: async (communityId, value) => {
     const valid = communityNotificationSchema.parse(value);
-    const response: unknown = await req(`/me/communities/${encodeURIComponent(communityId)}/notification`, { method: "PATCH", body: JSON.stringify({ value: valid }) });
+    const response: unknown = await req(
+      `/me/communities/${encodeURIComponent(communityId)}/notification`,
+      { method: 'PATCH', body: JSON.stringify({ value: valid }) }
+    );
     return apiOkResponseSchema.parse(response);
   },
 
   // PROPOSED: not in backend doc
-  createCommunity: (data) => req("/communities", { method: "POST", body: JSON.stringify(data) }),
+  createCommunity: (data) => req('/communities', { method: 'POST', body: JSON.stringify(data) }),
   // PROPOSED: not in backend doc
   getCommunity: (id) => req(`/communities/${id}`),
   // PROPOSED: not in backend doc
-  joinCommunity: (id) => req(`/communities/${id}/join`, { method: "POST" }),
+  joinCommunity: (id) => req(`/communities/${id}/join`, { method: 'POST' }),
   // PROPOSED: not in backend doc
-  leaveCommunity: (id) => req(`/communities/${encodeURIComponent(id)}/membership`, { method: "DELETE" }),
+  leaveCommunity: (id) =>
+    req(`/communities/${encodeURIComponent(id)}/membership`, { method: 'DELETE' }),
   // PROPOSED: not in backend doc
   listCommunityMembers: (id) => req(`/communities/${id}/members`),
   // PROPOSED: not in backend doc
@@ -247,13 +293,13 @@ export const realApi: ApiClient = {
   // PROPOSED: not in backend doc
   exploreCommunities: (params) => {
     const qs = new URLSearchParams();
-    if (params?.q) qs.set("q", params.q);
-    if (params?.category) qs.set("category", params.category);
-    if (params?.sort) qs.set("sort", params.sort);
-    if (params?.school) qs.set("school", params.school);
-    if (params?.cursor) qs.set("cursor", params.cursor);
+    if (params?.q) qs.set('q', params.q);
+    if (params?.category) qs.set('category', params.category);
+    if (params?.sort) qs.set('sort', params.sort);
+    if (params?.school) qs.set('school', params.school);
+    if (params?.cursor) qs.set('cursor', params.cursor);
     const q = qs.toString();
-    return req(`/explore/communities${q ? `?${q}` : ""}`);
+    return req(`/explore/communities${q ? `?${q}` : ''}`);
   },
 
   // PROPOSED: not in backend doc
@@ -261,35 +307,55 @@ export const realApi: ApiClient = {
   // PROPOSED: not in backend doc
   listCommunityAssets: (slug) => req(`/communities/${encodeURIComponent(slug)}/assets`),
   // PROPOSED: not in backend doc
-  addAsset: (communitySlug, catalogKey) => req(`/communities/${encodeURIComponent(communitySlug)}/assets`, { method: "POST", body: JSON.stringify({ catalogKey }) }),
+  addAsset: (communitySlug, catalogKey) =>
+    req(`/communities/${encodeURIComponent(communitySlug)}/assets`, {
+      method: 'POST',
+      body: JSON.stringify({ catalogKey }),
+    }),
   // PROPOSED: not in backend doc
-  reorderCommunityAssets: (slug, assetIds) => req(`/communities/${encodeURIComponent(slug)}/assets/order`, { method: "PUT", body: JSON.stringify({ assetIds }) }),
+  reorderCommunityAssets: (slug, assetIds) =>
+    req(`/communities/${encodeURIComponent(slug)}/assets/order`, {
+      method: 'PUT',
+      body: JSON.stringify({ assetIds }),
+    }),
   // PROPOSED: not in backend doc
-  deleteAsset: (assetId) => req(`/assets/${assetId}`, { method: "DELETE" }),
+  deleteAsset: (assetId) => req(`/assets/${assetId}`, { method: 'DELETE' }),
   // PROPOSED: not in backend doc
-  updateAssetPermissions: (assetId, permissions) => req(`/assets/${assetId}/permissions`, { method: "PATCH", body: JSON.stringify({ permissions }) }),
+  updateAssetPermissions: (assetId, permissions) =>
+    req(`/assets/${assetId}/permissions`, {
+      method: 'PATCH',
+      body: JSON.stringify({ permissions }),
+    }),
   // PROPOSED: not in backend doc
-  markAssetRead: (assetId) => req(`/assets/${assetId}/read`, { method: "POST" }),
+  markAssetRead: (assetId) => req(`/assets/${assetId}/read`, { method: 'POST' }),
 
   // PROPOSED: not in backend doc
-  listPosts: (assetId, opts) => req(`/assets/${assetId}/posts${opts?.after ? `?after=${encodeURIComponent(opts.after)}` : opts?.cursor ? `?cursor=${encodeURIComponent(opts.cursor)}` : ""}`),
+  listPosts: (assetId, opts) =>
+    req(
+      `/assets/${assetId}/posts${opts?.after ? `?after=${encodeURIComponent(opts.after)}` : opts?.cursor ? `?cursor=${encodeURIComponent(opts.cursor)}` : ''}`
+    ),
   // PROPOSED: not in backend doc (reply fields)
-  createPost: (assetId, data) => req(`/assets/${assetId}/posts`, { method: "POST", body: JSON.stringify(data) }),
+  createPost: (assetId, data) =>
+    req(`/assets/${assetId}/posts`, { method: 'POST', body: JSON.stringify(data) }),
   // PROPOSED: not in backend doc
   listItems: (assetId) => req(`/assets/${assetId}/items`),
   // PROPOSED: not in backend doc
-  createItem: (assetId, data) => req(`/assets/${assetId}/items`, { method: "POST", body: JSON.stringify(data) }),
+  createItem: (assetId, data) =>
+    req(`/assets/${assetId}/items`, { method: 'POST', body: JSON.stringify(data) }),
   // PROPOSED: not in backend doc
-  deleteItem: (assetId, itemId) => req(`/assets/${assetId}/items/${itemId}`, { method: "DELETE" }),
+  deleteItem: (assetId, itemId) => req(`/assets/${assetId}/items/${itemId}`, { method: 'DELETE' }),
   signUpload: async (data: UploadSignRequest) => {
     const body = uploadSignRequestSchema.parse(data);
-    return uploadSignResponseSchema.parse(await req("/uploads/sign", { method: "POST", body: JSON.stringify(body) }));
+    return uploadSignResponseSchema.parse(
+      await req('/uploads/sign', { method: 'POST', body: JSON.stringify(body) })
+    );
   },
 
   // PROPOSED: not in backend doc
   listProjects: (assetId) => req(`/assets/${assetId}/projects`),
   // PROPOSED: not in backend doc
-  createProject: (assetId, data) => req(`/assets/${assetId}/projects`, { method: "POST", body: JSON.stringify(data) }),
+  createProject: (assetId, data) =>
+    req(`/assets/${assetId}/projects`, { method: 'POST', body: JSON.stringify(data) }),
   // PROPOSED: not in backend doc
   listCampaigns: (assetId) => req(`/assets/${assetId}/campaigns`),
   // PROPOSED: not in backend doc
@@ -297,56 +363,84 @@ export const realApi: ApiClient = {
 
   getPublicRank: (username) => req(`/users/${encodeURIComponent(username)}/rank`),
   getMyRank: () => req(`/me/rank`),
-  markRankSeen: () => req(`/me/rank/seen`, { method: "POST" }),
+  markRankSeen: () => req(`/me/rank/seen`, { method: 'POST' }),
 
   // PROPOSED: not in backend doc
   listConversations: () => req(`/dm/conversations`),
   // PROPOSED: not in backend doc
-  getOrCreateConversation: (username) => req(`/dm/conversations`, { method: "POST", body: JSON.stringify({ username }) }),
+  getOrCreateConversation: (username) =>
+    req(`/dm/conversations`, { method: 'POST', body: JSON.stringify({ username }) }),
   // PROPOSED: not in backend doc
   getConversation: (id) => req(`/dm/conversations/${id}`),
   // PROPOSED: not in backend doc
   listMessages: (conversationId, opts) => {
     const query = dmMessageQuerySchema.parse(opts ?? {});
-    return req(`/dm/conversations/${conversationId}/messages${query.after ? `?after=${encodeURIComponent(query.after)}` : ""}`);
+    return req(
+      `/dm/conversations/${conversationId}/messages${query.after ? `?after=${encodeURIComponent(query.after)}` : ''}`
+    );
   },
   // PROPOSED: not in backend doc (reply fields)
-  sendMessage: (conversationId, text, opts) => req(`/dm/conversations/${conversationId}/messages`, { method: "POST", body: JSON.stringify({ text, ...opts }) }),
+  sendMessage: (conversationId, text, opts) =>
+    req(`/dm/conversations/${conversationId}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ text, ...opts }),
+    }),
   // PROPOSED: not in backend doc
-  deleteMessage: (conversationId, messageId) => req(`/dm/conversations/${conversationId}/messages/${messageId}`, { method: "DELETE" }),
+  deleteMessage: (conversationId, messageId) =>
+    req(`/dm/conversations/${conversationId}/messages/${messageId}`, { method: 'DELETE' }),
   // PROPOSED: not in backend doc
-  setMyReaction: async (scope: ReactionScope, roomId: string, messageId: string, emoji: string, clientId: string) => {
+  setMyReaction: async (
+    scope: ReactionScope,
+    roomId: string,
+    messageId: string,
+    emoji: string,
+    clientId: string
+  ) => {
     const normalizedEmoji = normalizeReactionEmoji(emoji);
-    if (!normalizedEmoji.trim()) throw new Error("setMyReaction requires a non-empty emoji");
+    if (!normalizedEmoji.trim()) throw new Error('setMyReaction requires a non-empty emoji');
     const body = reactionMeBodySchema.parse({ emoji: normalizedEmoji });
-    const root = scope === "dm" ? "/dm/messages" : "/messages";
+    const root = scope === 'dm' ? '/dm/messages' : '/messages';
     const path = `${root}/${encodeURIComponent(messageId)}/reactions/me`;
-    const response: unknown = await req(path, { method: "PUT", body: JSON.stringify(body), headers: { "Idempotency-Key": clientId } });
+    const response: unknown = await req(path, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+      headers: { 'Idempotency-Key': clientId },
+    });
     return reactionSummaryResponseSchema.parse(response);
   },
-  removeMyReaction: async (scope: ReactionScope, roomId: string, messageId: string, clientId: string) => {
-    const root = scope === "dm" ? "/dm/messages" : "/messages";
+  removeMyReaction: async (
+    scope: ReactionScope,
+    roomId: string,
+    messageId: string,
+    clientId: string
+  ) => {
+    const root = scope === 'dm' ? '/dm/messages' : '/messages';
     const path = `${root}/${encodeURIComponent(messageId)}/reactions/me`;
-    const response: unknown = await req(path, { method: "DELETE", headers: { "Idempotency-Key": clientId } });
+    const response: unknown = await req(path, {
+      method: 'DELETE',
+      headers: { 'Idempotency-Key': clientId },
+    });
     return reactionSummaryResponseSchema.parse(response);
   },
   // PROPOSED: not in backend doc
   listReactionUsers: async (scope, roomId, messageId, emoji, cursor) => {
     const request = reactionPathSchema.parse({ scope, roomId, messageId, emoji });
     const query = reactionUsersQuerySchema.parse({ cursor });
-    const root = request.scope === "dm" ? "/dm/messages" : "/messages";
+    const root = request.scope === 'dm' ? '/dm/messages' : '/messages';
     const params = new URLSearchParams();
-    if (query.cursor) params.set("cursor", query.cursor);
-    const response: unknown = await req(`${root}/${encodeURIComponent(request.messageId)}/reactions/${encodeURIComponent(request.emoji)}/users${params.size ? `?${params}` : ""}`);
+    if (query.cursor) params.set('cursor', query.cursor);
+    const response: unknown = await req(
+      `${root}/${encodeURIComponent(request.messageId)}/reactions/${encodeURIComponent(request.emoji)}/users${params.size ? `?${params}` : ''}`
+    );
     return reactionUsersPageSchema.parse(response);
   },
   // PROPOSED: not in backend doc
   subscribeReactionEvents: (scope, roomId, listener) => {
     const source = new EventSource(`${appConfig.apiUrl}/stream`, { withCredentials: true });
     void fetch(`${appConfig.apiUrl}/stream/rooms`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify({ scope, roomId }),
     }).catch(() => undefined);
     const onReaction = (message: MessageEvent<string>) => {
@@ -354,16 +448,16 @@ export const realApi: ApiClient = {
         const event: unknown = JSON.parse(message.data);
         listener(reactionStreamEventSchema.parse(event));
       } catch (error) {
-        console.error("Could not parse reaction.updated event", error);
+        console.error('Could not parse reaction.updated event', error);
       }
     };
-    source.addEventListener("reaction.updated", onReaction as EventListener);
-    source.addEventListener("reaction.resync", onReaction as EventListener);
+    source.addEventListener('reaction.updated', onReaction as EventListener);
+    source.addEventListener('reaction.resync', onReaction as EventListener);
     return () => {
       void fetch(`${appConfig.apiUrl}/stream/rooms`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ scope, roomId }),
       }).catch(() => undefined);
       source.close();
@@ -372,7 +466,10 @@ export const realApi: ApiClient = {
   // PROPOSED: not in backend doc
   listMentions: async (scope: MentionScope, roomId: string) => {
     const validScope = mentionScopeSchema.parse(scope);
-    const root = validScope === "dm" ? `/dm/conversations/${encodeURIComponent(roomId)}` : `/assets/${encodeURIComponent(roomId)}`;
+    const root =
+      validScope === 'dm'
+        ? `/dm/conversations/${encodeURIComponent(roomId)}`
+        : `/assets/${encodeURIComponent(roomId)}`;
     const response: unknown = await req(`${root}/mentions?unread=true`);
     return mentionRecordSchema.array().parse(response);
   },
@@ -380,59 +477,92 @@ export const realApi: ApiClient = {
   markMentionsSeen: async (scope: MentionScope, roomId: string, data, options) => {
     const validScope = mentionScopeSchema.parse(scope);
     const request = mentionSeenRequestSchema.parse(data);
-    const root = validScope === "dm" ? `/dm/conversations/${encodeURIComponent(roomId)}` : `/assets/${encodeURIComponent(roomId)}`;
-    const response: unknown = await req(`${root}/mentions/seen`, { method: "POST", body: JSON.stringify(request), keepalive: options?.keepalive });
+    const root =
+      validScope === 'dm'
+        ? `/dm/conversations/${encodeURIComponent(roomId)}`
+        : `/assets/${encodeURIComponent(roomId)}`;
+    const response: unknown = await req(`${root}/mentions/seen`, {
+      method: 'POST',
+      body: JSON.stringify(request),
+      keepalive: options?.keepalive,
+    });
     return apiOkResponseSchema.parse(response);
   },
   // PROPOSED: not in backend doc
   mentionableMembers: async (scope: MentionScope, roomId: string, params) => {
     const validScope = mentionScopeSchema.parse(scope);
     const query = mentionableQuerySchema.parse(params || {});
-    const root = validScope === "dm" ? `/dm/conversations/${encodeURIComponent(roomId)}` : `/assets/${encodeURIComponent(roomId)}`;
+    const root =
+      validScope === 'dm'
+        ? `/dm/conversations/${encodeURIComponent(roomId)}`
+        : `/assets/${encodeURIComponent(roomId)}`;
     const searchParams = new URLSearchParams();
-    if (query.q) searchParams.set("q", query.q);
-    if (query.cursor) searchParams.set("cursor", query.cursor);
-    if (query.limit) searchParams.set("limit", String(query.limit));
-    const response: unknown = await req(`${root}/mentionable${searchParams.size ? `?${searchParams}` : ""}`);
+    if (query.q) searchParams.set('q', query.q);
+    if (query.cursor) searchParams.set('cursor', query.cursor);
+    if (query.limit) searchParams.set('limit', String(query.limit));
+    const response: unknown = await req(
+      `${root}/mentionable${searchParams.size ? `?${searchParams}` : ''}`
+    );
     return mentionableMembersPageSchema.parse(response);
   },
   // PROPOSED: not in backend doc
-  markRead: (conversationId) => req(`/dm/conversations/${conversationId}/read`, { method: "POST", body: JSON.stringify({}) }),
+  markRead: (conversationId) =>
+    req(`/dm/conversations/${conversationId}/read`, { method: 'POST', body: JSON.stringify({}) }),
   // PROPOSED: not in backend doc
   unreadCount: async () => {
-    const rawSummary: unknown = await req("/me/unread");
+    const rawSummary: unknown = await req('/me/unread');
     const summary = unreadSummarySchema.parse(rawSummary);
     return {
       unread: summary.dm.unread + summary.assets.reduce((total, asset) => total + asset.unread, 0),
-      mentions: summary.dm.mentions + summary.assets.reduce((total, asset) => total + asset.mentions, 0),
+      mentions:
+        summary.dm.mentions + summary.assets.reduce((total, asset) => total + asset.mentions, 0),
     };
   },
 
   // PROPOSED: not in backend doc
-  blockUser: (username) => req(`/me/blocks`, { method: "POST", body: JSON.stringify({ username }) }),
+  blockUser: (username) =>
+    req(`/me/blocks`, { method: 'POST', body: JSON.stringify({ username }) }),
   // PROPOSED: not in backend doc
-  unblockUser: (username) => req(`/me/blocks/${encodeURIComponent(username)}`, { method: "DELETE" }),
+  unblockUser: (username) =>
+    req(`/me/blocks/${encodeURIComponent(username)}`, { method: 'DELETE' }),
   // PROPOSED: not in backend doc
   listBlocked: () => req(`/me/blocks`),
   // PROPOSED: not in backend doc
-  reportUser: (username, reason, note) => req(`/reports`, { method: "POST", body: JSON.stringify({ targetKind: "user", targetId: username.replace(/^#/, ""), reason, details: note }) }),
+  reportUser: (username, reason, note) =>
+    req(`/reports`, {
+      method: 'POST',
+      body: JSON.stringify({
+        targetKind: 'user',
+        targetId: username.replace(/^#/, ''),
+        reason,
+        details: note,
+      }),
+    }),
 
   // PROPOSED: not in backend doc
   search: (q) => req(`/search?q=${encodeURIComponent(q)}`),
   searchSuggested: () => req(`/search/suggested`),
   // PROPOSED: not in backend doc
-  getPresence: (ids) => req(`/presence?ids=${encodeURIComponent(ids.join(","))}`),
+  getPresence: (ids) => req(`/presence?ids=${encodeURIComponent(ids.join(','))}`),
   // PROPOSED: not in backend doc
-  setPresence: (mode) => req(`/me/presence`, { method: "PATCH", body: JSON.stringify({ mode }) }),
+  setPresence: (mode) => req(`/me/presence`, { method: 'PATCH', body: JSON.stringify({ mode }) }),
   // PROPOSED: not in backend doc
   recentDms: (limit = 6) => req(`/dm/conversations?limit=${limit}`),
   // PROPOSED: not in backend doc
-  setConversationMuted: (conversationId, muted) => req(`/dm/conversations/${conversationId}`, { method: "PATCH", body: JSON.stringify({ muted }) }),
+  setConversationMuted: (conversationId, muted) =>
+    req(`/dm/conversations/${conversationId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ muted }),
+    }),
   // PROPOSED: not in backend doc
-  hideConversation: (conversationId) => req(`/dm/conversations/${conversationId}`, { method: "DELETE" }),
+  hideConversation: (conversationId) =>
+    req(`/dm/conversations/${conversationId}`, { method: 'DELETE' }),
 
   // PROPOSED: not in backend doc
-  discover: () => req("/discover"),
+  discover: () => req('/discover'),
   // PROPOSED: not in backend doc
-  dismissPerson: async (id) => apiOkResponseSchema.parse(await req(`/discover/people/${encodeURIComponent(id)}/dismiss`, { method: "POST" })),
+  dismissPerson: async (id) =>
+    apiOkResponseSchema.parse(
+      await req(`/discover/people/${encodeURIComponent(id)}/dismiss`, { method: 'POST' })
+    ),
 };

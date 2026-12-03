@@ -14,7 +14,7 @@
       "field": "string|null|optional"
     }
   },
-  "apiMethodCount": 74,
+  "apiMethodCount": 76,
   "internalOperations": [
     {
       "transport": "http",
@@ -35,6 +35,70 @@
           "values": [
             true
           ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "authGoogleCallbackQuerySchema": {
+      "type": "object",
+      "properties": {
+        "authuser": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "code": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "error": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "include_granted_scopes": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "prompt": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "scope": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "state": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "authGoogleStartQuerySchema": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "default",
+          "inner": {
+            "type": "enum",
+            "values": [
+              "login",
+              "signup"
+            ]
+          }
         }
       },
       "additionalProperties": false
@@ -1048,6 +1112,47 @@
       },
       "additionalProperties": false
     },
+    "uploadSignRequestSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "enum",
+          "values": [
+            "avatar",
+            "banner",
+            "post-media"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "uploadSignResponseSchema": {
+      "type": "object",
+      "properties": {
+        "apiKey": {
+          "type": "string"
+        },
+        "cloudName": {
+          "type": "string"
+        },
+        "folder": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "number"
+        },
+        "uploadPreset": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "userSchema": {
       "type": "object",
       "properties": {
@@ -1538,10 +1643,12 @@
     }
   },
   "schemaCoverage": {
-    "methodsWithRequestSchemas": 16,
-    "methodsWithResponseSchemas": 23,
+    "methodsWithRequestSchemas": 19,
+    "methodsWithResponseSchemas": 24,
     "methodsWithEventSchemas": 1,
     "methodsWithoutResponseSchemas": [
+      "googleStart",
+      "googleCallback",
       "revokeSession",
       "logout",
       "logoutAll",
@@ -1565,7 +1672,6 @@
       "listItems",
       "createItem",
       "deleteItem",
-      "signUpload",
       "listProjects",
       "createProject",
       "listCampaigns",
@@ -1595,6 +1701,79 @@
     ]
   },
   "methods": [
+    {
+      "method": "googleStart",
+      "request": [
+        {
+          "name": "mode",
+          "type": "'login' | 'signup'",
+          "optional": false
+        }
+      ],
+      "response": "Promise<void>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/auth/google/start?mode=:mode"
+          ],
+          "queryParameters": [
+            "mode"
+          ]
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "authGoogleStartQuerySchema"
+          ],
+          "direction": "request"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "googleCallback",
+      "request": [
+        {
+          "name": "params",
+          "type": "{\n    code?: string;\n    state?: string;\n    error?: string;\n  }",
+          "optional": false
+        }
+      ],
+      "response": "Promise<void>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/auth/google/callback?{query}",
+            "/auth/google/callback"
+          ],
+          "queryParameters": [
+            "code",
+            "error",
+            "state"
+          ]
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "authGoogleCallbackQuerySchema"
+          ],
+          "direction": "request"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
     {
       "method": "requestCode",
       "request": [
@@ -2140,7 +2319,7 @@
       "request": [
         {
           "name": "data",
-          "type": "{ category: \"bug\" | \"idea\" | \"other\"; message: string; screenshotUrl?: string }",
+          "type": "{\n    category: 'bug' | 'idea' | 'other';\n    message: string;\n    screenshotUrl?: string;\n  }",
           "optional": false
         }
       ],
@@ -2403,7 +2582,7 @@
       "request": [
         {
           "name": "params",
-          "type": "{ q?: string; category?: string; sort?: \"top\" | \"new\"; school?: string; cursor?: string }",
+          "type": "{\n    q?: string;\n    category?: string;\n    sort?: 'top' | 'new';\n    school?: string;\n    cursor?: string;\n  }",
           "optional": true
         }
       ],
@@ -2674,7 +2853,7 @@
         },
         {
           "name": "data",
-          "type": "{ content: string; media?: Post[\"media\"]; replyToId?: string; replyPreview?: ReplyPreview }",
+          "type": "{\n      content: string;\n      media?: Post['media'];\n      replyToId?: string;\n      replyPreview?: ReplyPreview;\n    }",
           "optional": false
         }
       ],
@@ -2812,7 +2991,20 @@
           "queryParameters": []
         }
       ],
-      "sharedSchemas": [],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "uploadSignRequestSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "uploadSignResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
       "proposed": false,
       "mockBehaviors": []
@@ -3828,7 +4020,7 @@
       "request": [
         {
           "name": "mode",
-          "type": "\"online\" | \"offline\"",
+          "type": "'online' | 'offline'",
           "optional": false
         }
       ],
@@ -4031,6 +4223,7 @@
       "reaction.resync": [
         "frontend/features/communities/CommunityAssetView.tsx",
         "frontend/features/dm/ThreadView.tsx",
+        "frontend/lib/api/generated/openapi.d.ts",
         "frontend/lib/api/real.ts"
       ],
       "SSE connection": [
@@ -4041,6 +4234,7 @@
         "frontend/features/dm/ThreadView.tsx"
       ],
       "reaction.updated": [
+        "frontend/lib/api/generated/openapi.d.ts",
         "frontend/lib/api/mock.ts",
         "frontend/lib/api/real.ts"
       ]

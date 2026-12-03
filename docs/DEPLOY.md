@@ -6,9 +6,10 @@ The current deployment instructions and root `build`/`start` scripts cover the
 frontend only. The gateway can be started with `pnpm dev:backend` or
 `pnpm start:backend`, but it is **not production-ready**: significant blueprint
 routes, authorization checks, service profiles and parity tests are still
-missing. Authentication now uses generated email codes, signed sessions and
-refresh-token rotation, but student verification is not implemented and other
-auth workflows remain incomplete. See [the parity audit](./parity-matrix.md) for the frontend
+missing. Authentication supports Google OpenID Connect, signed sessions and
+refresh-token rotation; email-code sign-in is disabled in production by
+default. Student verification is not implemented and other auth workflows
+remain incomplete. See [the parity audit](./parity-matrix.md) for the frontend
 feature-by-feature gaps and [the backend blueprint](./backend-blueprint.md)
 for the target contract. Signup asks users to self-report whether they are
 students or alumni; that choice does not verify student status or grant a
@@ -129,8 +130,32 @@ See `.env.example`. In production the config (`backend/kernel/src/config.ts`)
 **fails fast** unless all of these are set: `NODE_ENV=production`,
 `DATABASE_URL` (with `sslmode=require`), `REDIS_URL` (`rediss://`),
 `CORS_ORIGINS` (HTTPS only), `METRICS_TOKEN` (≥32 chars),
-`JWT_PUBLIC_KEY` + `JWT_PRIVATE_KEY` (Ed25519 PEM), `AUTH_CODE_PEPPER` (≥32),
-`RESEND_API_KEY` + `RESEND_SENDER_EMAIL`. `AUTH_DEV_BYPASS` must never be set.
+`JWT_PUBLIC_KEY` + `JWT_PRIVATE_KEY` (Ed25519 PEM), and `AUTH_CODE_PEPPER` (≥32).
+`AUTH_DEV_BYPASS` must never be set. For Google sign-in on the gateway (Render), also set
+`AUTH_GOOGLE_ENABLED=true`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and
+`AUTH_REDIRECT_BASE=https://square.pxxl.click`; the redirect origin must also
+appear exactly in `CORS_ORIGINS`. Email-code auth is off by default in
+production (`AUTH_EMAIL_CODE_ENABLED=false`); only configure
+`RESEND_API_KEY` and `RESEND_SENDER_EMAIL` if explicitly re-enabling it.
+
+On the frontend (Pxxl), set `NEXT_PUBLIC_USE_MOCK=false` at build time and
+`GATEWAY_URL=https://square-gateway.onrender.com` at runtime. The Google client
+ID and secret belong only on the gateway; do not set either on Pxxl.
+
+#### Google OAuth client setup
+
+Create a Google OAuth 2.0 Web application client. Add the following exact
+authorized redirect URIs in Google Cloud Console:
+
+- Production: `https://square.pxxl.click/api/auth/google/callback`
+- Local development: `http://localhost:3000/api/auth/google/callback`
+
+Set the matching frontend origin as `AUTH_REDIRECT_BASE` and include it in
+`CORS_ORIGINS`. In local development, use a separate OAuth client and set
+`AUTH_REDIRECT_BASE=http://localhost:3000`, with the same exact localhost
+origin in `CORS_ORIGINS`. Request only `openid email profile`. Google OAuth
+consent-screen **Testing** mode allows up to 100 listed test users; add each
+tester under Audience/Test users before they try to sign in.
 
 Swagger is hidden in production by default. To expose it temporarily for
 authorized review, set `DOCS_ENABLED=true` and either `DOCS_TOKEN` (at least

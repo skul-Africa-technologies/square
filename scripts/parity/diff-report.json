@@ -1,6 +1,18 @@
 {
   "matched": [
     {
+      "clientMethod": "googleStart",
+      "endpoints": [
+        "GET /v1/auth/google/start"
+      ]
+    },
+    {
+      "clientMethod": "googleCallback",
+      "endpoints": [
+        "GET /v1/auth/google/callback"
+      ]
+    },
+    {
       "clientMethod": "requestCode",
       "endpoints": [
         "POST /v1/auth/request-code"
@@ -641,17 +653,17 @@
     {
       "endpoint": "GET /v1/stream",
       "handler": "stream",
-      "source": "backend/gateway/src/utility.controller.ts:234"
+      "source": "backend/gateway/src/utility.controller.ts:237"
     },
     {
       "endpoint": "PUT /v1/stream/rooms",
       "handler": "subscribeRoom",
-      "source": "backend/gateway/src/utility.controller.ts:259"
+      "source": "backend/gateway/src/utility.controller.ts:262"
     },
     {
       "endpoint": "DELETE /v1/stream/rooms",
       "handler": "unsubscribeRoom",
-      "source": "backend/gateway/src/utility.controller.ts:267"
+      "source": "backend/gateway/src/utility.controller.ts:270"
     }
   ],
   "pathMethodMismatch": [],
@@ -844,18 +856,6 @@
       "clientMethod": "deleteItem",
       "direction": "response",
       "endpoint": "DELETE /assets/:assetId/items/:itemId",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "signUpload",
-      "direction": "request",
-      "endpoint": "POST /uploads/sign",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "signUpload",
-      "direction": "response",
-      "endpoint": "POST /uploads/sign",
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
     },
     {
@@ -1074,6 +1074,7 @@
       "reaction.resync": [
         "frontend/features/communities/CommunityAssetView.tsx",
         "frontend/features/dm/ThreadView.tsx",
+        "frontend/lib/api/generated/openapi.d.ts",
         "frontend/lib/api/real.ts"
       ],
       "SSE connection": [
@@ -1084,6 +1085,7 @@
         "frontend/features/dm/ThreadView.tsx"
       ],
       "reaction.updated": [
+        "frontend/lib/api/generated/openapi.d.ts",
         "frontend/lib/api/mock.ts",
         "frontend/lib/api/real.ts"
       ]
@@ -1140,6 +1142,7 @@
         "reaction.resync": [
           "frontend/features/communities/CommunityAssetView.tsx",
           "frontend/features/dm/ThreadView.tsx",
+          "frontend/lib/api/generated/openapi.d.ts",
           "frontend/lib/api/real.ts"
         ],
         "SSE connection": [
@@ -1150,6 +1153,7 @@
           "frontend/features/dm/ThreadView.tsx"
         ],
         "reaction.updated": [
+          "frontend/lib/api/generated/openapi.d.ts",
           "frontend/lib/api/mock.ts",
           "frontend/lib/api/real.ts"
         ]
