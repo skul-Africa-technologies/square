@@ -54,6 +54,7 @@ jobs:
       - run: pnpm run build:frontend
       - run: pnpm run parity:contracts
       - run: pnpm run test
+      - run: pnpm run parity:real
 
   e2e:
     runs-on: ubuntu-latest

@@ -16,19 +16,19 @@ async function migrate(): Promise<void> {
   const migrationsPath = resolve(__dirname, "../../db/migrations");
 
   try {
-    await pool.query("CREATE SCHEMA IF NOT EXISTS kernel");
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS kernel.schema_migrations (
-        name text PRIMARY KEY,
-        applied_at timestamptz NOT NULL DEFAULT now()
-      )
-    `);
-
     const client = await pool.connect();
     let pending: string[] = [];
+    let lockAcquired = false;
     try {
-      await client.query("BEGIN");
       await client.query("SELECT pg_advisory_lock($1)", [MIGRATION_LOCK_KEY]);
+      lockAcquired = true;
+      await client.query("CREATE SCHEMA IF NOT EXISTS kernel");
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS kernel.schema_migrations (
+          name text PRIMARY KEY,
+          applied_at timestamptz NOT NULL DEFAULT now()
+        )
+      `);
       const migrations = (await readdir(migrationsPath)).filter((name) => name.endsWith(".sql")).sort();
       const appliedRows = await client.query<{ name: string }>("SELECT name FROM kernel.schema_migrations");
       const applied = new Set(appliedRows.rows.map((row) => row.name));
@@ -47,12 +47,12 @@ async function migrate(): Promise<void> {
           throw error;
         }
       }
-      await client.query("COMMIT");
-    } catch (error) {
-      await client.query("ROLLBACK");
-      throw error;
     } finally {
-      client.release();
+      try {
+        if (lockAcquired) await client.query("SELECT pg_advisory_unlock($1)", [MIGRATION_LOCK_KEY]);
+      } finally {
+        client.release();
+      }
     }
 
     if (pending.length === 0) {

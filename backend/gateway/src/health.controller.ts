@@ -1,12 +1,15 @@
 import { Controller, Get, Header, Inject, Req, Res } from "@nestjs/common";
 import { ApiExcludeEndpoint, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { readdir } from "node:fs/promises";
+import { resolve } from "node:path";
 import { register } from "prom-client";
 import { timingSafeEqual } from "node:crypto";
 import type { BackendConfig } from "@square/kernel";
 import { DatabaseService, RedisService } from "@square/kernel";
 import { Public } from "@square/kernel";
 import { BACKEND_CONFIG } from "./tokens";
+import { compareMigrations } from "./migration-status";
 
 @Controller()
 @ApiTags("health")
@@ -27,14 +30,43 @@ export class HealthController {
 
   @Get("readyz")
   @Public()
+  @Header("Cache-Control", "no-store")
   @ApiOperation({ summary: "Check gateway dependencies" })
   @ApiResponse({ status: 200, description: "Gateway and dependencies are ready" })
   @ApiResponse({ status: 503, description: "A required dependency is unavailable" })
   async readiness(@Res() reply: FastifyReply): Promise<void> {
-    const [postgres, redis] = await Promise.allSettled([this.database.probe(), this.redis.probe()]);
-    const ready = postgres.status === "fulfilled" &&
-      redis.status === "fulfilled" && redis.value === "PONG";
-    reply.code(ready ? 200 : 503).send(ready ? { status: "ready" } : { status: "degraded" });
+    const migrationsPath = resolve(__dirname, "../../db/migrations");
+    const expectedMigrations = (await readdir(migrationsPath))
+      .filter((name) => name.endsWith(".sql"))
+      .sort();
+    const [postgres, redis] = await Promise.allSettled([
+      this.database.pool.query<{ name: string }>(
+        "SELECT name FROM kernel.schema_migrations ORDER BY name",
+      ),
+      this.redis.probe(),
+    ]);
+
+    const appliedMigrations = postgres.status === "fulfilled"
+      ? postgres.value.rows.map((row) => row.name)
+      : [];
+    const migrationStatus = compareMigrations(expectedMigrations, appliedMigrations);
+    const redisReady = redis.status === "fulfilled" && redis.value === "PONG";
+    const ready = postgres.status === "fulfilled" && migrationStatus.current && redisReady;
+    const schema = {
+      version: appliedMigrations.at(-1) ?? null,
+      expectedVersion: expectedMigrations.at(-1) ?? null,
+      pendingMigrations: migrationStatus.pending,
+      unknownMigrations: migrationStatus.unknown,
+    };
+
+    reply.code(ready ? 200 : 503).send({
+      status: ready ? "ready" : "degraded",
+      schema,
+      dependencies: {
+        postgres: postgres.status === "fulfilled" && migrationStatus.current ? "ready" : "unready",
+        redis: redisReady ? "ready" : "unready",
+      },
+    });
   }
 
   @Get("metrics")

@@ -19,8 +19,10 @@ verification badge.
 
 Run `pnpm db:migrate` to apply pending SQL migrations. Run `pnpm db:status` to
 show the migration count and application tables visible through both
-`DATABASE_URL` and `DIRECT_URL`; the command does not print either connection
-string. Application tables are intentionally separated into schemas such as
+`DATABASE_URL` and `DIRECT_URL`; use `pnpm db:status -- --timeout 15000` to
+change its connection/query timeout in milliseconds. Connection failures
+identify common SSL, hostname, credential, and timeout causes without printing
+either connection string. Application tables are intentionally separated into schemas such as
 `users`, `identity`, `communities`, `chat`, and `dm`, not placed in `public`.
 If a database dashboard is filtered to `public`, it can appear empty even when
 the application tables exist; expand/select the application schemas instead.
@@ -188,10 +190,22 @@ streams. Redis must support `EVAL` (Lua), `XADD`/`XREADGROUP`/`XACK`, and
 ### 6. Run migrations
 Migrations are hand-written SQL in `backend/db/migrations/`, applied in order by
 `backend/gateway/src/migrate.ts`. The runner takes a Postgres advisory lock
-(`pg_advisory_lock`) so **multiple replicas can run it concurrently safely** —
-the second replica waits, then sees the schema up to date and exits. The gateway
-container runs migrate before start, so schema is always current on rollout. To
-run manually: `pnpm db:migrate` (status: `pnpm db:status`).
+before inspecting or applying migrations; each migration and its tracking row
+commit in one transaction. If a migration fails, startup stops and the
+transaction rolls back. The Docker image runs `pnpm db:migrate` before starting
+the gateway. **On Render, use the Docker runtime and this repository's
+`backend/gateway/Dockerfile`; leave the service Start Command empty so the
+Dockerfile command is used.** That startup command is the deploy migration
+step, including for Render's free instances. Set `DIRECT_URL` to the direct
+TLS Postgres connection URL where available; otherwise the runner uses
+`DATABASE_URL`. Do not replace the Docker command with `pnpm start:backend`
+without also configuring a pre-deploy migration command.
+
+Run manually with `pnpm db:migrate`; inspect migration state with
+`pnpm db:status`. The public `/readyz` response includes the applied and
+expected schema versions and pending/unknown migrations. It returns 503 when
+Postgres or Redis is unavailable, or when the database migration set differs
+from the image.
 
 ### 7. Build the image
 ```sh
@@ -234,8 +248,10 @@ origin to backend `CORS_ORIGINS`; do not set `COOKIE_DOMAIN` for a host-only
 and SSE through the frontend domain before switching traffic.
 
 ### 12. Verify health and readiness
-`GET /healthz` → `{status:"ok"}`. `GET /readyz` → 200 when Postgres+Redis are
-reachable, 503 otherwise. `GET /metrics` (protected by `METRICS_TOKEN`).
+`GET /healthz` → `{status:"ok"}`. `GET /readyz` → 200 only when Postgres and
+Redis are reachable and the database has exactly the image's migration set;
+otherwise it returns 503 with schema version and migration details.
+`GET /metrics` is protected by `METRICS_TOKEN`.
 
 ### 13. Monitor logs and metrics
 Structured JSON logs with request ids (`X-Request-Id`); auth/cookie/url headers

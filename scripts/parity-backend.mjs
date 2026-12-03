@@ -98,6 +98,21 @@ INSERT INTO dm.mentions (id, message_id, user_id, conversation_id)
 SELECT 'parity-dm-mention-' || sequence, 'parity-dm-message-' || sequence, 'parity-login', 'parity-dm'
 FROM generate_series(3, 5) AS sequence
 ON CONFLICT (message_id, user_id) DO NOTHING;
+INSERT INTO identity.accounts (id, email)
+VALUES ('schema-smoke-user', 'schema-smoke@example.com')
+ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email;
+INSERT INTO users.profiles (id, username)
+VALUES ('schema-smoke-user', 'schema-smoke-empty')
+ON CONFLICT (id) DO UPDATE SET username = EXCLUDED.username, deleted_at = NULL;
+INSERT INTO communities.communities (id, slug, name, blurb, category, is_public)
+VALUES ('schema-smoke-community', 'schema-smoke-community', 'Schema Smoke', 'Schema smoke fixture', 'Web2', true)
+ON CONFLICT (id) DO UPDATE SET deleted_at = NULL;
+INSERT INTO communities.memberships (community_id, user_id, role)
+VALUES ('schema-smoke-community', 'schema-smoke-user', 'owner')
+ON CONFLICT (community_id, user_id) DO UPDATE SET role = EXCLUDED.role;
+INSERT INTO assets.assets (id, community_id, catalog_key, name, slug, kind, category, is_default)
+VALUES ('schema-smoke-asset', 'schema-smoke-community', 'general', 'General', 'general', 'chat', 'Community', true)
+ON CONFLICT (id) DO UPDATE SET deleted_at = NULL;
 COMMIT;`;
 
 function compose(args, environment = process.env) {
@@ -119,6 +134,7 @@ function testEnvironment() {
     POSTGRES_HOST_PORT: "55432",
     REDIS_HOST_PORT: "56379",
     AUTH_TEST_MODE: "true",
+    AUTH_DEV_BYPASS: "true",
     AUTH_CODE_PEPPER: "parity-only-auth-code-pepper-32",
     JWT_PUBLIC_KEY: publicKey.export({ type: "spki", format: "pem" }).toString(),
     JWT_PRIVATE_KEY: privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
@@ -139,6 +155,57 @@ async function waitForReadiness() {
   throw new Error("Gateway did not become ready at http://127.0.0.1:4400/readyz within 120 seconds");
 }
 
+async function smokeListEndpoints() {
+  const paths = [
+    "/v1/me",
+    "/v1/me/settings",
+    "/v1/me/blocks",
+    "/v1/me/sessions",
+    "/v1/me/unread",
+    "/v1/dm/conversations",
+    "/v1/me/communities",
+    "/v1/explore/communities",
+    "/v1/asset-catalog",
+    "/v1/communities/schema-smoke-community",
+    "/v1/communities/schema-smoke-community/members",
+    "/v1/communities/schema-smoke-community/assets",
+    "/v1/communities/schema-smoke-community/join-requests",
+    "/v1/communities/schema-smoke-community/invites",
+    "/v1/communities/schema-smoke-community/reports",
+    "/v1/communities/schema-smoke-community/timeouts",
+    "/v1/communities/schema-smoke-community/bans",
+    "/v1/communities/schema-smoke-community/audit-log",
+    "/v1/assets/schema-smoke-asset/messages",
+    "/v1/assets/schema-smoke-asset/mentions",
+    "/v1/assets/schema-smoke-asset/mentionable",
+    "/v1/assets/schema-smoke-asset/posts",
+    "/v1/assets/schema-smoke-asset/events",
+    "/v1/assets/schema-smoke-asset/entries",
+    "/v1/assets/schema-smoke-asset/items",
+    "/v1/assets/schema-smoke-asset/projects",
+    "/v1/assets/schema-smoke-asset/campaigns",
+    "/v1/search?q=schema-smoke",
+    "/v1/search/suggested",
+    "/v1/discover",
+    "/v1/schools?q=FUT",
+    "/v1/presence?ids=schema-smoke-user",
+  ];
+  const cookie = "__Host-sq_access=dev_schema-smoke-user";
+  const failures = [];
+  for (const path of paths) {
+    const response = await fetch(`http://127.0.0.1:4400${path}`, {
+      headers: { Cookie: cookie },
+    });
+    if (!response.ok) {
+      failures.push(`${response.status} ${path}: ${(await response.text()).slice(0, 300)}`);
+    }
+  }
+  if (failures.length > 0) {
+    throw new Error(`Fresh-user schema list smoke failed:\n${failures.join("\n")}`);
+  }
+  process.stdout.write(`Fresh-user schema list smoke passed (${paths.length} endpoints)\n`);
+}
+
 async function startBackend(reset) {
   if (reset) compose(["down", "--volumes"]);
   compose(["up", "--detach", "--build"], testEnvironment());
@@ -150,6 +217,7 @@ async function startBackend(reset) {
     "-d", "square",
     "-c", seedSql,
   ]);
+  await smokeListEndpoints();
 }
 
 const operation = process.argv[2];
