@@ -51,6 +51,10 @@ import {
   usernameAvailableResponseSchema,
   unreadCountsSchema,
   userSettingsSchema,
+  setAvatarRequestSchema,
+  setAvatarResponseSchema,
+  getAvatar,
+  isAvatarUnlocked,
 } from '@square/shared';
 import { clearSession } from '../session';
 import {
@@ -607,7 +611,7 @@ function mentionableCandidates(scope: MentionScope, roomId: string): Mentionable
         id: conversation.participant.id,
         username: conversation.participant.username,
         rank: person?.rank ?? 'nobis',
-        avatarUrl: person?.avatarUrl,
+        avatar: person?.avatar,
         schoolName: person?.schoolName,
         presence: person?.presence,
       },
@@ -625,7 +629,7 @@ function mentionableCandidates(scope: MentionScope, roomId: string): Mentionable
             id: person.id,
             username: person.username,
             rank: person.rank ?? 'nobis',
-            avatarUrl: person.avatarUrl,
+            avatar: person.avatar,
             schoolName: person.schoolName,
             role: row.role,
             presence: person.presence,
@@ -680,7 +684,7 @@ function todayBirthdays(): DiscoverBirthday[] {
     username: u.username,
     rank: u.rank ?? 'nobis',
     displayName: u.displayName,
-    avatarUrl: u.avatarUrl,
+    avatar: u.avatar,
     isCurrentUser: u.id === currentUser.id,
   }));
 }
@@ -716,7 +720,7 @@ function newStudents(): DiscoverStudent[] {
     username: u.username,
     rank: u.rank ?? 'nobis',
     displayName: u.displayName,
-    avatarUrl: u.avatarUrl,
+    avatar: u.avatar,
   }));
 }
 
@@ -740,7 +744,7 @@ function suggestedPeople(): DiscoverPerson[] {
         username: u.username,
         rank: u.rank ?? 'nobis',
         displayName: u.displayName,
-        avatarUrl: u.avatarUrl,
+        avatar: u.avatar,
         schoolName: u.schoolName,
         sharedCommunities,
         sharedInterests,
@@ -1057,6 +1061,32 @@ export const mockApi: ApiClient = withTimeout({
       throw new ClientApiError({ code: 'unauthenticated', message: 'Sign in to continue' });
     currentUser = userSchema.parse({ ...toPublicUser(currentUser), ...data });
     return currentUser;
+  },
+  async setAvatar(data) {
+    await delay(180);
+    const input = setAvatarRequestSchema.parse(data);
+    const avatar = getAvatar(input.avatarId);
+    if (!avatar)
+      throw new ClientApiError(
+        { code: 'avatar_unknown', message: 'Choose a valid Square avatar', field: 'avatarId' },
+        422
+      );
+    if (avatar.tier === 'exclusive' && !isAvatarUnlocked(input.avatarId, currentUser.rank)) {
+      throw new ClientApiError(
+        {
+          code: 'AVATAR_LOCKED',
+          message: `Reach ${avatar.rankRequired ?? 'a higher rank'} to unlock this avatar`,
+          field: 'avatarId',
+          details: { rankRequired: avatar.rankRequired },
+        },
+        403
+      );
+    }
+    currentUser = userSchema.parse({
+      ...toPublicUser(currentUser),
+      avatar: { id: avatar.id },
+    });
+    return setAvatarResponseSchema.parse({ avatar: { id: avatar.id } });
   },
   async getSettings() {
     await delay(100);
@@ -1595,7 +1625,7 @@ export const mockApi: ApiClient = withTimeout({
           id: uu?.id || id,
           username: uu?.username || id,
           rank: uu?.rank ?? 'nobis',
-          avatarUrl: uu?.avatarUrl,
+          avatar: uu?.avatar,
         };
       })
       .slice(0, 3);
@@ -1750,7 +1780,7 @@ export const mockApi: ApiClient = withTimeout({
         ...message,
         authorUsername: author?.username ?? currentUser.username,
         rank: author?.rank ?? 'nobis',
-        authorAvatarUrl: author?.avatarUrl,
+        authorAvatar: author?.avatar,
       };
     });
     return paginate(out);
@@ -1766,7 +1796,7 @@ export const mockApi: ApiClient = withTimeout({
       senderId: currentUser.id,
       authorUsername: currentUser.username,
       rank: currentUser.rank ?? 'nobis',
-      authorAvatarUrl: currentUser.avatarUrl,
+      authorAvatar: currentUser.avatar,
       text,
       createdAt: new Date().toISOString(),
       status: 'sent',
@@ -1819,7 +1849,7 @@ export const mockApi: ApiClient = withTimeout({
         id: currentUser.id,
         username: currentUser.username,
         rank: currentUser.rank ?? 'nobis',
-        avatarUrl: currentUser.avatarUrl,
+        avatar: currentUser.avatar,
         me: true,
       });
     const otherCount = Math.max(0, summary.count - Number(summary.me));
@@ -1834,7 +1864,7 @@ export const mockApi: ApiClient = withTimeout({
               id: user.id,
               username: user.username,
               rank: user.rank ?? 'nobis',
-              avatarUrl: user.avatarUrl,
+              avatar: user.avatar,
               me: false,
             }
           : { id: `mock-user-${index}`, username: `member-${index + 1}`, rank: 'nobis', me: false }

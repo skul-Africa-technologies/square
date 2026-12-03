@@ -45,13 +45,10 @@ describe("feature-specific API routing", () => {
       apiKey: "key",
       folder: "avatars",
     };
-    const realSign = vi.spyOn(realApi, "signUpload").mockResolvedValue(response);
     const mockSign = vi.spyOn(mockApi, "signUpload").mockResolvedValue(response);
 
-    await api.signUpload({ kind: "avatar" });
     await api.signUpload({ kind: "post-media" });
 
-    expect(realSign).toHaveBeenCalledWith({ kind: "avatar" });
     expect(mockSign).toHaveBeenCalledWith({ kind: "post-media" });
   });
 

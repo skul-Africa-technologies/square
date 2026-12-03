@@ -32,8 +32,8 @@ function ProfileHex({ me, active }: { me?: User; active: boolean }) {
         </defs>
         <polygon points={HEX_POINTS} fill="#151d19" />
         <g clipPath={`url(#${clipId})`}>
-          {isImageUrl(me?.avatarUrl) ? (
-            <image href={me!.avatarUrl} x="-2" y="3" width="56" height="56" preserveAspectRatio="xMidYMid slice" />
+          {me?.avatar?.id ? (
+            <image href={`/avatars/display/${me.avatar.id}.webp`} x="-2" y="3" width="56" height="56" preserveAspectRatio="xMidYMid slice" />
           ) : me ? (
             <svg x="-2" y="3" width="56" height="56" viewBox="0 0 41 41">
               <path d="M6 41c0-9 6-12 14.5-12s14.5 3 14.5 12z" fill="#e8ecef" />

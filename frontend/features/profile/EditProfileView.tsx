@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { formatUsername, getInitials, plural } from "@square/shared";
 import Image from "next/image";
 import clsx from "clsx";
+import { AvatarPicker } from "@/components/avatar/AvatarPicker";
 
 function isImageUrl(v?: string | null): v is string {
   return !!v && (v.startsWith("/") || v.startsWith("http") || v.startsWith("data:") || v.startsWith("blob:"));
@@ -24,8 +25,8 @@ export function EditProfileView() {
   const [level, setLevel] = useState("");
   const [interests, setInterests] = useState<string[]>([]);
   const [links, setLinks] = useState<{ label: string; url: string }[]>([]);
-  const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
+  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
   const [showBirthday, setShowBirthday] = useState(true);
   const [appearOffline, setAppearOffline] = useState(false);
   const [showCommunities, setShowCommunities] = useState(true);
@@ -108,18 +109,17 @@ export function EditProfileView() {
           </div>
           <div className="flex items-center gap-3 mb-4">
             <div className="relative h-20 w-20 rounded-full border-4 border-[var(--surface)] bg-surface-hi flex items-center justify-center">
-              {isImageUrl(data.avatarUrl) ? (
-                <Image src={data.avatarUrl} alt={`Avatar of ${formatUsername(data.username)}`} width={80} height={80} className="rounded-full object-cover" sizes="80px" />
-              ) : (
-                <div className="h-20 w-20 rounded-full bg-surface-hi flex items-center justify-center font-heading text-xl font-bold text-lime">{getInitials(data.username)}</div>
-              )}
-              {avatarFile && (
-                <Image src={URL.createObjectURL(avatarFile)} alt="" width={80} height={80} className="rounded-full object-cover" sizes="80px" />
-              )}
-              <label className="absolute right-0 bottom-0 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-lime text-bg cursor-pointer hover:bg-lime-hover">
-                <input type="file" className="sr-only" accept="image/*" onChange={e => setAvatarFile(e.target.files?.[0] || null)} />
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 16c1.1 0 2-.9 2-2h14c1.1 0 2-.9 2-2v0c0-1.1-.9-2-2-2H6c-1.1 0-2 .9-2 2v0c0 1.1.9 2 2 2z" /><path d="M20 4v6" /><path d="M14 2h6v6" /></svg>
-              </label>
+              <button type="button" onClick={() => setAvatarPickerOpen(true)} className="h-20 w-20" aria-label="Change avatar">
+                {data.avatar?.id ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={`/avatars/display/${data.avatar.id}.webp`} alt={`Avatar of ${formatUsername(data.username)}`} width={80} height={80} className="h-20 w-20 rounded-full object-contain" />
+                ) : (
+                  <div className="h-20 w-20 rounded-full bg-surface-hi" />
+                )}
+                <span className="absolute right-0 bottom-0 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-lime text-bg">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 16c1.1 0 2-.9 2-2h14c1.1 0 2-.9 2-2v0c0-1.1-.9-2-2-2H6c-1.1 0-2 .9-2 2v0c0 1.1.9 2 2 2z" /><path d="M20 4v6" /><path d="M14 2h6v6" /></svg>
+                </span>
+              </button>
             </div>
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-muted mb-1">Username</label>
@@ -216,6 +216,17 @@ export function EditProfileView() {
         <span className="text-[11px] text-muted">{dirty ? "Unsaved changes" : ""}</span>
         <button type="button" onClick={save} disabled={!dirty || saving} className="inline-flex items-center rounded-lg border border-lime bg-lime text-bg px-4 py-2 text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-lime-hover">{saving ? "Saving…" : "Save changes"}</button>
       </div>
+      <AvatarPicker
+        open={avatarPickerOpen}
+        onClose={() => setAvatarPickerOpen(false)}
+        onChoose={async (avatarId) => {
+          await api.setAvatar({ avatarId });
+          await qc.invalidateQueries({ queryKey: ["me"] });
+          setAvatarPickerOpen(false);
+        }}
+        rankKey={data.rank}
+        username={data.username}
+      />
     </div>
   );
 }

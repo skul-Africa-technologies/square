@@ -7,3 +7,4 @@ export * from "./openapi";
 export * from "./plural";
 export * from "./reactions";
 export * from "./ranks";
+export * from "./avatars";

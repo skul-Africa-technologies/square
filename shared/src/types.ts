@@ -5,6 +5,9 @@ import type {
   authSignupRequestSchema,
   authSignupResponseSchema,
   authUserSchema,
+  avatarReferenceSchema,
+  setAvatarRequestSchema,
+  setAvatarResponseSchema,
   authVerifyCodeResponseSchema,
   dmConversationsResponseSchema,
   mentionRecordSchema,
@@ -36,12 +39,15 @@ export type UploadSignResponse = z.infer<typeof uploadSignResponseSchema>;
 export type User = z.infer<typeof userSchema>;
 export type UserUpdate = z.infer<typeof userUpdateSchema>;
 export type AuthUser = z.infer<typeof authUserSchema>;
+export type AvatarReference = z.infer<typeof avatarReferenceSchema>;
+export type SetAvatarRequest = z.infer<typeof setAvatarRequestSchema>;
+export type SetAvatarResponse = z.infer<typeof setAvatarResponseSchema>;
 
 export interface PublicUserSummary {
   id: string;
   username: string;
   rank: string;
-  avatarUrl?: string;
+  avatar?: AvatarReference;
 }
 
 export interface Community {
@@ -119,7 +125,7 @@ export interface CommunityMember {
   id: string;
   username: string;
   rank: string;
-  avatarUrl?: string;
+  avatar?: AvatarReference;
   schoolName?: string;
   role: Role;
   presence?: PresenceStatus;
@@ -144,7 +150,7 @@ export interface ReplyPreview {
   id: string;
   authorUsername: string;
   rank?: string;
-  authorAvatar?: string;
+  authorAvatar?: AvatarReference;
   snippet: string;
   deleted?: boolean;
 }
@@ -208,7 +214,7 @@ export interface Project {
   description: string;
   needs?: string[];
   teamCount: number;
-  team: { id: string; username: string; rank?: string; avatarUrl?: string }[];
+  team: { id: string; username: string; rank?: string; avatar?: AvatarReference }[];
   milestones: { id: string; text: string; done: boolean }[];
   rolesNeeded: string[];
   updates: { id: string; text: string; createdAt: string }[];
@@ -259,7 +265,7 @@ export interface DirectMessage {
   senderId: string;
   authorUsername?: string;
   rank?: string;
-  authorAvatarUrl?: string;
+  authorAvatar?: AvatarReference;
   text: string;
   createdAt: string;
   status?: "sending" | "sent" | "failed" | "seen";
@@ -274,7 +280,7 @@ export interface DirectMessage {
 
 export interface Conversation {
   id: string;
-  participant: { id: string; username: string; rank?: string; avatarUrl?: string };
+  participant: { id: string; username: string; rank?: string; avatar?: AvatarReference };
   lastMessage?: string;
   lastMessageAt?: string;
   unreadCount: number;
@@ -300,8 +306,8 @@ export interface ExploreCommunity extends Community {
 }
 // PROPOSED: not in backend doc
 export type SearchResult =
-  | { kind: "person"; id: string; username: string; rank?: string; schoolName?: string; sharedCommunities?: number; canMessage?: boolean; presence?: PresenceStatus; avatarUrl?: string }
-  | { kind: "dm"; id: string; username: string; rank?: string; preview?: string; presence?: PresenceStatus; avatarUrl?: string }
+  | { kind: "person"; id: string; username: string; rank?: string; schoolName?: string; sharedCommunities?: number; canMessage?: boolean; presence?: PresenceStatus; avatar?: AvatarReference }
+  | { kind: "dm"; id: string; username: string; rank?: string; preview?: string; presence?: PresenceStatus; avatar?: AvatarReference }
   | { kind: "community"; id: string; name: string; slug: string; blurb?: string; memberCount?: number; category?: string; joined?: boolean; avatar?: string };
 // PROPOSED: not in backend doc
 export interface SearchResults { people: SearchResult[]; dms: SearchResult[]; communities: SearchResult[] }
@@ -310,7 +316,12 @@ export interface SearchSuggested { people: SearchResult[]; communities: SearchRe
 
 export interface BlockedUser { id: string; username: string; rank?: string }
 
-export interface ApiError { code: string; message: string; field?: string }
+export interface ApiError {
+  code: string;
+  message: string;
+  field?: string;
+  details?: { rankRequired?: string };
+}
 export interface Paginated<T> { items: T[]; nextCursor?: string | null }
 
 export type AuthRequestCodeResponse = z.infer<typeof authRequestCodeResponseSchema>;
@@ -350,7 +361,7 @@ export interface DiscoverPerson {
   username: string;
   rank?: string;
   displayName?: string;
-  avatarUrl?: string;
+  avatar?: AvatarReference;
   schoolName?: string;
   sharedCommunities: number;
   sharedInterests: string[];
@@ -364,7 +375,7 @@ export interface DiscoverBirthday {
   username: string;
   rank?: string;
   displayName?: string;
-  avatarUrl?: string;
+  avatar?: AvatarReference;
   isCurrentUser?: boolean;
 }
 
@@ -385,7 +396,7 @@ export interface DiscoverStudent {
   username: string;
   rank?: string;
   displayName?: string;
-  avatarUrl?: string;
+  avatar?: AvatarReference;
 }
 
 // PROPOSED: settings redesign

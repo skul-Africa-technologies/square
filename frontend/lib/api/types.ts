@@ -46,6 +46,8 @@ import type {
   RankSeen,
   UploadSignRequest,
   UploadSignResponse,
+  SetAvatarRequest,
+  SetAvatarResponse,
 } from '@square/shared';
 
 export type { UploadSignRequest, UploadSignResponse } from '@square/shared';
@@ -65,7 +67,7 @@ export interface Profile extends User {
   // PROPOSED: not in backend doc
   featuredProjectId?: string;
   // PROPOSED: not in backend doc
-  mutualAvatars?: { id: string; username: string; rank?: string; avatarUrl?: string }[];
+  mutualAvatars?: { id: string; username: string; rank?: string; avatar?: { id: string; url?: string } }[];
   // PROPOSED: not in backend doc
   presence?: PresenceStatus;
 }
@@ -91,6 +93,7 @@ export interface ApiClient {
   listSchools(query?: string): Promise<School[]>;
   me(): Promise<User>;
   updateMe(data: UserUpdate): Promise<User>;
+  setAvatar(data: SetAvatarRequest): Promise<SetAvatarResponse>;
   getSettings(): Promise<UserSettings>;
   updateSettings(data: Partial<UserSettings>): Promise<UserSettings>;
   listSessionDevices(): Promise<SessionDevice[]>;

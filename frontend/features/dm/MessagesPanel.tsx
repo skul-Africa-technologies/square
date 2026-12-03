@@ -94,7 +94,7 @@ export function MessagesPanel() {
               <div key={c.id} className="relative">
                 <Link href={`/dm/${c.id}`} prefetch={false} onClick={(e) => { if (pathname.startsWith("/dm/")) { e.preventDefault(); router.replace(`/dm/${c.id}`); } }} aria-current={selectedId === c.id ? "page" : undefined} className={clsx("group flex min-h-[52px] items-center gap-2.5 rounded-lg px-2 py-1.5", selectedId === c.id ? "bg-surface" : "hover:bg-surface/70")}>
                   <span className="relative shrink-0">
-                    <RobotAvatar id={c.participant.id} pictureUrl={c.participant.avatarUrl} size={40} online={c.presence === "online"} />
+                    <RobotAvatar id={c.participant.id} avatar={c.participant.avatar} size={40} online={c.presence === "online"} />
                     {unread && <BadgeCorner><CountBadge count={c.unreadCount} /></BadgeCorner>}
                   </span>
                   <span className="min-w-0 flex-1">

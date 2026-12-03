@@ -4,13 +4,13 @@
     "introspection": "Nest controller/method PATH_METADATA and METHOD_METADATA",
     "compiledModule": "backend/gateway/dist/app.module.js",
     "controllerCount": 10,
-    "routeCount": 125,
+    "routeCount": 126,
     "prefix": "/v1 except /healthz, /readyz, /metrics"
   },
   "services": [
     {
       "name": "gateway",
-      "routeCount": 125,
+      "routeCount": 126,
       "ownsControllers": [
         "HealthController",
         "GatewayController",
@@ -418,6 +418,51 @@
     "dobSchema": {
       "type": "string"
     },
+    "avatarReferenceSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "url": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "setAvatarRequestSchema": {
+      "type": "object",
+      "properties": {
+        "avatarId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "setAvatarResponseSchema": {
+      "type": "object",
+      "properties": {
+        "avatar": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "url": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
     "educationStatusSchema": {
       "type": "enum",
       "values": [
@@ -448,10 +493,22 @@
     "userSchema": {
       "type": "object",
       "properties": {
-        "avatarUrl": {
+        "avatar": {
           "type": "optional",
           "inner": {
-            "type": "string"
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "url": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
           }
         },
         "badgeIds": {
@@ -634,15 +691,6 @@
             }
           }
         },
-        "avatarUrl": {
-          "type": "optional",
-          "inner": {
-            "type": "optional",
-            "inner": {
-              "type": "string"
-            }
-          }
-        },
         "bannerUrl": {
           "type": "optional",
           "inner": {
@@ -776,10 +824,22 @@
     "authUserSchema": {
       "type": "object",
       "properties": {
-        "avatarUrl": {
+        "avatar": {
           "type": "optional",
           "inner": {
-            "type": "string"
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "url": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
           }
         },
         "badgeIds": {
@@ -1080,10 +1140,22 @@
             "user": {
               "type": "object",
               "properties": {
-                "avatarUrl": {
+                "avatar": {
                   "type": "optional",
                   "inner": {
-                    "type": "string"
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "optional",
+                        "inner": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "additionalProperties": false
                   }
                 },
                 "badgeIds": {
@@ -1280,6 +1352,12 @@
     "authSignupRequestSchema": {
       "type": "object",
       "properties": {
+        "avatarId": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
         "dateOfBirth": {
           "type": "string"
         },
@@ -1308,10 +1386,22 @@
         "user": {
           "type": "object",
           "properties": {
-            "avatarUrl": {
+            "avatar": {
               "type": "optional",
               "inner": {
-                "type": "string"
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "additionalProperties": false
               }
             },
             "badgeIds": {
@@ -1577,7 +1667,6 @@
         "kind": {
           "type": "enum",
           "values": [
-            "avatar",
             "banner",
             "post-media"
           ]
@@ -1734,10 +1823,22 @@
     "reactionUserSchema": {
       "type": "object",
       "properties": {
-        "avatarUrl": {
+        "avatar": {
           "type": "optional",
           "inner": {
-            "type": "string"
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "url": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
           }
         },
         "id": {
@@ -1794,10 +1895,22 @@
           "items": {
             "type": "object",
             "properties": {
-              "avatarUrl": {
+              "avatar": {
                 "type": "optional",
                 "inner": {
-                  "type": "string"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "id": {
@@ -2059,10 +2172,22 @@
     "mentionableMemberSchema": {
       "type": "object",
       "properties": {
-        "avatarUrl": {
+        "avatar": {
           "type": "optional",
           "inner": {
-            "type": "string"
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "url": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
           }
         },
         "id": {
@@ -2169,10 +2294,22 @@
           "items": {
             "type": "object",
             "properties": {
-              "avatarUrl": {
+              "avatar": {
                 "type": "optional",
                 "inner": {
-                  "type": "string"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "id": {
@@ -2264,10 +2401,22 @@
         "participant": {
           "type": "object",
           "properties": {
-            "avatarUrl": {
+            "avatar": {
               "type": "optional",
               "inner": {
-                "type": "string"
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "additionalProperties": false
               }
             },
             "id": {
@@ -2317,10 +2466,22 @@
               "participant": {
                 "type": "object",
                 "properties": {
-                  "avatarUrl": {
+                  "avatar": {
                     "type": "optional",
                     "inner": {
-                      "type": "string"
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "optional",
+                          "inner": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "additionalProperties": false
                     }
                   },
                   "id": {
@@ -2386,6 +2547,21 @@
           "properties": {
             "code": {
               "type": "string"
+            },
+            "details": {
+              "type": "optional",
+              "inner": {
+                "type": "object",
+                "properties": {
+                  "rankRequired": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
             },
             "field": {
               "type": "nullable",
@@ -3069,7 +3245,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:313"
+      "source": "backend/gateway/src/identity.controller.ts:318"
     },
     {
       "method": "GET",
@@ -3160,7 +3336,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:390"
+      "source": "backend/gateway/src/identity.controller.ts:395"
     },
     {
       "method": "POST",
@@ -3229,7 +3405,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:564"
+      "source": "backend/gateway/src/identity.controller.ts:569"
     },
     {
       "method": "POST",
@@ -3306,7 +3482,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:606"
+      "source": "backend/gateway/src/identity.controller.ts:611"
     },
     {
       "method": "POST",
@@ -3356,6 +3532,7 @@
           "shared": true,
           "input": "body",
           "fields": [
+            "avatarId",
             "dateOfBirth",
             "educationStatus",
             "schoolId",
@@ -3385,7 +3562,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:685"
+      "source": "backend/gateway/src/identity.controller.ts:690"
     },
     {
       "method": "POST",
@@ -3444,7 +3621,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:792"
+      "source": "backend/gateway/src/identity.controller.ts:797"
     },
     {
       "method": "GET",
@@ -3490,7 +3667,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:886"
+      "source": "backend/gateway/src/identity.controller.ts:891"
     },
     {
       "method": "GET",
@@ -3538,7 +3715,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:906"
+      "source": "backend/gateway/src/identity.controller.ts:911"
     },
     {
       "method": "POST",
@@ -3607,7 +3784,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:928"
+      "source": "backend/gateway/src/identity.controller.ts:933"
     },
     {
       "method": "POST",
@@ -3673,7 +3850,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:979"
+      "source": "backend/gateway/src/identity.controller.ts:984"
     },
     {
       "method": "DELETE",
@@ -3716,7 +3893,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1029"
+      "source": "backend/gateway/src/identity.controller.ts:1034"
     },
     {
       "method": "POST",
@@ -3758,7 +3935,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1042"
+      "source": "backend/gateway/src/identity.controller.ts:1047"
     },
     {
       "method": "GET",
@@ -3824,7 +4001,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1058"
+      "source": "backend/gateway/src/identity.controller.ts:1063"
     },
     {
       "method": "GET",
@@ -3880,7 +4057,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1072"
+      "source": "backend/gateway/src/identity.controller.ts:1077"
     },
     {
       "method": "GET",
@@ -3912,7 +4089,7 @@
           "shared": true,
           "input": "await this.userFromProfileRow(row)",
           "fields": [
-            "avatarUrl",
+            "avatar",
             "badgeIds",
             "bannerUrl",
             "bio",
@@ -3946,7 +4123,73 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1104"
+      "source": "backend/gateway/src/identity.controller.ts:1109"
+    },
+    {
+      "method": "PUT",
+      "paths": [
+        "/v1/me/avatar"
+      ],
+      "handler": "setAvatar",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "setAvatarRequestSchema",
+          "direction": "request",
+          "shared": true,
+          "input": "body",
+          "fields": [
+            "avatarId"
+          ]
+        }
+      ],
+      "responseSchemas": [
+        {
+          "name": "setAvatarResponseSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{ avatar: avatarReference }",
+          "fields": [
+            "avatar"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [
+        {
+          "expression": "this.consumeLimit('avatar-change', request.user?.id ?? 'unknown', 20, 60_000)"
+        }
+      ],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:1116"
     },
     {
       "method": "GET",
@@ -3979,7 +4222,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1111"
+      "source": "backend/gateway/src/identity.controller.ts:1146"
     },
     {
       "method": "PATCH",
@@ -4021,7 +4264,6 @@
           "input": "body",
           "fields": [
             "appearOffline",
-            "avatarUrl",
             "bannerUrl",
             "bio",
             "department",
@@ -4044,7 +4286,7 @@
           "shared": true,
           "input": "await this.me(request)",
           "fields": [
-            "avatarUrl",
+            "avatar",
             "badgeIds",
             "bannerUrl",
             "bio",
@@ -4078,7 +4320,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1135"
+      "source": "backend/gateway/src/identity.controller.ts:1170"
     },
     {
       "method": "GET",
@@ -4125,7 +4367,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1174"
+      "source": "backend/gateway/src/identity.controller.ts:1208"
     },
     {
       "method": "PATCH",
@@ -4197,7 +4439,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1193"
+      "source": "backend/gateway/src/identity.controller.ts:1227"
     },
     {
       "method": "GET",
@@ -4229,7 +4471,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1224"
+      "source": "backend/gateway/src/identity.controller.ts:1258"
     },
     {
       "method": "POST",
@@ -4271,7 +4513,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1240"
+      "source": "backend/gateway/src/identity.controller.ts:1274"
     },
     {
       "method": "DELETE",
@@ -4314,7 +4556,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1270"
+      "source": "backend/gateway/src/identity.controller.ts:1304"
     },
     {
       "method": "POST",
@@ -4356,7 +4598,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1283"
+      "source": "backend/gateway/src/identity.controller.ts:1317"
     },
     {
       "method": "DELETE",
@@ -4389,7 +4631,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1300"
+      "source": "backend/gateway/src/identity.controller.ts:1334"
     },
     {
       "method": "GET",

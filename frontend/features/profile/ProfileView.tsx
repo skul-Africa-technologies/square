@@ -116,8 +116,8 @@ function HexAvatar({ data, size, isOwn }: { data: Profile; size: "sm" | "lg"; is
         <defs><clipPath id={clipId}><polygon points={HEX_POINTS} /></clipPath></defs>
         <polygon points={HEX_POINTS} fill="var(--profile-chip)" />
         <g clipPath={`url(#${clipId})`}>
-          {isImageUrl(data.avatarUrl) ? (
-            <image href={data.avatarUrl} x="-2" y="3" width="56" height="56" preserveAspectRatio="xMidYMid slice" />
+          {data.avatar?.id ? (
+            <image href={`/avatars/display/${data.avatar.id}.webp`} x="-2" y="3" width="56" height="56" preserveAspectRatio="xMidYMid slice" />
           ) : (
             <svg x="-2" y="3" width="56" height="56" viewBox="0 0 41 41">
               <path d="M6 41c0-9 6-12 14.5-12s14.5 3 14.5 12z" fill="#e8ecef" />
@@ -241,9 +241,9 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
     queryFn: async () => {
       if (isOwn) {
         const convos = await api.listConversations();
-        return convos.map((c) => ({ id: c.otherUserId || c.participant.id, username: c.participant.username, rank: c.participant.rank, avatarUrl: c.participant.avatarUrl }));
+        return convos.map((c) => ({ id: c.otherUserId || c.participant.id, username: c.participant.username, rank: c.participant.rank, avatar: c.participant.avatar }));
       }
-      return (data?.mutualAvatars || []).map((m) => ({ id: m.id, username: m.username, rank: m.rank, avatarUrl: m.avatarUrl }));
+      return (data?.mutualAvatars || []).map((m) => ({ id: m.id, username: m.username, rank: m.rank, avatar: m.avatar }));
     },
     enabled: tab === "people" && !!data,
     staleTime: 300_000,
@@ -483,7 +483,7 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
                 {peopleQuery.data.map((p) => (
                   <Link key={p.id} href={`/u/${p.username}`} className="flex items-center gap-2 rounded-xl p-2.5" style={{ background: "var(--profile-card)", border: "1px solid var(--profile-line)" }}>
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold" style={{ background: "var(--profile-chip)" }}>{p.avatarUrl ? <img src={p.avatarUrl} alt="" className="h-full w-full rounded-full object-cover" /> : getInitials(p.username)}</span>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold" style={{ background: "var(--profile-chip)" }}>{p.avatar?.id ? <img src={`/avatars/thumb/${p.avatar.id}.webp`} alt="" className="h-full w-full rounded-full object-cover" /> : getInitials(p.username)}</span>
                     <span className="min-w-0 truncate text-sm"><Username username={p.username} rank={p.rank} size={14} /></span>
                   </Link>
                 ))}

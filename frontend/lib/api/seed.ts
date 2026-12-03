@@ -1,5 +1,5 @@
 import type { Asset, AssetItem, Activity, Badge, BlockedUser, Campaign, Community, Conversation, DirectMessage, Post, Project, Role, School, User } from "@square/shared";
-import { DEFAULT_ASSETS, ASSET_CATALOG, RANKS } from "@square/shared";
+import { DEFAULT_ASSETS, ASSET_CATALOG, RANKS, AVATARS } from "@square/shared";
 
 export const schools: School[] = [
   { id: "fut-minna", name: "FUT Minna", institutionType: "university", ownership: "federal" },
@@ -41,6 +41,7 @@ const seedRanks = ["pioneer", "node", "byte", "pixel", "sentinel", "validator", 
 export const users: User[] = userSeeds.map(({ dob, ...user }, index) => ({
   ...user,
   rank: RANKS.find(rank => rank.key === seedRanks[index])?.key ?? "nobis",
+  avatar: { id: AVATARS[index % AVATARS.length].id },
   verifiedStudent: false,
   educationStatus: user.educationStatus ?? "student",
   badgeIds: user.badgeIds?.filter((badgeId) => badgeId !== "verified"),

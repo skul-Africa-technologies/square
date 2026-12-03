@@ -6,6 +6,7 @@ import { ApiException, DatabaseService, Public, RedisRateLimiter } from "@square
 import { ASSET_CATALOG, DEFAULT_ASSETS, ASSET_CATEGORY_ORDER } from "@square/shared";
 import { z } from "zod";
 import { PublicRankCacheService } from "./public-rank-cache.service";
+import { avatarReferenceForId } from "./avatar-media";
 
 type PlatformRequest = FastifyRequest & { user?: AuthenticatedUser };
 
@@ -361,7 +362,7 @@ export class PlatformController {
       throw new ApiException(403, "community_forbidden", "Moderator access is required");
     }
     const result = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT request.id,request.user_id,profile.username,profile.avatar_url,profile.school_name,request.created_at
+      `SELECT request.id,request.user_id,profile.username,profile.avatar_id,profile.school_name,request.created_at
        FROM communities.join_requests request
        JOIN users.profiles profile ON profile.id=request.user_id
        WHERE request.community_id=$1 AND request.status='pending' AND profile.deleted_at IS NULL
@@ -637,9 +638,9 @@ export class PlatformController {
     const requestedRole = role ? communityRoleSchema.safeParse(role) : undefined;
     if (requestedRole && !requestedRole.success) throw new ApiException(400, "validation_failed", "Invalid member role", "role");
     const members = await this.database.pool.query<{
-      id: string; username: string; avatar_url: string | null; school_name: string | null; role: "owner" | "moderator" | "member";
+      id: string; username: string; avatar_id: string | null; school_name: string | null; role: "owner" | "moderator" | "member";
     }>(
-      `SELECT profile.id,profile.username,profile.avatar_url,profile.school_name,membership.role
+      `SELECT profile.id,profile.username,profile.avatar_id,profile.school_name,membership.role
        FROM communities.memberships membership
        JOIN users.profiles profile ON profile.id=membership.user_id
        WHERE membership.community_id=$1 AND profile.deleted_at IS NULL
@@ -656,7 +657,7 @@ export class PlatformController {
       id: member.id,
       username: member.username,
       rank: ranks.get(member.id) ?? "nobis",
-      avatarUrl: member.avatar_url ?? undefined,
+      avatar: avatarReferenceForId(member.avatar_id),
       schoolName: member.school_name ?? undefined,
       role: member.role,
     }));

@@ -199,7 +199,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
     <div className="flex flex-col h-full min-h-0">
       <div className="md:hidden">
         <RoomHeader
-          avatar={conv?.participant ? <RobotAvatar id={conv.participant.id} pictureUrl={conv.participant.avatarUrl} size={32} online={conv.presence === "online"} /> : null}
+          avatar={conv?.participant ? <RobotAvatar id={conv.participant.id} avatar={conv.participant.avatar} size={32} online={conv.presence === "online"} /> : null}
           title={<Username username={peer} rank={conv?.participant.rank} size={14} />}
           subtitle={<Link href={`/u/${peer}`} prefetch={false} className="hover:text-text">Online · View profile</Link>}
         />
@@ -209,7 +209,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
           <span className="hidden lg:block">
             <BackButton fallback="/messages" />
           </span>
-          {conv?.participant && <RobotAvatar id={conv.participant.id} pictureUrl={conv.participant.avatarUrl} size={40} online={conv.presence === "online"} />}
+          {conv?.participant && <RobotAvatar id={conv.participant.id} avatar={conv.participant.avatar} size={40} online={conv.presence === "online"} />}
           <div className="min-w-0">
             <div className="font-heading font-semibold"><Username username={peer} rank={conv?.participant.rank} size={14} /></div>
             <Link href={`/u/${peer}`} prefetch={false} className="text-xs text-muted hover:text-text">Online · View profile</Link>

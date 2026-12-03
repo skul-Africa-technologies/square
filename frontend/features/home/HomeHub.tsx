@@ -23,20 +23,20 @@ interface CommunityItem {
   bannerUrl?: string; avatar?: string; isPublic: boolean;
 }
 interface PersonItem {
-  id: string; username: string; rank?: string; displayName?: string; avatarUrl?: string;
+  id: string; username: string; rank?: string; displayName?: string; avatar?: { id: string; url?: string };
   schoolName?: string; sharedCommunities: number; sharedInterests: string[];
   interests: string[]; canMessage: boolean;
 }
 interface BirthdayItem {
   id: string; username: string; rank?: string; displayName?: string;
-  avatarUrl?: string; isCurrentUser?: boolean;
+  avatar?: { id: string; url?: string }; isCurrentUser?: boolean;
 }
 interface EventItem {
   id: string; title: string; communityName: string; communitySlug: string;
   date: string; time?: string; place?: string;
 }
 interface StudentItem {
-  id: string; username: string; rank?: string; displayName?: string; avatarUrl?: string;
+  id: string; username: string; rank?: string; displayName?: string; avatar?: { id: string; url?: string };
 }
 
 // ─── Colour palette for generated banners ───────────────────────────────────
@@ -679,8 +679,8 @@ function PersonRow({ person, onDismiss, divider }: { person: PersonItem; onDismi
         aria-label={`View profile of ${formatUsername(person.username)}`}
         style={{ width: 44, height: 44, borderRadius: "50%", border: "none", padding: 0, cursor: "pointer", flexShrink: 0, background: "var(--surface-hi)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 15, color: "var(--text)", userSelect: "none" }}
       >
-        {person.avatarUrl
-          ? <img src={person.avatarUrl} alt="" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />
+        {person.avatar?.id
+          ? <img src={`/avatars/thumb/${person.avatar.id}.webp`} alt="" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />
           : <span style={{ fontSize: 15, fontFamily: "var(--font-space-grotesk)" }}>{initials}</span>
         }
       </button>
@@ -752,7 +752,7 @@ function BirthdayRow({ person, divider }: { person: BirthdayItem; divider: boole
       }}
     >
       <div style={{ position: "relative", width: 40, height: 40, flexShrink: 0 }}>
-        <RobotAvatar id={person.id} pictureUrl={person.avatarUrl} size={40} />
+        <RobotAvatar id={person.id} avatar={person.avatar} size={40} />
         <span aria-label="Birthday today" title="Birthday today" style={{
           position: "absolute", right: -5, bottom: -5,
           width: 19, height: 19, borderRadius: "50%",

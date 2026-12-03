@@ -48,7 +48,7 @@ export interface BirthdayPerson {
   username: string;
   rank?: string;
   displayName?: string;
-  avatarUrl?: string;
+  avatar?: { id: string; url?: string };
   isCurrentUser?: boolean;
 }
 export interface EventItem {
@@ -65,7 +65,7 @@ export interface StudentPerson {
   username: string;
   rank?: string;
   displayName?: string;
-  avatarUrl?: string;
+  avatar?: { id: string; url?: string };
 }
 
 // ─── Inline SVG icons (no emoji) ────────────────────────────────────────────
@@ -224,7 +224,7 @@ export function CelebratingCard({ people, currentUserId }: { people: BirthdayPer
               className="home-row"
               style={{ ...ROW, borderBottom: i < shown.length - 1 || hidden > 0 ? DIVIDER : "none" }}
             >
-              <RobotAvatar id={p.id} pictureUrl={p.avatarUrl} size={40} />
+              <RobotAvatar id={p.id} avatar={p.avatar} size={40} />
               <div style={{ minWidth: 0, flex: 1 }}>
                 <p
                   style={{
@@ -447,7 +447,7 @@ export function NewSchoolCard({ students }: { students: StudentPerson[] }) {
                 minWidth: 0,
               }}
             >
-              <RobotAvatar id={s.id} pictureUrl={s.avatarUrl} size={40} />
+              <RobotAvatar id={s.id} avatar={s.avatar} size={40} />
               <div style={{ minWidth: 0, width: "100%" }}>
                 <p
                   style={{

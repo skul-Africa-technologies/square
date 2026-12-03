@@ -44,6 +44,8 @@ import {
   dmMessageQuerySchema,
   feedbackRequestSchema,
   communityNotificationSchema,
+  setAvatarRequestSchema,
+  setAvatarResponseSchema,
 } from '@square/shared';
 
 let refreshInFlight: Promise<boolean> | undefined;
@@ -124,6 +126,13 @@ function apiErrorFromResponse(data: unknown): ApiError {
       message: envelope.message,
       ...('field' in envelope && typeof envelope.field === 'string'
         ? { field: envelope.field }
+        : {}),
+      ...('details' in envelope &&
+      envelope.details &&
+      typeof envelope.details === 'object' &&
+      'rankRequired' in envelope.details &&
+      typeof envelope.details.rankRequired === 'string'
+        ? { details: { rankRequired: envelope.details.rankRequired } }
         : {}),
     };
   }
@@ -243,6 +252,14 @@ export const realApi: ApiClient = {
   updateMe: async (data) => {
     const body = userUpdateSchema.parse(data);
     return userSchema.parse(await req('/me', { method: 'PATCH', body: JSON.stringify(body) }));
+  },
+  setAvatar: async (data) => {
+    const body = setAvatarRequestSchema.parse(data);
+    const response: unknown = await req('/me/avatar', {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    });
+    return setAvatarResponseSchema.parse(response);
   },
   getSettings: async () => userSettingsSchema.parse(await req('/me/settings')),
   updateSettings: async (data) => {

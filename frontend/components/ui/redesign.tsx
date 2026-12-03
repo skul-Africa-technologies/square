@@ -4,7 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import clsx from "clsx";
 import { ButtonHTMLAttributes, ReactNode, useEffect, useRef, useState } from "react";
+import { UserRound } from "lucide-react";
 import { Badge } from "./badge";
+import { getAvatar, type AvatarReference } from "@square/shared";
 
 export const HEX_POINTS = "26,3 49,16 49,42 26,55 3,42 3,16";
 
@@ -73,50 +75,59 @@ export function CountBadge({ count, className }: { count: number; className?: st
   return <Badge unread={count} mentions={0} className={className} />;
 }
 
-function hashId(id: string) {
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) hash = ((hash << 5) - hash + id.charCodeAt(i)) | 0;
-  return Math.abs(hash);
-}
-
-export function RobotAvatar({
-  id,
-  pictureUrl,
+export function Avatar({
+  avatar,
+  alt,
   size = 40,
+  imageSize,
   online,
+  priority = false,
+  shape = "rounded",
   className,
 }: {
-  id: string;
-  pictureUrl?: string | null;
+  avatar?: AvatarReference | string | null;
+  alt?: string;
   size?: number;
+  imageSize?: "small" | "thumb" | "display";
   online?: boolean;
+  priority?: boolean;
+  shape?: "rounded" | "circle";
   className?: string;
 }) {
-  const hash = hashId(id);
-  const style = hash % 6;
-  const color = hash % 2 === 0 ? "var(--green)" : "var(--blue)";
-  let eyes: ReactNode;
-  if (style === 0) eyes = <path d="M15 19q2.5-4 5 0M21 19q2.5-4 5 0" stroke={color} strokeWidth="1.8" fill="none" strokeLinecap="round" />;
-  else if (style === 1) eyes = <><rect x="16" y="15.5" width="2.6" height="6" rx="1.3" fill={color}/><rect x="22.4" y="15.5" width="2.6" height="6" rx="1.3" fill={color}/></>;
-  else if (style === 2) eyes = <><circle cx="17" cy="18.5" r="2" fill={color}/><circle cx="24" cy="18.5" r="2" fill={color}/></>;
-  else if (style === 3) eyes = <path d="M15 15.5l4 3-4 3M26 15.5l-4 3 4 3" stroke={color} strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />;
-  else if (style === 4) eyes = <path d="M14 18.5h13" stroke={color} strokeWidth="2.4" strokeLinecap="round" />;
-  else eyes = <><path d="M15 19q2.5-4 5 0" stroke={color} strokeWidth="1.8" fill="none" strokeLinecap="round"/><circle cx="24.5" cy="18" r="2.2" fill={color}/></>;
-
+  const avatarId = typeof avatar === "string" ? avatar : avatar?.id;
+  const definition = avatarId ? getAvatar(avatarId) : undefined;
+  const requestedSize =
+    imageSize ?? (size > 256 ? "display" : size > 64 ? "thumb" : "small");
+  const localSrc = definition ? `/avatars/${requestedSize}/${avatarId}.webp` : undefined;
+  const remoteSrc = typeof avatar === "object" && avatar?.url
+    ? avatar.url.replace(
+        /\/upload\/[^/]+\//,
+        `/upload/f_auto,q_auto,c_fit,w_${requestedSize === "small" ? 64 : requestedSize === "thumb" ? 128 : 512},h_${requestedSize === "small" ? 64 : requestedSize === "thumb" ? 128 : 512}/`
+      )
+    : undefined;
+  const src = definition ? remoteSrc ?? localSrc : undefined;
+  const radius = shape === "circle" ? "rounded-full" : "rounded-[12px]";
   return (
-    <span className={clsx("relative inline-block shrink-0 overflow-visible", className)} style={{ width: size, height: size }}>
-      {pictureUrl ? (
-        <Image src={pictureUrl} alt="" fill sizes={`${size}px`} className="rounded-[12px] object-cover" />
+    <span
+      className={clsx("relative inline-grid shrink-0 place-items-center overflow-visible", radius, className)}
+      style={{ width: size, height: size, background: "var(--raised)" }}
+    >
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src}
+          alt={alt ?? `${definition?.name ?? avatarId ?? "User"} avatar`}
+          width={size}
+          height={size}
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : "auto"}
+          draggable={false}
+          className={clsx("h-full w-full object-contain", radius)}
+        />
       ) : (
-        <svg viewBox="0 0 41 41" aria-hidden="true" className="h-full w-full">
-          <rect width="41" height="41" rx="12" fill="var(--raised)" />
-          {style === 2 && <path d="M9 14L8 4l8 5zM32 14l1-10-8 5z" fill="#e8ecef" />}
-          {style === 3 && <><path d="M20.5 8V3" stroke="#e8ecef" strokeWidth="1.5"/><circle cx="20.5" cy="2.5" r="1.8" fill={color}/></>}
-          <path d="M6 41c0-9 6-12 14.5-12S35 32 35 41z" fill="#e8ecef" />
-          <rect x="9" y="7" width="23" height="21" rx="9.5" fill="#e8ecef" />
-          <rect x="12" y="12" width="17" height="12" rx="6" fill="var(--bg)" />
-          {eyes}
-        </svg>
+        <span aria-label={alt ?? "No avatar selected"} role="img" className="text-muted">
+          <UserRound size={Math.max(14, Math.round(size * 0.52))} strokeWidth={1.7} aria-hidden="true" />
+        </span>
       )}
       {online !== undefined && (
         <span
@@ -126,6 +137,74 @@ export function RobotAvatar({
         />
       )}
     </span>
+  );
+}
+
+export function RobotAvatar({
+  id,
+  pictureUrl,
+  avatar,
+  size = 40,
+  online,
+  className,
+}: {
+  id: string;
+  pictureUrl?: string | null;
+  avatar?: AvatarReference | string | null;
+  size?: number;
+  online?: boolean;
+  className?: string;
+}) {
+  let resolved = avatar;
+  if (!resolved && typeof pictureUrl === "string") {
+    const match = pictureUrl.match(/\/avatars\/(?:[^/]+\/)?([^/]+)\.webp(?:$|\?)/);
+    if (match) resolved = match[1];
+  }
+  return (
+    <Avatar
+      avatar={resolved ?? pictureUrl}
+      alt=""
+      size={size}
+      online={online}
+      className={className}
+    />
+  );
+}
+
+function hashId(id: string) {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) hash = ((hash << 5) - hash + id.charCodeAt(i)) | 0;
+  return Math.abs(hash);
+}
+
+function RobotGlyph({ id, size }: { id: string; size: number }) {
+  const style = hashId(id) % 6;
+  const color = hashId(id) % 2 === 0 ? "var(--green)" : "var(--blue)";
+  const eyes: ReactNode =
+    style === 0 ? (
+      <path d="M15 19q2.5-4 5 0M21 19q2.5-4 5 0" stroke={color} strokeWidth="1.8" fill="none" strokeLinecap="round" />
+    ) : style === 1 ? (
+      <><rect x="16" y="15.5" width="2.6" height="6" rx="1.3" fill={color}/><rect x="22.4" y="15.5" width="2.6" height="6" rx="1.3" fill={color}/></>
+    ) : style === 2 ? (
+      <><circle cx="17" cy="18.5" r="2" fill={color}/><circle cx="24" cy="18.5" r="2" fill={color}/></>
+    ) : style === 3 ? (
+      <path d="M15 15.5l4 3-4 3M26 15.5l-4 3 4 3" stroke={color} strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    ) : style === 4 ? (
+      <path d="M14 18.5h13" stroke={color} strokeWidth="2.4" strokeLinecap="round" />
+    ) : (
+      <><path d="M15 19q2.5-4 5 0" stroke={color} strokeWidth="1.8" fill="none" strokeLinecap="round"/><circle cx="24.5" cy="18" r="2.2" fill={color}/></>
+    );
+
+  return (
+    <svg viewBox="0 0 41 41" aria-hidden="true" style={{ width: size, height: size }}>
+      <rect width="41" height="41" rx="12" fill="var(--raised)" />
+      {style === 2 && <path d="M9 14L8 4l8 5zM32 14l1-10-8 5z" fill="#e8ecef" />}
+      {style === 3 && <><path d="M20.5 8V3" stroke="#e8ecef" strokeWidth="1.5"/><circle cx="20.5" cy="2.5" r="1.8" fill={color}/></>}
+      <path d="M6 41c0-9 6-12 14.5-12S35 32 35 41z" fill="#e8ecef" />
+      <rect x="9" y="7" width="23" height="21" rx="9.5" fill="#e8ecef" />
+      <rect x="12" y="12" width="17" height="12" rx="6" fill="var(--bg)" />
+      {eyes}
+    </svg>
   );
 }
 
@@ -202,7 +281,7 @@ export function FilterMenu({
         onClick={() => setOpen(v => !v)}
         className="flex min-h-10 items-center gap-2 rounded-[12px] border px-3 text-xs text-[var(--text)]"
       >
-        <RobotAvatar id="filter" size={20} />
+        <RobotGlyph id="filter" size={20} />
         <span>{value}</span>
         <span aria-hidden="true" className="text-[10px] text-[var(--muted)]">⌄</span>
       </button>

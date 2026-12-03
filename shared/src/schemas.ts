@@ -12,6 +12,14 @@ export const dobSchema = z.string().min(1, 'Date of birth is required');
 
 const idSchema = z.string().min(1).max(128);
 const cursorSchema = z.string().min(1).max(2048);
+export const avatarReferenceSchema = z
+  .object({
+    id: idSchema,
+    url: z.string().url().optional(),
+  })
+  .strict();
+export const setAvatarRequestSchema = z.object({ avatarId: idSchema }).strict();
+export const setAvatarResponseSchema = z.object({ avatar: avatarReferenceSchema }).strict();
 export const educationStatusSchema = z.enum(['student', 'alumni']);
 export const institutionTypeSchema = z.enum([
   'university',
@@ -33,7 +41,7 @@ export const userSchema = z
     schoolId: idSchema.optional(),
     schoolName: z.string().max(200).optional(),
     educationStatus: educationStatusSchema.optional(),
-    avatarUrl: z.string().url().optional(),
+    avatar: avatarReferenceSchema.optional(),
     bannerUrl: z.string().max(2048).optional(),
     verifiedStudent: z.boolean(),
     joinedAt: z.string().min(1),
@@ -57,7 +65,6 @@ export const userSchema = z
 export const userUpdateSchema = userSchema
   .pick({
     displayName: true,
-    avatarUrl: true,
     bannerUrl: true,
     bio: true,
     status: true,
@@ -117,6 +124,7 @@ export const authSignupRequestSchema = z
     schoolId: idSchema,
     educationStatus: educationStatusSchema,
     dateOfBirth: dobSchema,
+    avatarId: idSchema.optional(),
   })
   .strict();
 export const authSignupResponseSchema = z.object({ user: authUserSchema }).strict();
@@ -142,7 +150,7 @@ export const schoolSchema = z
   .strict();
 export const uploadSignRequestSchema = z
   .object({
-    kind: z.enum(['avatar', 'banner', 'post-media']),
+    kind: z.enum(['banner', 'post-media']),
   })
   .strict();
 export const uploadSignResponseSchema = z
@@ -208,7 +216,7 @@ export const reactionUserSchema = z
     id: idSchema,
     username: z.string().min(1).max(64),
     rank: z.string().min(1).default('nobis'),
-    avatarUrl: z.string().url().optional(),
+    avatar: avatarReferenceSchema.optional(),
     me: z.boolean(),
   })
   .strict();
@@ -275,7 +283,7 @@ export const mentionableMemberSchema = z
     id: idSchema,
     username: z.string().min(1).max(64),
     rank: z.string().min(1).default('nobis'),
-    avatarUrl: z.string().url().optional(),
+    avatar: avatarReferenceSchema.optional(),
     schoolName: z.string().max(200).optional(),
     role: z.enum(['owner', 'moderator', 'member']).optional(),
     presence: z.enum(['online', 'offline', 'hidden']).optional(),
@@ -311,7 +319,7 @@ export const dmConversationSchema = z
         id: idSchema,
         username: z.string().min(1).max(64),
         rank: z.string().min(1).default('nobis'),
-        avatarUrl: z.string().url().optional(),
+        avatar: avatarReferenceSchema.optional(),
       })
       .strict(),
     lastMessage: z.string().optional(),
@@ -334,6 +342,7 @@ export const apiErrorEnvelopeSchema = z
         message: z.string().min(1),
         field: z.string().nullable(),
         requestId: z.string().min(1),
+        details: z.object({ rankRequired: z.string().optional() }).strict().optional(),
       })
       .strict(),
   })

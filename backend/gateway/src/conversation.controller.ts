@@ -17,6 +17,7 @@ import {
 import { z } from "zod";
 import { BACKEND_CONFIG } from "./tokens";
 import { PublicRankCacheService } from "./public-rank-cache.service";
+import { avatarReferenceForId } from "./avatar-media";
 
 type ConversationRequest = FastifyRequest & { user?: AuthenticatedUser };
 
@@ -160,7 +161,7 @@ export class ConversationController {
     const result = await this.database.pool.query<Record<string, unknown>>(
       `SELECT m.id,m.asset_id,m.author_id,m.body,COALESCE(m.body,m.content,'') AS content,
               m.reply_to_id,m.seq,m.created_at,m.edited_at,m.deleted_at,m.solved_at,
-              p.username AS author_username,p.avatar_url AS author_avatar
+              p.username AS author_username,p.avatar_id AS author_avatar
        FROM chat.messages m
        JOIN users.profiles p ON p.id=m.author_id
        JOIN assets.assets a ON a.id=m.asset_id
@@ -261,7 +262,7 @@ export class ConversationController {
         }
       }
       const result = await client.query<Record<string, unknown>>(
-        `SELECT m.*,p.username AS author_username,p.avatar_url AS author_avatar
+        `SELECT m.*,p.username AS author_username,p.avatar_id AS author_avatar
          FROM chat.messages m JOIN users.profiles p ON p.id=m.author_id WHERE m.id=$1`,
         [id],
       );
@@ -388,7 +389,7 @@ export class ConversationController {
     const limit = query.limit ?? 50;
     const search = (query.q || "").trim().toLowerCase();
     const result = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT DISTINCT profile.id,profile.username,profile.avatar_url,profile.school_name,membership.role
+      `SELECT DISTINCT profile.id,profile.username,profile.avatar_id,profile.school_name,membership.role
        FROM assets.assets asset
        JOIN communities.memberships viewer ON viewer.community_id=asset.community_id AND viewer.user_id=$2
        JOIN communities.memberships membership ON membership.community_id=asset.community_id
@@ -413,7 +414,7 @@ export class ConversationController {
         id: row.id,
         username: row.username,
         rank: ranks.get(String(row.id)) ?? "nobis",
-        ...(row.avatar_url ? { avatarUrl: String(row.avatar_url) } : {}),
+        ...(row.avatar_id ? { avatar: avatarReferenceForId(row.avatar_id) } : {}),
         ...(row.school_name ? { schoolName: String(row.school_name) } : {}),
         role: row.role,
       })),
@@ -428,7 +429,7 @@ export class ConversationController {
     const limit = query.limit ?? 50;
     const search = (query.q || "").trim().toLowerCase();
     const result = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT profile.id,profile.username,profile.avatar_url,profile.school_name
+      `SELECT profile.id,profile.username,profile.avatar_id,profile.school_name
        FROM dm.participants mine
        JOIN dm.participants peer ON peer.conversation_id=mine.conversation_id
        JOIN users.profiles profile ON profile.id=peer.user_id
@@ -450,7 +451,7 @@ export class ConversationController {
         id: row.id,
         username: row.username,
         rank: ranks.get(String(row.id)) ?? "nobis",
-        ...(row.avatar_url ? { avatarUrl: String(row.avatar_url) } : {}),
+        ...(row.avatar_id ? { avatar: avatarReferenceForId(row.avatar_id) } : {}),
         ...(row.school_name ? { schoolName: String(row.school_name) } : {}),
       })),
       nextCursor: null,
@@ -462,7 +463,7 @@ export class ConversationController {
     this.assertDirectMessagesEnabled();
     const limit = Math.min(100, Math.max(1, Number(limitValue || 30)));
     const result = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT c.id,p.username,p.id AS participant_id,p.avatar_url,
+      `SELECT c.id,p.username,p.id AS participant_id,p.avatar_id,
               (SELECT body FROM dm.messages m WHERE m.conversation_id=c.id AND m.deleted_at IS NULL ORDER BY seq DESC LIMIT 1) AS last_message,
               (SELECT created_at FROM dm.messages m WHERE m.conversation_id=c.id AND m.deleted_at IS NULL ORDER BY seq DESC LIMIT 1) AS last_message_at,
               (SELECT count(*)::int FROM dm.messages unread
@@ -493,7 +494,7 @@ export class ConversationController {
         id: String(row.participant_id),
         username: String(row.username),
         rank: ranks.get(String(row.participant_id)) ?? "nobis",
-        ...(row.avatar_url ? { avatarUrl: String(row.avatar_url) } : {}),
+        ...(row.avatar_id ? { avatar: avatarReferenceForId(row.avatar_id) } : {}),
         },
         ...(typeof row.last_message === "string" ? { lastMessage: row.last_message } : {}),
         ...(lastMessageAt ? { lastMessageAt } : {}),
@@ -543,7 +544,7 @@ export class ConversationController {
     );
     if (!participant.rowCount) throw new ApiException(404, "not_found", "Conversation not found");
     const result = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT m.*,p.username AS author_username,p.avatar_url AS author_avatar
+      `SELECT m.*,p.username AS author_username,p.avatar_id AS author_avatar
        FROM dm.messages m JOIN users.profiles p ON p.id=m.author_id
        WHERE m.conversation_id=$1 AND m.deleted_at IS NULL
         AND ($2::text IS NULL OR m.id>$2)
@@ -629,7 +630,7 @@ export class ConversationController {
   async getDm(@Param("id") id: string, @Req() request: ConversationRequest) {
     this.assertDirectMessagesEnabled();
     const result = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT c.id,c.created_at,p.username,p.id AS participant_id,p.avatar_url
+      `SELECT c.id,c.created_at,p.username,p.id AS participant_id,p.avatar_id
        FROM dm.conversations c
        JOIN dm.participants mine ON mine.conversation_id=c.id AND mine.user_id=$1
        JOIN dm.participants peer ON peer.conversation_id=c.id AND peer.user_id<>$1
@@ -646,7 +647,7 @@ export class ConversationController {
         id: String(row.participant_id),
         username: String(row.username),
         rank: ranks.get(String(row.participant_id)) ?? "nobis",
-        ...(row.avatar_url ? { avatarUrl: String(row.avatar_url) } : {}),
+        ...(row.avatar_id ? { avatar: avatarReferenceForId(row.avatar_id) } : {}),
       },
     };
   }

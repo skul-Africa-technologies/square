@@ -185,7 +185,7 @@ export function SearchScreen() {
           onClick={() => pick(r)}
           className={clsx("flex h-[60px] w-full items-center gap-3 px-4 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue", active ? "bg-[#18211c]" : "hover:bg-[#18211c]")}
         >
-          <RobotAvatar id={r.id} pictureUrl={r.avatarUrl} size={40} online={r.presence === "online"} />
+          <RobotAvatar id={r.id} avatar={r.avatar} size={40} online={r.presence === "online"} />
           <span className="min-w-0 flex-1">
             <span className="block min-w-0 truncate text-[15px]"><Username username={r.username} rank={r.rank} size={15} /></span>
             <span className="block truncate text-[13px] text-muted"><Highlight text={sub} term={term} /></span>
@@ -205,7 +205,7 @@ export function SearchScreen() {
           onClick={() => pick(r)}
           className={clsx("flex h-[60px] w-full items-center gap-3 px-4 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue", active ? "bg-[#18211c]" : "hover:bg-[#18211c]")}
         >
-          <RobotAvatar id={r.id} pictureUrl={r.avatarUrl} size={40} online={r.presence === "online"} />
+          <RobotAvatar id={r.id} avatar={r.avatar} size={40} online={r.presence === "online"} />
           <span className="min-w-0 flex-1">
             <span className="block min-w-0 truncate text-[15px]"><Username username={r.username} rank={r.rank} size={15} /></span>
             <span className="block truncate text-[13px] text-muted"><Highlight text={r.preview || ""} term={term} /></span>

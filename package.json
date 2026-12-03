@@ -16,6 +16,8 @@
     "dev:backend": "pnpm --filter @square/gateway dev",
     "start:backend": "pnpm --filter @square/gateway start",
     "start:worker": "pnpm --filter @square/gateway start:worker",
+    "avatars:build": "backend/gateway/node_modules/.bin/tsx scripts/avatars/build.ts",
+    "avatars:sync": "backend/gateway/node_modules/.bin/tsx scripts/avatars/sync.ts",
     "backend:up": "node scripts/parity-backend.mjs up",
     "backend:down": "node scripts/parity-backend.mjs down",
     "backend:reset": "node scripts/parity-backend.mjs reset",
@@ -52,6 +54,7 @@
     "@commitlint/config-conventional": "^21.2.4",
     "eslint-plugin-security": "^3.0.1",
     "openapi-typescript": "^7.13.0",
+    "sharp": "0.35.5",
     "turbo": "^2.11.13",
     "typescript": "^5.9.3"
   }

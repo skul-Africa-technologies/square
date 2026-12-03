@@ -17,7 +17,7 @@ export type MessageItem = {
   authorId: string;
   authorUsername?: string;
   rank?: string;
-  authorAvatarUrl?: string;
+  authorAvatar?: { id: string; url?: string };
   content: string;
   createdAt: string;
   status?: "sending" | "sent" | "failed" | "seen";
@@ -172,7 +172,7 @@ export const MessageRow = forwardRef<HTMLDivElement, {
           {!grouped && (
             <RobotAvatar
               id={item.authorId}
-              pictureUrl={item.authorAvatarUrl}
+              avatar={item.authorAvatar}
               size={36}
             />
           )}

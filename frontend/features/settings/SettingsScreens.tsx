@@ -12,7 +12,7 @@ import { RobotAvatar, HexBadge } from '@/components/ui/redesign';
 import { Username } from '@/components/ui/Username';
 import { BackButton } from '@/components/ui/back-button';
 import { showErrorToast, showInfoToast, friendlyErrorMessage } from '@/lib/errors';
-import { uploadAvatar } from '@/lib/upload';
+import { AvatarPicker } from '@/components/avatar/AvatarPicker';
 
 const RED = '#F87171';
 
@@ -401,7 +401,7 @@ function AccountCard({ me }: { me?: User }) {
     >
       <RobotAvatar
         id={me?.id || 'u1'}
-        pictureUrl={me?.avatarUrl}
+        avatar={me?.avatar}
         size={56}
         online={me?.presence === 'online'}
       />
@@ -739,22 +739,21 @@ export function EditProfilePage() {
 export function AvatarPage() {
   const { me } = useAccount();
   const qc = useQueryClient();
-  const [selected, setSelected] = useState(me?.avatarUrl || '/avatars/u1.png');
-  const save = useMutation({
-    mutationFn: (v: string) => api.updateMe({ avatarUrl: v }),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ['me'] });
-      showInfoToast('Saved');
-    },
-  });
-  const upload = async (file: File | null) => {
-    if (!file) return;
+  const [open, setOpen] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const choose = async (avatarId: string) => {
+    setSaving(true);
+    setError('');
     try {
-      const avatarUrl = await uploadAvatar(file);
-      setSelected(avatarUrl);
-      showInfoToast('Photo ready — save to apply');
-    } catch (error) {
-      showErrorToast(friendlyErrorMessage(error));
+      await api.setAvatar({ avatarId });
+      await qc.invalidateQueries({ queryKey: ['me'] });
+      showInfoToast('Avatar saved');
+      setOpen(false);
+    } catch (reason) {
+      setError(friendlyErrorMessage(reason));
+    } finally {
+      setSaving(false);
     }
   };
   return (
@@ -763,43 +762,25 @@ export function AvatarPage() {
         <div className="flex justify-center py-4">
           <RobotAvatar
             id={me?.id || 'u1'}
-            pictureUrl={selected}
+            avatar={me?.avatar}
             size={120}
             online={me?.presence === 'online'}
           />
         </div>
       </Group>
-      <Group label="Choose a robot">
-        <div className="grid grid-cols-4 gap-2 p-3">
-          {['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8'].map((id) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setSelected(`/avatars/${id}.png`)}
-              className="flex justify-center rounded-lg p-1 hover:bg-[#18211c]"
-            >
-              <RobotAvatar id={id} size={48} />
-            </button>
-          ))}
-        </div>
-        <div className="border-t border-[#222c27] p-3">
-          <label className="text-blue inline-flex cursor-pointer rounded-lg border border-[#222c27] px-3 py-2 text-[13px]">
-            <input
-              type="file"
-              accept="image/png,image/jpeg"
-              className="sr-only"
-              onChange={(e) => void upload(e.target.files?.[0] || null)}
-            />
-            Upload a photo
-          </label>
-          <p className="text-muted mt-2 text-[13px]">PNG or JPG, up to 2 MB.</p>
-        </div>
-      </Group>
-      <SaveBar
-        dirty={selected !== (me?.avatarUrl || '/avatars/u1.png')}
-        saving={save.isPending}
-        onSave={() => save.mutate(selected)}
-        onDiscard={() => setSelected(me?.avatarUrl || '/avatars/u1.png')}
+      <div className="p-3">
+        <button type="button" onClick={() => setOpen(true)} className="h-11 w-full rounded-lg border border-[#222c27] bg-[#18211c] text-sm font-semibold text-[#38c0ff]">
+          Change avatar
+        </button>
+      </div>
+      <AvatarPicker
+        open={open}
+        onClose={() => setOpen(false)}
+        onChoose={choose}
+        rankKey={me?.rank}
+        username={me?.username}
+        saving={saving}
+        error={error}
       />
     </SettingsSubPage>
   );

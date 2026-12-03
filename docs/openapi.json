@@ -11,6 +11,15 @@
                 "minLength": 1,
                 "type": "string"
               },
+              "details": {
+                "additionalProperties": false,
+                "properties": {
+                  "rankRequired": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
               "field": {
                 "type": [
                   "string",
@@ -195,6 +204,11 @@
       "authSignupRequestSchema": {
         "additionalProperties": false,
         "properties": {
+          "avatarId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
           "dateOfBirth": {
             "minLength": 1,
             "type": "string"
@@ -235,9 +249,23 @@
           "user": {
             "additionalProperties": false,
             "properties": {
-              "avatarUrl": {
-                "format": "uri",
-                "type": "string"
+              "avatar": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "url": {
+                    "format": "uri",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "type": "object"
               },
               "badgeIds": {
                 "items": {
@@ -397,9 +425,23 @@
       "authUserSchema": {
         "additionalProperties": false,
         "properties": {
-          "avatarUrl": {
-            "format": "uri",
-            "type": "string"
+          "avatar": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "url": {
+                "format": "uri",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "type": "object"
           },
           "badgeIds": {
             "items": {
@@ -581,9 +623,23 @@
               "user": {
                 "additionalProperties": false,
                 "properties": {
-                  "avatarUrl": {
-                    "format": "uri",
-                    "type": "string"
+                  "avatar": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "url": {
+                        "format": "uri",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ],
+                    "type": "object"
                   },
                   "badgeIds": {
                     "items": {
@@ -762,6 +818,24 @@
           }
         ]
       },
+      "avatarReferenceSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
       "codeSchema": {
         "pattern": "^\\d{6}$",
         "type": "string"
@@ -805,9 +879,23 @@
           "participant": {
             "additionalProperties": false,
             "properties": {
-              "avatarUrl": {
-                "format": "uri",
-                "type": "string"
+              "avatar": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "url": {
+                    "format": "uri",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "type": "object"
               },
               "id": {
                 "maxLength": 128,
@@ -868,9 +956,23 @@
                 "participant": {
                   "additionalProperties": false,
                   "properties": {
-                    "avatarUrl": {
-                      "format": "uri",
-                      "type": "string"
+                    "avatar": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "url": {
+                          "format": "uri",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "type": "object"
                     },
                     "id": {
                       "maxLength": 128,
@@ -1086,9 +1188,23 @@
       "mentionableMemberSchema": {
         "additionalProperties": false,
         "properties": {
-          "avatarUrl": {
-            "format": "uri",
-            "type": "string"
+          "avatar": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "url": {
+                "format": "uri",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "type": "object"
           },
           "id": {
             "maxLength": 128,
@@ -1140,9 +1256,23 @@
             "items": {
               "additionalProperties": false,
               "properties": {
-                "avatarUrl": {
-                  "format": "uri",
-                  "type": "string"
+                "avatar": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "maxLength": 128,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "url": {
+                      "format": "uri",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "type": "object"
                 },
                 "id": {
                   "maxLength": 128,
@@ -1826,9 +1956,23 @@
       "reactionUserSchema": {
         "additionalProperties": false,
         "properties": {
-          "avatarUrl": {
-            "format": "uri",
-            "type": "string"
+          "avatar": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "url": {
+                "format": "uri",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "type": "object"
           },
           "id": {
             "maxLength": 128,
@@ -1864,9 +2008,23 @@
             "items": {
               "additionalProperties": false,
               "properties": {
-                "avatarUrl": {
-                  "format": "uri",
-                  "type": "string"
+                "avatar": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "maxLength": 128,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "url": {
+                      "format": "uri",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "type": "object"
                 },
                 "id": {
                   "maxLength": 128,
@@ -2032,6 +2190,47 @@
         ],
         "type": "object"
       },
+      "setAvatarRequestSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "avatarId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "avatarId"
+        ],
+        "type": "object"
+      },
+      "setAvatarResponseSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "avatar": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "url": {
+                "format": "uri",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "avatar"
+        ],
+        "type": "object"
+      },
       "unreadCountsSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2116,7 +2315,6 @@
         "properties": {
           "kind": {
             "enum": [
-              "avatar",
               "banner",
               "post-media"
             ],
@@ -2196,9 +2394,23 @@
       "userSchema": {
         "additionalProperties": false,
         "properties": {
-          "avatarUrl": {
-            "format": "uri",
-            "type": "string"
+          "avatar": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "url": {
+                "format": "uri",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "type": "object"
           },
           "badgeIds": {
             "items": {
@@ -2500,10 +2712,6 @@
         "properties": {
           "appearOffline": {
             "type": "boolean"
-          },
-          "avatarUrl": {
-            "format": "uri",
-            "type": "string"
           },
           "bannerUrl": {
             "maxLength": 2048,
@@ -6900,6 +7108,67 @@
           "auth/users/settings"
         ],
         "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/me/avatar": {
+      "put": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "Identity_setAvatar",
+        "parameters": [
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/setAvatarRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/setAvatarResponseSchema"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Set Avatar",
+        "tags": [
+          "auth/users/settings"
+        ],
+        "x-rate-limit": [
+          "this.consumeLimit('avatar-change', request.user?.id ?? 'unknown', 20, 60_000)"
+        ]
       }
     },
     "/v1/me/blocks": {

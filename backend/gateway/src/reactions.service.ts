@@ -11,6 +11,7 @@ import {
 } from "@square/kernel";
 import { MAX_DISTINCT_REACTIONS_PER_MESSAGE, isAllowedReactionEmoji, normalizeReactionEmoji, type ReactionScope, type ReactionSummary } from "@square/shared";
 import type { PoolClient } from "pg";
+import { avatarReferenceForId } from "./avatar-media";
 
 type MessageContext = {
   roomId: string;
@@ -258,10 +259,10 @@ export class ReactionsService {
       const result = await client.query<{
         user_id: string;
         username: string;
-        avatar_url: string | null;
+        avatar_id: string | null;
         created_at: Date;
       }>(
-        `SELECT reaction.user_id, profile.username, profile.avatar_url, reaction.created_at
+        `SELECT reaction.user_id, profile.username, profile.avatar_id, reaction.created_at
          FROM ${table.reactions} reaction
          JOIN users.profiles profile ON profile.id = reaction.user_id
          WHERE reaction.message_id = $1 AND reaction.emoji = $2
@@ -282,7 +283,7 @@ export class ReactionsService {
         items: rows.map(row => ({
           id: row.user_id,
           username: row.username,
-          avatarUrl: row.avatar_url || undefined,
+          avatar: avatarReferenceForId(row.avatar_id),
           me: row.user_id === user.id,
         })),
         nextCursor: hasMore && last

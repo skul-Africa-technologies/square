@@ -15,6 +15,7 @@ import {
 } from "@square/shared";
 import { PublicRankCacheService } from "./public-rank-cache.service";
 import { BACKEND_CONFIG } from "./tokens";
+import { avatarReferenceForId } from "./avatar-media";
 
 type UtilityRequest = FastifyRequest & { user?: AuthenticatedUser };
 
@@ -163,7 +164,7 @@ export class UtilityController {
     const term = q.trim().toLowerCase();
     if (term.length < 2) return { people: [], dms: [], communities: [] };
     const people = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT profile.id,profile.username,profile.avatar_url FROM users.profiles profile
+      `SELECT profile.id,profile.username,profile.avatar_id FROM users.profiles profile
        WHERE profile.deleted_at IS NULL AND profile.discoverable=true AND lower(profile.username) LIKE $1
          AND NOT EXISTS (
            SELECT 1 FROM users.blocks block
@@ -183,7 +184,7 @@ export class UtilityController {
       [`%${term}%`],
     );
     return {
-      people: people.rows.map((row) => ({ kind: "person", id: row.id, username: row.username, rank: ranks.get(String(row.id)) ?? "nobis", avatarUrl: row.avatar_url })),
+      people: people.rows.map((row) => ({ kind: "person", id: row.id, username: row.username, rank: ranks.get(String(row.id)) ?? "nobis", avatar: avatarReferenceForId(row.avatar_id) })),
       dms: [],
       communities: communities.rows.map((row) => ({ kind: "community", id: row.id, name: row.name, slug: row.slug, blurb: row.blurb, memberCount: row.member_count, category: row.category })),
     };
@@ -193,7 +194,7 @@ export class UtilityController {
   async searchSuggested(@Req() request: UtilityRequest) {
     await this.limit(request.user!.id, "search-suggested", 60);
     const result = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT profile.id,profile.username,profile.avatar_url,profile.school_name FROM users.profiles profile
+      `SELECT profile.id,profile.username,profile.avatar_id,profile.school_name FROM users.profiles profile
        WHERE profile.deleted_at IS NULL AND profile.discoverable=true
          AND NOT EXISTS (
            SELECT 1 FROM users.blocks block
@@ -205,7 +206,7 @@ export class UtilityController {
     );
     const ranks = await this.ranks.load(result.rows.map((row) => String(row.id)));
     return {
-      people: result.rows.map((row) => ({ kind: "person", id: row.id, username: row.username, rank: ranks.get(String(row.id)) ?? "nobis", avatarUrl: row.avatar_url, schoolName: row.school_name })),
+      people: result.rows.map((row) => ({ kind: "person", id: row.id, username: row.username, rank: ranks.get(String(row.id)) ?? "nobis", avatar: avatarReferenceForId(row.avatar_id), schoolName: row.school_name })),
       communities: [],
     };
   }
@@ -213,7 +214,7 @@ export class UtilityController {
   @Get("discover")
   async discover(@Req() request: UtilityRequest) {
     const birthdays = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT profile.id,profile.username,profile.avatar_url,profile.display_name
+      `SELECT profile.id,profile.username,profile.avatar_id,profile.display_name
        FROM users.profiles profile
        WHERE profile.deleted_at IS NULL AND profile.discoverable=true AND profile.birthday_opt_in=true
          AND profile.birthday_md=to_char((now() at time zone 'Africa/Lagos')::date, 'MM-DD')
@@ -229,7 +230,7 @@ export class UtilityController {
     return {
       sections: [{
         id: "birthdays",
-        items: birthdays.rows.map((row) => ({ id: row.id, username: row.username, rank: ranks.get(String(row.id)) ?? "nobis", displayName: row.display_name, avatarUrl: row.avatar_url })),
+        items: birthdays.rows.map((row) => ({ id: row.id, username: row.username, rank: ranks.get(String(row.id)) ?? "nobis", displayName: row.display_name, avatar: avatarReferenceForId(row.avatar_id) })),
       }],
     };
   }

@@ -13,6 +13,7 @@ import type { AuthUser, School } from '@square/shared';
 import { appConfig } from '@/lib/config';
 import { copy } from '@/lib/copy';
 import { ClientApiError } from '@/lib/api/errors';
+import { AvatarPicker } from '@/components/avatar/AvatarPicker';
 
 type Mode = 'login' | 'signup';
 type Step = 'email' | 'no-account' | 'setup';
@@ -349,6 +350,8 @@ function SetupStep({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const completed = useRef(false);
+  const [avatarId, setAvatarId] = useState('');
+  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
 
   useEffect(() => {
     if (!completed.current && ticketExpiresAt <= Date.now()) onExpired();
@@ -448,6 +451,11 @@ function SetupStep({
       setError("You can't create an account with those details.");
       return;
     }
+    if (!avatarId) {
+      setAvatarPickerOpen(true);
+      setError('Pick an avatar to continue.');
+      return;
+    }
     setLoading(true);
     try {
       const result = await api.signup({
@@ -456,6 +464,7 @@ function SetupStep({
         schoolId,
         educationStatus,
         dateOfBirth: dob,
+        avatarId,
       });
       completed.current = true;
       await onDone(result.user.id);
@@ -472,6 +481,7 @@ function SetupStep({
   }
 
   return (
+    <>
     <form className="space-y-4" onSubmit={submit}>
       <div>
         <p className="text-lime mb-1 text-xs">Step 3 of 3</p>
@@ -600,6 +610,13 @@ function SetupStep({
           {error}
         </p>
       )}
+      <button
+        type="button"
+        onClick={() => setAvatarPickerOpen(true)}
+        className="h-11 w-full rounded-lg border border-[#222c27] bg-[#121a16] text-sm font-semibold"
+      >
+        {avatarId ? 'Change chosen avatar' : 'Choose your avatar'}
+      </button>
       <Button
         type="submit"
         className="min-h-11 w-full"
@@ -608,5 +625,18 @@ function SetupStep({
         {loading ? 'Creating account...' : 'Create account'}
       </Button>
     </form>
+    <AvatarPicker
+      open={avatarPickerOpen}
+      onClose={() => setAvatarPickerOpen(false)}
+      onChoose={async (id) => {
+        setAvatarId(id);
+        setAvatarPickerOpen(false);
+        setError(null);
+      }}
+      rankKey="nobis"
+      username={username || 'your-name'}
+      firstSignup
+    />
+    </>
   );
 }

@@ -16,6 +16,7 @@ export class ApiException extends Error {
     message: string,
     readonly field: string | null = null,
     readonly retryAfterSeconds?: number,
+    readonly details?: { rankRequired?: string },
   ) {
     super(message);
     this.name = "ApiException";
@@ -42,6 +43,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
           message: exception.message,
           field: exception.field,
           requestId,
+          ...(exception.details ? { details: exception.details } : {}),
         },
       });
       return;

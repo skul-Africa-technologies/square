@@ -37,7 +37,7 @@ interface PersonItem {
   username: string;
   rank?: string;
   displayName?: string;
-  avatarUrl?: string;
+  avatar?: { id: string; url?: string };
   schoolName?: string;
   sharedCommunities: number;
   sharedInterests: string[];
@@ -50,7 +50,7 @@ interface BirthdayItem {
   username: string;
   rank?: string;
   displayName?: string;
-  avatarUrl?: string;
+  avatar?: { id: string; url?: string };
   isCurrentUser?: boolean;
 }
 
@@ -69,7 +69,7 @@ interface StudentItem {
   username: string;
   rank?: string;
   displayName?: string;
-  avatarUrl?: string;
+  avatar?: { id: string; url?: string };
 }
 
 // ─── Scroll-aware mask hook ───────────────────────────────────────────────────
@@ -246,7 +246,7 @@ export function MobileHomeHub() {
         )}
         <div className="flex items-center gap-2 rounded-full border bg-bg/95 p-1.5 pl-2 shadow-lg backdrop-blur">
           <span className="relative flex-shrink-0">
-            {me ? <RobotAvatar id={me.id} pictureUrl={me.avatarUrl} size={32} online /> : <span className="block h-8 w-8 rounded-[12px] bg-surface" />}
+            {me ? <RobotAvatar id={me.id} avatar={me.avatar} size={32} online /> : <span className="block h-8 w-8 rounded-[12px] bg-surface" />}
           </span>
           <button
             type="button"
@@ -508,8 +508,8 @@ function MobilePersonCard({ person, onDismiss }: { person: PersonItem; onDismiss
       >✕</button>
 
       <div className="avatar-wrap">
-        {person.avatarUrl ? (
-          <img src={person.avatarUrl} alt="" draggable={false} />
+        {person.avatar?.id ? (
+          <img src={`/avatars/thumb/${person.avatar.id}.webp`} alt="" draggable={false} />
         ) : (
           <span className="avatar-initials">{initials}</span>
         )}
@@ -567,7 +567,7 @@ function MobileBirthdayStrip({ people, currentUserId }: { people: BirthdayItem[]
           style={{ borderColor: "var(--line)", background: "var(--panel)", flexShrink: 0 }}
         >
           <div className="relative">
-            <RobotAvatar id={p.id} pictureUrl={p.avatarUrl} size={44} />
+            <RobotAvatar id={p.id} avatar={p.avatar} size={44} />
             <span
               aria-label="Birthday today"
               title="Birthday today"
@@ -687,7 +687,7 @@ function MobileMessagesView({
             {recent.map((c: any) => (
               <Link key={c.id} href={`/dm/${c.id}`} prefetch={false} className="w-[72px] shrink-0 text-center">
                 <span className="relative mx-auto block h-14 w-14">
-                  <RobotAvatar id={c.participant.id} pictureUrl={c.participant.avatarUrl} size={56} online={c.presence === "online"} />
+                  <RobotAvatar id={c.participant.id} avatar={c.participant.avatar} size={56} online={c.presence === "online"} />
                   {c.unreadCount > 0 && <BadgeCorner><CountBadge count={c.unreadCount} /></BadgeCorner>}
                 </span>
                 <span className="mt-1 block min-w-0 truncate text-[11px]"><Username username={c.participant.username} rank={c.participant.rank} size={11} /></span>
@@ -713,7 +713,7 @@ function MobileMessagesView({
                 className={clsx("flex min-h-[56px] items-center gap-3 py-2", highlight && "rounded-lg bg-surface/60 px-2")}
               >
                 <span className="relative shrink-0">
-                  <RobotAvatar id={c.participant.id} pictureUrl={c.participant.avatarUrl} size={40} online={c.presence === "online"} />
+                  <RobotAvatar id={c.participant.id} avatar={c.participant.avatar} size={40} online={c.presence === "online"} />
                   {unread && <BadgeCorner><CountBadge count={c.unreadCount} /></BadgeCorner>}
                 </span>
                 <span className="min-w-0 flex-1">

@@ -11,6 +11,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   Res,
@@ -51,7 +52,11 @@ import {
   userSettingsSchema,
   userSettingsUpdateSchema,
   userUpdateSchema,
+  setAvatarRequestSchema,
+  setAvatarResponseSchema,
 } from '@square/shared';
+import { getAvatar, getRank, isAvatarUnlocked } from '@square/shared';
+import { avatarReferenceForId } from './avatar-media';
 import { BACKEND_CONFIG } from './tokens';
 import { PublicRankCacheService } from './public-rank-cache.service';
 import {
@@ -215,7 +220,7 @@ function userFromRow(row: Record<string, unknown>) {
     schoolId: row.school_id || undefined,
     schoolName: row.school_name || undefined,
     educationStatus: row.education_status === 'alumni' ? 'alumni' : 'student',
-    avatarUrl: row.avatar_url || undefined,
+      avatar: avatarReferenceForId(row.avatar_id),
     bannerUrl: row.banner_url || undefined,
     verifiedStudent: row.verified_student === true,
     joinedAt: row.joined_at instanceof Date ? row.joined_at.toISOString() : String(row.joined_at),
@@ -747,7 +752,7 @@ export class IdentityController {
         await client.query(
           `INSERT INTO users.profiles (
             id, username, school_id, school_name, education_status, verified_student, joined_at,
-            birthday_md, date_of_birth, avatar_url, display_name
+            birthday_md, date_of_birth, avatar_id, display_name
           ) VALUES ($1, $2, $3, $4, $5, false, now(), $6, $7, $8, $9)`,
           [
             id,
@@ -757,7 +762,7 @@ export class IdentityController {
             input.educationStatus,
             birthdayMd,
             dateOfBirth,
-            googleTicket?.picture ?? null,
+            input.avatarId ?? null,
             googleTicket?.name ?? null,
           ]
         );
@@ -1108,12 +1113,42 @@ export class IdentityController {
     return userSchema.parse(await this.userFromProfileRow(row));
   }
 
+  @Put('me/avatar')
+  async setAvatar(@Req() request: IdentityRequest, @Body() body: unknown) {
+    const { avatarId } = setAvatarRequestSchema.parse(body);
+    await this.consumeLimit('avatar-change', request.user?.id ?? 'unknown', 20, 60_000);
+    if (typeof avatarId !== 'string' || !getAvatar(avatarId)) {
+      throw new ApiException(422, 'avatar_unknown', 'Choose a valid Square avatar', 'avatarId');
+    }
+    const ranks = this.publicRanks
+      ? await this.publicRanks.load([request.user?.id ?? ''])
+      : new Map<string, string>();
+    const rank = ranks.get(request.user?.id ?? '') ?? 'nobis';
+    const avatar = getAvatar(avatarId);
+    if (avatar?.tier === 'exclusive' && !isAvatarUnlocked(avatarId, rank)) {
+      throw new ApiException(
+        403,
+        'AVATAR_LOCKED',
+        `Reach ${getRank(avatar.rankRequired ?? '')?.name ?? 'a higher rank'} to unlock this avatar`,
+        'avatarId',
+        undefined,
+        { rankRequired: avatar.rankRequired }
+      );
+    }
+    await this.database.pool.query(
+      'UPDATE users.profiles SET avatar_id=$1 WHERE id=$2 AND deleted_at IS NULL',
+      [avatarId, request.user?.id]
+    );
+    const avatarReference = avatarReferenceForId(avatarId);
+    return setAvatarResponseSchema.parse({ avatar: avatarReference });
+  }
+
   @Get('u/:username')
   @Public()
   async publicProfile(@Param('username') username: string) {
     const clean = username.replace(/^#/, '').normalize('NFC').toLowerCase();
     const result = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT id,username,display_name,school_id,school_name,avatar_url,banner_url,
+      `SELECT id,username,display_name,school_id,school_name,avatar_id,banner_url,
               education_status,verified_student,joined_at,bio,status,department,level,location,
               birthday_opt_in,birthday_md,skills,links
        FROM users.profiles WHERE lower(username)=lower($1) AND deleted_at IS NULL`,
@@ -1139,7 +1174,6 @@ export class IdentityController {
     const values: unknown[] = [];
     const mappings: Record<string, string> = {
       displayName: 'display_name',
-      avatarUrl: 'avatar_url',
       bannerUrl: 'banner_url',
       bio: 'bio',
       status: 'status',
@@ -1422,7 +1456,7 @@ export class IdentityController {
   private async getProfileRow(id: string): Promise<Record<string, unknown> | undefined> {
     const result = await this.database.pool.query<Record<string, unknown>>(
       `SELECT profile.id, profile.username, profile.display_name, profile.school_id, profile.school_name,
-              profile.avatar_url, profile.banner_url, profile.education_status, profile.verified_student,
+              profile.avatar_id, profile.banner_url, profile.education_status, profile.verified_student,
               profile.joined_at, profile.bio, profile.status, profile.department, profile.level,
               profile.location, profile.birthday_opt_in, profile.birthday_md, profile.date_of_birth,
               profile.skills, profile.links, account.email

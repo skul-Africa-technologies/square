@@ -51,7 +51,7 @@ export function UserPanel({ onOpenProfile, className }: { onOpenProfile?: () => 
         ) : (
           <Link href="/profile" prefetch={false} aria-label="My profile" title="My profile" className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-2 text-left hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]">
             <span className="relative">
-              {me ? <RobotAvatar id={me.id} pictureUrl={me.avatarUrl} size={32} online={status === "online"} /> : <span className="block h-8 w-8 rounded-[12px] bg-surface" />}
+              {me ? <RobotAvatar id={me.id} avatar={me.avatar} size={32} online={status === "online"} /> : <span className="block h-8 w-8 rounded-[12px] bg-surface" />}
             </span>
             <span className="min-w-0">
               <span className="block min-w-0 truncate text-sm">{me ? <Username user={me} size={14} /> : "…"}</span>

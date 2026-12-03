@@ -1404,6 +1404,26 @@ export interface paths {
         patch: operations["Identity_updateMe"];
         trace?: never;
     };
+    "/v1/me/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Avatar
+         * @description Requires an authenticated cookie session.
+         */
+        put: operations["Identity_setAvatar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/blocks": {
         parameters: {
             query?: never;
@@ -2051,6 +2071,9 @@ export interface components {
         apiErrorEnvelopeSchema: {
             error: {
                 code: string;
+                details?: {
+                    rankRequired?: string;
+                };
                 field: string | null;
                 message: string;
                 requestId: string;
@@ -2096,6 +2119,7 @@ export interface components {
             lastUsedAt: string | null;
         };
         authSignupRequestSchema: {
+            avatarId?: string;
             dateOfBirth: string;
             /** @enum {string} */
             educationStatus: "student" | "alumni";
@@ -2105,8 +2129,11 @@ export interface components {
         };
         authSignupResponseSchema: {
             user: {
-                /** Format: uri */
-                avatarUrl?: string;
+                avatar?: {
+                    id: string;
+                    /** Format: uri */
+                    url?: string;
+                };
                 badgeIds?: string[];
                 bannerUrl?: string;
                 bio?: string;
@@ -2143,8 +2170,11 @@ export interface components {
             };
         };
         authUserSchema: {
-            /** Format: uri */
-            avatarUrl?: string;
+            avatar?: {
+                id: string;
+                /** Format: uri */
+                url?: string;
+            };
             badgeIds?: string[];
             bannerUrl?: string;
             bio?: string;
@@ -2188,8 +2218,11 @@ export interface components {
             /** @constant */
             isNewUser: false;
             user: {
-                /** Format: uri */
-                avatarUrl?: string;
+                avatar?: {
+                    id: string;
+                    /** Format: uri */
+                    url?: string;
+                };
                 badgeIds?: string[];
                 bannerUrl?: string;
                 bio?: string;
@@ -2229,6 +2262,11 @@ export interface components {
             isNewUser: true;
             signupTicket: string;
         };
+        avatarReferenceSchema: {
+            id: string;
+            /** Format: uri */
+            url?: string;
+        };
         codeSchema: string;
         /** @enum {string} */
         communityNotificationSchema: "all" | "mentions" | "muted";
@@ -2241,8 +2279,11 @@ export interface components {
             /** Format: date-time */
             lastMessageAt?: string;
             participant: {
-                /** Format: uri */
-                avatarUrl?: string;
+                avatar?: {
+                    id: string;
+                    /** Format: uri */
+                    url?: string;
+                };
                 id: string;
                 /** @default nobis */
                 rank: string;
@@ -2257,8 +2298,11 @@ export interface components {
                 /** Format: date-time */
                 lastMessageAt?: string;
                 participant: {
-                    /** Format: uri */
-                    avatarUrl?: string;
+                    avatar?: {
+                        id: string;
+                        /** Format: uri */
+                        url?: string;
+                    };
                     id: string;
                     /** @default nobis */
                     rank: string;
@@ -2307,8 +2351,11 @@ export interface components {
         /** @enum {string} */
         institutionTypeSchema: "university" | "polytechnic" | "college_of_education" | "monotechnic" | "specialized" | "other";
         mentionableMemberSchema: {
-            /** Format: uri */
-            avatarUrl?: string;
+            avatar?: {
+                id: string;
+                /** Format: uri */
+                url?: string;
+            };
             id: string;
             /** @enum {string} */
             presence?: "online" | "offline" | "hidden";
@@ -2321,8 +2368,11 @@ export interface components {
         };
         mentionableMembersPageSchema: {
             items: {
-                /** Format: uri */
-                avatarUrl?: string;
+                avatar?: {
+                    id: string;
+                    /** Format: uri */
+                    url?: string;
+                };
                 id: string;
                 /** @enum {string} */
                 presence?: "online" | "offline" | "hidden";
@@ -2466,8 +2516,11 @@ export interface components {
             userId: string;
         };
         reactionUserSchema: {
-            /** Format: uri */
-            avatarUrl?: string;
+            avatar?: {
+                id: string;
+                /** Format: uri */
+                url?: string;
+            };
             id: string;
             me: boolean;
             /** @default nobis */
@@ -2476,8 +2529,11 @@ export interface components {
         };
         reactionUsersPageSchema: {
             items: {
-                /** Format: uri */
-                avatarUrl?: string;
+                avatar?: {
+                    id: string;
+                    /** Format: uri */
+                    url?: string;
+                };
                 id: string;
                 me: boolean;
                 /** @default nobis */
@@ -2509,6 +2565,16 @@ export interface components {
             id: string;
             lastUsedAt: string | null;
         };
+        setAvatarRequestSchema: {
+            avatarId: string;
+        };
+        setAvatarResponseSchema: {
+            avatar: {
+                id: string;
+                /** Format: uri */
+                url?: string;
+            };
+        };
         unreadCountsSchema: {
             mentions: number;
             unread: number;
@@ -2526,7 +2592,7 @@ export interface components {
         };
         uploadSignRequestSchema: {
             /** @enum {string} */
-            kind: "avatar" | "banner" | "post-media";
+            kind: "banner" | "post-media";
         };
         uploadSignResponseSchema: {
             apiKey: string;
@@ -2544,8 +2610,11 @@ export interface components {
         };
         usernameSchema: string;
         userSchema: {
-            /** Format: uri */
-            avatarUrl?: string;
+            avatar?: {
+                id: string;
+                /** Format: uri */
+                url?: string;
+            };
             badgeIds?: string[];
             bannerUrl?: string;
             bio?: string;
@@ -2621,8 +2690,6 @@ export interface components {
         };
         userUpdateSchema: {
             appearOffline?: boolean;
-            /** Format: uri */
-            avatarUrl?: string;
             bannerUrl?: string;
             bio?: string;
             department?: string;
@@ -5374,6 +5441,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["userSchema"];
+                };
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
+    Identity_setAvatar: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Double-submit CSRF token for writes using the session cookie. */
+                "X-Square-CSRF"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["setAvatarRequestSchema"];
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["setAvatarResponseSchema"];
                 };
             };
             /** @description Error response */
