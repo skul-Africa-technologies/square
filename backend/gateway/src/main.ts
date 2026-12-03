@@ -4,12 +4,14 @@ import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { NestFactory } from "@nestjs/core";
 import { FastifyAdapter, NestFastifyApplication } from "@nestjs/platform-fastify";
-import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { SwaggerModule } from "@nestjs/swagger";
 import { RequestMethod } from "@nestjs/common";
 import compress from "@fastify/compress";
 import helmet from "@fastify/helmet";
 import { ApiException, ApiExceptionFilter, parseBackendConfig, validateJwtKeyPair } from "@square/kernel";
 import { collectDefaultMetrics, Counter, Histogram, register as metricsRegistry } from "prom-client";
+import { DocsAccessLimiter } from "./docs-access";
+import { createOpenApiDocument } from "./openapi";
 
 async function bootstrap(): Promise<void> {
   loadDotEnv({ path: resolve(__dirname, "../../../.env"), quiet: true });
@@ -53,6 +55,7 @@ async function bootstrap(): Promise<void> {
     labelNames: ["method", "route"] as const,
     buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.2, 0.5, 1, 2, 5],
   });
+  const docsAccess = new DocsAccessLimiter(config);
 
   await app.register(helmet, {
     contentSecurityPolicy: false,
@@ -70,6 +73,27 @@ async function bootstrap(): Promise<void> {
   fastify.addHook("onRequest", async (request, reply) => {
     requestStartedAt.set(request, performance.now());
     reply.header("X-Request-Id", request.id);
+  });
+  fastify.addHook("onRequest", async (request, reply) => {
+    const path = new URL(request.url, "http://localhost").pathname;
+    if (!path.startsWith("/docs") && path !== "/openapi.json") return;
+
+    reply.header("X-Robots-Tag", "noindex, nofollow");
+    reply.header("Cache-Control", "no-store");
+    const decision = docsAccess.check(path, request.ip, request.headers.authorization);
+    if (decision.allowed) return;
+    if (decision.status === 401) reply.header("WWW-Authenticate", 'Basic realm="Square API documentation"');
+    if (decision.retryAfter) reply.header("Retry-After", String(decision.retryAfter));
+    reply.code(decision.status).send({
+      error: {
+        code: decision.status === 429 ? "rate_limited" : decision.status === 401 ? "docs_auth_required" : "not_found",
+        message: decision.status === 429
+          ? "Too many documentation requests"
+          : decision.status === 401
+            ? "Documentation credentials are required"
+            : "Not found",
+      },
+    });
   });
   fastify.addHook("preValidation", async (request) => {
     if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) {
@@ -102,21 +126,10 @@ async function bootstrap(): Promise<void> {
   metricsRegistry.setDefaultLabels({ service: "gateway", environment: config.NODE_ENV });
   collectDefaultMetrics({ register: metricsRegistry });
 
-  if (config.NODE_ENV !== "production") {
-    const swaggerConfig = new DocumentBuilder()
-      .setTitle("Square API")
-      .setDescription("Square backend gateway API")
-      .setVersion("1.0")
-      .addCookieAuth("__Host-sq_access", {
-        type: "apiKey",
-        in: "cookie",
-        name: "__Host-sq_access",
-      })
-      .addApiKey({ type: "apiKey", in: "header", name: "X-Square-CSRF" }, "csrf")
-      .build();
-    const document = SwaggerModule.createDocument(app, swaggerConfig);
+  if (config.NODE_ENV !== "production" || config.DOCS_ENABLED) {
+    const document = createOpenApiDocument(app);
     SwaggerModule.setup("docs", app, document, {
-      jsonDocumentUrl: "docs/openapi.json",
+      jsonDocumentUrl: "/openapi.json",
       swaggerOptions: { persistAuthorization: false },
     });
   }

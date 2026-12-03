@@ -83,6 +83,13 @@ const backendConfigSchema = z.object({
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
     z.string().min(32, "METRICS_TOKEN must contain at least 32 characters").optional(),
   ),
+  DOCS_ENABLED: boolFromEnv(false),
+  DOCS_USER: optionalNonEmpty,
+  DOCS_PASSWORD: optionalNonEmpty,
+  DOCS_TOKEN: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().min(32, "DOCS_TOKEN must contain at least 32 characters").optional(),
+  ),
   RESEND_API_KEY: optionalNonEmpty,
   RESEND_SENDER_EMAIL: z.preprocess(
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
@@ -159,6 +166,13 @@ const backendConfigSchema = z.object({
   }
 
   if (config.NODE_ENV === "production") {
+    if (config.DOCS_ENABLED && !config.DOCS_TOKEN && !(config.DOCS_USER && config.DOCS_PASSWORD)) {
+      context.addIssue({
+        code: "custom",
+        path: ["DOCS_TOKEN"],
+        message: "Production docs require DOCS_TOKEN or both DOCS_USER and DOCS_PASSWORD",
+      });
+    }
     if (config.CORS_ORIGINS.some((origin) => {
       const { protocol, hostname } = new URL(origin);
       return protocol !== "https:" || ["localhost", "127.0.0.1", "::1"].includes(hostname);

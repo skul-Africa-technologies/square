@@ -154,6 +154,7 @@ function userFromRow(row: Record<string, unknown>) {
   const today = `${dateParts.find((part) => part.type === "month")?.value}-${dateParts.find((part) => part.type === "day")?.value}`;
   return userSchema.parse({
     id: row.id,
+    ...(typeof row.email === "string" ? { email: row.email } : {}),
     username: row.username,
     rank: typeof row.rank === "string" ? row.rank : "nobis",
     displayName: row.display_name || undefined,
@@ -965,11 +966,14 @@ export class IdentityController {
 
   private async getProfileRow(id: string): Promise<Record<string, unknown> | undefined> {
     const result = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT id, username, display_name, school_id, school_name, avatar_url, banner_url,
-              education_status, verified_student, joined_at, bio, status, department, level, location,
-              birthday_opt_in, birthday_md, date_of_birth, skills, links
-       FROM users.profiles
-       WHERE id = $1 AND deleted_at IS NULL`,
+      `SELECT profile.id, profile.username, profile.display_name, profile.school_id, profile.school_name,
+              profile.avatar_url, profile.banner_url, profile.education_status, profile.verified_student,
+              profile.joined_at, profile.bio, profile.status, profile.department, profile.level,
+              profile.location, profile.birthday_opt_in, profile.birthday_md, profile.date_of_birth,
+              profile.skills, profile.links, account.email
+       FROM users.profiles profile
+       JOIN identity.accounts account ON account.id=profile.id
+       WHERE profile.id = $1 AND profile.deleted_at IS NULL`,
       [id],
     );
     return result.rows[0];

@@ -3,7 +3,16 @@ import { cookies } from "next/headers";
 
 const COOKIE = "sq_session";
 
+function isProduction(): boolean {
+  const nodeEnv: string = process.env.NODE_ENV;
+  return nodeEnv === "production";
+}
+
 export async function POST(request: Request) {
+  if (isProduction()) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
   // Dev/mock-only helper to establish an httpOnly session cookie without exposing tokens to JS.
   // Real auth must set cookies server-side on the auth API domain/response.
   const jar = await cookies();
@@ -20,6 +29,10 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE() {
+  if (isProduction()) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
   const jar = await cookies();
   jar.set(COOKIE, "", {
     httpOnly: true,

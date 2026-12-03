@@ -3,11 +3,10 @@ import type {
   AuthSession, Badge, BlockedUser, Campaign, Community, CommunityDetail, CommunityMembers, Conversation, DirectMessage, DiscoverResponse, ExploreCommunity, MentionRecord, MentionScope, MentionableMember,
   Paginated, Post, PresenceStatus, Project, ReactionScope, ReactionStreamEvent, ReactionSummary, ReactionSummaryResponse, ReactionUser, ReplyPreview, School, UserSettings, UserUpdate, SessionDevice, CommunityNotification,
   SearchResults, SearchSuggested, User,
-  PublicRank, MeRank, RankSeen
+  PublicRank, MeRank, RankSeen, UploadSignRequest, UploadSignResponse
 } from "@square/shared";
 
-export interface UploadSignRequest { kind: "avatar" | "banner" | "post-media" }
-export interface UploadSignResponse { signature: string; timestamp: number; cloudName: string; apiKey: string; folder: string; uploadPreset?: string }
+export type { UploadSignRequest, UploadSignResponse } from "@square/shared";
 
 // PROPOSED: not in backend doc
 export interface Profile extends User {

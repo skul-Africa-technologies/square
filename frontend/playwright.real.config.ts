@@ -9,7 +9,7 @@ export default defineConfig({
   testMatch: "hanging-api.spec.ts",
   use: { baseURL: `http://127.0.0.1:${port}`, headless: true },
   webServer: {
-    command: `NEXT_PUBLIC_USE_MOCK=false NEXT_PUBLIC_API_URL=http://127.0.0.1:4000/v1 NEXT_PUBLIC_REQUEST_TIMEOUT_MS=2000 NEXT_DIST_DIR=.next-real ./node_modules/.bin/next dev -p ${port}`,
+    command: `NEXT_PUBLIC_USE_MOCK=false GATEWAY_URL=http://127.0.0.1:4000 NEXT_PUBLIC_REQUEST_TIMEOUT_MS=2000 NEXT_DIST_DIR=.next-real ./node_modules/.bin/next dev -p ${port}`,
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: false,
     timeout: 120000,

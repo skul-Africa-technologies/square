@@ -12,6 +12,7 @@ import { RobotAvatar, HexBadge } from "@/components/ui/redesign";
 import { Username } from "@/components/ui/Username";
 import { BackButton } from "@/components/ui/back-button";
 import { showErrorToast, showInfoToast, friendlyErrorMessage } from "@/lib/errors";
+import { uploadAvatar } from "@/lib/upload";
 
 const RED = "#F87171";
 
@@ -259,7 +260,7 @@ export function PersonalInfoPage() {
   return (
     <SettingsSubPage title="Personal info">
       <Group label="Account">
-        <Field label="Email"><div className="flex gap-2"><span className={inputCls + " flex items-center text-muted"}>{me?.email || "you@example.com"}</span><button type="button" onClick={() => setEmailOpen(true)} className="shrink-0 rounded-lg border border-[#222c27] px-3 text-[13px] text-blue">Change email</button></div></Field>
+        <Field label="Email"><div className="flex gap-2"><span className={inputCls + " flex items-center text-muted"}>{me?.email || "Not set"}</span><button type="button" onClick={() => setEmailOpen(true)} className="shrink-0 rounded-lg border border-[#222c27] px-3 text-[13px] text-blue">Change email</button></div></Field>
         <div className="border-t border-[#222c27]"><Field label="Username"><span className={inputCls + " flex items-center text-muted"}>{formatUsername(me?.username || "")}</span></Field></div>
         <div className="border-t border-[#222c27]"><Field label="School"><span className={inputCls + " flex items-center text-muted"}>{me?.schoolName || "Not set"}</span></Field></div>
       </Group>
@@ -304,10 +305,13 @@ export function AvatarPage() {
   const save = useMutation({ mutationFn: (v: string) => api.updateMe({ avatarUrl: v }), onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["me"] }); showInfoToast("Saved"); } });
   const upload = async (file: File | null) => {
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) { showErrorToast("PNG or JPG, up to 2 MB."); return; }
-    await api.signUpload({ kind: "avatar" });
-    setSelected("/avatars/uploaded.png");
-    showInfoToast("Photo ready — save to apply");
+    try {
+      const avatarUrl = await uploadAvatar(file);
+      setSelected(avatarUrl);
+      showInfoToast("Photo ready — save to apply");
+    } catch (error) {
+      showErrorToast(friendlyErrorMessage(error));
+    }
   };
   return (
     <SettingsSubPage title="Avatar">

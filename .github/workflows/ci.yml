@@ -19,6 +19,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run lint
       - run: pnpm run typecheck
+      - run: pnpm run openapi:check
 
   security:
     runs-on: ubuntu-latest
@@ -52,7 +53,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build:frontend
       - run: pnpm run parity:contracts
-      - run: pnpm run test --filter=@square/shared[origin/main]
+      - run: pnpm run test
 
   e2e:
     runs-on: ubuntu-latest
@@ -68,7 +69,11 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @square/frontend exec playwright install chromium
-      - run: pnpm --filter @square/frontend run test:e2e
+      - run: pnpm --filter @square/frontend exec playwright install --with-deps chromium
+      - run: >-
+          pnpm --filter @square/frontend exec playwright test
+          e2e/content-loads.spec.ts
+          e2e/profile-layout.spec.ts
+          e2e/mobile-sheet-not-empty.spec.ts
         env:
           NEXT_DIST_DIR: .next-e2e

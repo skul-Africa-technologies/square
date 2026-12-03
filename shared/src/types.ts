@@ -20,6 +20,8 @@ import type {
   userSchema,
   userUpdateSchema,
   unreadSummarySchema,
+  uploadSignRequestSchema,
+  uploadSignResponseSchema,
 } from "./schemas";
 
 export type Role = "owner" | "moderator" | "member";
@@ -28,6 +30,8 @@ export type AssetCategory = "Information" | "Community" | "Resources" | "Build";
 export type PresenceStatus = "online" | "offline" | "hidden";
 
 export type School = z.infer<typeof schoolSchema>;
+export type UploadSignRequest = z.infer<typeof uploadSignRequestSchema>;
+export type UploadSignResponse = z.infer<typeof uploadSignResponseSchema>;
 export type User = z.infer<typeof userSchema>;
 export type UserUpdate = z.infer<typeof userUpdateSchema>;
 export type AuthUser = z.infer<typeof authUserSchema>;

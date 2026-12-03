@@ -94,6 +94,37 @@ describe("parseBackendConfig", () => {
     })).toThrow(/Production DATABASE_URL must require SSL/);
   });
 
+  it("requires production Swagger credentials when documentation is enabled", () => {
+    const production = {
+      NODE_ENV: "production",
+      DATABASE_URL: "postgresql://square:secret@db.example/square?sslmode=require",
+      REDIS_URL: "rediss://square:secret@redis.example:6379",
+      CORS_ORIGINS: "https://square.example",
+      METRICS_TOKEN: "m".repeat(32),
+      JWT_PUBLIC_KEY: "-----BEGIN PUBLIC KEY-----\npublic-key\n-----END PUBLIC KEY-----",
+      JWT_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\nprivate-key\n-----END PRIVATE KEY-----",
+      AUTH_CODE_PEPPER: "p".repeat(32),
+      RESEND_API_KEY: "resend_test_key",
+      RESEND_SENDER_EMAIL: "auth@example.com",
+      DOCS_ENABLED: "true",
+    };
+
+    expect(() => parseBackendConfig(production)).toThrow(/Production docs require/);
+    expect(parseBackendConfig({
+      ...production,
+      DOCS_TOKEN: "d".repeat(32),
+    }).DOCS_ENABLED).toBe(true);
+    expect(parseBackendConfig({
+      ...production,
+      DOCS_USER: "docs",
+      DOCS_PASSWORD: "secret",
+    }).DOCS_ENABLED).toBe(true);
+    expect(() => parseBackendConfig({
+      ...production,
+      DOCS_TOKEN: "short",
+    })).toThrow(/DOCS_TOKEN/);
+  });
+
   it("rejects the deterministic auth-code mode outside a test environment", () => {
     expect(() => parseBackendConfig({
       NODE_ENV: "production",

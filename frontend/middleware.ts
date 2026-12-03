@@ -4,10 +4,15 @@ import type { NextRequest } from "next/server";
 const PUBLIC = ["/api/session", "/api/health"];
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  if (pathname === "/api" || pathname.startsWith("/api/")) {
+    return NextResponse.next();
+  }
   if (pathname.startsWith("/signup/setup") || pathname.startsWith("/_next") || pathname.includes(".")) {
     return NextResponse.next();
   }
-  const token = req.cookies.get("sq_session")?.value;
+  const token = req.cookies.get("__Host-sq_access")?.value
+    || req.cookies.get("__Secure-sq_access")?.value
+    || req.cookies.get("sq_session")?.value;
   const isAuthRoute = pathname === "/login" || pathname === "/signup";
   if (token && isAuthRoute) {
     const url = req.nextUrl.clone();

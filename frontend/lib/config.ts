@@ -1,29 +1,48 @@
 import { config as shared } from "@square/shared";
 
 const useMockSetting = process.env.NEXT_PUBLIC_USE_MOCK;
-const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
 if (useMockSetting !== undefined && useMockSetting !== "true" && useMockSetting !== "false") {
   throw new Error('NEXT_PUBLIC_USE_MOCK must be set to "true" or "false".');
 }
 
-if (useMockSetting === "false" && !apiUrl) {
-  throw new Error("NEXT_PUBLIC_API_URL is required when NEXT_PUBLIC_USE_MOCK=false.");
-}
+const useMock = useMockSetting === "true"
+  || (useMockSetting === undefined && process.env.NODE_ENV !== "production");
 
 const featureNames = [
   "AUTH", "PROFILE", "SETTINGS", "COMMUNITIES", "ASSETS", "MESSAGES",
-  "REACTIONS", "MENTIONS", "DMS", "SEARCH", "DISCOVER", "NOTIFICATIONS",
+  "REACTIONS", "MENTIONS", "UNREAD", "DMS", "SEARCH", "DISCOVER", "NOTIFICATIONS",
   "EVENTS", "RANKS", "MODERATION", "MEDIA", "PROJECTS",
 ] as const;
 
 type FeatureName = typeof featureNames[number];
+const featureOverrides: Record<FeatureName, string | undefined> = {
+  AUTH: process.env.NEXT_PUBLIC_USE_MOCK_AUTH,
+  PROFILE: process.env.NEXT_PUBLIC_USE_MOCK_PROFILE,
+  SETTINGS: process.env.NEXT_PUBLIC_USE_MOCK_SETTINGS,
+  COMMUNITIES: process.env.NEXT_PUBLIC_USE_MOCK_COMMUNITIES,
+  ASSETS: process.env.NEXT_PUBLIC_USE_MOCK_ASSETS,
+  MESSAGES: process.env.NEXT_PUBLIC_USE_MOCK_MESSAGES,
+  REACTIONS: process.env.NEXT_PUBLIC_USE_MOCK_REACTIONS,
+  MENTIONS: process.env.NEXT_PUBLIC_USE_MOCK_MENTIONS,
+  UNREAD: process.env.NEXT_PUBLIC_USE_MOCK_UNREAD,
+  DMS: process.env.NEXT_PUBLIC_USE_MOCK_DMS,
+  SEARCH: process.env.NEXT_PUBLIC_USE_MOCK_SEARCH,
+  DISCOVER: process.env.NEXT_PUBLIC_USE_MOCK_DISCOVER,
+  NOTIFICATIONS: process.env.NEXT_PUBLIC_USE_MOCK_NOTIFICATIONS,
+  EVENTS: process.env.NEXT_PUBLIC_USE_MOCK_EVENTS,
+  RANKS: process.env.NEXT_PUBLIC_USE_MOCK_RANKS,
+  MODERATION: process.env.NEXT_PUBLIC_USE_MOCK_MODERATION,
+  MEDIA: process.env.NEXT_PUBLIC_USE_MOCK_MEDIA,
+  PROJECTS: process.env.NEXT_PUBLIC_USE_MOCK_PROJECTS,
+};
+
 function featureUseMock(name: FeatureName): boolean {
-  const value = process.env[`NEXT_PUBLIC_USE_MOCK_${name}`];
+  const value = featureOverrides[name];
   if (value !== undefined && value !== "true" && value !== "false") {
     throw new Error(`NEXT_PUBLIC_USE_MOCK_${name} must be set to "true" or "false".`);
   }
-  return value === "true" || (value === undefined && (useMockSetting === "true" || (useMockSetting === undefined && !apiUrl)));
+  return value === "true" || (value === undefined && useMock);
 }
 
 export const mockFeatureFlags = Object.fromEntries(
@@ -32,7 +51,7 @@ export const mockFeatureFlags = Object.fromEntries(
 
 export const appConfig = {
   ...shared,
-  useMock: useMockSetting === "true" || (useMockSetting === undefined && !apiUrl),
-  apiUrl: apiUrl || "",
+  useMock,
+  apiUrl: "/api",
   mockFeatureFlags,
 };

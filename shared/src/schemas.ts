@@ -102,6 +102,17 @@ export const schoolSchema = z.object({
   institutionType: institutionTypeSchema,
   ownership: institutionOwnershipSchema,
 }).strict();
+export const uploadSignRequestSchema = z.object({
+  kind: z.enum(["avatar", "banner", "post-media"]),
+}).strict();
+export const uploadSignResponseSchema = z.object({
+  signature: z.string().min(1),
+  timestamp: z.number().int().positive(),
+  cloudName: z.string().min(1),
+  apiKey: z.string().min(1),
+  folder: z.string().min(1),
+  uploadPreset: z.string().min(1).optional(),
+}).strict();
 
 export const reactionScopeSchema = z.enum(["asset", "dm"]);
 export const reactionRoomParamsSchema = z.object({
@@ -211,6 +222,14 @@ export const dmMessageQuerySchema = z.object({
   after: cursorSchema.optional(),
 }).strict();
 export const apiOkResponseSchema = z.object({ ok: z.literal(true) }).strict();
+export const apiErrorEnvelopeSchema = z.object({
+  error: z.object({
+    code: z.string().min(1),
+    message: z.string().min(1),
+    field: z.string().nullable(),
+    requestId: z.string().min(1),
+  }).strict(),
+}).strict();
 export const unreadCountsSchema = z.object({
   unread: z.number().int().nonnegative(),
   mentions: z.number().int().nonnegative(),

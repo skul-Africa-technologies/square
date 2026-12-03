@@ -28,6 +28,39 @@ describe("realApi session refresh", () => {
   });
 });
 
+describe("realApi idempotent GET retries", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("retries transient server errors up to three times", async () => {
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(503, { error: { code: "waking", message: "Unavailable" } }))
+      .mockResolvedValueOnce(jsonResponse(502, { error: { code: "waking", message: "Unavailable" } }))
+      .mockResolvedValueOnce(jsonResponse(503, { error: { code: "waking", message: "Unavailable" } }))
+      .mockResolvedValueOnce(jsonResponse(200, []));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(realApi.listCommunityAssets("community-1")).resolves.toEqual([]);
+
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock.mock.calls.every(([, init]) => init?.method === "GET")).toBe(true);
+  });
+
+  it("does not retry mutations", async () => {
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(503, { error: { code: "unavailable", message: "Unavailable" } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(realApi.sendFeedback({ category: "idea", message: "feedback" })).rejects.toMatchObject({
+      code: "unavailable",
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][1]?.method).toBe("POST");
+  });
+});
+
 describe("realApi authentication errors", () => {
   afterEach(() => {
     vi.unstubAllGlobals();

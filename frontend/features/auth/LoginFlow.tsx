@@ -109,7 +109,7 @@ export function LoginFlow({ mode = "login", initialStep = "email" }: { mode?: Mo
   };
 
   const finishSignIn = useCallback(async (user?: AuthUser, accountExistsToast = false) => {
-    if (appConfig.useMock) {
+    if (appConfig.mockFeatureFlags.auth) {
       if (!user) throw new Error("Mock authentication response did not include a user");
       await establishMockSession(user.id);
     }
@@ -203,7 +203,7 @@ export function LoginFlow({ mode = "login", initialStep = "email" }: { mode?: Mo
           {step === "setup" && flow.ticket && (
             <SetupStep ticket={flow.ticket} onDone={async (userId) => {
               try {
-                if (appConfig.useMock) await establishMockSession(userId);
+                if (appConfig.mockFeatureFlags.auth) await establishMockSession(userId);
                 saveFlow(null);
                 router.replace("/home");
               } catch {
@@ -259,7 +259,7 @@ function EmailStep({ mode, initialEmail, onSent }: { mode: Mode; initialEmail: s
             Not you?
           </button>
         )}
-        {appConfig.useMock && <p className="mt-2 text-xs text-muted">Mock mode: any 6-digit code works; amaka@example.com is an existing account</p>}
+        <p className="mt-2 text-xs text-muted">Check your inbox for a verification code.</p>
       </div>
       <Button type="submit" className="min-h-11 w-full" disabled={isSubmitting}>{isSubmitting ? "Sending..." : "Send code"}</Button>
       {error && <p className="text-sm text-red-400" role="alert" aria-live="polite">{error}</p>}

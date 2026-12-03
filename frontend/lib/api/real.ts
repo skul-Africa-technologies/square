@@ -36,6 +36,8 @@ import {
   usernameAvailableResponseSchema,
   unreadSummarySchema,
   userSettingsUpdateSchema,
+  uploadSignRequestSchema,
+  uploadSignResponseSchema,
   dmMessageQuerySchema,
   feedbackRequestSchema,
   communityNotificationSchema,
@@ -54,25 +56,47 @@ function requestHeaders(init?: RequestInit) {
   return { method, headers };
 }
 
-const REQUEST_TIMEOUT_MS = Number(process.env.NEXT_PUBLIC_REQUEST_TIMEOUT_MS) || 10_000;
+const REQUEST_TIMEOUT_MS = Number(process.env.NEXT_PUBLIC_REQUEST_TIMEOUT_MS) || 20_000;
+const MAX_GET_RETRIES = 3;
 
-function performRequest(path: string, init?: RequestInit) {
+const retryDelay = (attempt: number) => new Promise((resolve) => {
+  setTimeout(resolve, 250 * 2 ** attempt);
+});
+
+async function performRequest(path: string, init?: RequestInit) {
   const { method, headers } = requestHeaders(init);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  return fetch(`${appConfig.apiUrl}${path}`, {
-    ...init,
-    method,
-    headers,
-    credentials: "include",
-    cache: "no-store",
-    signal: controller.signal,
-  }).catch((error: unknown) => {
-    if (error instanceof DOMException && error.name === "AbortError") {
-      throw new ClientApiError({ code: "timeout", message: `Request timed out after ${REQUEST_TIMEOUT_MS / 1000}s` });
+  const maxAttempts = method === "GET" ? MAX_GET_RETRIES + 1 : 1;
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const response = await fetch(`${appConfig.apiUrl}${path}`, {
+        ...init,
+        method,
+        headers,
+        credentials: "include",
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (method === "GET" && response.status >= 500 && attempt < maxAttempts - 1) {
+        await response.body?.cancel();
+        await retryDelay(attempt);
+        continue;
+      }
+      return response;
+    } catch (error: unknown) {
+      if (attempt === maxAttempts - 1) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          throw new ClientApiError({ code: "timeout", message: `Request timed out after ${REQUEST_TIMEOUT_MS / 1000}s` });
+        }
+        throw new ClientApiError({ code: "network", message: "Cannot reach the server" });
+      }
+      await retryDelay(attempt);
+    } finally {
+      clearTimeout(timer);
     }
-    throw new ClientApiError({ code: "network", message: "Cannot reach the server" });
-  }).finally(() => clearTimeout(timer));
+  }
+  throw new ClientApiError({ code: "network", message: "Cannot reach the server" });
 }
 
 function shouldRefresh(path: string) {
@@ -257,7 +281,10 @@ export const realApi: ApiClient = {
   createItem: (assetId, data) => req(`/assets/${assetId}/items`, { method: "POST", body: JSON.stringify(data) }),
   // PROPOSED: not in backend doc
   deleteItem: (assetId, itemId) => req(`/assets/${assetId}/items/${itemId}`, { method: "DELETE" }),
-  signUpload: (data: UploadSignRequest) => req("/uploads/sign", { method: "POST", body: JSON.stringify(data) }),
+  signUpload: async (data: UploadSignRequest) => {
+    const body = uploadSignRequestSchema.parse(data);
+    return uploadSignResponseSchema.parse(await req("/uploads/sign", { method: "POST", body: JSON.stringify(body) }));
+  },
 
   // PROPOSED: not in backend doc
   listProjects: (assetId) => req(`/assets/${assetId}/projects`),

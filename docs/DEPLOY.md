@@ -47,18 +47,26 @@ Configure the service to build from the repository root:
 - **Port:** `PORT` (the server binds to `0.0.0.0`; defaults to `3000`)
 - **Environment variables:**
   - `NEXT_PUBLIC_USE_MOCK=true` for the frontend mock API when no backend is deployed.
-  - `NEXT_PUBLIC_API_URL` is required when `NEXT_PUBLIC_USE_MOCK=false`.
+  - `NEXT_PUBLIC_USE_MOCK=false` to use the gateway through the same-origin `/api` proxy.
+  - `GATEWAY_URL` is the server-only gateway origin (for example `https://square-gateway.onrender.com`); do not add `/v1` or expose it as a `NEXT_PUBLIC_*` variable.
 
 Set `NEXT_PUBLIC_*` values for the build as well as the running service because
-Next.js embeds public variables during the production build. The mock API is the
-default if neither variable is set. Invalid `NEXT_PUBLIC_USE_MOCK` values and a
-missing API URL in real-API mode fail the build with an explanatory error.
+Next.js embeds public variables during the production build. `GATEWAY_URL` is
+read by the server-side proxy at runtime. Mock mode defaults on outside
+production and off in production; invalid `NEXT_PUBLIC_USE_MOCK` values fail
+the build with an explanatory error. A real-API request without `GATEWAY_URL`
+receives a `503` response.
 
 The root `build` and `start` scripts deploy only the frontend. The frontend is
 built into the default `.next` directory and started on the platform-provided
 `PORT`. The dev server uses `.next-dev`; frontend local build checks instead
 pair `.next-build` for build and start, and end-to-end checks use `.next-e2e`.
-The health check is available at `GET /api/health`.
+The health check is available at `GET /api/health`. The catch-all proxy forwards
+`/api/*` to the gateway, adding `/v1` except for `/healthz` and `/readyz`.
+Session cookies and CSRF headers are forwarded; cookie `Domain` attributes are
+removed so the browser stores them for the frontend host. Responses are not
+cached. This lets the frontend and API share a custom domain without a browser
+CORS dependency.
 
 The backend API is built with `pnpm build:backend` and started with
 `pnpm start:backend`. A separate outbox worker process can be started from the
@@ -124,6 +132,14 @@ See `.env.example`. In production the config (`backend/kernel/src/config.ts`)
 `JWT_PUBLIC_KEY` + `JWT_PRIVATE_KEY` (Ed25519 PEM), `AUTH_CODE_PEPPER` (≥32),
 `RESEND_API_KEY` + `RESEND_SENDER_EMAIL`. `AUTH_DEV_BYPASS` must never be set.
 
+Swagger is hidden in production by default. To expose it temporarily for
+authorized review, set `DOCS_ENABLED=true` and either `DOCS_TOKEN` (at least
+32 random characters; sent as `Authorization: Bearer <token>`) or both
+`DOCS_USER` and `DOCS_PASSWORD` (HTTP Basic). On Render, set those variables
+on the gateway service only, keep the secret values private, and remove them
+when review is complete. Requests to `/docs` and `/openapi.json` are rate
+limited and return `X-Robots-Tag: noindex, nofollow`.
+
 ### 3. Generate JWT keys securely
 ```sh
 openssl genpkey -algorithm ed25519 -out jwt_private.pem
@@ -167,14 +183,30 @@ Run the worker from the **same image** with command `pnpm start:worker`. It
 relays committed outbox events to Redis Streams and recovers pending work on
 restart. It must share `DATABASE_URL`/`REDIS_URL` with the gateway.
 
-### 10. Frontend API URL
-Set `NEXT_PUBLIC_USE_MOCK=false` and `NEXT_PUBLIC_API_URL=https://api.example.com/v1`
-at **build time** (Next.js embeds public vars in the bundle).
+### 10. Frontend API proxy
+Set `NEXT_PUBLIC_USE_MOCK=false` at **build time** and set the server-only
+`GATEWAY_URL=https://square-gateway.onrender.com` at runtime. The browser only
+calls the frontend's same-origin `/api` routes, so `NEXT_PUBLIC_API_URL` and
+`NEXT_PUBLIC_STREAM_URL` are not used. The gateway exposes `GET /v1/stream`,
+but there is no stream-ticket endpoint and the frontend has not yet been wired
+to the gateway stream. The mock `/api/me/stream` route returns 404 in production;
+the DM screen falls back to adaptive message polling (5 seconds while active,
+backing off to 30 seconds). This is not full realtime/unread parity; keep
+realtime-dependent feature rollout blocked until the authenticated stream
+client and its event contracts are verified. No public stream URL is
+configured.
 
 ### 11. CORS and cookies
-`CORS_ORIGINS` must list the exact frontend HTTPS origins. Cookies use
+`CORS_ORIGINS` must list the exact frontend HTTPS origins (this is the backend's
+supported variable name). Cookies use
 `__Host-sq` (or `__Secure-sq` with `COOKIE_DOMAIN`), `HttpOnly`, `Secure`,
 `SameSite=Lax`. CSRF uses a double-submit token (`X-Square-CSRF`).
+
+For a custom domain, point the frontend domain to the web deployment and set
+its server-side `GATEWAY_URL` to the gateway's HTTPS origin. Add the exact web
+origin to backend `CORS_ORIGINS`; do not set `COOKIE_DOMAIN` for a host-only
+`__Host-` cookie. Verify login, refresh, logout, CSRF-protected writes, readiness,
+and SSE through the frontend domain before switching traffic.
 
 ### 12. Verify health and readiness
 `GET /healthz` → `{status:"ok"}`. `GET /readyz` → 200 when Postgres+Redis are

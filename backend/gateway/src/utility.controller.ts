@@ -5,7 +5,14 @@ import type { FastifyReply } from "fastify";
 import type { AuthenticatedUser, BackendConfig } from "@square/kernel";
 import { ApiException, DatabaseService, RedisRateLimiter, RedisService } from "@square/kernel";
 import { z } from "zod";
-import { apiOkResponseSchema, feedbackRequestSchema, mentionRecordSchema, mentionSeenRequestSchema } from "@square/shared";
+import {
+  apiOkResponseSchema,
+  feedbackRequestSchema,
+  mentionRecordSchema,
+  mentionSeenRequestSchema,
+  uploadSignRequestSchema,
+  uploadSignResponseSchema,
+} from "@square/shared";
 import { PublicRankCacheService } from "./public-rank-cache.service";
 import { BACKEND_CONFIG } from "./tokens";
 
@@ -17,10 +24,6 @@ const notificationSchema = z.object({
 const presenceSchema = z.object({
   mode: z.enum(["online", "offline"]),
 }).strict();
-const uploadSchema = z.object({
-  kind: z.enum(["avatar", "banner", "post-media"]),
-}).strict();
-
 @Controller()
 export class UtilityController {
   constructor(
@@ -64,7 +67,7 @@ export class UtilityController {
 
   @Post("uploads/sign")
   async signUpload(@Req() request: UtilityRequest, @Body() body: unknown) {
-    const input = uploadSchema.parse(body);
+    const input = uploadSignRequestSchema.parse(body);
     await this.limit(request.user!.id, "upload-sign", 10);
     if (!this.config.UPLOADS_ENABLED) throw new ApiException(403, "uploads_disabled", "Uploads are unavailable");
     if (!this.config.CLOUDINARY_CLOUD_NAME || !this.config.CLOUDINARY_API_KEY || !this.config.CLOUDINARY_API_SECRET) {
@@ -75,13 +78,13 @@ export class UtilityController {
     const signature = createHmac("sha256", this.config.CLOUDINARY_API_SECRET)
       .update(`folder=${folder}&timestamp=${timestamp}`)
       .digest("hex");
-    return {
+    return uploadSignResponseSchema.parse({
       signature,
       timestamp,
       cloudName: this.config.CLOUDINARY_CLOUD_NAME,
       apiKey: this.config.CLOUDINARY_API_KEY,
       folder,
-    };
+    });
   }
 
   @Get("presence")

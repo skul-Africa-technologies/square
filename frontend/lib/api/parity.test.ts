@@ -39,7 +39,16 @@ describe(`API parity (${target ?? "unset"})`, () => {
         if (cookieJar.size > 0) {
           headers.set("Cookie", [...cookieJar.entries()].map(([key, value]) => `${key}=${value}`).join("; "));
         }
-        const response = await originalFetch(input, { ...init, headers });
+        const requestUrl = new URL(String(input), "http://frontend.test");
+        const upstreamUrl = new URL(process.env.GATEWAY_URL || "http://127.0.0.1:4400");
+        if (requestUrl.origin === "http://frontend.test" && requestUrl.pathname.startsWith("/api/")) {
+          upstreamUrl.pathname = `/v1${requestUrl.pathname.slice("/api".length)}`;
+          upstreamUrl.search = requestUrl.search;
+        }
+        const response = await originalFetch(
+          requestUrl.origin === "http://frontend.test" ? upstreamUrl : input,
+          { ...init, headers },
+        );
         for (const cookie of response.headers.getSetCookie()) {
           const [pair, ...attributes] = cookie.split(";");
           const separator = pair.indexOf("=");

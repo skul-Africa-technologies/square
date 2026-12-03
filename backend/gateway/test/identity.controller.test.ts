@@ -227,6 +227,34 @@ describe("IdentityController blocks", () => {
 });
 
 describe("IdentityController public profiles", () => {
+  it("includes the signed-in member's email in /me without adding it to public profiles", async () => {
+    const query = vi.fn(async () => ({
+      rows: [{
+        id: "user-1",
+        email: "member@example.test",
+        username: "member-one",
+        joined_at: new Date("2026-01-01T00:00:00.000Z"),
+        verified_student: true,
+        birthday_opt_in: false,
+        skills: [],
+        links: [],
+      }],
+      rowCount: 1,
+    }));
+    const controller = new IdentityController(
+      { pool: { query } } as unknown as DatabaseService,
+      {} as RedisService,
+      { consume: vi.fn() } as unknown as RedisRateLimiter,
+      parseBackendConfig({ NODE_ENV: "test", DATABASE_URL: "postgresql://square:square@127.0.0.1:5432/square" }),
+    );
+
+    await expect(controller.me({ user: { id: "user-1" } } as never)).resolves.toMatchObject({
+      id: "user-1",
+      email: "member@example.test",
+    });
+    expect(query.mock.calls[0]?.[0]).toContain("JOIN identity.accounts account");
+  });
+
   it("includes only the public rank key and excludes rank progress data", async () => {
     const query = vi.fn(async () => ({
       rows: [{
@@ -263,6 +291,7 @@ describe("IdentityController public profiles", () => {
       showBirthday: false,
       birthdayToday: false,
     });
+    expect(profile).not.toHaveProperty("email");
     expect(Object.keys(profile)).not.toEqual(expect.arrayContaining([
       "xp", "xpTotal", "progress", "progressPercent", "thresholds", "history",
     ]));
@@ -325,6 +354,7 @@ describe("IdentityController signup", () => {
   it("persists alumni status without marking the profile as verified", async () => {
     const profileRow = {
       id: "alumni-user",
+      email: "alumni@example.com",
       username: "alumni-test",
       school_id: "fut-minna",
       school_name: "FUT Minna",
@@ -333,7 +363,7 @@ describe("IdentityController signup", () => {
       joined_at: new Date(),
     };
     const poolQuery = vi.fn(async (sql: string, ..._args: unknown[]) => ({
-      rows: sql.includes("SELECT id, username")
+      rows: sql.includes("SELECT profile.id, profile.username")
         ? [profileRow]
         : sql.includes("SELECT name FROM users.schools")
           ? [{ name: "FUT Minna" }]

@@ -41,8 +41,8 @@ Open http://localhost:3000 (redirects to `/login`).
 
 ### Mock vs real API
 
-- `NEXT_PUBLIC_USE_MOCK=true` (default when unset/when no API URL): typed mock client with seeded data.
-- Set `NEXT_PUBLIC_USE_MOCK=false` and `NEXT_PUBLIC_API_URL` to use the real fetch client.
+- `NEXT_PUBLIC_USE_MOCK=true` (default outside production): typed mock client with seeded data.
+- Set `NEXT_PUBLIC_USE_MOCK=false` and the server-side `GATEWAY_URL` to use the real fetch client through the same-origin `/api` proxy. Do not set a public gateway URL.
 
 ## Scripts
 

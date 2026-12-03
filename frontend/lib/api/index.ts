@@ -1,5 +1,4 @@
 import { appConfig } from "../config";
-import { mockApi } from "./mock";
 import { realApi } from "./real";
 import type { ApiClient } from "./types";
 
@@ -13,7 +12,7 @@ const featureByMethod: Record<string, keyof typeof appConfig.mockFeatureFlags> =
   listProjects: "projects", getProject: "projects", createProject: "projects",
   listMessages: "messages", sendMessage: "messages", deleteMessage: "messages",
   setMyReaction: "reactions", removeMyReaction: "reactions", listReactionUsers: "reactions",
-  listMentions: "mentions", markMentionsSeen: "mentions", mentionableMembers: "mentions", unreadCount: "mentions",
+  listMentions: "mentions", markMentionsSeen: "mentions", mentionableMembers: "mentions", unreadCount: "unread",
   listConversations: "dms", getOrCreateConversation: "dms", getConversation: "dms", recentDms: "dms", setConversationMuted: "dms", hideConversation: "dms",
   getPresence: "dms", setPresence: "dms", markRead: "dms",
   search: "search", searchSuggested: "search",
@@ -25,13 +24,41 @@ const featureByMethod: Record<string, keyof typeof appConfig.mockFeatureFlags> =
   signUpload: "media", sendFeedback: "settings",
 };
 
+function featureForCall(method: string, args: unknown[]): keyof typeof appConfig.mockFeatureFlags | undefined {
+  if (method === "signUpload" && args[0] && typeof args[0] === "object" && "kind" in args[0] && args[0].kind === "avatar") {
+    return "profile";
+  }
+  return featureByMethod[method];
+}
+
+async function selectedApi(feature: keyof typeof appConfig.mockFeatureFlags | undefined): Promise<ApiClient> {
+  const shouldMock = feature ? appConfig.mockFeatureFlags[feature] : appConfig.useMock;
+  if (!shouldMock || process.env.NODE_ENV === "production") return realApi;
+  const { mockApi } = await import("./mock");
+  return mockApi;
+}
+
 export const api: ApiClient = new Proxy({} as ApiClient, {
   get(_target, prop: string | symbol) {
     if (typeof prop !== "string") return undefined;
-    const feature = featureByMethod[prop];
-    const source = feature ? (appConfig.mockFeatureFlags[feature] ? mockApi : realApi) : (appConfig.useMock ? mockApi : realApi);
-    const value = (source as unknown as Record<string, unknown>)[prop];
-    return typeof value === "function" ? value.bind(source) : value;
+    if (prop === "subscribeReactionEvents") {
+      return (...args: Parameters<ApiClient["subscribeReactionEvents"]>) => {
+        let unsubscribe: (() => void) | undefined;
+        let cancelled = false;
+        void selectedApi(featureForCall(prop, args)).then((client) => {
+          if (!cancelled) unsubscribe = client.subscribeReactionEvents(...args);
+        });
+        return () => {
+          cancelled = true;
+          unsubscribe?.();
+        };
+      };
+    }
+    return (...args: unknown[]) => selectedApi(featureForCall(prop, args)).then((client) => {
+      const method = Reflect.get(client, prop) as unknown;
+      if (typeof method !== "function") throw new Error(`API method "${prop}" is not implemented`);
+      return Reflect.apply(method, client, args);
+    });
   },
 });
 export type { ApiClient };

@@ -35,6 +35,10 @@ const baseConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  webpack(config, { dev }) {
+    if (!dev) config.resolve.alias["./mock$"] = false;
+    return config;
+  },
 };
 
 let config = baseConfig;
