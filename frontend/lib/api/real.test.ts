@@ -33,18 +33,47 @@ describe("realApi idempotent GET retries", () => {
     vi.unstubAllGlobals();
   });
 
-  it("retries transient server errors up to three times", async () => {
+  it("surfaces server errors without transport retries", async () => {
     const fetchMock = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(jsonResponse(503, { error: { code: "waking", message: "Unavailable" } }))
-      .mockResolvedValueOnce(jsonResponse(502, { error: { code: "waking", message: "Unavailable" } }))
-      .mockResolvedValueOnce(jsonResponse(503, { error: { code: "waking", message: "Unavailable" } }))
-      .mockResolvedValueOnce(jsonResponse(200, []));
+      .mockResolvedValueOnce(jsonResponse(503, { error: { code: "unavailable", message: "Unavailable" } }));
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(realApi.listCommunityAssets("community-1")).resolves.toEqual([]);
+    await expect(realApi.listCommunityAssets("community-1")).rejects.toMatchObject({
+      code: "unavailable",
+      status: 503,
+    });
 
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledOnce();
     expect(fetchMock.mock.calls.every(([, init]) => init?.method === "GET")).toBe(true);
+  });
+
+  it("retries network failures but deduplicates identical in-flight GETs", async () => {
+    let resolveFetch: ((response: Response) => void) | undefined;
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockRejectedValueOnce(new TypeError("network disconnected"))
+      .mockImplementationOnce(() => new Promise<Response>((resolve) => {
+        resolveFetch = resolve;
+      }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const first = realApi.listConversations();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const second = realApi.listConversations();
+    await Promise.resolve();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    resolveFetch?.(jsonResponse(200, { items: [], page: { next: null, prev: null } }));
+
+    await expect(Promise.all([first, second])).resolves.toEqual([[], []]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("adapts the paginated empty conversations response to the existing UI array", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      jsonResponse(200, { items: [], page: { next: null, prev: null } })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(realApi.listConversations()).resolves.toEqual([]);
   });
 
   it("does not retry mutations", async () => {

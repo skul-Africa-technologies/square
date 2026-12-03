@@ -6,6 +6,7 @@ import { CSRF_HEADER, getCsrfToken } from '../csrf';
 import {
   authGoogleStartQuerySchema,
   authGoogleCallbackQuerySchema,
+  dmConversationsResponseSchema,
   authRequestCodeRequestSchema,
   authRequestCodeResponseSchema,
   authSessionSchema,
@@ -61,6 +62,7 @@ function requestHeaders(init?: RequestInit) {
 
 const REQUEST_TIMEOUT_MS = Number(process.env.NEXT_PUBLIC_REQUEST_TIMEOUT_MS) || 20_000;
 const MAX_GET_RETRIES = 3;
+const inFlightGetRequests = new Map<string, Promise<unknown>>();
 
 const retryDelay = (attempt: number) =>
   new Promise((resolve) => {
@@ -82,11 +84,6 @@ async function performRequest(path: string, init?: RequestInit) {
         cache: 'no-store',
         signal: controller.signal,
       });
-      if (method === 'GET' && response.status >= 500 && attempt < maxAttempts - 1) {
-        await response.body?.cancel();
-        await retryDelay(attempt);
-        continue;
-      }
       return response;
     } catch (error: unknown) {
       if (attempt === maxAttempts - 1) {
@@ -140,7 +137,7 @@ async function refreshSession() {
       if (response.status === 401 || response.status === 403) return false;
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as unknown;
-        throw new ClientApiError(apiErrorFromResponse(data));
+        throw new ClientApiError(apiErrorFromResponse(data), response.status);
       }
       return true;
     })().finally(() => {
@@ -150,16 +147,32 @@ async function refreshSession() {
   return refreshInFlight;
 }
 
-async function req<T>(path: string, init?: RequestInit): Promise<T> {
+async function executeRequest<T>(path: string, init?: RequestInit): Promise<T> {
   let res = await performRequest(path, init);
   if (res.status === 401 && shouldRefresh(path) && (await refreshSession())) {
     res = await performRequest(path, init);
   }
   const data = (await res.json().catch(() => ({}))) as unknown;
   if (!res.ok) {
-    throw new ClientApiError(apiErrorFromResponse(data));
+    throw new ClientApiError(apiErrorFromResponse(data), res.status);
   }
   return data as T;
+}
+
+function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const method = (init?.method || 'GET').toUpperCase();
+  if (method !== 'GET') return executeRequest<T>(path, init);
+
+  const existing = inFlightGetRequests.get(path);
+  if (existing) return existing as Promise<T>;
+
+  const request = executeRequest<T>(path, init);
+  inFlightGetRequests.set(path, request);
+  const clearRequest = () => {
+    if (inFlightGetRequests.get(path) === request) inFlightGetRequests.delete(path);
+  };
+  void request.then(clearRequest, clearRequest);
+  return request;
 }
 
 export const realApi: ApiClient = {
@@ -366,7 +379,10 @@ export const realApi: ApiClient = {
   markRankSeen: () => req(`/me/rank/seen`, { method: 'POST' }),
 
   // PROPOSED: not in backend doc
-  listConversations: () => req(`/dm/conversations`),
+  listConversations: async () => {
+    const response: unknown = await req(`/dm/conversations`);
+    return dmConversationsResponseSchema.parse(response).items;
+  },
   // PROPOSED: not in backend doc
   getOrCreateConversation: (username) =>
     req(`/dm/conversations`, { method: 'POST', body: JSON.stringify({ username }) }),
@@ -547,7 +563,10 @@ export const realApi: ApiClient = {
   // PROPOSED: not in backend doc
   setPresence: (mode) => req(`/me/presence`, { method: 'PATCH', body: JSON.stringify({ mode }) }),
   // PROPOSED: not in backend doc
-  recentDms: (limit = 6) => req(`/dm/conversations?limit=${limit}`),
+  recentDms: async (limit = 6) => {
+    const response: unknown = await req(`/dm/conversations?limit=${limit}`);
+    return dmConversationsResponseSchema.parse(response).items;
+  },
   // PROPOSED: not in backend doc
   setConversationMuted: (conversationId, muted) =>
     req(`/dm/conversations/${conversationId}`, {

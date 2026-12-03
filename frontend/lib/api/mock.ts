@@ -230,7 +230,6 @@ function startMockSession(userId: string): void {
 }
 
 const MOCK_USERS_KEY = 'square.mock-users.v1';
-const MOCK_TICKETS_KEY = 'square.mock-signup-tickets.v1';
 const MOCK_LAST_USER_KEY = 'square.mock-session-user.v1';
 const initialAccounts = [
   { email: 'amaka@example.com', user: users[0], profileComplete: true },
@@ -304,25 +303,11 @@ function saveAccounts(accounts: MockAccount[]) {
   }
 }
 
-function readTickets(): Record<string, SignupTicket> {
-  if (typeof window === 'undefined') return {};
-  try {
-    const stored = window.sessionStorage.getItem(MOCK_TICKETS_KEY);
-    return stored ? (JSON.parse(stored) as Record<string, SignupTicket>) : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveTickets(tickets: Record<string, SignupTicket>) {
-  try {
-    window.sessionStorage.setItem(MOCK_TICKETS_KEY, JSON.stringify(tickets));
-  } catch {
-    /* Ticket validation still has its server-contract expiry. */
-  }
-}
-
 let mockAccounts = readAccounts();
+const mockRuntime = globalThis as typeof globalThis & {
+  __squareMockSignupTickets?: Map<string, SignupTicket>;
+};
+const mockTickets = (mockRuntime.__squareMockSignupTickets ??= new Map());
 for (const account of mockAccounts) {
   if (!users.some((user) => user.id === account.user.id)) users.push(toPublicUser(account.user));
 }
@@ -849,12 +834,10 @@ export async function mockGoogleSignIn(mode: 'login' | 'signup') {
     };
   }
   const signupTicket = `mock_${crypto.randomUUID()}`;
-  const tickets = readTickets();
-  tickets[signupTicket] = {
+  mockTickets.set(signupTicket, {
     email: `google-${crypto.randomUUID()}@example.test`,
     expiresAt: Date.now() + 15 * 60 * 1000,
-  };
-  saveTickets(tickets);
+  });
   return { kind: 'new' as const, signupTicket };
 }
 
@@ -911,22 +894,18 @@ export const mockApi: ApiClient = withTimeout({
       });
     }
     const signupTicket = `mock_${crypto.randomUUID()}`;
-    const tickets = readTickets();
-    tickets[signupTicket] = {
+    mockTickets.set(signupTicket, {
       email: request.email.trim().toLowerCase(),
       expiresAt: Date.now() + 15 * 60 * 1000,
-    };
-    saveTickets(tickets);
+    });
     return authVerifyCodeResponseSchema.parse({ isNewUser: true, signupTicket });
   },
   async signup(data) {
     const request = authSignupRequestSchema.parse(data);
     await delay();
-    const tickets = readTickets();
-    const ticket = tickets[request.signupTicket];
+    const ticket = mockTickets.get(request.signupTicket);
     if (!ticket || ticket.expiresAt <= Date.now()) {
-      delete tickets[request.signupTicket];
-      saveTickets(tickets);
+      mockTickets.delete(request.signupTicket);
       throw new ClientApiError({
         code: 'signup_ticket_invalid',
         message: 'Signup ticket is invalid',
@@ -985,8 +964,7 @@ export const mockApi: ApiClient = withTimeout({
     } catch {
       /* Session cookie remains authoritative. */
     }
-    delete tickets[request.signupTicket];
-    saveTickets(tickets);
+    mockTickets.delete(request.signupTicket);
     return authSignupResponseSchema.parse({ user: toAuthUser(created) });
   },
   async listSessions() {

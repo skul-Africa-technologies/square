@@ -23,31 +23,10 @@ type FlowState = {
   suggestedSchoolId?: string;
   suggestedSchoolName?: string;
 };
-const FLOW_KEY = 'square.auth-flow.v1';
 const GENERIC_ERROR = "We couldn't complete that request. Please try again.";
 const GOOGLE_ERROR = "Google sign-in couldn't be completed. Please try again.";
 const mockAuthEnabled =
   process.env.NODE_ENV !== 'production' && appConfig.mockFeatureFlags.auth;
-
-function readFlow(): FlowState | null {
-  try {
-    const raw = sessionStorage.getItem(FLOW_KEY);
-    if (!raw) return null;
-    const value = JSON.parse(raw) as FlowState;
-    return value && (value.mode === 'login' || value.mode === 'signup') ? value : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveFlow(flow: FlowState | null) {
-  try {
-    if (flow) sessionStorage.setItem(FLOW_KEY, JSON.stringify(flow));
-    else sessionStorage.removeItem(FLOW_KEY);
-  } catch {
-    // The current page can complete the flow even when session storage is disabled.
-  }
-}
 
 function errorMessage(error: unknown): string {
   const code = error instanceof ClientApiError ? error.code.toUpperCase() : '';
@@ -79,11 +58,12 @@ export function LoginFlow({
   const [flow, setFlow] = useState<FlowState>({ mode });
   const [toast, setToast] = useState('');
   const router = useRouter();
+  const setupFlow = useRef<FlowState | null>(null);
 
   useEffect(() => {
-    let stored = readFlow();
     if (initialStep === 'setup') {
-      if (!stored?.ticket) {
+      let stored = setupFlow.current;
+      if (!stored) {
         const fragment = new URLSearchParams(window.location.hash.slice(1));
         const signupTicket = fragment.get('signupTicket');
         if (signupTicket) {
@@ -94,12 +74,12 @@ export function LoginFlow({
             suggestedSchoolId: fragment.get('schoolId') || undefined,
             suggestedSchoolName: fragment.get('schoolName') || undefined,
           };
-          saveFlow(stored);
           window.history.replaceState(
             null,
             '',
             `${window.location.pathname}${window.location.search}`
           );
+          setupFlow.current = stored;
         }
       }
       if (
@@ -108,7 +88,6 @@ export function LoginFlow({
         !stored.ticketExpiresAt ||
         stored.ticketExpiresAt <= Date.now()
       ) {
-        saveFlow(null);
         router.replace('/signup?google_error=failed');
         return;
       }
@@ -139,7 +118,6 @@ export function LoginFlow({
       if (!user) throw new Error('Mock authentication response did not include a user');
       await establishMockSession(user.id);
     }
-    saveFlow(null);
     let destination = '/home';
     if (mode === 'login') {
       try {
@@ -173,12 +151,6 @@ export function LoginFlow({
         setStep('no-account');
         return;
       }
-      const next: FlowState = {
-        mode: 'signup',
-        ticket: result.signupTicket,
-        ticketExpiresAt: Date.now() + 15 * 60 * 1000,
-      };
-      saveFlow(next);
       if (mode === 'login') {
         setFlow({ mode: 'login' });
         setStep('no-account');
@@ -264,19 +236,19 @@ export function LoginFlow({
           {step === 'setup' && flow.ticket && (
             <SetupStep
               ticket={flow.ticket}
+              ticketExpiresAt={flow.ticketExpiresAt!}
               suggestedSchoolId={flow.suggestedSchoolId}
               suggestedSchoolName={flow.suggestedSchoolName}
               onDone={async (userId) => {
                 try {
                   if (mockAuthEnabled) await establishMockSession(userId);
-                  saveFlow(null);
                   router.replace('/home');
                 } catch {
                   setToast(GENERIC_ERROR);
                 }
               }}
               onExpired={() => {
-                saveFlow(null);
+                setupFlow.current = null;
                 router.replace('/signup?google_error=failed');
               }}
             />
@@ -349,12 +321,14 @@ function GoogleStep({ mode, onContinue }: { mode: Mode; onContinue: () => void }
 
 function SetupStep({
   ticket,
+  ticketExpiresAt,
   suggestedSchoolId,
   suggestedSchoolName,
   onDone,
   onExpired,
 }: {
   ticket: string;
+  ticketExpiresAt: number;
   suggestedSchoolId?: string;
   suggestedSchoolName?: string;
   onDone: (userId: string) => void;
@@ -374,29 +348,21 @@ function SetupStep({
   const [availabilityMessage, setAvailabilityMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const ticketCheck = readFlow();
   const completed = useRef(false);
 
   useEffect(() => {
-    if (
-      !completed.current &&
-      (!ticketCheck?.ticket ||
-        ticketCheck.ticket !== ticket ||
-        (ticketCheck.ticketExpiresAt || 0) <= Date.now())
-    )
-      onExpired();
-  }, [onExpired, ticket, ticketCheck?.ticket, ticketCheck?.ticketExpiresAt]);
+    if (!completed.current && ticketExpiresAt <= Date.now()) onExpired();
+  }, [onExpired, ticketExpiresAt]);
 
   useEffect(() => {
-    if (!ticketCheck?.ticketExpiresAt) return;
     const timer = window.setTimeout(
       () => {
         if (!completed.current) onExpired();
       },
-      Math.max(0, ticketCheck.ticketExpiresAt - Date.now())
+      Math.max(0, ticketExpiresAt - Date.now())
     );
     return () => window.clearTimeout(timer);
-  }, [onExpired, ticketCheck?.ticketExpiresAt]);
+  }, [onExpired, ticketExpiresAt]);
 
   useEffect(() => {
     const search = schoolQuery.trim();

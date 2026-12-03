@@ -5,6 +5,7 @@ import type { AuthenticatedUser, BackendConfig } from "@square/kernel";
 import { ApiException, DatabaseService, RedisRateLimiter, RedisService } from "@square/kernel";
 import {
   apiOkResponseSchema,
+  dmConversationsResponseSchema,
   MAX_MENTIONS,
   dmMessageQuerySchema,
   mentionRecordSchema,
@@ -461,8 +462,16 @@ export class ConversationController {
     this.assertDirectMessagesEnabled();
     const limit = Math.min(100, Math.max(1, Number(limitValue || 30)));
     const result = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT c.id,c.created_at,p.username,p.id AS participant_id,p.avatar_url,
-              (SELECT body FROM dm.messages m WHERE m.conversation_id=c.id AND m.deleted_at IS NULL ORDER BY seq DESC LIMIT 1) AS last_message
+      `SELECT c.id,p.username,p.id AS participant_id,p.avatar_url,
+              (SELECT body FROM dm.messages m WHERE m.conversation_id=c.id AND m.deleted_at IS NULL ORDER BY seq DESC LIMIT 1) AS last_message,
+              (SELECT created_at FROM dm.messages m WHERE m.conversation_id=c.id AND m.deleted_at IS NULL ORDER BY seq DESC LIMIT 1) AS last_message_at,
+              (SELECT count(*)::int FROM dm.messages unread
+               WHERE unread.conversation_id=c.id AND unread.author_id<>$1 AND unread.deleted_at IS NULL
+                 AND unread.seq>COALESCE(
+                   (SELECT cursor.seq FROM dm.read_cursors cursor
+                    WHERE cursor.conversation_id=c.id AND cursor.user_id=$1),
+                   0
+                 )) AS unread_count
        FROM dm.conversations c
        JOIN dm.participants mine ON mine.conversation_id=c.id AND mine.user_id=$1
        JOIN dm.participants peer ON peer.conversation_id=c.id AND peer.user_id<>$1
@@ -472,16 +481,26 @@ export class ConversationController {
       [request.user?.id, limit],
     );
     const ranks = await this.publicRanks.load(result.rows.map(row => String(row.participant_id)));
-    const items = result.rows.map(row => ({
-      ...row,
-      participant: {
+    const items = result.rows.map(row => {
+      const lastMessageAt = row.last_message_at instanceof Date
+        ? row.last_message_at.toISOString()
+        : typeof row.last_message_at === "string"
+          ? row.last_message_at
+          : undefined;
+      return {
+        id: String(row.id),
+        participant: {
         id: String(row.participant_id),
         username: String(row.username),
         rank: ranks.get(String(row.participant_id)) ?? "nobis",
         ...(row.avatar_url ? { avatarUrl: String(row.avatar_url) } : {}),
-      },
-    }));
-    return { items, page: { next: null, prev: null } };
+        },
+        ...(typeof row.last_message === "string" ? { lastMessage: row.last_message } : {}),
+        ...(lastMessageAt ? { lastMessageAt } : {}),
+        unreadCount: Number(row.unread_count ?? 0),
+      };
+    });
+    return dmConversationsResponseSchema.parse({ items, page: { next: null, prev: null } });
   }
 
   @Post("dm/conversations")

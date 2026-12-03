@@ -12,6 +12,7 @@ import { UnreadBadge } from "@/components/messages/UnreadBadge";
 import clsx from "clsx";
 import { AngleButton, CountBadge, HexBadge, RobotAvatar } from "@/components/ui/redesign";
 import { BadgeCorner } from "@/components/ui/badge";
+import { QueryError } from "@/components/ui/query-error";
 import { HomeFamily } from "./HomeFamily";
 
 export const MOBILE_HOME_DEFAULT = "discover" as const;
@@ -135,11 +136,18 @@ export function MobileHomeHub() {
   const [userOpen, setUserOpen] = useState(false);
 
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });
-  const { data: conversations, isLoading: convLoading } = useQuery({
+  const {
+    data: conversations,
+    isLoading: convLoading,
+    isError: convError,
+    refetch: refetchConversations,
+  } = useQuery({
     queryKey: ["conversations"],
     queryFn: () => api.listConversations(),
     staleTime: 10_000,
-    refetchInterval: 20_000,
+    refetchInterval: (query) => query.state.error !== null ? false : 20_000,
+    refetchOnWindowFocus: (query) =>
+      query.state.error !== null && Date.now() - query.state.errorUpdatedAt >= 30_000,
   });
   const { data: discover, isLoading: discoverLoading, isError: discoverError, refetch: discoverRefetch } = useQuery({
     queryKey: ["discover"],
@@ -219,6 +227,8 @@ export function MobileHomeHub() {
             recent={recent}
             firstUnread={firstUnread}
             isLoading={convLoading}
+            isError={convError}
+            onRetry={() => refetchConversations()}
             now={now}
             onMarkAllRead={markAllRead}
             me={me}
@@ -645,6 +655,8 @@ function MobileMessagesView({
   recent,
   firstUnread,
   isLoading,
+  isError,
+  onRetry,
   now,
   onMarkAllRead,
   me,
@@ -653,6 +665,8 @@ function MobileMessagesView({
   recent: any[];
   firstUnread: number;
   isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
   now: number;
   onMarkAllRead: () => void;
   me?: { username: string; rank?: string } | null;
@@ -686,6 +700,7 @@ function MobileMessagesView({
       <section aria-label="Conversations">
         <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">Direct Messages</h2>
         {isLoading && <p className="py-3 text-sm text-muted">Loading…</p>}
+        {isError && <QueryError message="Could not load messages." onRetry={onRetry} />}
         <div className="divide-y divide-border/60">
           {items.map((c: any, i: number) => {
             const unread = c.unreadCount > 0;

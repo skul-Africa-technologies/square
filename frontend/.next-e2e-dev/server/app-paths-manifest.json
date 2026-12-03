@@ -1,6 +1,5 @@
 {
   "/api/session/route": "app/api/session/route.js",
-  "/api/[...path]/route": "app/api/[...path]/route.js",
   "/login/page": "app/login/page.js",
   "/signup/page": "app/signup/page.js",
   "/signup/setup/page": "app/signup/setup/page.js",

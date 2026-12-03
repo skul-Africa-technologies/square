@@ -38,13 +38,18 @@ test('new Google signup creates an account only after setup', async ({ page }) =
   await page.getByRole('button', { name: 'Continue with Google' }).click();
   await expect(page).toHaveURL(/\/signup\/setup/);
   await expect(page.getByRole('heading', { name: 'Set up your profile' })).toBeVisible();
+  await expect(page).toHaveURL(/\/signup\/setup$/);
+  await expect(page.evaluate(() => window.location.hash)).resolves.toBe('');
+  await expect(
+    page.evaluate(() => sessionStorage.getItem('square.auth-flow.v1'))
+  ).resolves.toBeNull();
   await page.getByLabel('Username').fill('google-new-member');
   await expect(page.getByText('#google-new-member is available')).toBeVisible();
   await page.getByLabel('School or institution').fill('FUT');
   await page.getByRole('option', { name: 'FUT Minna' }).click();
   await page.getByLabel('Date of birth').fill('2000-05-10');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/home$/, { timeout: 15_000 });
 });
 
 test('existing Google account on signup signs in without setup', async ({ page }) => {

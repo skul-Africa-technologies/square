@@ -20,6 +20,28 @@ function controller(rateLimitAllowed = true) {
 }
 
 describe("ContentController", () => {
+  it("returns an empty event page for an accessible asset with no events", async () => {
+    const query = vi.fn()
+      .mockResolvedValueOnce({
+        rows: [{ role: "member", can_read: true, can_post: false, can_pin: false, can_member: true }],
+        rowCount: 1,
+      })
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 });
+    const database = { pool: { query } } as unknown as DatabaseService;
+    const limiter = {
+      consume: vi.fn(async () => ({ allowed: true, limit: 20, remaining: 19, retryAfterMs: 0 })),
+    } as unknown as RedisRateLimiter;
+    const controller = new ContentController(database, { load: vi.fn() } as never, limiter);
+
+    await expect(controller.listEvents("asset-1", {
+      user: { id: "new-user" },
+    } as never)).resolves.toEqual({
+      items: [],
+      page: { next: null, prev: null },
+    });
+    expect(query).toHaveBeenCalledTimes(2);
+  });
+
   it("rejects posts with no body", async () => {
     await expect(controller().createPost("asset-1", {
       user: { id: "user-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },

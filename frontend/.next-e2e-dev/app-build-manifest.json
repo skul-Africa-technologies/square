@@ -21,6 +21,11 @@
       "static/chunks/main-app.js",
       "static/chunks/app/signup/page.js"
     ],
+    "/signup/setup/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/signup/setup/page.js"
+    ],
     "/api/session/route": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
@@ -35,16 +40,6 @@
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
       "static/chunks/app/(app)/home/page.js"
-    ],
-    "/api/[...path]/route": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/api/[...path]/route.js"
-    ],
-    "/signup/setup/page": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/signup/setup/page.js"
     ]
   }
 }

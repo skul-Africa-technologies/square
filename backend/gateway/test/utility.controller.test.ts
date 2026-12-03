@@ -19,6 +19,24 @@ function utilityController(rows: Record<string, unknown>[]) {
 }
 
 describe("UtilityController privacy filters", () => {
+  it("returns empty search suggestions and discovery sections for a new member", async () => {
+    const { controller } = utilityController([]);
+    const request = { user: { id: "new-user" } } as never;
+
+    await expect(controller.search(request, "")).resolves.toEqual({
+      people: [],
+      dms: [],
+      communities: [],
+    });
+    await expect(controller.searchSuggested(request)).resolves.toEqual({
+      people: [],
+      communities: [],
+    });
+    await expect(controller.discover(request)).resolves.toEqual({
+      sections: [{ id: "birthdays", items: [] }],
+    });
+  });
+
   it("limits birthday discovery to today's opted-in users and excludes either-direction blocks", async () => {
     const { controller, query } = utilityController([{
       id: "member-2",

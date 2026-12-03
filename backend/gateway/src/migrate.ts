@@ -5,7 +5,7 @@ import { Pool } from "pg";
 import { parseBackendConfig } from "@square/kernel";
 
 async function migrate(): Promise<void> {
-  loadDotEnv({ path: resolve(__dirname, "../../../.env"), quiet: true });
+  loadDotEnv({ path: resolve(__dirname, "../../.env"), quiet: true });
   const config = parseBackendConfig(process.env);
   const pool = new Pool({
     connectionString: config.DIRECT_URL ?? config.DATABASE_URL,

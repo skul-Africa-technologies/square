@@ -7,10 +7,19 @@ import { Empty } from "@/components/ui/empty";
 import { CountBadge, RobotAvatar } from "@/components/ui/redesign";
 import { BadgeCorner } from "@/components/ui/badge";
 import { Username } from "@/components/ui/Username";
+import { QueryError } from "@/components/ui/query-error";
 
 export function ConversationsView({ compact }: { compact?: boolean }) {
-  const { data, isLoading } = useQuery({ queryKey: ["conversations"], queryFn: () => api.listConversations(), staleTime: 10_000, refetchInterval: 20_000 }); // PROPOSED
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["conversations"],
+    queryFn: () => api.listConversations(),
+    staleTime: 10_000,
+    refetchInterval: (query) => query.state.error !== null ? false : 20_000,
+    refetchOnWindowFocus: (query) =>
+      query.state.error !== null && Date.now() - query.state.errorUpdatedAt >= 30_000,
+  });
   if (isLoading) return <div className="p-4 space-y-2"><Skeleton className="h-16" /><Skeleton className="h-16" /></div>;
+  if (isError) return <div className={compact ? "p-2" : "p-4 max-w-3xl mx-auto"}><QueryError message="Could not load messages." onRetry={() => refetch()} /></div>;
   const items = data || [];
   return (
     <div className={compact ? "h-full overflow-auto" : "p-4 max-w-3xl mx-auto"}>

@@ -6,6 +6,7 @@ import type {
   authSignupResponseSchema,
   authUserSchema,
   authVerifyCodeResponseSchema,
+  dmConversationsResponseSchema,
   mentionRecordSchema,
   mentionScopeSchema,
   mentionableMemberSchema,
@@ -289,6 +290,7 @@ export interface Conversation {
   // PROPOSED: not in backend doc
   mentions?: number;
 }
+export type DmConversationListResponse = z.infer<typeof dmConversationsResponseSchema>;
 
 // PROPOSED: not in backend doc
 export type CommunityRelation = "none" | "member";

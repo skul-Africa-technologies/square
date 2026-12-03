@@ -591,6 +591,81 @@
         "muted"
       ]
     },
+    "dmConversationsResponseSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "lastMessage": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "lastMessageAt": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "participant": {
+                "type": "object",
+                "properties": {
+                  "avatarUrl": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string"
+                    }
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "rank": {
+                    "type": "default",
+                    "inner": {
+                      "type": "string"
+                    }
+                  },
+                  "username": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "unreadCount": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "page": {
+          "type": "object",
+          "properties": {
+            "next": {
+              "type": "nullable",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "prev": {
+              "type": "nullable",
+              "inner": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
     "dmMessageQuerySchema": {
       "type": "object",
       "properties": {
@@ -1644,7 +1719,7 @@
   },
   "schemaCoverage": {
     "methodsWithRequestSchemas": 19,
-    "methodsWithResponseSchemas": 24,
+    "methodsWithResponseSchemas": 26,
     "methodsWithEventSchemas": 1,
     "methodsWithoutResponseSchemas": [
       "googleStart",
@@ -1679,7 +1754,6 @@
       "getPublicRank",
       "getMyRank",
       "markRankSeen",
-      "listConversations",
       "getOrCreateConversation",
       "getConversation",
       "listMessages",
@@ -1694,7 +1768,6 @@
       "searchSuggested",
       "getPresence",
       "setPresence",
-      "recentDms",
       "setConversationMuted",
       "hideConversation",
       "discover"
@@ -3201,7 +3274,14 @@
           "queryParameters": []
         }
       ],
-      "sharedSchemas": [],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "dmConversationsResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
       "proposed": true,
       "mockBehaviors": [
@@ -4064,7 +4144,14 @@
           ]
         }
       ],
-      "sharedSchemas": [],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "dmConversationsResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
       "proposed": true,
       "mockBehaviors": [

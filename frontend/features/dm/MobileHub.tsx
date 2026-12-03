@@ -19,7 +19,14 @@ export function MobileHub() {
   const now = useNow();
   const [userOpen, setUserOpen] = useState(false);
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["conversations"], queryFn: () => api.listConversations(), staleTime: 10_000, refetchInterval: 20_000 }); // PROPOSED
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["conversations"],
+    queryFn: () => api.listConversations(),
+    staleTime: 10_000,
+    refetchInterval: (query) => query.state.error !== null ? false : 20_000,
+    refetchOnWindowFocus: (query) =>
+      query.state.error !== null && Date.now() - query.state.errorUpdatedAt >= 30_000,
+  });
   const items = data || [];
   const recent = items.filter(c => !c.blocked).slice(0, 6);
   const firstUnread = items.findIndex(c => c.unreadCount > 0);

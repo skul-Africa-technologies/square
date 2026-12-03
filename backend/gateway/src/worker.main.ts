@@ -5,7 +5,7 @@ import { NestFactory } from "@nestjs/core";
 import { parseBackendConfig } from "@square/kernel";
 
 async function bootstrap(): Promise<void> {
-  loadDotEnv({ path: resolve(__dirname, "../../../.env"), quiet: true });
+  loadDotEnv({ path: resolve(__dirname, "../../.env"), quiet: true });
   parseBackendConfig(process.env);
   const { WorkerModule } = await import("./worker.module");
   const application = await NestFactory.createApplicationContext(WorkerModule, {

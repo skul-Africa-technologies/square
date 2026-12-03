@@ -21,7 +21,14 @@ export function MessagesPanel() {
   const now = useNow();
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["conversations"], queryFn: () => api.listConversations(), staleTime: 10_000, refetchInterval: 20_000 }); // PROPOSED
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["conversations"],
+    queryFn: () => api.listConversations(),
+    staleTime: 10_000,
+    refetchInterval: (query) => query.state.error !== null ? false : 20_000,
+    refetchOnWindowFocus: (query) =>
+      query.state.error !== null && Date.now() - query.state.errorUpdatedAt >= 30_000,
+  });
   const items = data || [];
   const selectedId = pathname.startsWith("/dm/") ? pathname.split("/")[2] : undefined;
 

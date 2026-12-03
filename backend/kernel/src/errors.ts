@@ -122,7 +122,12 @@ export class ApiExceptionFilter implements ExceptionFilter {
       }
     }
 
-    this.logger.error(`Unhandled request error (requestId=${requestId})`);
+    const errorMessage = exception instanceof Error ? exception.message : String(exception);
+    const errorStack = exception instanceof Error ? exception.stack : undefined;
+    this.logger.error(
+      `Unhandled request error (requestId=${requestId}): ${errorMessage}`,
+      errorStack,
+    );
     reply.status(HttpStatus.INTERNAL_SERVER_ERROR).send({
       error: {
         code: "internal_error",

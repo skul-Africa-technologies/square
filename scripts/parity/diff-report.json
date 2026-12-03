@@ -528,22 +528,22 @@
     {
       "endpoint": "GET /v1/assets/:id/messages",
       "handler": "chatMessages",
-      "source": "backend/gateway/src/conversation.controller.ts:155"
+      "source": "backend/gateway/src/conversation.controller.ts:156"
     },
     {
       "endpoint": "POST /v1/assets/:id/messages",
       "handler": "sendChat",
-      "source": "backend/gateway/src/conversation.controller.ts:187"
+      "source": "backend/gateway/src/conversation.controller.ts:188"
     },
     {
       "endpoint": "PATCH /v1/messages/:id",
       "handler": "editChat",
-      "source": "backend/gateway/src/conversation.controller.ts:274"
+      "source": "backend/gateway/src/conversation.controller.ts:275"
     },
     {
       "endpoint": "DELETE /v1/messages/:id",
       "handler": "deleteChat",
-      "source": "backend/gateway/src/conversation.controller.ts:290"
+      "source": "backend/gateway/src/conversation.controller.ts:291"
     },
     {
       "endpoint": "GET /v1/assets/:id/events",
@@ -907,12 +907,6 @@
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
     },
     {
-      "clientMethod": "listConversations",
-      "direction": "response",
-      "endpoint": "GET /dm/conversations",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
       "clientMethod": "getOrCreateConversation",
       "direction": "request",
       "endpoint": "POST /dm/conversations",
@@ -1036,12 +1030,6 @@
       "clientMethod": "setPresence",
       "direction": "response",
       "endpoint": "PATCH /me/presence",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "recentDms",
-      "direction": "response",
-      "endpoint": "GET /dm/conversations?limit=:limit",
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
     },
     {

@@ -2235,6 +2235,42 @@ export interface components {
         deleteAccountSchema: {
             username: string;
         };
+        dmConversationSchema: {
+            id: string;
+            lastMessage?: string;
+            /** Format: date-time */
+            lastMessageAt?: string;
+            participant: {
+                /** Format: uri */
+                avatarUrl?: string;
+                id: string;
+                /** @default nobis */
+                rank: string;
+                username: string;
+            };
+            unreadCount: number;
+        };
+        dmConversationsResponseSchema: {
+            items: {
+                id: string;
+                lastMessage?: string;
+                /** Format: date-time */
+                lastMessageAt?: string;
+                participant: {
+                    /** Format: uri */
+                    avatarUrl?: string;
+                    id: string;
+                    /** @default nobis */
+                    rank: string;
+                    username: string;
+                };
+                unreadCount: number;
+            }[];
+            page: {
+                next: string | null;
+                prev: string | null;
+            };
+        };
         dmMessageQuerySchema: {
             after?: string;
         };
@@ -4590,7 +4626,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["dmConversationsResponseSchema"];
+                };
             };
             /** @description Error response */
             default: {

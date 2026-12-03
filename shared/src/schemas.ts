@@ -303,6 +303,28 @@ export const dmMessageQuerySchema = z
     after: cursorSchema.optional(),
   })
   .strict();
+export const dmConversationSchema = z
+  .object({
+    id: idSchema,
+    participant: z
+      .object({
+        id: idSchema,
+        username: z.string().min(1).max(64),
+        rank: z.string().min(1).default('nobis'),
+        avatarUrl: z.string().url().optional(),
+      })
+      .strict(),
+    lastMessage: z.string().optional(),
+    lastMessageAt: z.string().datetime().optional(),
+    unreadCount: z.number().int().nonnegative(),
+  })
+  .strict();
+export const dmConversationsResponseSchema = z
+  .object({
+    items: z.array(dmConversationSchema),
+    page: z.object({ next: z.string().nullable(), prev: z.string().nullable() }).strict(),
+  })
+  .strict();
 export const apiOkResponseSchema = z.object({ ok: z.literal(true) }).strict();
 export const apiErrorEnvelopeSchema = z
   .object({

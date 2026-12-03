@@ -61,7 +61,7 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `getPublicRank` | `GET /v1/users/:username/rank` | OK | — | OK | — |
 | `getMyRank` | `GET /v1/me/rank` | OK | — | OK | — |
 | `markRankSeen` | `POST /v1/me/rank/seen` | OK | — | OK | — |
-| `listConversations` | `GET /v1/dm/conversations` | FIELD MISMATCH | — | OK | — |
+| `listConversations` | `GET /v1/dm/conversations` | FIELD MISMATCH | — | OK | `dmConversationsResponseSchema` |
 | `getOrCreateConversation` | `POST /v1/dm/conversations` | MISSING IN SPEC | — | OK | — |
 | `getConversation` | `GET /v1/dm/conversations/:id` | OK | — | OK | — |
 | `listMessages` | `GET /v1/dm/conversations/:conversationId/messages` | OK | `dmMessageQuerySchema` | OK | — |
@@ -84,7 +84,7 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `searchSuggested` | `GET /v1/search/suggested` | OK | — | OK | — |
 | `getPresence` | `GET /v1/presence` | OK | — | OK | — |
 | `setPresence` | `PATCH /v1/me/presence` | MISSING IN SPEC | — | OK | — |
-| `recentDms` | `GET /v1/dm/conversations` | OK | — | OK | — |
+| `recentDms` | `GET /v1/dm/conversations` | OK | — | OK | `dmConversationsResponseSchema` |
 | `setConversationMuted` | `PATCH /v1/dm/conversations/:conversationId` | MISSING IN SPEC | — | OK | — |
 | `hideConversation` | `DELETE /v1/dm/conversations/:conversationId` | OK | — | OK | — |
 | `discover` | `GET /v1/discover` | OK | — | OK | — |

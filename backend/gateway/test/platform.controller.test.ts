@@ -31,6 +31,13 @@ function makeController(joinLimitAllowed = true) {
 }
 
 describe("PlatformController", () => {
+  it("returns an empty community list for a new member", async () => {
+    const { controller, query } = makeController();
+
+    await expect(controller.myCommunities(request)).resolves.toEqual([]);
+    expect(query).toHaveBeenCalledOnce();
+  });
+
   it("rate-limits community joins with a retry interval", async () => {
     const { controller, query } = makeController(false);
 

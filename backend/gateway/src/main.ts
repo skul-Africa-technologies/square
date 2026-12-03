@@ -14,7 +14,7 @@ import { DocsAccessLimiter } from "./docs-access";
 import { createOpenApiDocument } from "./openapi";
 
 async function bootstrap(): Promise<void> {
-  loadDotEnv({ path: resolve(__dirname, "../../../.env"), quiet: true });
+  loadDotEnv({ path: resolve(__dirname, "../../.env"), quiet: true });
   const config = parseBackendConfig(process.env);
   await validateJwtKeyPair(config);
   const { AppModule } = await import("./app.module");

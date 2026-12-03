@@ -26,10 +26,12 @@ function testController(config: Pick<BackendConfig, "DM_ENABLED"> = { DM_ENABLED
       hincrby: vi.fn(async () => 1),
     },
   } as unknown as RedisService;
+  const rankLoad = vi.fn(async () => new Map<string, string>());
   return {
-    controller: new ConversationController(database, redis, config, { load: vi.fn() } as never),
+    controller: new ConversationController(database, redis, config, { load: rankLoad } as never),
     query,
     transactionQuery,
+    rankLoad,
   };
 }
 
@@ -136,5 +138,38 @@ describe("ConversationController", () => {
     await expect(controller.dmList({
       user: { id: "user-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
     } as never)).rejects.toMatchObject({ status: 403, code: "dm_closed" });
+  });
+
+  it("returns a schema-validated empty page for a new member with no conversations", async () => {
+    const { controller, query, rankLoad } = testController();
+
+    await expect(controller.dmList({
+      user: { id: "new-user", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+    } as never)).resolves.toEqual({
+      items: [],
+      page: { next: null, prev: null },
+    });
+    expect(query).toHaveBeenCalledOnce();
+    expect(rankLoad).toHaveBeenCalledWith([]);
+  });
+
+  it("returns zero unread counts for a new member with no memberships or conversations", async () => {
+    const { controller, query } = testController();
+
+    await expect(controller.unreadSummary({
+      user: { id: "new-user", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+    } as never)).resolves.toEqual({
+      dm: { unread: 0, mentions: 0 },
+      assets: [],
+    });
+    expect(query).toHaveBeenCalledTimes(2);
+  });
+
+  it("returns an empty mentions list for a member with no mentions", async () => {
+    const { controller } = testController();
+
+    await expect(controller.chatMentions("asset-1", {
+      user: { id: "new-user", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+    } as never)).resolves.toEqual([]);
   });
 });
