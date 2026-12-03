@@ -72,7 +72,7 @@ function makeController(
 ) {
   let stateKey = '';
   let stateConsumed = false;
-  const redisSet = vi.fn(async (key: string) => {
+  const redisSet = vi.fn(async (key: string, ..._args: unknown[]) => {
     if (key.startsWith('auth:google:state:')) stateKey = key;
     return 'OK';
   });

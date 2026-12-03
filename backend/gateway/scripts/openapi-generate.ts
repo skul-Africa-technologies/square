@@ -1,6 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { getSharedOpenApiSchemas } from '@square/shared';
 
 type Route = {
@@ -21,10 +20,17 @@ type Route = {
   controller: string;
 };
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../');
+const root = resolve(__dirname, '../../../');
 const outputPath = resolve(root, 'docs/openapi.json');
 const backendContractPath = resolve(root, 'scripts/parity/backend-contract.json');
 const httpMethods = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
+type OpenApiParameter = {
+  name: string;
+  in: string;
+  required: boolean;
+  schema: object;
+  description?: string;
+};
 
 function stable(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(stable);
@@ -90,7 +96,7 @@ function makeOperation(
   path: string,
   schemas: Record<string, Record<string, unknown>>
 ) {
-  const parameters = route.requestParameters.flatMap((parameter) => {
+  const parameters: OpenApiParameter[] = route.requestParameters.flatMap((parameter) => {
     const decorator = parameter.decorators.find(({ name }) => name === 'Param' || name === 'Query');
     if (!decorator) return [];
     const name = decorator.argument ?? parameter.name;

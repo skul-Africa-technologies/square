@@ -275,7 +275,7 @@ describe('IdentityController blocks', () => {
 
 describe('IdentityController public profiles', () => {
   it("includes the signed-in member's email in /me without adding it to public profiles", async () => {
-    const query = vi.fn(async () => ({
+    const query = vi.fn(async (..._args: unknown[]) => ({
       rows: [
         {
           id: 'user-1',
