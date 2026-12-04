@@ -47,7 +47,7 @@ Configure the service to build from the repository root:
 - **Install command:** `pnpm install --frozen-lockfile`
 - **Build command:** `pnpm build`
 - **Start command:** `pnpm start`
-- **Port:** `PORT` (the server binds to `0.0.0.0`; defaults to `3000`)
+- **Port:** `PORT` (the server binds to `0.0.0.0`; defaults to `8888`)
 - **Node heap:** the frontend start scripts set `NODE_OPTIONS=--max-old-space-size=384` to cap V8 old-space; this is a heap cap, not an RSS/container-memory cap.
 - **Environment variables:**
   - `NEXT_PUBLIC_USE_MOCK=true` for the frontend mock API when no backend is deployed.
@@ -106,8 +106,8 @@ deployed environment.
 From the repository root, build and run the optional image:
 
 ```sh
-docker build -f infra/docker/frontend.Dockerfile -t square-frontend .
-docker run --rm -p 3000:3000 -e PORT=3000 -e NEXT_PUBLIC_USE_MOCK=true square-frontend
+docker build --build-arg GIT_COMMIT="$(git rev-parse --short=7 HEAD)" -f infra/docker/frontend.Dockerfile -t square-frontend .
+docker run --rm -p 8888:8888 -e PORT=8888 -e NEXT_PUBLIC_USE_MOCK=true square-frontend
 ```
 
 The image uses Node 22 Alpine, installs production dependencies separately from
