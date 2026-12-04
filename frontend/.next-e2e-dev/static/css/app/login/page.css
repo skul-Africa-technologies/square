@@ -1,0 +1,143 @@
+/*!***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** css ../node_modules/.pnpm/next@15.5.29_@opentelemetry+api@1.10.0_@playwright+test@1.65.1_@types+node@22.20.5_reac_9b41ca06689e60c37e0077e4b00935ef/node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[5].use[2]!../node_modules/.pnpm/next@15.5.29_@opentelemetry+api@1.10.0_@playwright+test@1.65.1_@types+node@22.20.5_reac_9b41ca06689e60c37e0077e4b00935ef/node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[5].use[3]!./features/auth/AuthBackdrop.module.css ***!
+  \***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
+.AuthBackdrop_backdrop__xvQCp {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+  background: #0B0D0B;
+}
+
+.AuthBackdrop_glows__EWHFR,
+.AuthBackdrop_dottedGrid__KKqyv {
+  position: absolute;
+  inset: 0;
+}
+
+.AuthBackdrop_glows__EWHFR {
+  background:
+    radial-gradient(circle 190px at -130px -65px, rgba(182, 255, 59, 0.16), transparent 100%),
+    radial-gradient(circle 200px at calc(100% + 150px) calc(100% + 110px), rgba(56, 192, 255, 0.16), transparent 100%);
+}
+
+.AuthBackdrop_dottedGrid__KKqyv {
+  background-image: radial-gradient(rgba(245, 247, 242, 0.07) 1px, transparent 1px);
+  background-position: 0 0;
+  background-size: 22px 22px;
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.25) 45%, #000 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.25) 45%, #000 100%);
+}
+
+.AuthBackdrop_avatar__aykb7 {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  width: clamp(var(--size-min), var(--size-fluid), var(--size-max));
+  height: auto;
+  -o-object-fit: contain;
+     object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(var(--glow));
+  transform-origin: center;
+  animation: AuthBackdrop_auth-avatar-float__tBqfN var(--duration) ease-in-out var(--delay) infinite;
+  will-change: transform;
+}
+
+.AuthBackdrop_avatarBot__2QPHP,
+.AuthBackdrop_avatarHood__fthha {
+  z-index: 2;
+}
+
+.AuthBackdrop_avatarPonytail__cXFdZ,
+.AuthBackdrop_avatarCat__bbZYG {
+  z-index: 1;
+}
+
+.AuthBackdrop_doodle__DDjkp {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.AuthBackdrop_avatarCompactHidden__aVnUn,
+.AuthBackdrop_doodleCompactHidden__C6n80 {
+  display: block;
+}
+
+.AuthBackdrop_keyboardOpen__mSr3Q .AuthBackdrop_avatarPonytail__cXFdZ,
+.AuthBackdrop_keyboardOpen__mSr3Q .AuthBackdrop_avatarCat__bbZYG,
+.AuthBackdrop_keyboardOpen__mSr3Q .AuthBackdrop_doodleCompactHidden__C6n80 {
+  display: none;
+}
+
+.AuthBackdrop_keyboardOpen__mSr3Q .AuthBackdrop_avatarBot__2QPHP {
+  width: 88px;
+}
+
+.AuthBackdrop_keyboardOpen__mSr3Q .AuthBackdrop_avatarHood__fthha {
+  width: 80px;
+}
+
+.AuthBackdrop_paused__83XfZ .AuthBackdrop_avatar__aykb7 {
+  animation-play-state: paused;
+}
+
+@keyframes AuthBackdrop_auth-avatar-float__tBqfN {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--rotation));
+  }
+
+  50% {
+    transform: translate3d(0, var(--lift), 0) rotate(var(--rotation));
+  }
+}
+
+@media (max-width: 767px) {
+  .AuthBackdrop_shell__z2Kym {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .AuthBackdrop_mobileContent__q4zGP {
+    transform: translateY(-38px);
+  }
+}
+
+@media (max-height: 699px) {
+  .AuthBackdrop_avatarPonytail__cXFdZ,
+  .AuthBackdrop_avatarCat__bbZYG,
+  .AuthBackdrop_doodleCompactHidden__C6n80 {
+    display: none;
+  }
+
+  .AuthBackdrop_avatarBot__2QPHP {
+    width: 88px;
+  }
+
+  .AuthBackdrop_avatarHood__fthha {
+    width: 80px;
+  }
+}
+
+@media (min-width: 768px) {
+  .AuthBackdrop_backdrop__xvQCp {
+    display: none;
+  }
+
+  .AuthBackdrop_mobileContent__q4zGP {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .AuthBackdrop_avatar__aykb7 {
+    animation: none;
+    transform: rotate(var(--rotation));
+    will-change: auto;
+  }
+}
+
