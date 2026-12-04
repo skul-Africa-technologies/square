@@ -74,7 +74,10 @@ test("Android login invokes the native install prompt", async ({ page }) => {
     });
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/login", { waitUntil: "domcontentloaded" });
+  await page.goto("/login");
+  await page.waitForFunction(() =>
+    (window as Window & { __squareInstallPromptCaptureReady?: boolean }).__squareInstallPromptCaptureReady
+  );
   await page.evaluate(() => {
     const event = new Event("beforeinstallprompt", { cancelable: true }) as Event & {
       prompt: () => Promise<void>;
