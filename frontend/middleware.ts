@@ -32,4 +32,8 @@ export function middleware(req: NextRequest) {
   }
   return NextResponse.next();
 }
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };
+export const config = {
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|pwa-version.js|pwa-precache.json|install-prompt.js|offline.html|icons/).*)",
+  ],
+};

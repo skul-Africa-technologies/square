@@ -103,6 +103,35 @@ test("Android login invokes the native install prompt", async ({ page }) => {
   await expect(installButton).toBeHidden();
 });
 
+test("the mobile account menu includes the install action", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  await page.evaluate(async () => {
+    const response = await fetch("/api/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: "nobis" }),
+    });
+    if (!response.ok) throw new Error("Could not establish the mock session");
+  });
+  await page.goto("/home");
+  await page.waitForFunction(() =>
+    (window as Window & { __squareInstallPromptCaptureReady?: boolean }).__squareInstallPromptCaptureReady
+  );
+  await page.evaluate(() => {
+    const event = new Event("beforeinstallprompt", { cancelable: true }) as Event & {
+      prompt: () => Promise<void>;
+      userChoice: Promise<{ outcome: "dismissed"; platform: string }>;
+    };
+    event.prompt = async () => {};
+    event.userChoice = Promise.resolve({ outcome: "dismissed", platform: "web" });
+    window.dispatchEvent(event);
+  });
+  await page.locator(".mobile-user-bar button[aria-expanded]").click();
+
+  await expect(page.getByRole("menuitem", { name: "Install Square" })).toBeVisible();
+});
+
 test("the install button is not offered in standalone mode", async ({ page }) => {
   await page.context().addInitScript(() => {
     const matchMedia = window.matchMedia.bind(window);

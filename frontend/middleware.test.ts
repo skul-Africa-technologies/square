@@ -23,4 +23,18 @@ describe("session route guards", () => {
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe("http://localhost:3000/home");
   });
+
+  it.each([
+    "/manifest.webmanifest",
+    "/sw.js",
+    "/icons/icon-192.png",
+    "/icons/icon-512.png",
+    "/icons/icon-maskable-512.png",
+    "/install-prompt.js",
+  ])("does not redirect unauthenticated PWA asset requests: %s", (pathname) => {
+    const response = middleware(new NextRequest(`http://localhost:3000${pathname}`));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+  });
 });

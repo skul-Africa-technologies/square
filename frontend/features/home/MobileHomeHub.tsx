@@ -15,6 +15,7 @@ import { BadgeCorner } from "@/components/ui/badge";
 import { QueryError } from "@/components/ui/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HomeFamily } from "./HomeFamily";
+import { InstallButton } from "@/components/pwa/InstallProvider";
 
 export const MOBILE_HOME_DEFAULT = "discover" as const;
 
@@ -240,6 +241,7 @@ export function MobileHomeHub() {
         {userOpen && (
           <div role="menu" className="mb-2 rounded-xl border bg-surface p-1 shadow-xl">
             <Link href={`/u/${me?.username || "amaka-eze"}`} prefetch={false} role="menuitem" className="block rounded-lg px-3 py-2 text-sm hover:bg-surface-hi">Profile</Link>
+            <InstallButton variant="menu" onActivate={() => setUserOpen(false)} />
             <Link href="/settings" prefetch={false} role="menuitem" className="block rounded-lg px-3 py-2 text-sm hover:bg-surface-hi">Settings</Link>
           </div>
         )}

@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { shouldRetryApiQuery } from "@/lib/api/errors";
 import { PwaManager } from "@/components/pwa/PwaManager";
+import { InstallProvider } from "@/components/pwa/InstallProvider";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(
@@ -22,7 +23,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
   return (
     <QueryClientProvider client={client}>
-      <PwaManager>{children}</PwaManager>
+      <InstallProvider>
+        <PwaManager>{children}</PwaManager>
+      </InstallProvider>
     </QueryClientProvider>
   );
 }

@@ -14,19 +14,12 @@ import { appConfig } from '@/lib/config';
 import { copy } from '@/lib/copy';
 import { ClientApiError } from '@/lib/api/errors';
 import { AvatarPicker } from '@/components/avatar/AvatarPicker';
-import { Download, Plus, Share, Smartphone, X } from 'lucide-react';
 import { AuthBackdrop } from './AuthBackdrop';
 import authStyles from './AuthBackdrop.module.css';
+import { InstallButton } from '@/components/pwa/InstallProvider';
 
 type Mode = 'login' | 'signup';
 type Step = 'email' | 'no-account' | 'setup';
-type InstallPromptEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
-};
-type InstallPromptWindow = Window & {
-  __squareInstallPrompt?: InstallPromptEvent | null;
-};
 type FlowState = {
   mode: Mode;
   ticket?: string;
@@ -70,14 +63,6 @@ export function LoginFlow({
   const [toast, setToast] = useState('');
   const router = useRouter();
   const setupFlow = useRef<FlowState | null>(null);
-  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
-  const [installSheetOpen, setInstallSheetOpen] = useState(false);
-  const [isStandalone, setIsStandalone] = useState(false);
-  const [isIos, setIsIos] = useState(false);
-  const [isAndroid, setIsAndroid] = useState(false);
-  const [isInAppBrowser, setIsInAppBrowser] = useState(false);
-  const [installDismissed, setInstallDismissed] = useState(false);
-  const [installComplete, setInstallComplete] = useState(false);
 
   useEffect(() => {
     if (initialStep === 'setup') {
@@ -131,103 +116,6 @@ export function LoginFlow({
     const timer = window.setTimeout(() => setToast(''), 4000);
     return () => window.clearTimeout(timer);
   }, [toast]);
-
-  useEffect(() => {
-    const standalone = window.matchMedia('(display-mode: standalone)').matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    const ua = navigator.userAgent;
-    const ios = /iPad|iPhone|iPod/.test(ua) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const android = /Android/i.test(ua);
-    const inApp = /Instagram|FBAN|FBAV|WhatsApp|Messenger/i.test(ua);
-    setIsStandalone(standalone);
-    setIsIos(ios);
-    setIsAndroid(android);
-    setIsInAppBrowser(inApp);
-    if (standalone) {
-      try {
-        localStorage.setItem('square:pwa-installed', '1');
-      } catch {
-        setInstallComplete(true);
-      }
-      setInstallComplete(true);
-      return;
-    }
-
-    try {
-      const dismissedUntil = Number(localStorage.getItem('square:pwa-install-dismissed-until') || 0);
-      setInstallDismissed(dismissedUntil > Date.now());
-      setInstallComplete(localStorage.getItem('square:pwa-installed') === '1');
-    } catch {
-      setInstallDismissed(false);
-    }
-
-    const captureInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      const promptEvent = event as InstallPromptEvent;
-      (window as InstallPromptWindow).__squareInstallPrompt = promptEvent;
-      setInstallPrompt(promptEvent);
-    };
-    const syncInstallPrompt = () => {
-      const promptEvent = (window as InstallPromptWindow).__squareInstallPrompt;
-      if (promptEvent) setInstallPrompt(promptEvent);
-    };
-    const onAppInstalled = () => {
-      setInstallPrompt(null);
-      (window as InstallPromptWindow).__squareInstallPrompt = null;
-      setInstallComplete(true);
-      try {
-        localStorage.setItem('square:pwa-installed', '1');
-      } catch {
-        setInstallComplete(true);
-      }
-    };
-    syncInstallPrompt();
-    window.addEventListener('beforeinstallprompt', captureInstallPrompt);
-    window.addEventListener('square:install-prompt-available', syncInstallPrompt);
-    window.addEventListener('appinstalled', onAppInstalled);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', captureInstallPrompt);
-      window.removeEventListener('square:install-prompt-available', syncInstallPrompt);
-      window.removeEventListener('appinstalled', onAppInstalled);
-    };
-  }, []);
-
-  const installAvailable = (step === 'email' || step === 'no-account') &&
-    !isStandalone &&
-    !installComplete &&
-    !installDismissed &&
-    Boolean(installPrompt || isIos);
-
-  const installSquare = async () => {
-    if (installPrompt) {
-      try {
-        await installPrompt.prompt();
-        const choice = await installPrompt.userChoice;
-        setInstallPrompt(null);
-        (window as InstallPromptWindow).__squareInstallPrompt = null;
-        if (choice.outcome === 'accepted') {
-          setInstallComplete(true);
-          try {
-            localStorage.setItem('square:pwa-installed', '1');
-          } catch {
-            setInstallComplete(true);
-          }
-        } else {
-          setInstallDismissed(true);
-          try {
-            localStorage.setItem('square:pwa-install-dismissed-until', String(Date.now() + 7 * 24 * 60 * 60 * 1000));
-          } catch {
-            setInstallDismissed(true);
-          }
-        }
-      } catch {
-        setToast("Square could not start the install prompt. Please try again.");
-      }
-      return;
-    }
-    setInstallSheetOpen(true);
-  };
 
   const finishSignIn = async (user?: AuthUser) => {
     if (mockAuthEnabled) {
@@ -428,87 +316,8 @@ export function LoginFlow({
           )}
         </div>
       </div>
-      {installAvailable && (
-        <button
-          type="button"
-          onClick={() => void installSquare()}
-          className={`install-square-button flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-bg-2 px-4 text-sm font-medium text-text shadow-lg hover:bg-surface-hi ${
-            isAndroid ? 'install-square-button-android' : ''
-          }`}
-        >
-          <Download className="h-4 w-4" aria-hidden="true" />
-          Install Square
-        </button>
-      )}
-      {installSheetOpen && (
-        <div
-          className="install-sheet-overlay fixed inset-0 z-[130] flex items-end justify-center bg-black/65 p-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:items-center"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setInstallSheetOpen(false);
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="install-square-title"
-            className="w-full max-w-md rounded-t-[24px] border border-border bg-bg-2 p-5 shadow-2xl sm:rounded-2xl"
-          >
-            <div className="mb-4 flex items-center justify-between">
-              <h2 id="install-square-title" className="font-heading text-lg font-semibold">Install Square</h2>
-              <button
-                type="button"
-                aria-label="Close install instructions"
-                onClick={() => setInstallSheetOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-surface"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-            {isInAppBrowser ? (
-              <p className="mb-4 rounded-lg border border-blue-border bg-blue-soft p-3 text-sm text-text">
-                Open this page in {isIos ? 'Safari' : 'Chrome'} to install Square.
-              </p>
-            ) : null}
-            {isIos && !isInAppBrowser ? (
-              <p className="mb-4 text-sm text-muted">Open this page in Safari to add Square to your Home Screen.</p>
-            ) : null}
-            {isIos ? (
-              <ol className="space-y-3">
-                <InstallStep icon={<Share className="h-4 w-4" aria-hidden="true" />}>
-                  Tap <strong>Share</strong> in Safari.
-                </InstallStep>
-                <InstallStep icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
-                  Tap <strong>Add to Home Screen</strong>.
-                </InstallStep>
-                <InstallStep icon={<Smartphone className="h-4 w-4" aria-hidden="true" />}>
-                  Tap <strong>Add</strong> to finish.
-                </InstallStep>
-              </ol>
-            ) : isInAppBrowser ? (
-              <p className="text-sm text-muted">In Chrome, open the browser menu and choose Install app or Add to Home screen.</p>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => setInstallSheetOpen(false)}
-              className="mt-5 min-h-11 w-full rounded-lg border border-border bg-surface px-4 text-sm font-medium text-text hover:bg-surface-hi"
-            >
-              Got it
-            </button>
-          </section>
-        </div>
-      )}
+      {(step === 'email' || step === 'no-account') && <InstallButton />}
     </div>
-  );
-}
-
-function InstallStep({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <li className="flex items-center gap-3 text-sm text-muted">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-blue">
-        {icon}
-      </span>
-      <span>{children}</span>
-    </li>
   );
 }
 
