@@ -35,7 +35,8 @@ const InstallContext = createContext<InstallContextValue | null>(null);
 
 function isStandalone() {
   return window.matchMedia("(display-mode: standalone)").matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    document.referrer.startsWith("android-app://");
 }
 
 function rememberDismissal() {
@@ -129,10 +130,10 @@ export function InstallProvider({ children }: { children: ReactNode }) {
       }
       return;
     }
-    if (isIos && !isInstalled) setInstructionsOpen(true);
+    if (!isInstalled) setInstructionsOpen(true);
   }, [installPrompt, isInstalled, isIos]);
 
-  const canInstall = !isInstalled && !dismissed && Boolean(installPrompt || isIos);
+  const canInstall = !isInstalled;
   const value = useMemo(
     () => ({ canInstall, isInstalled, isIos, promptInstall, dismissInstructions }),
     [canInstall, isInstalled, isIos, promptInstall, dismissInstructions],
@@ -219,8 +220,8 @@ export function InstallButton({
   if (!canInstall) return null;
 
   const buttonClass = variant === "login"
-    ? "install-square-button fixed bottom-[max(72px,calc(env(safe-area-inset-bottom)+48px))] left-1/2 z-20 flex min-h-11 w-[min(360px,calc(100vw-48px))] -translate-x-1/2 items-center justify-center gap-2 rounded-lg border border-[#B8F230] bg-[#B8F230] px-4 text-sm font-semibold text-black shadow-lg hover:bg-[#a8df24]"
-    : "flex min-h-11 w-full items-center gap-2 rounded-lg bg-[#B8F230] px-3 py-2 text-sm font-semibold text-black hover:bg-[#a8df24]";
+    ? "install-square-button flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg border border-[#303A2D] bg-[#101410] px-4 text-sm font-medium text-[#F5F7F2] hover:bg-[#1a1f17]"
+    : "flex min-h-11 w-full items-center gap-2 rounded-lg border border-[#303A2D] bg-[#101410] px-3 py-2 text-sm font-medium text-[#F5F7F2] hover:bg-[#1a1f17]";
 
   return (
     <button
@@ -233,7 +234,7 @@ export function InstallButton({
       }}
       className={buttonClass}
     >
-      <Download className="h-4 w-4" aria-hidden="true" />
+      <Download className="h-4 w-4 text-[#B6FF3B]" aria-hidden="true" />
       Install Square
     </button>
   );
