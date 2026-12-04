@@ -12,6 +12,7 @@ const productionConfig = (extra: Record<string, string> = {}) =>
     JWT_PUBLIC_KEY: "-----BEGIN PUBLIC KEY-----\npublic-key\n-----END PUBLIC KEY-----",
     JWT_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\nprivate-key\n-----END PRIVATE KEY-----",
     AUTH_CODE_PEPPER: "p".repeat(32),
+    REFRESH_TOKEN_SECRET: "r".repeat(32),
     RESEND_API_KEY: "resend_test_key",
     RESEND_SENDER_EMAIL: "auth@example.com",
     ...extra,
