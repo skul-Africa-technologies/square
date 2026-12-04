@@ -6,6 +6,7 @@ import { CSRF_HEADER, getCsrfToken } from '../csrf';
 import {
   authGoogleStartQuerySchema,
   authGoogleCallbackQuerySchema,
+  clientVersionSchema,
   dmConversationsResponseSchema,
   authRequestCodeRequestSchema,
   authRequestCodeResponseSchema,
@@ -348,6 +349,7 @@ export const realApi: ApiClient = {
       redirect: 'manual',
     });
   },
+  getClientVersion: async () => clientVersionSchema.parse(await req('/meta/client')),
   requestCode: async (email) => {
     const request = authRequestCodeRequestSchema.parse({ email });
     const response: unknown = await req('/auth/request-code', {

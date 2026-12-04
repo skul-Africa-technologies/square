@@ -11,12 +11,12 @@ import {
   type ReactNode,
 } from "react";
 import { RefreshCw } from "lucide-react";
+import { api } from "@/lib/api";
 
 const VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "1.0.0";
 const DEFERRED_KEY = "square:pwa-update-deferred";
 const UPDATED_KEY = "square:pwa-updated-version";
 
-type VersionInfo = { minClientVersion: string; latestVersion: string };
 type PwaContextValue = {
   appVersion: string;
   updateDeferred: boolean;
@@ -32,10 +32,6 @@ const PwaContext = createContext<PwaContextValue>({
   checking: false,
   checkForUpdates: async () => {},
 });
-
-function isVersion(value: unknown): value is string {
-  return typeof value === "string" && /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(value);
-}
 
 function compareVersions(left: string, right: string): number {
   const parts = (value: string) => value.split(/[+-]/, 1)[0].split(".").map(Number);
@@ -66,28 +62,7 @@ export function PwaManager({ children }: { children: ReactNode }) {
   const [closingCard, setClosingCard] = useState(false);
 
   const readClientVersion = useCallback(async () => {
-    const response = await fetch("/api/meta/client", {
-      cache: "no-store",
-      credentials: "include",
-      headers: { "X-Client-Version": VERSION },
-    });
-    if (response.status === 426) {
-      setForced(true);
-      return;
-    }
-    if (!response.ok) throw new Error(`Version check returned ${response.status}`);
-    const payload: unknown = await response.json();
-    if (
-      !payload ||
-      typeof payload !== "object" ||
-      !("minClientVersion" in payload) ||
-      !("latestVersion" in payload) ||
-      !isVersion(payload.minClientVersion) ||
-      !isVersion(payload.latestVersion)
-    ) {
-      throw new Error("Version check returned an invalid response");
-    }
-    const versionInfo = payload as VersionInfo;
+    const versionInfo = await api.getClientVersion();
     setLatestVersion(versionInfo.latestVersion);
     setForced(compareVersions(VERSION, versionInfo.minClientVersion) < 0);
   }, []);
