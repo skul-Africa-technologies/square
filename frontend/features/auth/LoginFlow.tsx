@@ -15,6 +15,8 @@ import { copy } from '@/lib/copy';
 import { ClientApiError } from '@/lib/api/errors';
 import { AvatarPicker } from '@/components/avatar/AvatarPicker';
 import { Download, Plus, Share, Smartphone, X } from 'lucide-react';
+import { AuthBackdrop } from './AuthBackdrop';
+import authStyles from './AuthBackdrop.module.css';
 
 type Mode = 'login' | 'signup';
 type Step = 'email' | 'no-account' | 'setup';
@@ -295,7 +297,8 @@ export function LoginFlow({
   };
 
   return (
-    <div className="grid min-h-[100dvh] lg:grid-cols-2">
+    <div className={`${authStyles.shell} grid min-h-[100dvh] lg:grid-cols-2`}>
+      {initialStep !== 'setup' && <AuthBackdrop />}
       <div className="bg-bg-2 relative hidden flex-col justify-end overflow-hidden border-r p-10 lg:flex">
         <Image
           src="/hero-mascot.jpg"
@@ -323,7 +326,11 @@ export function LoginFlow({
           <p className="text-muted mt-3">{copy.login.heroSubtitle}</p>
         </div>
       </div>
-      <div className="flex min-h-[100dvh] items-center justify-center p-6 lg:p-12">
+      <div
+        className={`flex min-h-[100dvh] items-center justify-center p-6 lg:p-12 ${
+          initialStep !== 'setup' ? authStyles.mobileContent : ''
+        }`}
+      >
         <div className="w-full max-w-md">
           <div className="mb-8 lg:hidden">
             <div className="mb-4 flex items-center gap-2">
