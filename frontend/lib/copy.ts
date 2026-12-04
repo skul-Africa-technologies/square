@@ -8,7 +8,7 @@ export function unitTitle(name: string) {
 
 export const copy = {
   login: {
-    heroTitle: "Your campus, connected.",
+    heroTitle: "The future of tech and creatives.",
     heroSubtitle: "Find your people. Join the communities that matter, and do what you came to do.",
     welcome: "Welcome to the Square.",
   },

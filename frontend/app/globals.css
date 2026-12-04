@@ -188,6 +188,9 @@ body { @apply bg-bg text-text font-body antialiased; }
   .pwa-update-card { top: auto; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 20px); left: auto; width: min(410px, calc(100vw - 40px)); }
 }
 @media (min-width: 1024px) { .install-square-button { left: 75%; } }
+@media (max-width: 767px) {
+  .install-square-button-android { bottom: max(72px, calc(env(safe-area-inset-bottom) + 48px)); }
+}
 .pwa-update-card.pwa-fade-out { animation: pwa-fade-out 150ms ease-in forwards; }
 @media (prefers-reduced-motion: reduce) {
   .pwa-update-card, .pwa-success-toast { animation-duration: 1ms; }

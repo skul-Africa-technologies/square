@@ -14,7 +14,7 @@ import { appConfig } from '@/lib/config';
 import { copy } from '@/lib/copy';
 import { ClientApiError } from '@/lib/api/errors';
 import { AvatarPicker } from '@/components/avatar/AvatarPicker';
-import { Download, Plus, Share, Smartphone, X } from 'lucide-react';
+import { Download, MoreVertical, Plus, Share, Smartphone, X } from 'lucide-react';
 import { AuthBackdrop } from './AuthBackdrop';
 import authStyles from './AuthBackdrop.module.css';
 
@@ -71,6 +71,7 @@ export function LoginFlow({
   const [installSheetOpen, setInstallSheetOpen] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
   const [isIos, setIsIos] = useState(false);
+  const [isAndroid, setIsAndroid] = useState(false);
   const [isInAppBrowser, setIsInAppBrowser] = useState(false);
   const [installDismissed, setInstallDismissed] = useState(false);
   const [installComplete, setInstallComplete] = useState(false);
@@ -134,9 +135,11 @@ export function LoginFlow({
     const ua = navigator.userAgent;
     const ios = /iPad|iPhone|iPod/.test(ua) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const android = /Android/i.test(ua);
     const inApp = /Instagram|FBAN|FBAV|WhatsApp|Messenger/i.test(ua);
     setIsStandalone(standalone);
     setIsIos(ios);
+    setIsAndroid(android);
     setIsInAppBrowser(inApp);
     if (standalone) {
       try {
@@ -181,7 +184,7 @@ export function LoginFlow({
     !isStandalone &&
     !installComplete &&
     !installDismissed &&
-    Boolean(installPrompt || isIos || isInAppBrowser);
+    Boolean(installPrompt || isIos || isAndroid || isInAppBrowser);
 
   const installSquare = async () => {
     if (installPrompt) {
@@ -415,7 +418,9 @@ export function LoginFlow({
         <button
           type="button"
           onClick={() => void installSquare()}
-          className="install-square-button flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-bg-2 px-4 text-sm font-medium text-text shadow-lg hover:bg-surface-hi"
+          className={`install-square-button flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-bg-2 px-4 text-sm font-medium text-text shadow-lg hover:bg-surface-hi ${
+            isAndroid ? 'install-square-button-android' : ''
+          }`}
         >
           <Download className="h-4 w-4" aria-hidden="true" />
           Install Square
@@ -467,6 +472,18 @@ export function LoginFlow({
               </ol>
             ) : isInAppBrowser ? (
               <p className="text-sm text-muted">In Chrome, open the browser menu and choose Install app or Add to Home screen.</p>
+            ) : isAndroid ? (
+              <ol className="space-y-3">
+                <InstallStep icon={<MoreVertical className="h-4 w-4" aria-hidden="true" />}>
+                  Open your browser menu.
+                </InstallStep>
+                <InstallStep icon={<Download className="h-4 w-4" aria-hidden="true" />}>
+                  Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.
+                </InstallStep>
+                <InstallStep icon={<Smartphone className="h-4 w-4" aria-hidden="true" />}>
+                  Confirm <strong>Install</strong> or <strong>Add</strong>.
+                </InstallStep>
+              </ol>
             ) : null}
             <button
               type="button"

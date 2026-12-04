@@ -66,6 +66,27 @@ test("iOS login opens the Safari home-screen instructions", async ({ page }) => 
   await expect(dialog).toContainText("Tap Add");
 });
 
+test("Android login keeps install visible and explains browser-menu installation without a native prompt", async ({ page }) => {
+  await page.context().addInitScript(() => {
+    Object.defineProperty(navigator, "userAgent", {
+      configurable: true,
+      get: () => "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+    });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+
+  const installButton = page.getByRole("button", { name: "Install Square" });
+  await expect(installButton).toBeVisible();
+  await expect(installButton).toHaveCSS("bottom", "72px");
+  await installButton.click();
+
+  const dialog = page.getByRole("dialog", { name: "Install Square" });
+  await expect(dialog).toContainText("Open your browser menu.");
+  await expect(dialog).toContainText("Install app");
+  await expect(dialog).toContainText("Add to Home screen");
+});
+
 test("the install button is not offered in standalone mode", async ({ page }) => {
   await page.context().addInitScript(() => {
     const matchMedia = window.matchMedia.bind(window);
