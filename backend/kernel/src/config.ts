@@ -92,6 +92,7 @@ const backendConfigSchema = z
     ),
     JWT_KEY_ID: z.string().trim().min(1).default('v1'),
     AUTH_CODE_PEPPER: optionalNonEmpty,
+    REFRESH_TOKEN_SECRET: optionalNonEmpty,
     AUTH_GOOGLE_ENABLED: boolFromEnv(false),
     AUTH_EMAIL_CODE_ENABLED: boolFromEnv(false),
     GOOGLE_CLIENT_ID: optionalNonEmpty,
@@ -288,6 +289,16 @@ const backendConfigSchema = z
           code: 'custom',
           path: ['AUTH_CODE_PEPPER'],
           message: 'AUTH_CODE_PEPPER must contain at least 32 characters in production',
+        });
+      }
+      if (
+        !config.REFRESH_TOKEN_SECRET ||
+        Buffer.byteLength(config.REFRESH_TOKEN_SECRET, 'utf8') < 32
+      ) {
+        context.addIssue({
+          code: 'custom',
+          path: ['REFRESH_TOKEN_SECRET'],
+          message: 'REFRESH_TOKEN_SECRET must contain at least 32 bytes in production',
         });
       }
       if (

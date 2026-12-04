@@ -50,6 +50,79 @@ import {
 
 let refreshInFlight: Promise<boolean> | undefined;
 
+const REFRESH_STATE_KEY = 'square.auth.refresh-state.v1';
+const ACCESS_REFRESH_LEAD_MS = 3 * 60 * 1000;
+const REFRESH_RETRY_ATTEMPTS = 4;
+let refreshAt = 0;
+let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+let refreshLifecycleInstalled = false;
+
+function readRefreshState(): string {
+  try {
+    return window.localStorage.getItem(REFRESH_STATE_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function writeRefreshState(outcome: 'success' | 'expired'): void {
+  try {
+    window.localStorage.setItem(
+      REFRESH_STATE_KEY,
+      JSON.stringify({ id: `${Date.now()}-${Math.random()}`, outcome })
+    );
+  } catch {
+    // The in-tab refresh promise still protects browsers where storage is unavailable.
+  }
+}
+
+function changedRefreshStateResult(state: string): boolean {
+  try {
+    return JSON.parse(state).outcome === 'success';
+  } catch {
+    return false;
+  }
+}
+
+function redirectToLogin(): void {
+  if (typeof window === 'undefined') return;
+  if (!window.location.pathname.startsWith('/login')) window.location.replace('/login');
+}
+
+function scheduleRefreshAt(timestamp: number): void {
+  if (typeof window === 'undefined') return;
+  refreshAt = timestamp;
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    void refreshSession(readRefreshState())
+      .then((refreshed) => {
+        if (!refreshed) redirectToLogin();
+      })
+      .catch(() => scheduleRefreshAt(Date.now() + 30_000));
+  }, Math.max(0, timestamp - Date.now()));
+}
+
+function refreshIfDue(): void {
+  if (!refreshAt || Date.now() < refreshAt) return;
+  void refreshSession(readRefreshState())
+    .then((refreshed) => {
+      if (!refreshed) redirectToLogin();
+    })
+    .catch(() => scheduleRefreshAt(Date.now() + 30_000));
+}
+
+function installRefreshLifecycle(): void {
+  if (refreshLifecycleInstalled || typeof window === 'undefined') return;
+  refreshLifecycleInstalled = true;
+  window.addEventListener('focus', refreshIfDue);
+  window.addEventListener('online', refreshIfDue);
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') refreshIfDue();
+    });
+  }
+}
+
 function requestHeaders(init?: RequestInit) {
   const method = (init?.method || 'GET').toUpperCase();
   const headers = new Headers(init?.headers);
@@ -86,6 +159,11 @@ async function performRequest(path: string, init?: RequestInit) {
         cache: 'no-store',
         signal: controller.signal,
       });
+      const expiry = Number(response.headers.get('x-square-access-expires-at'));
+      if (Number.isFinite(expiry) && expiry > Date.now()) {
+        installRefreshLifecycle();
+        scheduleRefreshAt(expiry - ACCESS_REFRESH_LEAD_MS);
+      }
       return response;
     } catch (error: unknown) {
       if (attempt === maxAttempts - 1) {
@@ -139,16 +217,48 @@ function apiErrorFromResponse(data: unknown): ApiError {
   return { code: 'ERROR', message: 'Request failed' };
 }
 
-async function refreshSession() {
+async function refreshSession(observedState = readRefreshState()): Promise<boolean> {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
-      const response = await performRequest('/auth/refresh', { method: 'POST' });
-      if (response.status === 401 || response.status === 403) return false;
-      if (!response.ok) {
-        const data = (await response.json().catch(() => ({}))) as unknown;
-        throw new ClientApiError(apiErrorFromResponse(data), response.status);
+      const refreshUnderLock = async (): Promise<boolean> => {
+        const currentState = readRefreshState();
+        if (currentState !== observedState) {
+          return changedRefreshStateResult(currentState);
+        }
+
+        for (let attempt = 0; attempt < REFRESH_RETRY_ATTEMPTS; attempt += 1) {
+          let response: Response;
+          try {
+            response = await performRequest('/auth/refresh', { method: 'POST' });
+          } catch (error) {
+            if (attempt === REFRESH_RETRY_ATTEMPTS - 1) throw error;
+            await retryDelay(attempt + 1);
+            continue;
+          }
+
+          if (response.status === 401) {
+            writeRefreshState('expired');
+            redirectToLogin();
+            return false;
+          }
+          if (response.status >= 500 && attempt < REFRESH_RETRY_ATTEMPTS - 1) {
+            await retryDelay(attempt + 1);
+            continue;
+          }
+          if (!response.ok) {
+            const data = (await response.json().catch(() => ({}))) as unknown;
+            throw new ClientApiError(apiErrorFromResponse(data), response.status);
+          }
+          writeRefreshState('success');
+          return true;
+        }
+        throw new ClientApiError({ code: 'service_unavailable', message: 'Session refresh failed' }, 503);
+      };
+
+      if (typeof navigator !== 'undefined' && navigator.locks) {
+        return navigator.locks.request('square-auth-refresh', refreshUnderLock);
       }
-      return true;
+      return refreshUnderLock();
     })().finally(() => {
       refreshInFlight = undefined;
     });
@@ -157,9 +267,14 @@ async function refreshSession() {
 }
 
 async function executeRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const observedRefreshState = readRefreshState();
   let res = await performRequest(path, init);
-  if (res.status === 401 && shouldRefresh(path) && (await refreshSession())) {
-    res = await performRequest(path, init);
+  if (res.status === 401 && shouldRefresh(path)) {
+    if (await refreshSession(observedRefreshState)) {
+      res = await performRequest(path, init);
+    } else {
+      redirectToLogin();
+    }
   }
   const data = (await res.json().catch(() => ({}))) as unknown;
   if (!res.ok) {

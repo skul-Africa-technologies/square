@@ -1,5 +1,7 @@
+import { generateKeyPairSync } from "node:crypto";
 import { ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
+import { SignJWT } from "jose";
 import { describe, expect, it } from "vitest";
 import { CsrfGuard, JwtAuthGuard, parseBackendConfig } from "@square/kernel";
 
@@ -55,6 +57,34 @@ describe("gateway security guards", () => {
     const request: Record<string, unknown> = { headers: { cookie: "__Host-sq_access=dev_user123" } };
     await expect(bypassGuard.canActivate(contextFor(request))).resolves.toBe(true);
     expect((request.user as { id: string }).id).toBe("user123");
+  });
+
+  it("returns TOKEN_EXPIRED for an expired access token", async () => {
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+    const expiredToken = await new SignJWT({ sid: "session-1", tl: 1, v: 1 })
+      .setProtectedHeader({ alg: "EdDSA" })
+      .setIssuer("square")
+      .setAudience("square-api")
+      .setSubject("user-1")
+      .setIssuedAt(Math.floor(Date.now() / 1000) - 60)
+      .setExpirationTime(Math.floor(Date.now() / 1000) - 30)
+      .sign(privateKey);
+    const guardedConfig = parseBackendConfig({
+      NODE_ENV: "test",
+      DATABASE_URL: "postgresql://square:square@127.0.0.1:5432/square",
+      JWT_PUBLIC_KEY: publicKey.export({ type: "spki", format: "pem" }).toString(),
+    });
+    const guard = new JwtAuthGuard(
+      guardedConfig,
+      { getAllAndOverride: () => undefined } as unknown as Reflector,
+      { client: { get: async () => null } } as never,
+    );
+
+    await expect(
+      guard.canActivate(
+        contextFor({ headers: { cookie: `__Host-sq_access=${expiredToken}` } }),
+      ),
+    ).rejects.toMatchObject({ status: 401, code: "TOKEN_EXPIRED" });
   });
 
   it("requires a matching same-origin CSRF value for cookie-authenticated writes", () => {

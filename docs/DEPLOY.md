@@ -133,6 +133,10 @@ See `.env.example`. In production the config (`backend/kernel/src/config.ts`)
 `DATABASE_URL` (with `sslmode=require`), `REDIS_URL` (`rediss://`),
 `CORS_ORIGINS` (HTTPS only), `METRICS_TOKEN` (≥32 chars),
 `JWT_PUBLIC_KEY` + `JWT_PRIVATE_KEY` (Ed25519 PEM), and `AUTH_CODE_PEPPER` (≥32).
+`REFRESH_TOKEN_SECRET` must also be set to a stable random value of at least 32
+bytes (`openssl rand -hex 32`); keep the same value across Render deploys and
+restarts. On Render, add it as a gateway environment variable alongside the JWT
+keys and `AUTH_CODE_PEPPER`. Do not rotate it without planning session invalidation.
 `AUTH_DEV_BYPASS` must never be set. For Google sign-in on the gateway (Render), also set
 `AUTH_GOOGLE_ENABLED=true`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and
 `AUTH_REDIRECT_BASE=https://square.pxxl.click`; the redirect origin must also

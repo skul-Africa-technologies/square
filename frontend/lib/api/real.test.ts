@@ -13,6 +13,77 @@ describe("realApi session refresh", () => {
     vi.unstubAllGlobals();
   });
 
+  it("uses one refresh for simultaneous 401s from different requests", async () => {
+    let assetAttempts = 0;
+    let conversationAttempts = 0;
+    let refreshCalls = 0;
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/auth/refresh")) {
+        refreshCalls += 1;
+        return jsonResponse(200, { ok: true });
+      }
+      if (url.includes("/communities/community-1/assets")) {
+        assetAttempts += 1;
+        return assetAttempts === 1
+          ? jsonResponse(401, { error: { code: "TOKEN_EXPIRED", message: "Expired" } })
+          : jsonResponse(200, []);
+      }
+      if (url.includes("/dm/conversations")) {
+        conversationAttempts += 1;
+        return conversationAttempts === 1
+          ? jsonResponse(401, { error: { code: "TOKEN_EXPIRED", message: "Expired" } })
+          : jsonResponse(200, { items: [], page: { next: null, prev: null } });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(Promise.all([
+      realApi.listCommunityAssets("community-1"),
+      realApi.listConversations(),
+    ])).resolves.toEqual([[], []]);
+
+    expect(refreshCalls).toBe(1);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+
+  it("redirects to login when refresh returns 401", async () => {
+    const replace = vi.fn();
+    vi.stubGlobal("window", {
+      localStorage: { getItem: () => null, setItem: vi.fn() },
+      location: { pathname: "/home", replace },
+    });
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(401, { error: { code: "TOKEN_EXPIRED", message: "Expired" } }))
+      .mockResolvedValueOnce(jsonResponse(401, { error: { code: "SESSION_EXPIRED", message: "Expired" } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(realApi.listConversations()).rejects.toMatchObject({ status: 401 });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(replace).toHaveBeenCalledWith("/login");
+  });
+
+  it("does not redirect to login when refresh has a network failure", async () => {
+    const replace = vi.fn();
+    vi.stubGlobal("window", {
+      localStorage: { getItem: () => null, setItem: vi.fn() },
+      location: { pathname: "/home", replace },
+    });
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(401, { error: { code: "TOKEN_EXPIRED", message: "Expired" } }))
+      .mockRejectedValueOnce(new TypeError("network disconnected"))
+      .mockResolvedValueOnce(jsonResponse(200, { ok: true }))
+      .mockResolvedValueOnce(jsonResponse(200, { items: [], page: { next: null, prev: null } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(realApi.listConversations()).resolves.toEqual([]);
+
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it("refreshes once and retries an authenticated request after a 401", async () => {
     const fetchMock = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse(401, { error: { code: "unauthenticated", message: "Expired" } }))

@@ -1,8 +1,8 @@
 import { CanActivate, ExecutionContext, Injectable, SetMetadata } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import { importPKCS8, importSPKI, jwtVerify, SignJWT } from "jose";
+import { errors as joseErrors, importPKCS8, importSPKI, jwtVerify, SignJWT } from "jose";
 import { timingSafeEqual, randomUUID } from "node:crypto";
-import type { FastifyRequest } from "fastify";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import { ApiException } from "./errors";
 import type { BackendConfig } from "./config";
 import type { RedisService } from "./redis";
@@ -93,7 +93,10 @@ export class JwtAuthGuard implements CanActivate {
         issuer: this.config.JWT_ISSUER,
         audience: this.config.JWT_AUDIENCE,
       })).payload;
-    } catch {
+    } catch (error) {
+      if (error instanceof joseErrors.JWTExpired) {
+        throw new ApiException(401, "TOKEN_EXPIRED", "Access token expired");
+      }
       throw new ApiException(401, "unauthenticated", "Sign in to continue");
     }
 
@@ -108,7 +111,7 @@ export class JwtAuthGuard implements CanActivate {
 
     try {
       if (await this.redis.client.get(`sid:deny:${claims.sid}`)) {
-        throw new ApiException(401, "session_revoked", "Sign in to continue");
+        throw new ApiException(401, "SESSION_REVOKED", "Sign in to continue");
       }
     } catch (error) {
       if (error instanceof ApiException) throw error;
@@ -121,6 +124,11 @@ export class JwtAuthGuard implements CanActivate {
       trustLevel: claims.tl,
       sessionVersion: claims.v,
     };
+    if (typeof claims.exp === "number") {
+      context.switchToHttp()
+        .getResponse<FastifyReply>()
+        .header("X-Square-Access-Expires-At", String(claims.exp * 1000));
+    }
     return true;
   }
 }

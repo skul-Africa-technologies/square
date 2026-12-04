@@ -61,6 +61,30 @@ describe('parseBackendConfig', () => {
     ).toThrow(/AUTH_CODE_PEPPER/);
   });
 
+  it('requires a stable refresh-token secret of at least 32 bytes in production', () => {
+    const production = {
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgresql://square:secret@db.example/square?sslmode=require',
+      REDIS_URL: 'rediss://square:secret@redis.example:6379',
+      CORS_ORIGINS: 'https://square.example',
+      METRICS_TOKEN: 'm'.repeat(32),
+      JWT_PUBLIC_KEY: '-----BEGIN PUBLIC KEY-----\npublic-key\n-----END PUBLIC KEY-----',
+      JWT_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\nprivate-key\n-----END PRIVATE KEY-----',
+      AUTH_CODE_PEPPER: 'p'.repeat(32),
+      RESEND_API_KEY: 'resend_test_key',
+      RESEND_SENDER_EMAIL: 'auth@example.com',
+    };
+
+    expect(() => parseBackendConfig(production)).toThrow(/REFRESH_TOKEN_SECRET/);
+    expect(() =>
+      parseBackendConfig({ ...production, REFRESH_TOKEN_SECRET: 'short' })
+    ).toThrow(/REFRESH_TOKEN_SECRET/);
+    expect(
+      parseBackendConfig({ ...production, REFRESH_TOKEN_SECRET: 'r'.repeat(32) })
+        .REFRESH_TOKEN_SECRET
+    ).toBe('r'.repeat(32));
+  });
+
   it('forbids AUTH_DEV_BYPASS in production', () => {
     expect(() =>
       parseBackendConfig({
@@ -72,6 +96,7 @@ describe('parseBackendConfig', () => {
         JWT_PUBLIC_KEY: '-----BEGIN PUBLIC KEY-----\npublic-key\n-----END PUBLIC KEY-----',
         JWT_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\nprivate-key\n-----END PRIVATE KEY-----',
         AUTH_CODE_PEPPER: 'p'.repeat(32),
+        REFRESH_TOKEN_SECRET: 'r'.repeat(32),
         RESEND_API_KEY: 'resend_test_key',
         RESEND_SENDER_EMAIL: 'auth@example.com',
         AUTH_DEV_BYPASS: 'true',
@@ -90,6 +115,7 @@ describe('parseBackendConfig', () => {
         JWT_PUBLIC_KEY: '-----BEGIN PUBLIC KEY-----\npublic-key\n-----END PUBLIC KEY-----',
         JWT_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\nprivate-key\n-----END PRIVATE KEY-----',
         AUTH_CODE_PEPPER: 'p'.repeat(32),
+        REFRESH_TOKEN_SECRET: 'r'.repeat(32),
         RESEND_API_KEY: 'resend_test_key',
         RESEND_SENDER_EMAIL: 'auth@example.com',
         DEV_EXPOSE_AUTH_CODE: 'true',
@@ -116,6 +142,7 @@ describe('parseBackendConfig', () => {
       JWT_PUBLIC_KEY: '-----BEGIN PUBLIC KEY-----\npublic-key\n-----END PUBLIC KEY-----',
       JWT_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\nprivate-key\n-----END PRIVATE KEY-----',
       AUTH_CODE_PEPPER: 'p'.repeat(32),
+      REFRESH_TOKEN_SECRET: 'r'.repeat(32),
       RESEND_API_KEY: 'resend_test_key',
       RESEND_SENDER_EMAIL: 'auth@example.com',
       DOCS_ENABLED: 'true',
@@ -182,6 +209,7 @@ describe('parseBackendConfig', () => {
       JWT_PUBLIC_KEY: '-----BEGIN PUBLIC KEY-----\npublic-key\n-----END PUBLIC KEY-----',
       JWT_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\nprivate-key\n-----END PRIVATE KEY-----',
       AUTH_CODE_PEPPER: 'p'.repeat(32),
+      REFRESH_TOKEN_SECRET: 'r'.repeat(32),
       AUTH_GOOGLE_ENABLED: 'true',
       AUTH_REDIRECT_BASE: 'https://square.example',
     };

@@ -1,4 +1,12 @@
-import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  createHmac,
+  randomBytes,
+  randomInt,
+  timingSafeEqual,
+} from 'node:crypto';
 import {
   Body,
   Controller,
@@ -80,6 +88,9 @@ interface CodeState {
 interface EmailChangeState extends CodeState {
   email: string;
 }
+
+const REFRESH_REUSE_GRACE_MS = 30_000;
+const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 
 interface GoogleSignupTicket {
   provider: 'google';
@@ -178,6 +189,39 @@ function hash(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
+function refreshTokenEncryptionKey(secret: string): Buffer {
+  return createHash('sha256').update('square-refresh-grace-v1\0').update(secret).digest();
+}
+
+function encryptRefreshToken(token: string, secret: string): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', refreshTokenEncryptionKey(secret), iv);
+  const ciphertext = Buffer.concat([cipher.update(token, 'utf8'), cipher.final()]);
+  return [
+    'v1',
+    iv.toString('base64url'),
+    cipher.getAuthTag().toString('base64url'),
+    ciphertext.toString('base64url'),
+  ].join('.');
+}
+
+function decryptRefreshToken(value: string, secret: string): string {
+  const [version, ivValue, tagValue, ciphertextValue] = value.split('.');
+  if (version !== 'v1' || !ivValue || !tagValue || !ciphertextValue) {
+    throw new Error('Stored refresh-token grace value is invalid');
+  }
+  const decipher = createDecipheriv(
+    'aes-256-gcm',
+    refreshTokenEncryptionKey(secret),
+    Buffer.from(ivValue, 'base64url')
+  );
+  decipher.setAuthTag(Buffer.from(tagValue, 'base64url'));
+  return Buffer.concat([
+    decipher.update(Buffer.from(ciphertextValue, 'base64url')),
+    decipher.final(),
+  ]).toString('utf8');
+}
+
 function constantTimeHexEqual(left: string, right: string): boolean {
   if (!/^[a-f0-9]{64}$/i.test(left) || !/^[a-f0-9]{64}$/i.test(right)) return false;
   return timingSafeEqual(Buffer.from(left, 'hex'), Buffer.from(right, 'hex'));
@@ -262,14 +306,13 @@ function setSessionCookies(
 ): void {
   const names = authCookieNames(config);
   const csrf = randomBytes(32).toString('base64url');
-  const refreshPath = config.COOKIE_DOMAIN ? '/v1/auth/refresh' : '/';
   const cookies = [
-    `${names.access}=${encodeURIComponent(values.access)}; ${cookieOptions(config, '/', true, 600).join('; ')}`,
+    `${names.access}=${encodeURIComponent(values.access)}; ${cookieOptions(config, '/', true, 900).join('; ')}`,
     `${names.csrf}=${csrf}; ${cookieOptions(config, '/', false, 30 * 24 * 60 * 60).join('; ')}`,
   ];
   if (values.refresh) {
     cookies.push(
-      `${names.refresh}=${encodeURIComponent(values.refresh)}; ${cookieOptions(config, refreshPath, true, 30 * 24 * 60 * 60).join('; ')}`
+      `${names.refresh}=${encodeURIComponent(values.refresh)}; ${cookieOptions(config, '/', true, 30 * 24 * 60 * 60).join('; ')}`
     );
   }
   addSetCookie(reply, cookies);
@@ -289,11 +332,10 @@ function addSetCookie(reply: FastifyReply, value: string | string[]): void {
 
 function clearSessionCookies(reply: FastifyReply, config: BackendConfig): void {
   const names = authCookieNames(config);
-  const refreshPath = config.COOKIE_DOMAIN ? '/v1/auth/refresh' : '/';
   const cookies = [
     `${names.access}=; ${cookieOptions(config, '/', true, 0).join('; ')}`,
     `${names.csrf}=; ${cookieOptions(config, '/', false, 0).join('; ')}`,
-    `${names.refresh}=; ${cookieOptions(config, refreshPath, true, 0).join('; ')}`,
+    `${names.refresh}=; ${cookieOptions(config, '/', true, 0).join('; ')}`,
   ];
   addSetCookie(reply, cookies);
 }
@@ -302,6 +344,7 @@ function clearSessionCookies(reply: FastifyReply, config: BackendConfig): void {
 export class IdentityController {
   private readonly logger = new Logger(IdentityController.name);
   private readonly codePepper: string;
+  private readonly refreshSecret: string;
 
   constructor(
     private readonly database: DatabaseService,
@@ -313,6 +356,9 @@ export class IdentityController {
   ) {
     this.codePepper =
       config.AUTH_CODE_PEPPER ?? (config.NODE_ENV === 'test' ? 'test-only-auth-code-pepper' : '');
+    this.refreshSecret =
+      config.REFRESH_TOKEN_SECRET ??
+      (config.NODE_ENV === 'test' ? 'test-only-refresh-token-secret-32-bytes' : this.codePepper);
   }
 
   @Get('auth/google/start')
@@ -799,7 +845,10 @@ export class IdentityController {
   async refresh(@Req() request: IdentityRequest, @Res({ passthrough: true }) reply: FastifyReply) {
     const names = authCookieNames(this.config);
     const token = cookieValue(request.headers.cookie, names.refresh);
-    if (!token) throw new ApiException(401, 'unauthenticated', 'Sign in to continue');
+    if (!token) {
+      clearSessionCookies(reply, this.config);
+      throw new ApiException(401, 'SESSION_EXPIRED', 'Sign in to continue');
+    }
     const tokenHash = hash(token);
     await this.consumeLimit('auth_refresh_token', tokenHash, 30, 10 * 60 * 1000);
     await this.consumeLimit(
@@ -814,12 +863,16 @@ export class IdentityController {
         session_id: string;
         family_id: string;
         used_at: Date | null;
+        rotated_at: Date | null;
+        replacement_token_ciphertext: string | null;
         expires_at: Date;
         account_id: string;
         revoked_at: Date | null;
+        session_expires_at: Date;
       }>(
-        `SELECT history.session_id, history.family_id, history.used_at, history.expires_at,
-                session.account_id, session.revoked_at
+        `SELECT history.session_id, history.family_id, history.used_at, history.rotated_at,
+                history.replacement_token_ciphertext, history.expires_at,
+                session.account_id, session.revoked_at, session.expires_at AS session_expires_at
          FROM identity.refresh_token_history history
          JOIN identity.sessions session ON session.id = history.session_id
          WHERE history.token_hash = $1
@@ -828,7 +881,26 @@ export class IdentityController {
       );
       const previous = history.rows[0];
       if (!previous) return { kind: 'invalid' as const };
+      if (previous.revoked_at) return { kind: 'revoked' as const };
       if (previous.used_at) {
+        const rotatedAt = previous.rotated_at ?? previous.used_at;
+        const withinGrace =
+          Date.now() - rotatedAt.getTime() <= REFRESH_REUSE_GRACE_MS;
+        if (
+          withinGrace &&
+          previous.replacement_token_ciphertext &&
+          previous.session_expires_at.getTime() > Date.now()
+        ) {
+          return {
+            kind: 'grace' as const,
+            sessionId: previous.session_id,
+            accountId: previous.account_id,
+            refreshToken: decryptRefreshToken(
+              previous.replacement_token_ciphertext,
+              this.refreshSecret
+            ),
+          };
+        }
         const revoked = await client.query<{ id: string }>(
           `UPDATE identity.sessions SET revoked_at = COALESCE(revoked_at, now())
            WHERE family_id = $1 RETURNING id`,
@@ -836,15 +908,21 @@ export class IdentityController {
         );
         return { kind: 'reused' as const, sessionIds: revoked.rows.map((row) => row.id) };
       }
-      if (previous.revoked_at || previous.expires_at.getTime() <= Date.now()) {
+      if (
+        previous.expires_at.getTime() <= Date.now() ||
+        previous.session_expires_at.getTime() <= Date.now()
+      ) {
         return { kind: 'invalid' as const };
       }
 
       const nextToken = randomBytes(32).toString('base64url');
       const nextTokenHash = hash(nextToken);
+      const nextTokenCiphertext = encryptRefreshToken(nextToken, this.refreshSecret);
       await client.query(
-        'UPDATE identity.refresh_token_history SET used_at = now() WHERE token_hash = $1',
-        [tokenHash]
+        `UPDATE identity.refresh_token_history
+         SET used_at = now(), rotated_at = now(), replacement_token_ciphertext = $2
+         WHERE token_hash = $1`,
+        [tokenHash, nextTokenCiphertext]
       );
       await client.query(
         `UPDATE identity.sessions
@@ -869,20 +947,24 @@ export class IdentityController {
     if (result.kind === 'reused') {
       await this.denySessions(result.sessionIds);
       clearSessionCookies(reply, this.config);
-      throw new ApiException(401, 'session_revoked', 'Sign in to continue');
+      throw new ApiException(401, 'SESSION_REVOKED', 'Sign in to continue');
     }
-    if (result.kind !== 'rotated') {
+    if (result.kind === 'revoked') {
       clearSessionCookies(reply, this.config);
-      throw new ApiException(401, 'unauthenticated', 'Sign in to continue');
+      throw new ApiException(401, 'SESSION_REVOKED', 'Sign in to continue');
     }
-
+    if (result.kind === 'invalid') {
+      clearSessionCookies(reply, this.config);
+      throw new ApiException(401, 'SESSION_EXPIRED', 'Sign in to continue');
+    }
     const profile = await this.getProfileRow(result.accountId);
-    if (!profile) throw new ApiException(401, 'unauthenticated', 'Sign in to continue');
+    if (!profile) throw new ApiException(401, 'SESSION_EXPIRED', 'Sign in to continue');
     const user = await this.userFromProfileRow(profile);
     const access = await this.createAccessToken(
       result.accountId,
       result.sessionId,
-      user.verifiedStudent ? 1 : 0
+      user.verifiedStudent ? 1 : 0,
+      reply
     );
     setSessionCookies(reply, this.config, { access, refresh: result.refreshToken });
     return apiOkResponseSchema.parse({ ok: true });
@@ -1517,26 +1599,29 @@ export class IdentityController {
         [refreshHash, sessionId, familyId]
       );
     });
-    const access = await this.createAccessToken(userId, sessionId, trustLevel);
+    const access = await this.createAccessToken(userId, sessionId, trustLevel, reply);
     setSessionCookies(reply, this.config, { access, refresh: refreshToken });
   }
 
   private async createAccessToken(
     userId: string,
     sessionId: string,
-    trustLevel: number
+    trustLevel: number,
+    reply: FastifyReply
   ): Promise<string> {
     if (!this.config.JWT_PRIVATE_KEY) {
       throw new ApiException(503, 'service_unavailable', 'Authentication is not configured');
     }
     const key = await importPKCS8(this.config.JWT_PRIVATE_KEY, 'EdDSA');
+    const expiresAt = Math.floor(Date.now() / 1000) + ACCESS_TOKEN_TTL_SECONDS;
+    reply.header('X-Square-Access-Expires-At', String(expiresAt * 1000));
     return new SignJWT({ sid: sessionId, tl: trustLevel, v: 1 })
       .setProtectedHeader({ alg: 'EdDSA', typ: 'JWT', kid: this.config.JWT_KEY_ID })
       .setSubject(userId)
       .setIssuer(this.config.JWT_ISSUER)
       .setAudience(this.config.JWT_AUDIENCE)
       .setIssuedAt()
-      .setExpirationTime('10m')
+      .setExpirationTime(expiresAt)
       .sign(key);
   }
 
