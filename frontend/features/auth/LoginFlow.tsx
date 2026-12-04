@@ -14,7 +14,7 @@ import { appConfig } from '@/lib/config';
 import { copy } from '@/lib/copy';
 import { ClientApiError } from '@/lib/api/errors';
 import { AvatarPicker } from '@/components/avatar/AvatarPicker';
-import { Download, MoreVertical, Plus, Share, Smartphone, X } from 'lucide-react';
+import { Download, Plus, Share, Smartphone, X } from 'lucide-react';
 import { AuthBackdrop } from './AuthBackdrop';
 import authStyles from './AuthBackdrop.module.css';
 
@@ -23,6 +23,9 @@ type Step = 'email' | 'no-account' | 'setup';
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+};
+type InstallPromptWindow = Window & {
+  __squareInstallPrompt?: InstallPromptEvent | null;
 };
 type FlowState = {
   mode: Mode;
@@ -159,12 +162,19 @@ export function LoginFlow({
       setInstallDismissed(false);
     }
 
-    const onBeforeInstallPrompt = (event: Event) => {
+    const captureInstallPrompt = (event: Event) => {
       event.preventDefault();
-      setInstallPrompt(event as InstallPromptEvent);
+      const promptEvent = event as InstallPromptEvent;
+      (window as InstallPromptWindow).__squareInstallPrompt = promptEvent;
+      setInstallPrompt(promptEvent);
+    };
+    const syncInstallPrompt = () => {
+      const promptEvent = (window as InstallPromptWindow).__squareInstallPrompt;
+      if (promptEvent) setInstallPrompt(promptEvent);
     };
     const onAppInstalled = () => {
       setInstallPrompt(null);
+      (window as InstallPromptWindow).__squareInstallPrompt = null;
       setInstallComplete(true);
       try {
         localStorage.setItem('square:pwa-installed', '1');
@@ -172,10 +182,13 @@ export function LoginFlow({
         setInstallComplete(true);
       }
     };
-    window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt);
+    syncInstallPrompt();
+    window.addEventListener('beforeinstallprompt', captureInstallPrompt);
+    window.addEventListener('square:install-prompt-available', syncInstallPrompt);
     window.addEventListener('appinstalled', onAppInstalled);
     return () => {
-      window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt);
+      window.removeEventListener('beforeinstallprompt', captureInstallPrompt);
+      window.removeEventListener('square:install-prompt-available', syncInstallPrompt);
       window.removeEventListener('appinstalled', onAppInstalled);
     };
   }, []);
@@ -184,7 +197,7 @@ export function LoginFlow({
     !isStandalone &&
     !installComplete &&
     !installDismissed &&
-    Boolean(installPrompt || isIos || isAndroid || isInAppBrowser);
+    Boolean(installPrompt || isIos);
 
   const installSquare = async () => {
     if (installPrompt) {
@@ -192,6 +205,7 @@ export function LoginFlow({
         await installPrompt.prompt();
         const choice = await installPrompt.userChoice;
         setInstallPrompt(null);
+        (window as InstallPromptWindow).__squareInstallPrompt = null;
         if (choice.outcome === 'accepted') {
           setInstallComplete(true);
           try {
@@ -472,18 +486,6 @@ export function LoginFlow({
               </ol>
             ) : isInAppBrowser ? (
               <p className="text-sm text-muted">In Chrome, open the browser menu and choose Install app or Add to Home screen.</p>
-            ) : isAndroid ? (
-              <ol className="space-y-3">
-                <InstallStep icon={<MoreVertical className="h-4 w-4" aria-hidden="true" />}>
-                  Open your browser menu.
-                </InstallStep>
-                <InstallStep icon={<Download className="h-4 w-4" aria-hidden="true" />}>
-                  Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.
-                </InstallStep>
-                <InstallStep icon={<Smartphone className="h-4 w-4" aria-hidden="true" />}>
-                  Confirm <strong>Install</strong> or <strong>Add</strong>.
-                </InstallStep>
-              </ol>
             ) : null}
             <button
               type="button"

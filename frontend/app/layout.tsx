@@ -44,6 +44,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="apple-touch-startup-image" href="/icons/splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)" />
         <link rel="apple-touch-startup-image" href="/icons/splash-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2)" />
         <link rel="apple-touch-startup-image" href="/icons/splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.addEventListener("beforeinstallprompt", function (event) {
+              event.preventDefault();
+              window.__squareInstallPrompt = event;
+              window.dispatchEvent(new Event("square:install-prompt-available"));
+            });
+            window.addEventListener("appinstalled", function () {
+              window.__squareInstallPrompt = null;
+            });`,
+          }}
+        />
       </head>
       <body className="bg-bg text-text" style={{ height: "100dvh", overflow: "hidden" }}>
         <Providers>{children}</Providers>
