@@ -4640,35 +4640,6 @@ export interface operations {
             };
         };
     };
-    Gateway_getClientVersion: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["clientVersionSchema"];
-                };
-            };
-            /** @description Error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
-                };
-            };
-        };
-    };
     Utility_discover: {
         parameters: {
             query?: never;
@@ -6197,6 +6168,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["reactionSummaryResponseSchema"];
+                };
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
+    Gateway_getClientVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["clientVersionSchema"];
                 };
             };
             /** @description Error response */
