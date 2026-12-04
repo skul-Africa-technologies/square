@@ -1,0 +1,138 @@
+.backdrop {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+  background: #0B0D0B;
+}
+
+.glows,
+.dottedGrid {
+  position: absolute;
+  inset: 0;
+}
+
+.glows {
+  background:
+    radial-gradient(circle 190px at -130px -65px, rgba(182, 255, 59, 0.16), transparent 100%),
+    radial-gradient(circle 200px at calc(100% + 150px) calc(100% + 110px), rgba(56, 192, 255, 0.16), transparent 100%);
+}
+
+.dottedGrid {
+  background-image: radial-gradient(rgba(245, 247, 242, 0.07) 1px, transparent 1px);
+  background-position: 0 0;
+  background-size: 22px 22px;
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.25) 45%, #000 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.25) 45%, #000 100%);
+}
+
+.avatar {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  width: clamp(var(--size-min), var(--size-fluid), var(--size-max));
+  height: auto;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(var(--glow));
+  transform-origin: center;
+  animation: auth-avatar-float var(--duration) ease-in-out var(--delay) infinite;
+  will-change: transform;
+}
+
+.avatarBot,
+.avatarHood {
+  z-index: 2;
+}
+
+.avatarPonytail,
+.avatarCat {
+  z-index: 1;
+}
+
+.doodle {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.avatarCompactHidden,
+.doodleCompactHidden {
+  display: block;
+}
+
+.keyboardOpen .avatarPonytail,
+.keyboardOpen .avatarCat,
+.keyboardOpen .doodleCompactHidden {
+  display: none;
+}
+
+.keyboardOpen .avatarBot {
+  width: 88px;
+}
+
+.keyboardOpen .avatarHood {
+  width: 80px;
+}
+
+.paused .avatar {
+  animation-play-state: paused;
+}
+
+@keyframes auth-avatar-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--rotation));
+  }
+
+  50% {
+    transform: translate3d(0, var(--lift), 0) rotate(var(--rotation));
+  }
+}
+
+@media (max-width: 767px) {
+  .shell {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .mobileContent {
+    transform: translateY(-38px);
+  }
+}
+
+@media (max-height: 699px) {
+  .avatarPonytail,
+  .avatarCat,
+  .doodleCompactHidden {
+    display: none;
+  }
+
+  .avatarBot {
+    width: 88px;
+  }
+
+  .avatarHood {
+    width: 80px;
+  }
+}
+
+@media (min-width: 768px) {
+  .backdrop {
+    display: none;
+  }
+
+  .mobileContent {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar {
+    animation: none;
+    transform: rotate(var(--rotation));
+    will-change: auto;
+  }
+}
