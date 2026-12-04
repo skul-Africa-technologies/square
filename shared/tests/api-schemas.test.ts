@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   authVerifyCodeResponseSchema,
   authGoogleCallbackQuerySchema,
+  clientVersionSchema,
   mentionSeenRequestSchema,
   mentionableQuerySchema,
   reactionStreamEventSchema,
@@ -87,6 +88,16 @@ describe('shared API contract schemas', () => {
         include_granted_scopes: 'true',
       }).success
     ).toBe(true);
+  });
+
+  it('validates the public client-version response shape', () => {
+    expect(clientVersionSchema.parse({ minClientVersion: '1.0.0', latestVersion: '1.2.0' }))
+      .toEqual({ minClientVersion: '1.0.0', latestVersion: '1.2.0' });
+    expect(clientVersionSchema.safeParse({
+      minClientVersion: '1.0',
+      latestVersion: '1.2.0',
+      extra: true,
+    }).success).toBe(false);
   });
 
   it('requires a seen update to target message IDs or all mentions, but not both', () => {

@@ -1,21 +1,22 @@
 {
   "name": "@square/frontend",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "packageManager": "pnpm@11.5.0",
   "scripts": {
     "dev": "NEXT_DIST_DIR=.next-dev next dev -p 3000",
     "predev": "if command -v lsof >/dev/null 2>&1 && lsof -i :3000 >/dev/null 2>&1; then echo \"ERROR: Port 3000 is already in use. Another dev server may be running. Run 'pnpm dev:clean' to free it.\" >&2; exit 1; fi",
     "dev:clean": "if command -v lsof >/dev/null 2>&1; then lsof -ti :3000 | xargs -r kill -9 2>/dev/null || true; fi; rm -rf .next-dev node_modules/.cache && pnpm dev",
-    "build": "NEXT_DIST_DIR=.next-build next build",
+    "build": "NEXT_DIST_DIR=.next-build next build && NEXT_DIST_DIR=.next-build node ../scripts/pwa-precache.mjs",
     "start": "NEXT_DIST_DIR=.next-build next start -H 0.0.0.0 -p ${PORT:-3000}",
-    "build:prod": "next build",
+    "build:prod": "next build && node ../scripts/pwa-precache.mjs",
     "start:prod": "next start -H 0.0.0.0 -p ${PORT:-3000}",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "PARITY_TARGET=mock NEXT_PUBLIC_USE_MOCK=true vitest run lib/config.test.ts lib/api/*.test.ts features/dm/MessagesPanel.test.tsx",
     "test:e2e": "NEXT_PUBLIC_USE_MOCK=true NEXT_DIST_DIR=.next-e2e next build && NEXT_PUBLIC_USE_MOCK=true NEXT_DIST_DIR=.next-e2e next start -p ${PORT:-3100}",
-    "analyze": "ANALYZE=true next build"
+    "analyze": "ANALYZE=true next build",
+    "icons:build": "node ../scripts/pwa-icons.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.2",

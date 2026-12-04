@@ -21,6 +21,26 @@ describe('parseBackendConfig', () => {
     expect(config.REDIS_URL).toBe('redis://127.0.0.1:6379');
     expect(config.DIRECT_URL).toBeUndefined();
     expect(config.AUTH_DEV_BYPASS).toBe(false);
+    expect(config.MIN_CLIENT_VERSION).toBe('1.0.0');
+    expect(config.SESSION_WEB_IDLE_DAYS).toBe(5);
+    expect(config.SESSION_PWA_IDLE_DAYS).toBe(365);
+  });
+
+  it('validates client versions and configured session idle windows', () => {
+    expect(() => parseBackendConfig({ ...base, MIN_CLIENT_VERSION: '1.0' })).toThrow(/MIN_CLIENT_VERSION/);
+    expect(() => parseBackendConfig({ ...base, SESSION_WEB_IDLE_DAYS: '0' })).toThrow(/SESSION_WEB_IDLE_DAYS/);
+    expect(parseBackendConfig({
+      ...base,
+      MIN_CLIENT_VERSION: '1.2.3',
+      LATEST_CLIENT_VERSION: '1.4.0',
+      SESSION_WEB_IDLE_DAYS: '5',
+      SESSION_PWA_IDLE_DAYS: '730',
+    })).toMatchObject({
+      MIN_CLIENT_VERSION: '1.2.3',
+      LATEST_CLIENT_VERSION: '1.4.0',
+      SESSION_WEB_IDLE_DAYS: 5,
+      SESSION_PWA_IDLE_DAYS: 730,
+    });
   });
 
   it('requires NODE_ENV and DATABASE_URL explicitly (no development fallback)', () => {

@@ -836,6 +836,24 @@
         ],
         "type": "object"
       },
+      "clientVersionSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "latestVersion": {
+            "pattern": "^\\d+\\.\\d+\\.\\d+$",
+            "type": "string"
+          },
+          "minClientVersion": {
+            "pattern": "^\\d+\\.\\d+\\.\\d+$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "minClientVersion",
+          "latestVersion"
+        ],
+        "type": "object"
+      },
       "codeSchema": {
         "pattern": "^\\d{6}$",
         "type": "string"
@@ -8198,6 +8216,41 @@
         "summary": "Set Asset My Reaction",
         "tags": [
           "reactions"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/meta/client": {
+      "get": {
+        "description": "No session cookie required.",
+        "operationId": "Gateway_getClientVersion",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/clientVersionSchema"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [],
+        "summary": "Get Client Version",
+        "tags": [
+          "system/config"
         ],
         "x-rate-limit": "No route-local limiter detected."
       }

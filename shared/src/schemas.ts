@@ -7,6 +7,10 @@ export const usernameSchema = z.string().superRefine((v, ctx) => {
 });
 
 export const emailSchema = z.string().email('Enter a valid email');
+export const clientVersionSchema = z.object({
+  minClientVersion: z.string().regex(/^\d+\.\d+\.\d+$/),
+  latestVersion: z.string().regex(/^\d+\.\d+\.\d+$/),
+}).strict();
 export const codeSchema = z.string().regex(/^\d{6}$/, 'Enter the 6-digit code');
 export const dobSchema = z.string().min(1, 'Date of birth is required');
 

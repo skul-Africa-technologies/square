@@ -79,6 +79,7 @@ export interface ApiClient {
     state?: string;
     error?: string;
   }): Promise<void>;
+  getClientVersion(): Promise<{ minClientVersion: string; latestVersion: string }>;
   requestCode(email: string): Promise<AuthRequestCodeResponse & { retryAfter?: number }>;
   verifyCode(
     email: string,

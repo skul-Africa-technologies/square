@@ -10,6 +10,8 @@ const FORWARDED_REQUEST_HEADERS = [
   "x-forwarded-proto",
   "x-request-id",
   "x-square-csrf",
+  "x-client-version",
+  "x-square-installed",
 ];
 
 const HOP_BY_HOP_RESPONSE_HEADERS = new Set([
@@ -60,7 +62,7 @@ export function gatewayRequestHeaders(request: Request, trustedOrigin?: string):
   return headers;
 }
 
-export function gatewayResponseHeaders(response: Response): Headers {
+export function gatewayResponseHeaders(response: Response, allowPublicCache = false): Headers {
   const headers = new Headers();
   for (const [name, value] of response.headers) {
     if (name.toLowerCase() === "set-cookie" || HOP_BY_HOP_RESPONSE_HEADERS.has(name.toLowerCase())) continue;
@@ -69,6 +71,6 @@ export function gatewayResponseHeaders(response: Response): Headers {
   for (const cookie of response.headers.getSetCookie()) {
     headers.append("set-cookie", cookie.replace(/;\s*domain=[^;]*/gi, ""));
   }
-  headers.set("cache-control", "no-store");
+  if (!allowPublicCache) headers.set("cache-control", "no-store");
   return headers;
 }

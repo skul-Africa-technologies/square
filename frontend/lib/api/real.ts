@@ -6,6 +6,7 @@ import { CSRF_HEADER, getCsrfToken } from '../csrf';
 import {
   authGoogleStartQuerySchema,
   authGoogleCallbackQuerySchema,
+  clientVersionSchema,
   dmConversationsResponseSchema,
   authRequestCodeRequestSchema,
   authRequestCodeResponseSchema,
@@ -136,6 +137,16 @@ function installRefreshLifecycle(): boolean {
 function requestHeaders(init?: RequestInit) {
   const method = (init?.method || 'GET').toUpperCase();
   const headers = new Headers(init?.headers);
+  headers.set('X-Client-Version', process.env.NEXT_PUBLIC_APP_VERSION || '1.0.0');
+  if (
+    typeof window !== 'undefined' &&
+    ((typeof window.matchMedia === 'function' &&
+      window.matchMedia('(display-mode: standalone)').matches) ||
+      (typeof navigator !== 'undefined' &&
+        (navigator as Navigator & { standalone?: boolean }).standalone === true))
+  ) {
+    headers.set('X-Square-Installed', '1');
+  }
   if (init?.body != null && !headers.has('Content-Type'))
     headers.set('Content-Type', 'application/json');
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
@@ -180,6 +191,9 @@ async function performRequest(path: string, init?: RequestInit) {
         cache: 'no-store',
         signal: controller.signal,
       });
+      if (response.status === 426 && typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('square:client-upgrade-required'));
+      }
       const expiry = Number(response.headers.get('x-square-access-expires-at'));
       if (Number.isFinite(expiry) && expiry > Date.now()) {
         if (installRefreshLifecycle()) {
@@ -337,6 +351,7 @@ export const realApi: ApiClient = {
       redirect: 'manual',
     });
   },
+  getClientVersion: async () => clientVersionSchema.parse(await req('/meta/client')),
   requestCode: async (email) => {
     const request = authRequestCodeRequestSchema.parse({ email });
     const response: unknown = await req('/auth/request-code', {

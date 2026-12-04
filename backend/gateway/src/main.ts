@@ -13,6 +13,21 @@ import { collectDefaultMetrics, Counter, Histogram, register as metricsRegistry 
 import { DocsAccessLimiter } from "./docs-access";
 import { createOpenApiDocument } from "./openapi";
 
+function compareClientVersions(left: string, right: string): number {
+  const parse = (version: string) => {
+    const [core] = version.split(/[+-]/, 1);
+    if (!/^\d+\.\d+\.\d+$/.test(core)) return null;
+    return core.split(".").map(Number);
+  };
+  const a = parse(left);
+  const b = parse(right);
+  if (!a || !b) return -1;
+  for (let index = 0; index < 3; index += 1) {
+    if (a[index] !== b[index]) return a[index] - b[index];
+  }
+  return 0;
+}
+
 async function bootstrap(): Promise<void> {
   loadDotEnv({ path: resolve(__dirname, "../../.env"), quiet: true });
   const config = parseBackendConfig(process.env);
@@ -67,7 +82,7 @@ async function bootstrap(): Promise<void> {
     origin: config.CORS_ORIGINS,
     credentials: true,
     methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "X-Square-CSRF", "Idempotency-Key", "If-Match", "Last-Event-ID"],
+    allowedHeaders: ["Content-Type", "X-Square-CSRF", "X-Client-Version", "X-Square-Installed", "Idempotency-Key", "If-Match", "Last-Event-ID"],
     maxAge: 600,
   });
   fastify.addHook("onRequest", async (request, reply) => {
@@ -92,6 +107,28 @@ async function bootstrap(): Promise<void> {
           : decision.status === 401
             ? "Documentation credentials are required"
             : "Not found",
+      },
+    });
+  });
+  fastify.addHook("onRequest", async (request, reply) => {
+    const path = new URL(request.url, "http://localhost").pathname;
+    if (
+      !path.startsWith("/v1/") ||
+      path === "/v1/meta/client" ||
+      path === "/v1/auth/google/callback"
+    ) return;
+    const header = request.headers["x-client-version"];
+    const clientVersion = Array.isArray(header) ? header[0] : header;
+    if (
+      (!clientVersion && config.NODE_ENV !== "production") ||
+      (clientVersion && compareClientVersions(clientVersion, config.MIN_CLIENT_VERSION) >= 0)
+    ) return;
+    reply.code(426).send({
+      error: {
+        code: "CLIENT_UPGRADE_REQUIRED",
+        message: "Update Square to continue.",
+        field: null,
+        requestId: request.id,
       },
     });
   });

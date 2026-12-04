@@ -5,6 +5,7 @@ import {
   ADD_ASSET_ROLES,
   ASSET_CATALOG,
   ASSET_CATEGORY_ORDER,
+  clientVersionSchema,
   DEFAULT_ASSETS,
   getAssetCatalogEntry,
   RANKS,
@@ -851,6 +852,9 @@ export const mockApi: ApiClient = withTimeout({
   },
   async googleCallback() {
     throw new Error('Google callback is handled by navigation in the mock auth flow');
+  },
+  async getClientVersion() {
+    return clientVersionSchema.parse({ minClientVersion: '1.0.0', latestVersion: '1.0.0' });
   },
   async requestCode(email) {
     const request = authRequestCodeRequestSchema.parse({ email });

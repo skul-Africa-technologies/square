@@ -55,7 +55,10 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
   return new Response(method === "HEAD" ? null : upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
-    headers: gatewayResponseHeaders(upstream),
+    headers: gatewayResponseHeaders(
+      upstream,
+      method === "GET" && (await context.params).path.join("/") === "meta/client",
+    ),
   });
 }
 

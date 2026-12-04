@@ -132,6 +132,22 @@ describe("realApi idempotent GET retries", () => {
     vi.unstubAllGlobals();
   });
 
+  describe("realApi client version metadata", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("requests and validates the public client-version contract", async () => {
+      const versionInfo = { minClientVersion: "1.0.0", latestVersion: "1.2.0" };
+      const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse(200, versionInfo));
+      vi.stubGlobal("fetch", fetchMock);
+
+      await expect(realApi.getClientVersion()).resolves.toEqual(versionInfo);
+      expect(String(fetchMock.mock.calls[0][0])).toContain("/meta/client");
+      expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("X-Client-Version")).toBeTruthy();
+    });
+  });
+
   it("surfaces server errors without transport retries", async () => {
     const fetchMock = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse(503, { error: { code: "unavailable", message: "Unavailable" } }));
