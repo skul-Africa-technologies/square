@@ -265,7 +265,7 @@ export function PwaManager({ children }: { children: ReactNode }) {
         <div className="pwa-offline-screen" role="status" aria-live="polite">
           <section className="pwa-offline-card">
             <img src="/icons/icon-192.png" alt="" width="56" height="56" />
-            <h1>You're offline</h1>
+            <h1>You&apos;re offline</h1>
             <p>Check your connection, then try again.</p>
             <button type="button" onClick={() => window.location.reload()}>Retry</button>
           </section>
