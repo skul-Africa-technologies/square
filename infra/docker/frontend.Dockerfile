@@ -23,6 +23,7 @@ RUN pnpm install --prod --filter @square/frontend... --frozen-lockfile
 
 FROM node:22-alpine AS runner
 ENV NODE_ENV=production
+ENV NODE_OPTIONS=--max-old-space-size=384
 ENV PORT=3000
 WORKDIR /app
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
