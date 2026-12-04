@@ -12,6 +12,8 @@ out/
 .DS_Store
 *.log
 coverage/
+/frontend/public/pwa-precache.json
+/frontend/public/pwa-version.js
 playwright-report/
 test-results/
 

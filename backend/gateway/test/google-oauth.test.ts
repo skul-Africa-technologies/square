@@ -159,6 +159,7 @@ describe('Google OpenID Connect helpers', () => {
       nonce: 'nonce-1',
       codeVerifier: 'verifier-1',
       mode: 'signup' as const,
+      isPwa: true,
       ipHash: 'ip-hash',
       issuedAt: Date.now(),
     };

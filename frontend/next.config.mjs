@@ -1,6 +1,13 @@
 import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 const require = createRequire(import.meta.url);
+const frontendPackage = JSON.parse(readFileSync(resolve(import.meta.dirname, "package.json"), "utf8"));
+const commit = process.env.GIT_COMMIT?.slice(0, 7) ||
+  execFileSync("git", ["rev-parse", "--short=7", "HEAD"], { cwd: resolve(import.meta.dirname, ".."), encoding: "utf8" }).trim();
+const appVersion = `${frontendPackage.version}+${commit}`;
 
 const csp = [
   "default-src 'self'",
@@ -14,6 +21,8 @@ const csp = [
   process.env.NODE_ENV === "development" ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'" : "script-src 'self' 'unsafe-inline'",
   "connect-src 'self' https://api.cloudinary.com https://res.cloudinary.com",
   "media-src 'self' blob: https://res.cloudinary.com",
+  "worker-src 'self'",
+  "manifest-src 'self'",
 ].join("; ");
 
 const securityHeaders = [
@@ -28,12 +37,41 @@ const securityHeaders = [
 ];
 
 const baseConfig = {
+  env: { NEXT_PUBLIC_APP_VERSION: appVersion },
   transpilePackages: ["@square/shared"],
   poweredByHeader: false,
   devIndicators: false,
   distDir: process.env.NEXT_DIST_DIR || ".next",
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+      {
+        source: "/manifest.webmanifest",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/manifest+json; charset=utf-8" },
+        ],
+      },
+      {
+        source: "/pwa-precache.json",
+        headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
+      },
+      {
+        source: "/pwa-version.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+    ];
   },
   webpack(config, { dev }) {
     if (!dev) config.resolve.alias["./mock$"] = false;

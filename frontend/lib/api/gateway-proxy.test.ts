@@ -23,11 +23,18 @@ describe("same-origin gateway proxy helpers", () => {
 
   it("forwards session and CSRF headers and supplies a request ID", () => {
     const headers = gatewayRequestHeaders(new Request("https://app.example/api/me", {
-      headers: { cookie: "session=abc", "x-square-csrf": "csrf-token" },
+      headers: {
+        cookie: "session=abc",
+        "x-square-csrf": "csrf-token",
+        "x-client-version": "1.0.0+abcdef0",
+        "x-square-installed": "1",
+      },
     }));
 
     expect(headers.get("cookie")).toBe("session=abc");
     expect(headers.get("x-square-csrf")).toBe("csrf-token");
+    expect(headers.get("x-client-version")).toBe("1.0.0+abcdef0");
+    expect(headers.get("x-square-installed")).toBe("1");
     expect(headers.get("x-request-id")).toBeTruthy();
   });
 
@@ -62,5 +69,14 @@ describe("same-origin gateway proxy helpers", () => {
     const headers = gatewayResponseHeaders(upstream);
     expect(headers.getSetCookie()).toEqual(["sq_access=token; Path=/; HttpOnly; Secure"]);
     expect(headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("preserves the cache policy only for the public client-version endpoint", () => {
+    const upstream = new Response(null, {
+      headers: { "cache-control": "public, max-age=300" },
+    });
+
+    expect(gatewayResponseHeaders(upstream, true).get("cache-control"))
+      .toBe("public, max-age=300");
   });
 });

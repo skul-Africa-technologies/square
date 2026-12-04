@@ -3,6 +3,7 @@ import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import type { BackendConfig } from "@square/kernel";
 import { Public } from "@square/kernel";
 import { BACKEND_CONFIG } from "./tokens";
+import { clientVersionSchema } from "@square/shared";
 
 @Controller()
 @ApiTags("system")
@@ -28,4 +29,15 @@ export class GatewayController {
     };
   }
 
+  @Get("meta/client")
+  @Public()
+  @Header("Cache-Control", "public, max-age=300, stale-while-revalidate=3600")
+  @ApiOperation({ summary: "Get supported client versions" })
+  @ApiResponse({ status: 200, description: "Minimum supported and latest client versions" })
+  getClientVersion() {
+    return clientVersionSchema.parse({
+      minClientVersion: this.config.MIN_CLIENT_VERSION,
+      latestVersion: this.config.LATEST_CLIENT_VERSION,
+    });
+  }
 }

@@ -91,6 +91,10 @@ const backendConfigSchema = z
         .optional()
     ),
     JWT_KEY_ID: z.string().trim().min(1).default('v1'),
+    MIN_CLIENT_VERSION: z.string().regex(/^\d+\.\d+\.\d+$/).default('1.0.0'),
+    LATEST_CLIENT_VERSION: z.string().regex(/^\d+\.\d+\.\d+$/).default('1.0.0'),
+    SESSION_WEB_IDLE_DAYS: z.coerce.number().int().min(1).max(3650).default(5),
+    SESSION_PWA_IDLE_DAYS: z.coerce.number().int().min(1).max(3650).default(365),
     AUTH_CODE_PEPPER: optionalNonEmpty,
     REFRESH_TOKEN_SECRET: optionalNonEmpty,
     AUTH_GOOGLE_ENABLED: boolFromEnv(false),

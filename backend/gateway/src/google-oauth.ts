@@ -9,6 +9,7 @@ export interface GoogleState {
   nonce: string;
   codeVerifier: string;
   mode: 'login' | 'signup';
+  isPwa?: boolean;
   ipHash: string;
   issuedAt: number;
 }
@@ -80,6 +81,7 @@ export function verifyGoogleStateCookie(value: string, secret: string): GoogleSt
       typeof state.nonce !== 'string' ||
       typeof state.codeVerifier !== 'string' ||
       (state.mode !== 'login' && state.mode !== 'signup') ||
+      (state.isPwa !== undefined && typeof state.isPwa !== 'boolean') ||
       typeof state.ipHash !== 'string' ||
       typeof state.issuedAt !== 'number'
     )
@@ -89,6 +91,7 @@ export function verifyGoogleStateCookie(value: string, secret: string): GoogleSt
       nonce: state.nonce,
       codeVerifier: state.codeVerifier,
       mode: state.mode,
+      ...(typeof state.isPwa === 'boolean' ? { isPwa: state.isPwa } : {}),
       ipHash: state.ipHash,
       issuedAt: state.issuedAt,
     };

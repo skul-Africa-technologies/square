@@ -13,6 +13,7 @@ import { Username } from '@/components/ui/Username';
 import { BackButton } from '@/components/ui/back-button';
 import { showErrorToast, showInfoToast, friendlyErrorMessage } from '@/lib/errors';
 import { AvatarPicker } from '@/components/avatar/AvatarPicker';
+import { usePwa } from '@/components/pwa/PwaManager';
 
 const RED = '#F87171';
 
@@ -1185,6 +1186,7 @@ export function SecurityPage() {
 }
 
 export function HelpPage() {
+  const { appVersion, updateDeferred, updateError, checking, checkForUpdates } = usePwa();
   const { register, handleSubmit, reset } = useForm<{
     category: 'bug' | 'idea' | 'other';
     message: string;
@@ -1233,7 +1235,23 @@ export function HelpPage() {
         </div>
       </Group>
       <Group label="About">
-        <div className="text-muted p-4 text-[13px]">Version 1.0 · Build 2026.12</div>
+        <div className="flex min-h-14 items-center justify-between gap-3 p-4 text-[13px]">
+          <span className="flex items-center gap-2 text-muted">
+            Square v{appVersion.split('+')[0]}
+            {updateDeferred && (
+              <span className="h-2 w-2 rounded-full bg-lime" title="Update available" aria-label="Update available" />
+            )}
+          </span>
+          <button
+            type="button"
+            onClick={() => void checkForUpdates()}
+            disabled={checking}
+            className="shrink-0 rounded-lg border border-[#222c27] bg-[#101410] px-3 py-2 text-[13px] text-text hover:bg-[#18211c] disabled:opacity-50"
+          >
+            {checking ? 'Checking...' : 'Check for updates'}
+          </button>
+        </div>
+        {updateError && <p className="px-4 pb-3 text-[13px] text-red-400" role="alert">{updateError}</p>}
       </Group>
     </SettingsSubPage>
   );

@@ -302,17 +302,18 @@ function cookieOptions(
 function setSessionCookies(
   reply: FastifyReply,
   config: BackendConfig,
-  values: { access: string; refresh?: string }
+  values: { access: string; refresh?: string },
+  refreshIdleDays = config.SESSION_WEB_IDLE_DAYS,
 ): void {
   const names = authCookieNames(config);
   const csrf = randomBytes(32).toString('base64url');
   const cookies = [
     `${names.access}=${encodeURIComponent(values.access)}; ${cookieOptions(config, '/', true, 900).join('; ')}`,
-    `${names.csrf}=${csrf}; ${cookieOptions(config, '/', false, 30 * 24 * 60 * 60).join('; ')}`,
+    `${names.csrf}=${csrf}; ${cookieOptions(config, '/', false, refreshIdleDays * 24 * 60 * 60).join('; ')}`,
   ];
   if (values.refresh) {
     cookies.push(
-      `${names.refresh}=${encodeURIComponent(values.refresh)}; ${cookieOptions(config, '/', true, 30 * 24 * 60 * 60).join('; ')}`
+      `${names.refresh}=${encodeURIComponent(values.refresh)}; ${cookieOptions(config, '/', true, refreshIdleDays * 24 * 60 * 60).join('; ')}`
     );
   }
   addSetCookie(reply, cookies);
@@ -403,6 +404,7 @@ export class IdentityController {
       nonce,
       codeVerifier,
       mode,
+      isPwa: request.headers['x-square-installed'] === '1',
       ipHash: hmac(this.codePepper, request.ip || 'unknown'),
       issuedAt: Date.now(),
     } as const;
@@ -538,7 +540,7 @@ export class IdentityController {
         const profile = await this.getProfileRow(account.id);
         if (!profile) throw new Error('Google account unavailable');
         const user = await this.userFromProfileRow(profile);
-        await this.createSession(request, reply, user.id, user.verifiedStudent ? 1 : 0);
+        await this.createSession(request, reply, user.id, user.verifiedStudent ? 1 : 0, stateData.isPwa);
         addSetCookie(
           reply,
           '__Host-sq_google_state=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0'
@@ -869,10 +871,12 @@ export class IdentityController {
         account_id: string;
         revoked_at: Date | null;
         session_expires_at: Date;
+        session_is_pwa: boolean;
       }>(
         `SELECT history.session_id, history.family_id, history.used_at, history.rotated_at,
                 history.replacement_token_ciphertext, history.expires_at,
-                session.account_id, session.revoked_at, session.expires_at AS session_expires_at
+                session.account_id, session.revoked_at, session.expires_at AS session_expires_at,
+                session.is_pwa AS session_is_pwa
          FROM identity.refresh_token_history history
          JOIN identity.sessions session ON session.id = history.session_id
          WHERE history.token_hash = $1
@@ -895,6 +899,9 @@ export class IdentityController {
             kind: 'grace' as const,
             sessionId: previous.session_id,
             accountId: previous.account_id,
+            idleDays: previous.session_is_pwa
+              ? this.config.SESSION_PWA_IDLE_DAYS
+              : this.config.SESSION_WEB_IDLE_DAYS,
             refreshToken: decryptRefreshToken(
               previous.replacement_token_ciphertext,
               this.refreshSecret
@@ -918,6 +925,9 @@ export class IdentityController {
       const nextToken = randomBytes(32).toString('base64url');
       const nextTokenHash = hash(nextToken);
       const nextTokenCiphertext = encryptRefreshToken(nextToken, this.refreshSecret);
+      const idleDays = previous.session_is_pwa
+        ? this.config.SESSION_PWA_IDLE_DAYS
+        : this.config.SESSION_WEB_IDLE_DAYS;
       await client.query(
         `UPDATE identity.refresh_token_history
          SET used_at = now(), rotated_at = now(), replacement_token_ciphertext = $2
@@ -926,19 +936,21 @@ export class IdentityController {
       );
       await client.query(
         `UPDATE identity.sessions
-         SET refresh_hash = $1, last_used_at = now(), expires_at = now() + interval '30 days'
-         WHERE id = $2`,
-        [nextTokenHash, previous.session_id]
+         SET refresh_hash = $1, last_used_at = now(),
+             expires_at = now() + make_interval(days => $2)
+         WHERE id = $3`,
+        [nextTokenHash, idleDays, previous.session_id]
       );
       await client.query(
         `INSERT INTO identity.refresh_token_history (token_hash, session_id, family_id, expires_at)
-         VALUES ($1, $2, $3, now() + interval '30 days')`,
-        [nextTokenHash, previous.session_id, previous.family_id]
+         VALUES ($1, $2, $3, now() + make_interval(days => $4))`,
+        [nextTokenHash, previous.session_id, previous.family_id, idleDays]
       );
       return {
         kind: 'rotated' as const,
         sessionId: previous.session_id,
         accountId: previous.account_id,
+        idleDays,
         familyId: previous.family_id,
         refreshToken: nextToken,
       };
@@ -966,7 +978,7 @@ export class IdentityController {
       user.verifiedStudent ? 1 : 0,
       reply
     );
-    setSessionCookies(reply, this.config, { access, refresh: result.refreshToken });
+    setSessionCookies(reply, this.config, { access, refresh: result.refreshToken }, result.idleDays);
     return apiOkResponseSchema.parse({ ok: true });
   }
 
@@ -1561,14 +1573,22 @@ export class IdentityController {
     request: IdentityRequest,
     reply: FastifyReply,
     userId: string,
-    trustLevel: number
+    trustLevel: number,
+    isPwaHint?: boolean,
   ): Promise<void> {
+    const installedHint = request.headers['x-square-installed'];
+    const isPwa = isPwaHint ?? (
+      installedHint === '1' || (Array.isArray(installedHint) && installedHint.includes('1'))
+    );
+    const idleDays = isPwa
+      ? this.config.SESSION_PWA_IDLE_DAYS
+      : this.config.SESSION_WEB_IDLE_DAYS;
     if (
       this.config.AUTH_DEV_BYPASS &&
       this.config.NODE_ENV !== 'production' &&
       !this.config.JWT_PRIVATE_KEY
     ) {
-      setSessionCookies(reply, this.config, { access: `dev_${userId}` });
+      setSessionCookies(reply, this.config, { access: `dev_${userId}` }, idleDays);
       return;
     }
     const sessionId = randomBytes(16).toString('hex');
@@ -1589,18 +1609,18 @@ export class IdentityController {
       await client.query(
         `INSERT INTO identity.sessions (
           id, account_id, refresh_hash, family_id, last_used_at, expires_at,
-          user_agent_hash, ip_hash, device_label, browser_label
-        ) VALUES ($1,$2,$3,$4,now(),now()+interval '30 days',$5,$6,$7,$8)`,
-        [sessionId, userId, refreshHash, familyId, userAgentHash, ipHash, device, browser]
+          user_agent_hash, ip_hash, device_label, browser_label, is_pwa
+        ) VALUES ($1,$2,$3,$4,now(),now()+make_interval(days => $5),$6,$7,$8,$9,$10)`,
+        [sessionId, userId, refreshHash, familyId, idleDays, userAgentHash, ipHash, device, browser, isPwa]
       );
       await client.query(
         `INSERT INTO identity.refresh_token_history (token_hash, session_id, family_id, expires_at)
-         VALUES ($1,$2,$3,now()+interval '30 days')`,
-        [refreshHash, sessionId, familyId]
+         VALUES ($1,$2,$3,now()+make_interval(days => $4))`,
+        [refreshHash, sessionId, familyId, idleDays]
       );
     });
     const access = await this.createAccessToken(userId, sessionId, trustLevel, reply);
-    setSessionCookies(reply, this.config, { access, refresh: refreshToken });
+    setSessionCookies(reply, this.config, { access, refresh: refreshToken }, idleDays);
   }
 
   private async createAccessToken(

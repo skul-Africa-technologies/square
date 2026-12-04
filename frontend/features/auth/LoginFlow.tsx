@@ -14,9 +14,14 @@ import { appConfig } from '@/lib/config';
 import { copy } from '@/lib/copy';
 import { ClientApiError } from '@/lib/api/errors';
 import { AvatarPicker } from '@/components/avatar/AvatarPicker';
+import { Download, Plus, Share, Smartphone, X } from 'lucide-react';
 
 type Mode = 'login' | 'signup';
 type Step = 'email' | 'no-account' | 'setup';
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+};
 type FlowState = {
   mode: Mode;
   ticket?: string;
@@ -60,6 +65,13 @@ export function LoginFlow({
   const [toast, setToast] = useState('');
   const router = useRouter();
   const setupFlow = useRef<FlowState | null>(null);
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
+  const [installSheetOpen, setInstallSheetOpen] = useState(false);
+  const [isStandalone, setIsStandalone] = useState(false);
+  const [isIos, setIsIos] = useState(false);
+  const [isInAppBrowser, setIsInAppBrowser] = useState(false);
+  const [installDismissed, setInstallDismissed] = useState(false);
+  const [installComplete, setInstallComplete] = useState(false);
 
   useEffect(() => {
     if (initialStep === 'setup') {
@@ -114,6 +126,90 @@ export function LoginFlow({
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  useEffect(() => {
+    const standalone = window.matchMedia('(display-mode: standalone)').matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    const ua = navigator.userAgent;
+    const ios = /iPad|iPhone|iPod/.test(ua) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const inApp = /Instagram|FBAN|FBAV|WhatsApp|Messenger/i.test(ua);
+    setIsStandalone(standalone);
+    setIsIos(ios);
+    setIsInAppBrowser(inApp);
+    if (standalone) {
+      try {
+        localStorage.setItem('square:pwa-installed', '1');
+      } catch {
+        setInstallComplete(true);
+      }
+      setInstallComplete(true);
+      return;
+    }
+
+    try {
+      const dismissedUntil = Number(localStorage.getItem('square:pwa-install-dismissed-until') || 0);
+      setInstallDismissed(dismissedUntil > Date.now());
+      setInstallComplete(localStorage.getItem('square:pwa-installed') === '1');
+    } catch {
+      setInstallDismissed(false);
+    }
+
+    const onBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as InstallPromptEvent);
+    };
+    const onAppInstalled = () => {
+      setInstallPrompt(null);
+      setInstallComplete(true);
+      try {
+        localStorage.setItem('square:pwa-installed', '1');
+      } catch {
+        setInstallComplete(true);
+      }
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt);
+    window.addEventListener('appinstalled', onAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', onAppInstalled);
+    };
+  }, []);
+
+  const installAvailable = (step === 'email' || step === 'no-account') &&
+    !isStandalone &&
+    !installComplete &&
+    !installDismissed &&
+    Boolean(installPrompt || isIos || isInAppBrowser);
+
+  const installSquare = async () => {
+    if (installPrompt) {
+      try {
+        await installPrompt.prompt();
+        const choice = await installPrompt.userChoice;
+        setInstallPrompt(null);
+        if (choice.outcome === 'accepted') {
+          setInstallComplete(true);
+          try {
+            localStorage.setItem('square:pwa-installed', '1');
+          } catch {
+            setInstallComplete(true);
+          }
+        } else {
+          setInstallDismissed(true);
+          try {
+            localStorage.setItem('square:pwa-install-dismissed-until', String(Date.now() + 7 * 24 * 60 * 60 * 1000));
+          } catch {
+            setInstallDismissed(true);
+          }
+        }
+      } catch {
+        setToast("Square could not start the install prompt. Please try again.");
+      }
+      return;
+    }
+    setInstallSheetOpen(true);
+  };
+
   const finishSignIn = async (user?: AuthUser) => {
     if (mockAuthEnabled) {
       if (!user) throw new Error('Mock authentication response did not include a user');
@@ -137,7 +233,40 @@ export function LoginFlow({
 
   const beginSignIn = async () => {
     if (!mockAuthEnabled) {
-      window.location.assign(`/api/auth/google/start?mode=${mode}`);
+      const url = `/api/auth/google/start?mode=${mode}`;
+      const headers = new Headers({
+        'X-Client-Version': process.env.NEXT_PUBLIC_APP_VERSION || '1.0.0',
+      });
+      if (
+        window.matchMedia('(display-mode: standalone)').matches ||
+        (navigator as Navigator & { standalone?: boolean }).standalone === true
+      ) {
+        headers.set('X-Square-Installed', '1');
+      }
+      try {
+        const response = await fetch(url, {
+          cache: 'no-store',
+          credentials: 'include',
+          headers,
+          redirect: 'manual',
+        });
+        if (response.status === 426) {
+          window.dispatchEvent(new Event('square:client-upgrade-required'));
+          return;
+        }
+        const destination = response.headers.get('location');
+        if (response.status >= 300 && response.status < 400 && destination) {
+          window.location.assign(destination);
+          return;
+        }
+        if (response.status >= 300 && response.status < 400) {
+          window.location.assign(url);
+          return;
+        }
+        throw new Error(`Google sign-in returned ${response.status}`);
+      } catch {
+        setToast(GOOGLE_ERROR);
+      }
       return;
     }
     try {
@@ -166,7 +295,7 @@ export function LoginFlow({
   };
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
+    <div className="grid min-h-[100dvh] lg:grid-cols-2">
       <div className="bg-bg-2 relative hidden flex-col justify-end overflow-hidden border-r p-10 lg:flex">
         <Image
           src="/hero-mascot.jpg"
@@ -194,7 +323,7 @@ export function LoginFlow({
           <p className="text-muted mt-3">{copy.login.heroSubtitle}</p>
         </div>
       </div>
-      <div className="flex min-h-screen items-center justify-center p-6 lg:p-12">
+      <div className="flex min-h-[100dvh] items-center justify-center p-6 lg:p-12">
         <div className="w-full max-w-md">
           <div className="mb-8 lg:hidden">
             <div className="mb-4 flex items-center gap-2">
@@ -275,7 +404,85 @@ export function LoginFlow({
           )}
         </div>
       </div>
+      {installAvailable && (
+        <button
+          type="button"
+          onClick={() => void installSquare()}
+          className="install-square-button flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-bg-2 px-4 text-sm font-medium text-text shadow-lg hover:bg-surface-hi"
+        >
+          <Download className="h-4 w-4" aria-hidden="true" />
+          Install Square
+        </button>
+      )}
+      {installSheetOpen && (
+        <div
+          className="install-sheet-overlay fixed inset-0 z-[130] flex items-end justify-center bg-black/65 p-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:items-center"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setInstallSheetOpen(false);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="install-square-title"
+            className="w-full max-w-md rounded-t-[24px] border border-border bg-bg-2 p-5 shadow-2xl sm:rounded-2xl"
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h2 id="install-square-title" className="font-heading text-lg font-semibold">Install Square</h2>
+              <button
+                type="button"
+                aria-label="Close install instructions"
+                onClick={() => setInstallSheetOpen(false)}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-surface"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            {isInAppBrowser ? (
+              <p className="mb-4 rounded-lg border border-blue-border bg-blue-soft p-3 text-sm text-text">
+                Open this page in {isIos ? 'Safari' : 'Chrome'} to install Square.
+              </p>
+            ) : null}
+            {isIos && !isInAppBrowser ? (
+              <p className="mb-4 text-sm text-muted">Open this page in Safari to add Square to your Home Screen.</p>
+            ) : null}
+            {isIos ? (
+              <ol className="space-y-3">
+                <InstallStep icon={<Share className="h-4 w-4" aria-hidden="true" />}>
+                  Tap <strong>Share</strong> in Safari.
+                </InstallStep>
+                <InstallStep icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
+                  Tap <strong>Add to Home Screen</strong>.
+                </InstallStep>
+                <InstallStep icon={<Smartphone className="h-4 w-4" aria-hidden="true" />}>
+                  Tap <strong>Add</strong> to finish.
+                </InstallStep>
+              </ol>
+            ) : isInAppBrowser ? (
+              <p className="text-sm text-muted">In Chrome, open the browser menu and choose Install app or Add to Home screen.</p>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setInstallSheetOpen(false)}
+              className="mt-5 min-h-11 w-full rounded-lg border border-border bg-surface px-4 text-sm font-medium text-text hover:bg-surface-hi"
+            >
+              Got it
+            </button>
+          </section>
+        </div>
+      )}
     </div>
+  );
+}
+
+function InstallStep({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <li className="flex items-center gap-3 text-sm text-muted">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-blue">
+        {icon}
+      </span>
+      <span>{children}</span>
+    </li>
   );
 }
 
