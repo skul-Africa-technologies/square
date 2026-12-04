@@ -66,7 +66,7 @@ test("iOS login opens the Safari home-screen instructions", async ({ page }) => 
   await expect(dialog).toContainText("Tap Add");
 });
 
-test("Android login keeps install visible and explains browser-menu installation without a native prompt", async ({ page }) => {
+test("Android login invokes the native install prompt", async ({ page }) => {
   await page.context().addInitScript(() => {
     Object.defineProperty(navigator, "userAgent", {
       configurable: true,
@@ -74,17 +74,30 @@ test("Android login keeps install visible and explains browser-menu installation
     });
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/login");
+  await page.goto("/login", { waitUntil: "domcontentloaded" });
+  await page.evaluate(() => {
+    const event = new Event("beforeinstallprompt", { cancelable: true }) as Event & {
+      prompt: () => Promise<void>;
+      userChoice: Promise<{ outcome: "accepted"; platform: string }>;
+    };
+    event.prompt = async () => {
+      (window as Window & { installPromptCalled?: boolean }).installPromptCalled = true;
+    };
+    event.userChoice = Promise.resolve({ outcome: "accepted", platform: "web" });
+    window.dispatchEvent(event);
+  });
+  await expect.poll(() => page.evaluate(() =>
+    Boolean((window as Window & { __squareInstallPrompt?: unknown }).__squareInstallPrompt)
+  )).toBe(true);
 
   const installButton = page.getByRole("button", { name: "Install Square" });
   await expect(installButton).toBeVisible();
   await expect(installButton).toHaveCSS("bottom", "72px");
   await installButton.click();
-
-  const dialog = page.getByRole("dialog", { name: "Install Square" });
-  await expect(dialog).toContainText("Open your browser menu.");
-  await expect(dialog).toContainText("Install app");
-  await expect(dialog).toContainText("Add to Home screen");
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { installPromptCalled?: boolean }).installPromptCalled
+  )).toBe(true);
+  await expect(installButton).toBeHidden();
 });
 
 test("the install button is not offered in standalone mode", async ({ page }) => {
