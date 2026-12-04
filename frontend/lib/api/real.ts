@@ -140,8 +140,10 @@ function requestHeaders(init?: RequestInit) {
   headers.set('X-Client-Version', process.env.NEXT_PUBLIC_APP_VERSION || '1.0.0');
   if (
     typeof window !== 'undefined' &&
-    (window.matchMedia('(display-mode: standalone)').matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true)
+    ((typeof window.matchMedia === 'function' &&
+      window.matchMedia('(display-mode: standalone)').matches) ||
+      (typeof navigator !== 'undefined' &&
+        (navigator as Navigator & { standalone?: boolean }).standalone === true))
   ) {
     headers.set('X-Square-Installed', '1');
   }

@@ -404,7 +404,7 @@ export class IdentityController {
       nonce,
       codeVerifier,
       mode,
-      isPwa: request.headers['x-square-installed'] === '1',
+      isPwa: request.headers?.['x-square-installed'] === '1',
       ipHash: hmac(this.codePepper, request.ip || 'unknown'),
       issuedAt: Date.now(),
     } as const;
@@ -1576,7 +1576,7 @@ export class IdentityController {
     trustLevel: number,
     isPwaHint?: boolean,
   ): Promise<void> {
-    const installedHint = request.headers['x-square-installed'];
+    const installedHint = request.headers?.['x-square-installed'];
     const isPwa = isPwaHint ?? (
       installedHint === '1' || (Array.isArray(installedHint) && installedHint.includes('1'))
     );
