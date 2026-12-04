@@ -26,8 +26,6 @@ export function useMentionJump(scope: MentionScope, roomId: string, listRef: Ref
     queryKey: ["mentions", scope, roomId],
     queryFn: () => api.listMentions(scope, roomId),
     refetchInterval: (query) => query.state.error !== null ? false : 8_000,
-    refetchOnWindowFocus: (query) =>
-      query.state.error !== null && Date.now() - query.state.errorUpdatedAt >= 30_000,
     enabled,
   });
   const records = data ?? EMPTY_MENTIONS;

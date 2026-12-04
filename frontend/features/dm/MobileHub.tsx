@@ -10,6 +10,7 @@ import { relativeTime, useNow } from "@/lib/time";
 import { CountBadge, RobotAvatar } from "@/components/ui/redesign";
 import { BadgeCorner } from "@/components/ui/badge";
 import { QueryError } from "@/components/ui/query-error";
+import { Skeleton } from "@/components/ui/skeleton";
 import clsx from "clsx";
 import { Username } from "@/components/ui/Username";
 
@@ -24,8 +25,6 @@ export function MobileHub() {
     queryFn: () => api.listConversations(),
     staleTime: 10_000,
     refetchInterval: (query) => query.state.error !== null ? false : 20_000,
-    refetchOnWindowFocus: (query) =>
-      query.state.error !== null && Date.now() - query.state.errorUpdatedAt >= 30_000,
   });
   const items = data || [];
   const recent = items.filter(c => !c.blocked).slice(0, 6);
@@ -51,7 +50,7 @@ export function MobileHub() {
       </header>
 
       <div className="flex-1 px-4 pb-24 pt-3">
-        {recent.length > 0 && (
+        {!isError && recent.length > 0 && (
           <section aria-label="Recent conversations" className="mb-4">
             <div className="mb-2 flex items-center justify-between">
               <h2 className="text-[11px] font-semibold uppercase tracking-wide text-muted">Recent</h2>
@@ -73,10 +72,10 @@ export function MobileHub() {
 
         <section aria-label="Conversations">
           <h2 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">Direct Messages</h2>
-          {isLoading && <p className="py-3 text-sm text-muted">Loading…</p>}
+          {isLoading && <div className="space-y-2 py-3"><Skeleton className="h-14" /><Skeleton className="h-14" /><Skeleton className="h-14" /></div>}
           {isError && <QueryError message="Could not load messages." onRetry={() => refetch()} />}
           <div className="divide-y divide-border/60">
-            {items.map((c, i) => {
+            {!isError && items.map((c, i) => {
               const unread = c.unreadCount > 0;
               const highlight = i === firstUnread;
               return (
@@ -95,7 +94,7 @@ export function MobileHub() {
                 </Link>
               );
             })}
-            {!isLoading && items.length === 0 && <p className="py-6 text-center text-sm text-muted">No conversations yet.</p>}
+            {!isLoading && !isError && items.length === 0 && <p className="py-6 text-center text-sm text-muted">No conversations yet.</p>}
           </div>
         </section>
       </div>

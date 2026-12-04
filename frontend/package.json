@@ -13,7 +13,7 @@
     "start:prod": "next start -H 0.0.0.0 -p ${PORT:-3000}",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "PARITY_TARGET=mock NEXT_PUBLIC_USE_MOCK=true vitest run lib/config.test.ts lib/api/*.test.ts",
+    "test": "PARITY_TARGET=mock NEXT_PUBLIC_USE_MOCK=true vitest run lib/config.test.ts lib/api/*.test.ts features/dm/MessagesPanel.test.tsx",
     "test:e2e": "NEXT_PUBLIC_USE_MOCK=true NEXT_DIST_DIR=.next-e2e next build && NEXT_PUBLIC_USE_MOCK=true NEXT_DIST_DIR=.next-e2e next start -p ${PORT:-3100}",
     "analyze": "ANALYZE=true next build"
   },
@@ -22,12 +22,12 @@
     "@square/shared": "workspace:*",
     "@tanstack/react-query": "^5.62.0",
     "clsx": "^2.1.1",
-    "unicode-emoji-json": "^0.9.0",
     "lucide-react": "^1.77.0",
     "next": "15.5.29",
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "react-hook-form": "^7.54.0",
+    "unicode-emoji-json": "^0.9.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -40,6 +40,7 @@
     "eslint": "^9.16.0",
     "eslint-config-next": "15.5.29",
     "eslint-plugin-security": "^3.0.1",
+    "jsdom": "^31.0.1",
     "postcss": "^8.4.49",
     "prettier": "^3.3.0",
     "prettier-plugin-tailwindcss": "^0.6.0",

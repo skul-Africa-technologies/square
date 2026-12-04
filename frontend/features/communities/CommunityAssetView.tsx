@@ -18,6 +18,7 @@ import { applyReactionCount, config, normalizeReactionEmoji, setMyReactionSummar
 import { Skeleton } from "@/components/ui/skeleton";
 import { HexBadge } from "@/components/ui/redesign";
 import { RoomHeader } from "@/components/shell/RoomHeader";
+import { QueryError } from "@/components/ui/query-error";
 import clsx from "clsx";
 import { ClientApiError } from "@/lib/api/errors";
 
@@ -45,7 +46,12 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   const searchRef = useRef<HTMLInputElement>(null);
 
   const { data: currentUser } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 60_000 });
-  const { data: communityDetail, isLoading: commLoading } = useQuery({
+  const {
+    data: communityDetail,
+    isLoading: commLoading,
+    isError: commError,
+    refetch: refetchCommunity,
+  } = useQuery({
     queryKey: ["community", community],
     queryFn: () => api.getCommunity(community),
     staleTime: 60_000,
@@ -59,7 +65,12 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   const canPost = currentAsset ? currentAsset.permissions.canPost.includes(myRole || "member") : false;
   const canRead = currentAsset ? currentAsset.permissions.canRead.includes(myRole || "member") : false;
 
-  const { data: posts, isLoading: postsLoading } = useQuery({
+  const {
+    data: posts,
+    isLoading: postsLoading,
+    isError: postsError,
+    refetch: refetchPosts,
+  } = useQuery({
     queryKey: ["posts", community, asset],
     queryFn: () => api.listPosts(requireAssetId()),
     staleTime: 10_000,
@@ -67,14 +78,24 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   });
   const mentionJump = useMentionJump("asset", currentAsset?.id || "", listRef, posts?.items?.length || 0, !!currentAsset);
 
-  const { data: items } = useQuery({
+  const {
+    data: items,
+    isLoading: itemsLoading,
+    isError: itemsError,
+    refetch: refetchItems,
+  } = useQuery({
     queryKey: ["items", community, asset],
     queryFn: () => api.listItems(requireAssetId()),
     staleTime: 30_000,
     enabled: !commLoading && !!currentAsset,
   });
 
-  const { data: projectsData } = useQuery({
+  const {
+    data: projectsData,
+    isLoading: projectsLoading,
+    isError: projectsError,
+    refetch: refetchProjects,
+  } = useQuery({
     queryKey: ["projects", community, asset],
     queryFn: () => api.listProjects(requireAssetId()),
     staleTime: 30_000,
@@ -218,6 +239,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   }
 
   if (commLoading) return <div className="flex h-full items-center justify-center"><Skeleton className="h-8 w-32" /></div>;
+  if (commError) return <div className="p-4"><QueryError message="Could not load this community." onRetry={() => { void refetchCommunity(); }} /></div>;
   if (!currentAsset) return <div className="flex h-full items-center justify-center p-8 text-center text-muted">Asset not found</div>;
   if (!canRead) return <div className="flex h-full items-center justify-center p-8 text-center text-muted">You don't have permission to view this asset.</div>;
 
@@ -280,9 +302,13 @@ export function CommunityAssetView({ community, asset }: { community: string; as
       }} className="relative min-h-0 flex-1 overflow-auto [overflow-anchor:auto]">
         {isChat || isFeed ? (
           <div className="p-3">
-            {postsLoading && <div className="space-y-2"><Skeleton className="h-14" /><Skeleton className="h-14" /></div>}
-            <ul className="divide-y divide-border/60">
-              {postsList.map((p, i) => {
+            {postsError ? (
+              <QueryError message="Could not load messages." onRetry={() => { void refetchPosts(); }} />
+            ) : (
+              <>
+                {postsLoading && <div className="space-y-2"><Skeleton className="h-14" /><Skeleton className="h-14" /></div>}
+                <ul className="divide-y divide-border/60">
+                  {postsList.map((p, i) => {
                 const prev = i > 0 ? postsList[i - 1] : null;
                 const showDay = !prev || dayLabel(prev.createdAt) !== dayLabel(p.createdAt);
                 const isGrouped = config.GROUP_CONSECUTIVE_MESSAGES && prev && !showDay && canGroup(prev, p);
@@ -309,33 +335,48 @@ export function CommunityAssetView({ community, asset }: { community: string; as
                   </li>
                 );
               })}
-              {!postsLoading && postsList.length === 0 && <p className="py-8 text-center text-sm text-muted">No messages yet.</p>}
-            </ul>
+                  {!postsLoading && postsList.length === 0 && <p className="py-8 text-center text-sm text-muted">No messages yet.</p>}
+                </ul>
+              </>
+            )}
           </div>
         ) : isList ? (
           <div className="p-3">
-            <ul className="space-y-2">
-              {itemsList.map(item => (
-                <li key={item.id} className="flex items-start gap-3 rounded-lg border bg-surface p-3">
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-hi text-[11px] font-semibold">{getInitials(item.createdBy ?? "") || "?"}</span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline gap-2">
-                      <span className="font-medium">{item.title}</span>
-                      <span className="text-[11px] text-muted">{relativeTime(item.createdAt, now)}</span>
+            {itemsError ? (
+              <QueryError message="Could not load items." onRetry={() => { void refetchItems(); }} />
+            ) : itemsLoading ? (
+              <div className="space-y-2"><Skeleton className="h-16" /><Skeleton className="h-16" /></div>
+            ) : (
+              <ul className="space-y-2">
+                {itemsList.map(item => (
+                  <li key={item.id} className="flex items-start gap-3 rounded-lg border bg-surface p-3">
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-hi text-[11px] font-semibold">{getInitials(item.createdBy ?? "") || "?"}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline gap-2">
+                        <span className="font-medium">{item.title}</span>
+                        <span className="text-[11px] text-muted">{relativeTime(item.createdAt, now)}</span>
+                      </div>
+                      {item.description && <p className="mt-0.5 text-sm text-text/90">{item.description}</p>}
+                      {item.date && <p className="mt-0.5 text-xs text-muted">📅 {new Date(item.date).toLocaleDateString()}</p>}
+                      {item.place && <p className="mt-0.5 text-xs text-muted">📍 {item.place}</p>}
+                      {item.link && <a href={item.link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs text-lime underline">Link</a>}
                     </div>
-                    {item.description && <p className="mt-0.5 text-sm text-text/90">{item.description}</p>}
-                    {item.date && <p className="mt-0.5 text-xs text-muted">📅 {new Date(item.date).toLocaleDateString()}</p>}
-                    {item.place && <p className="mt-0.5 text-xs text-muted">📍 {item.place}</p>}
-                    {item.link && <a href={item.link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs text-lime underline">Link</a>}
-                  </div>
-                </li>
-              ))}
-              {itemsList.length === 0 && <p className="py-8 text-center text-sm text-muted">No items yet.</p>}
-            </ul>
+                  </li>
+                ))}
+                {itemsList.length === 0 && <p className="py-8 text-center text-sm text-muted">No items yet.</p>}
+              </ul>
+            )}
           </div>
         ) : isBoard ? (
           <div className="p-3">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {projectsError ? (
+              <QueryError message="Could not load projects." onRetry={() => { void refetchProjects(); }} />
+            ) : projectsLoading ? (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"><Skeleton className="h-[200px]" /><Skeleton className="h-[200px]" /></div>
+            ) : projectsData?.length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted">No projects yet.</p>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {["Idea", "Building", "Launched"].map(status => (
                 <div key={status} className="rounded-xl border bg-surface p-3 min-h-[200px]">
                   <div className="flex items-center justify-between mb-2">
@@ -355,7 +396,8 @@ export function CommunityAssetView({ community, asset }: { community: string; as
                   </ul>
                 </div>
               ))}
-            </div>
+              </div>
+            )}
           </div>
         ) : (
           <div className="p-8 text-center text-muted">Asset view for {currentAsset.kind} coming soon.</div>
