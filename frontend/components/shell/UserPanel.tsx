@@ -10,6 +10,7 @@ import { clearSession } from "@/lib/session";
 import { useRouter } from "next/navigation";
 import { RobotAvatar } from "@/components/ui/redesign";
 import { Username } from "@/components/ui/Username";
+import { InstallButton } from "@/components/pwa/InstallProvider";
 
 export function UserPanel({ onOpenProfile, className }: { onOpenProfile?: () => void; className?: string }) {
   const qc = useQueryClient();
@@ -75,6 +76,7 @@ export function UserPanel({ onOpenProfile, className }: { onOpenProfile?: () => 
             <PresenceDot status="offline" /> Appear offline
           </button>
           <div className="my-1 h-px bg-border" />
+          <InstallButton variant="menu" onActivate={() => setOpen(false)} />
           <Link href="/settings" prefetch={false} role="menuitem" className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-surface-hi">Settings</Link>
           {onOpenProfile && <button type="button" role="menuitem" onClick={() => { setOpen(false); onOpenProfile(); }} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-surface-hi">Profile</button>}
           <button type="button" role="menuitem" onClick={async () => { setOpen(false); await clearSession(); router.replace("/login"); }} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-surface-hi">Log out</button>

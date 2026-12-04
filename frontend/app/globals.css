@@ -170,12 +170,7 @@ body { @apply bg-bg text-text font-body antialiased; }
   animation: pwa-fade 150ms ease-out;
 }
 .install-square-button {
-  position: fixed;
   z-index: 20;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  left: 50%;
-  width: min(360px, calc(100vw - 48px));
-  transform: translateX(-50%);
 }
 .install-square-button:focus-visible { outline: 2px solid var(--blue-strong); outline-offset: 3px; }
 .install-sheet-overlay {
@@ -186,10 +181,6 @@ body { @apply bg-bg text-text font-body antialiased; }
 @keyframes pwa-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @media (min-width: 768px) {
   .pwa-update-card { top: auto; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 20px); left: auto; width: min(410px, calc(100vw - 40px)); }
-}
-@media (min-width: 1024px) { .install-square-button { left: 75%; } }
-@media (max-width: 767px) {
-  .install-square-button-android { bottom: max(72px, calc(env(safe-area-inset-bottom) + 48px)); }
 }
 .pwa-update-card.pwa-fade-out { animation: pwa-fade-out 150ms ease-in forwards; }
 @media (prefers-reduced-motion: reduce) {
