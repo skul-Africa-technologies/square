@@ -60,6 +60,22 @@ ON CONFLICT (id) DO UPDATE SET
   verified_student = EXCLUDED.verified_student,
   date_of_birth = EXCLUDED.date_of_birth,
   deleted_at = NULL;
+INSERT INTO identity.accounts (id, email)
+VALUES ('parity-settings', 'settings@example.com')
+ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email;
+INSERT INTO users.profiles (
+  id, username, display_name, school_id, school_name, education_status, verified_student, date_of_birth
+)
+VALUES ('parity-settings', 'settings-member', 'Settings Member', 'fut-minna', 'FUT Minna', 'student', false, '2000-01-01')
+ON CONFLICT (id) DO UPDATE SET
+  username = EXCLUDED.username,
+  display_name = EXCLUDED.display_name,
+  school_id = EXCLUDED.school_id,
+  school_name = EXCLUDED.school_name,
+  education_status = EXCLUDED.education_status,
+  verified_student = EXCLUDED.verified_student,
+  date_of_birth = EXCLUDED.date_of_birth,
+  deleted_at = NULL;
 INSERT INTO communities.communities (id, slug, name, blurb, category, school_name, avatar)
 VALUES ('parity-community', 'parity-community', 'Parity Community', 'Parity fixture', 'Web2', 'FUT Minna', 'PC')
 ON CONFLICT (id) DO UPDATE SET deleted_at = NULL;

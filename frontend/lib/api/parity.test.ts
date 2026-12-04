@@ -99,7 +99,7 @@ describe(`API parity (${target ?? "unset"})`, () => {
   });
 
   it("persists the discoverability preference in settings", async () => {
-    await signIn("amaka@example.com");
+    await signIn(target === "real" ? "settings@example.com" : "amaka@example.com");
     const initial = await api.getSettings();
     const next = await api.updateSettings({ discoverable: !initial.discoverable });
 
