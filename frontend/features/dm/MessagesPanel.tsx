@@ -12,6 +12,7 @@ import { CountBadge, RobotAvatar } from "@/components/ui/redesign";
 import { BadgeCorner } from "@/components/ui/badge";
 import { Username } from "@/components/ui/Username";
 import { QueryError } from "@/components/ui/query-error";
+import { Skeleton } from "@/components/ui/skeleton";
 import clsx from "clsx";
 
 export function MessagesPanel() {
@@ -26,8 +27,6 @@ export function MessagesPanel() {
     queryFn: () => api.listConversations(),
     staleTime: 10_000,
     refetchInterval: (query) => query.state.error !== null ? false : 20_000,
-    refetchOnWindowFocus: (query) =>
-      query.state.error !== null && Date.now() - query.state.errorUpdatedAt >= 30_000,
   });
   const items = data || [];
   const selectedId = pathname.startsWith("/dm/") ? pathname.split("/")[2] : undefined;
@@ -84,11 +83,11 @@ export function MessagesPanel() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto px-2 pb-2">
-        {isLoading && <div className="px-2 py-2 text-sm text-muted">Loading…</div>}
+        {isLoading && <div className="space-y-2 px-2 py-2"><Skeleton className="h-16" /><Skeleton className="h-16" /></div>}
         {isError && <div className="px-2 py-2"><QueryError message="Could not load messages." onRetry={() => refetch()} /></div>}
         {!isLoading && !isError && items.length === 0 && <div className="px-2 py-2 text-sm text-muted">No conversations yet.</div>}
         <div className="space-y-0.5">
-          {items.map(c => {
+          {!isError && items.map(c => {
             const unread = c.unreadCount > 0;
             return (
               <div key={c.id} className="relative">

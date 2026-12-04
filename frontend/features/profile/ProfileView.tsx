@@ -12,6 +12,9 @@ import type { Profile } from "@/lib/api/types";
 import clsx from "clsx";
 import { RankBadge } from "@/components/rank/RankBadge";
 import { Username } from "@/components/ui/Username";
+import { QueryError } from "@/components/ui/query-error";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ClientApiError } from "@/lib/api/errors";
 
 const HEX_POINTS = "26,3 49,16 49,42 26,55 3,42 3,16";
 
@@ -233,7 +236,7 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });
   const isOwn = mode ? mode === "own" : me ? clean.toLowerCase() === me.username.toLowerCase() : clean === "amaka-eze";
 
-  const { data, isLoading, error } = useQuery({ queryKey: ["profile", clean], queryFn: () => api.getProfile(clean), staleTime: 300_000, enabled: !!clean });
+  const { data, isLoading, error, refetch } = useQuery({ queryKey: ["profile", clean], queryFn: () => api.getProfile(clean), staleTime: 300_000, enabled: !!clean });
   const rankKey = data?.rank ?? (isOwn ? me?.rank : undefined);
 
   const peopleQuery = useQuery({
@@ -275,7 +278,11 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
   };
 
   if (isLoading) return <ProfileSkeleton />;
-  if (error || !data) return <ProfileNotFound />;
+  if (error) {
+    if (error instanceof ClientApiError && error.status === 404) return <ProfileNotFound />;
+    return <QueryError message="Could not load this profile." onRetry={() => { void refetch(); }} />;
+  }
+  if (!data) return <ProfileNotFound />;
 
   const relations = data.relations || { blocked: false, blockedBy: false, inCommonCount: 0 };
   const canMessage = !relations.blocked && !relations.blockedBy;
@@ -479,7 +486,13 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
           )}
 
           {tab === "people" && (
-            peopleQuery.data && peopleQuery.data.length > 0 ? (
+            peopleQuery.isLoading ? (
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+                {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16 rounded-xl" />)}
+              </div>
+            ) : peopleQuery.isError ? (
+              <QueryError message="Could not load people." onRetry={() => { void peopleQuery.refetch(); }} />
+            ) : peopleQuery.data && peopleQuery.data.length > 0 ? (
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
                 {peopleQuery.data.map((p) => (
                   <Link key={p.id} href={`/u/${p.username}`} className="flex items-center gap-2 rounded-xl p-2.5" style={{ background: "var(--profile-card)", border: "1px solid var(--profile-line)" }}>

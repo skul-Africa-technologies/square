@@ -11,6 +11,7 @@ import { useBack } from "@/lib/navigation";
 import { RobotAvatar, HexBadge } from "@/components/ui/redesign";
 import { Badge } from "@/components/ui/badge";
 import clsx from "clsx";
+import { QueryError } from "@/components/ui/query-error";
 
 type Chip = { label: string; types: string[] };
 const FILTER_CHIPS: Chip[] = [
@@ -89,14 +90,24 @@ export function SearchScreen() {
   const { data: blocked } = useQuery({ queryKey: ["blocked"], queryFn: () => api.listBlocked(), staleTime: 60_000 });
   const blockedNames = useMemo(() => new Set((blocked || []).map(b => b.username)), [blocked]);
 
-  const { data: suggested, isLoading: suggestedLoading } = useQuery({
+  const {
+    data: suggested,
+    isLoading: suggestedLoading,
+    isError: suggestedError,
+    refetch: refetchSuggested,
+  } = useQuery({
     queryKey: ["search-suggested"],
     queryFn: () => api.searchSuggested(),
     enabled: term.length === 0,
     staleTime: 300_000,
   });
 
-  const { data: results, isFetching } = useQuery({
+  const {
+    data: results,
+    isFetching,
+    isError: resultsError,
+    refetch: refetchResults,
+  } = useQuery({
     queryKey: ["search", term, chip],
     queryFn: () => api.search(term),
     enabled: term.length >= 2,
@@ -329,6 +340,8 @@ export function SearchScreen() {
               <h2 className="px-4 pb-1 text-[12px] font-semibold uppercase tracking-wide text-muted">Suggested</h2>
               {suggestedLoading ? (
                 <div className="space-y-0 px-4 py-2">{[1, 2, 3].map(i => <div key={i} className="mb-2 h-[60px] animate-pulse rounded-lg bg-[#18211c]" />)}</div>
+              ) : suggestedError ? (
+                <div className="px-4"><QueryError message="Could not load suggestions." onRetry={() => { void refetchSuggested(); }} /></div>
               ) : (
                 <>
                   <ul role="list" className="divide-y divide-[#222c27]">
@@ -351,7 +364,11 @@ export function SearchScreen() {
           <div className="space-y-2 px-4 py-2">{[1, 2, 3, 4].map(i => <div key={i} className="h-[60px] animate-pulse rounded-lg bg-[#18211c]" />)}</div>
         )}
 
-        {term.length >= 2 && !isFetching && total === 0 && (
+        {term.length >= 2 && resultsError && !isFetching && (
+          <div className="px-4 py-2"><QueryError message="Could not load search results." onRetry={() => { void refetchResults(); }} /></div>
+        )}
+
+        {term.length >= 2 && !isFetching && !resultsError && total === 0 && (
           <div className="flex flex-col items-center px-6 py-16 text-center">
             <HexBadge label="?" initials="?" size={40} />
             <p className="mt-4 text-[13px] text-text">No results for “{term}”</p>
@@ -359,7 +376,7 @@ export function SearchScreen() {
           </div>
         )}
 
-        {term.length >= 2 && !isFetching && total > 0 && groups.map(g => section(g.title, g.items, chip === "All", g.count))}
+        {term.length >= 2 && !isFetching && !resultsError && total > 0 && groups.map(g => section(g.title, g.items, chip === "All", g.count))}
       </div>
     </div>
   );

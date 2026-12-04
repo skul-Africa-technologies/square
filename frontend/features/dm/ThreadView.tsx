@@ -223,7 +223,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
         {isLoading && <Skeleton className="h-24" />}
         {isError && <QueryError message="Could not load messages." onRetry={() => refetch()} />}
         {!isLoading && !isError && items.length === 0 && <p className="text-sm text-muted px-2">No messages yet.</p>}
-        {items.map((m, i) => {
+        {!isError && items.map((m, i) => {
           const prev = i > 0 ? items[i - 1] : null;
           const showDay = !prev || dayLabel(prev.createdAt) !== dayLabel(m.createdAt);
           const isGrouped = grouped && prev && !showDay && canGroup(prev, m);

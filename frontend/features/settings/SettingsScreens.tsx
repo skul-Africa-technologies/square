@@ -690,6 +690,7 @@ export function EditProfilePage() {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { isDirty },
   } = useForm<{ displayName: string; bio: string }>({
     defaultValues: { displayName: me?.displayName || '', bio: me?.bio || '' },
@@ -697,7 +698,7 @@ export function EditProfilePage() {
   useEffect(() => {
     reset({ displayName: me?.displayName || '', bio: me?.bio || '' });
   }, [me, reset]);
-  const [bio, setBio] = useState(me?.bio || '');
+  const bio = watch('bio') || '';
   const save = useMutation({
     mutationFn: (v: { displayName: string; bio: string }) => api.updateMe(v),
     onSuccess: async () => {
@@ -717,9 +718,7 @@ export function EditProfilePage() {
             <Field label={`Bio (${bio.length}/160)`}>
               <textarea
                 {...register('bio')}
-                value={bio}
                 maxLength={160}
-                onChange={(e) => setBio(e.target.value)}
                 className={inputCls + ' h-24 py-2'}
               />
             </Field>

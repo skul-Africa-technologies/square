@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ASSET_CATEGORY_ORDER, getAssetCatalogEntry, type Asset, type AssetCategory, type AssetCatalogEntry, type CommunityDetail } from "@square/shared";
 import { Button } from "@/components/ui/button";
+import { QueryError } from "@/components/ui/query-error";
+import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { AssetKindIcon } from "./AssetKindIcon";
 import clsx from "clsx";
@@ -28,7 +30,7 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
   const [optimisticKeys, setOptimisticKeys] = useState<Set<string>>(() => new Set());
   const [lastAdded, setLastAdded] = useState<Asset | null>(null);
   const [highlightedCategory, setHighlightedCategory] = useState<AssetCategory | undefined>(initialCategory);
-  const { data: catalog, isLoading } = useQuery({
+  const { data: catalog, isLoading, isError, refetch } = useQuery({
     queryKey: ["asset-catalog"],
     queryFn: () => api.getAssetCatalog(),
     staleTime: 60_000,
@@ -211,9 +213,10 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
             />
           </div>
           <div className="max-h-[60dvh] overflow-y-auto p-3">
-            {isLoading && <p className="p-4 text-sm text-muted">Loading catalog…</p>}
-            {!isLoading && visibleByCategory.length === 0 && <p className="p-4 text-center text-sm text-muted">No suggestions match your search.</p>}
-            {visibleByCategory.map(({ category, entries: categoryEntries }) => (
+            {isLoading && <div className="space-y-2 p-4"><Skeleton className="h-14" /><Skeleton className="h-14" /><Skeleton className="h-14" /></div>}
+            {isError && <QueryError message="Could not load asset suggestions." onRetry={() => { void refetch(); }} />}
+            {!isLoading && !isError && visibleByCategory.length === 0 && <p className="p-4 text-center text-sm text-muted">No suggestions match your search.</p>}
+            {!isError && visibleByCategory.map(({ category, entries: categoryEntries }) => (
               <section
                 key={category}
                 ref={(element) => { if (element) sectionRefs.current.set(category, element); else sectionRefs.current.delete(category); }}

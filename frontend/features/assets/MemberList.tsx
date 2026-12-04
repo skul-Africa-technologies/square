@@ -10,6 +10,9 @@ import type { CommunityMember } from "@square/shared";
 import { PresenceDot } from "@/components/shell/PresenceDot";
 import clsx from "clsx";
 import { Username } from "@/components/ui/Username";
+import { QueryError } from "@/components/ui/query-error";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Empty } from "@/components/ui/empty";
 
 function roleChip(role: CommunityMember["role"]) {
   if (role === "owner") return <span className="rounded bg-lime-tint px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-lime">Owner</span>;
@@ -32,7 +35,7 @@ export function MemberList({ communityId, onClose }: { communityId: string; onCl
   const qc = useQueryClient();
   const [selected, setSelected] = useState<CommunityMember | null>(null);
   const [showOffline, setShowOffline] = useState(false);
-  const { data, isLoading } = useQuery({ queryKey: ["members", communityId], queryFn: () => api.listCommunityMembers(communityId), staleTime: 300_000 }); // PROPOSED
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["members", communityId], queryFn: () => api.listCommunityMembers(communityId), staleTime: 300_000 }); // PROPOSED
 
   async function message(username: string) {
     const c = await api.getOrCreateConversation(username); // PROPOSED
@@ -58,9 +61,11 @@ export function MemberList({ communityId, onClose }: { communityId: string; onCl
         <button type="button" onClick={onClose} aria-label="Hide members" className="flex h-6 w-6 items-center justify-center rounded text-muted hover:bg-surface hover:text-text">×</button>
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-2">
-        {isLoading && <p className="px-2 py-2 text-sm text-muted">Loading…</p>}
-        {data && (
+        {isLoading && <div className="space-y-2 px-2 py-2"><Skeleton className="h-9" /><Skeleton className="h-9" /><Skeleton className="h-9" /></div>}
+        {isError && <QueryError message="Could not load members." onRetry={() => { void refetch(); }} />}
+        {data && !isError && (
           <>
+            {data.owners.length + data.moderators.length + data.online.length + data.offline.length === 0 && <Empty title="No members yet" />}
             <Group title="Owners" count={data.owners.length}>{data.owners.map(m => <Row key={m.id} m={m} />)}</Group>
             <Group title="Moderators" count={data.moderators.length}>{data.moderators.map(m => <Row key={m.id} m={m} />)}</Group>
             <Group title="Online" count={data.online.length}>{data.online.map(m => <Row key={m.id} m={m} />)}</Group>

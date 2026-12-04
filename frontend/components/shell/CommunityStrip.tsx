@@ -98,8 +98,6 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
     queryFn: () => api.unreadCount(),
     staleTime: 5_000,
     refetchInterval: (query) => query.state.error !== null ? false : 15_000,
-    refetchOnWindowFocus: (query) =>
-      query.state.error !== null && Date.now() - query.state.errorUpdatedAt >= 30_000,
   });
   // Shared with UserPanel/ProfileView — no extra request.
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });

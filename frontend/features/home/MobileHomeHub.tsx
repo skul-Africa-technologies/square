@@ -13,6 +13,7 @@ import clsx from "clsx";
 import { AngleButton, CountBadge, HexBadge, RobotAvatar } from "@/components/ui/redesign";
 import { BadgeCorner } from "@/components/ui/badge";
 import { QueryError } from "@/components/ui/query-error";
+import { Skeleton } from "@/components/ui/skeleton";
 import { HomeFamily } from "./HomeFamily";
 
 export const MOBILE_HOME_DEFAULT = "discover" as const;
@@ -146,8 +147,6 @@ export function MobileHomeHub() {
     queryFn: () => api.listConversations(),
     staleTime: 10_000,
     refetchInterval: (query) => query.state.error !== null ? false : 20_000,
-    refetchOnWindowFocus: (query) =>
-      query.state.error !== null && Date.now() - query.state.errorUpdatedAt >= 30_000,
   });
   const { data: discover, isLoading: discoverLoading, isError: discoverError, refetch: discoverRefetch } = useQuery({
     queryKey: ["discover"],
@@ -673,7 +672,7 @@ function MobileMessagesView({
 }) {
   return (
     <div className="space-y-6 pb-24">
-      {recent.length > 0 && (
+      {!isError && recent.length > 0 && (
         <section aria-label="Recent conversations" className="space-y-2">
           <div className="flex items-center justify-between">
             <h2 className="text-[11px] font-semibold uppercase tracking-wide text-muted">Recent</h2>
@@ -699,10 +698,10 @@ function MobileMessagesView({
 
       <section aria-label="Conversations">
         <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">Direct Messages</h2>
-        {isLoading && <p className="py-3 text-sm text-muted">Loading…</p>}
+        {isLoading && <div className="space-y-2 py-3"><Skeleton className="h-14" /><Skeleton className="h-14" /><Skeleton className="h-14" /></div>}
         {isError && <QueryError message="Could not load messages." onRetry={onRetry} />}
         <div className="divide-y divide-border/60">
-          {items.map((c: any, i: number) => {
+          {!isError && items.map((c: any, i: number) => {
             const unread = c.unreadCount > 0;
             const highlight = i === firstUnread;
             return (
@@ -730,7 +729,7 @@ function MobileMessagesView({
               </Link>
             );
           })}
-          {!isLoading && items.length === 0 && (
+          {!isLoading && !isError && items.length === 0 && (
             <p className="py-6 text-center text-sm text-muted">No conversations yet.</p>
           )}
         </div>

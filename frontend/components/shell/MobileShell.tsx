@@ -65,8 +65,6 @@ export function MobileShell({ children }: { children: ReactNode }) {
     queryFn: () => api.unreadCount(),
     staleTime: 5_000,
     refetchInterval: (query) => query.state.error !== null ? false : 15_000,
-    refetchOnWindowFocus: (query) =>
-      query.state.error !== null && Date.now() - query.state.errorUpdatedAt >= 30_000,
   });
 
   const offset = open ? stripW : dragOffset;

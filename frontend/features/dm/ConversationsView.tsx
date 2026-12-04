@@ -15,8 +15,6 @@ export function ConversationsView({ compact }: { compact?: boolean }) {
     queryFn: () => api.listConversations(),
     staleTime: 10_000,
     refetchInterval: (query) => query.state.error !== null ? false : 20_000,
-    refetchOnWindowFocus: (query) =>
-      query.state.error !== null && Date.now() - query.state.errorUpdatedAt >= 30_000,
   });
   if (isLoading) return <div className="p-4 space-y-2"><Skeleton className="h-16" /><Skeleton className="h-16" /></div>;
   if (isError) return <div className={compact ? "p-2" : "p-4 max-w-3xl mx-auto"}><QueryError message="Could not load messages." onRetry={() => refetch()} /></div>;

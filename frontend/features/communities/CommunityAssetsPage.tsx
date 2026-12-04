@@ -7,6 +7,8 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { ADD_ASSET_ROLES, ASSET_CATEGORY_ORDER, getAssetCatalogEntry, getInitials, plural, type AssetCategory, type Role } from "@square/shared";
 import { Skeleton } from "@/components/ui/skeleton";
+import { QueryError } from "@/components/ui/query-error";
+import { Empty } from "@/components/ui/empty";
 import { AddAssetDialog } from "@/features/assets/AddAssetDialog";
 import { AssetRowActions } from "@/features/assets/AssetRowActions";
 import { UnreadBadge } from "@/components/messages/UnreadBadge";
@@ -16,7 +18,7 @@ import { ChevronDown, Globe2, LockKeyhole, Plus, Share2 } from "lucide-react";
 export default function CommunityAssetsPage({ community }: { community: string }) {
   const router = useRouter();
 
-  const { data: detail, isLoading } = useQuery({
+  const { data: detail, isLoading, isError, refetch } = useQuery({
     queryKey: ["community", community],
     queryFn: () => api.getCommunity(community),
     staleTime: 60_000,
@@ -35,7 +37,9 @@ export default function CommunityAssetsPage({ community }: { community: string }
   }, []);
 
   if (isLoading) return <AssetsSkeleton />;
+  if (isError) return <div className="p-4"><QueryError message="Could not load this community." onRetry={() => { void refetch(); }} /></div>;
   if (!detail) return <div className="p-4 text-center text-muted">Community not found</div>;
+  if (detail.assets.length === 0) return <Empty title="No assets yet" hint="Add an asset to get started." />;
 
   const comm = detail.community;
   const myRole = comm.role ?? null;

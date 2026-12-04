@@ -145,7 +145,10 @@ function requestHeaders(init?: RequestInit) {
   return { method, headers };
 }
 
-const REQUEST_TIMEOUT_MS = Number(process.env.NEXT_PUBLIC_REQUEST_TIMEOUT_MS) || 20_000;
+const configuredRequestTimeout = Number(process.env.NEXT_PUBLIC_REQUEST_TIMEOUT_MS);
+const REQUEST_TIMEOUT_MS = Number.isFinite(configuredRequestTimeout) && configuredRequestTimeout > 0
+  ? Math.min(configuredRequestTimeout, 10_000)
+  : 10_000;
 const MAX_GET_RETRIES = 3;
 const inFlightGetRequests = new Map<string, Promise<unknown>>();
 
@@ -157,9 +160,17 @@ const retryDelay = (attempt: number) =>
 async function performRequest(path: string, init?: RequestInit) {
   const { method, headers } = requestHeaders(init);
   const maxAttempts = method === 'GET' ? MAX_GET_RETRIES + 1 : 1;
+  const deadline = Date.now() + REQUEST_TIMEOUT_MS;
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      throw new ClientApiError({
+        code: 'timeout',
+        message: `Request timed out after ${REQUEST_TIMEOUT_MS / 1000}s`,
+      });
+    }
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), remaining);
     try {
       const response = await fetch(`${appConfig.apiUrl}${path}`, {
         ...init,
@@ -177,13 +188,13 @@ async function performRequest(path: string, init?: RequestInit) {
       }
       return response;
     } catch (error: unknown) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        throw new ClientApiError({
+          code: 'timeout',
+          message: `Request timed out after ${REQUEST_TIMEOUT_MS / 1000}s`,
+        });
+      }
       if (attempt === maxAttempts - 1) {
-        if (error instanceof DOMException && error.name === 'AbortError') {
-          throw new ClientApiError({
-            code: 'timeout',
-            message: `Request timed out after ${REQUEST_TIMEOUT_MS / 1000}s`,
-          });
-        }
         throw new ClientApiError({ code: 'network', message: 'Cannot reach the server' });
       }
       await retryDelay(attempt);
