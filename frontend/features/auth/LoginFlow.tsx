@@ -316,7 +316,6 @@ export function LoginFlow({
           )}
         </div>
       </div>
-      {(step === 'email' || step === 'no-account') && <InstallButton />}
     </div>
   );
 }
@@ -358,6 +357,7 @@ function GoogleStep({ mode, onContinue }: { mode: Mode; onContinue: () => void }
         </svg>
         Continue with Google
       </Button>
+      <InstallButton />
     </section>
   );
 }

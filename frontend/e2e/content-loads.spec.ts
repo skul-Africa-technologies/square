@@ -22,7 +22,7 @@ for (const vp of VIEWPORTS) {
 
     for (const route of ROUTES) {
       test(`${route} shows content, no skeleton after 3s`, async ({ page }) => {
-        await page.goto(route, { waitUntil: "domcontentloaded" });
+        await page.goto(route, { waitUntil: "networkidle" });
         await page.waitForTimeout(3000);
 
         const state = await page.evaluate(() => ({
