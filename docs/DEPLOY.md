@@ -48,6 +48,7 @@ Configure the service to build from the repository root:
 - **Build command:** `pnpm build`
 - **Start command:** `pnpm start`
 - **Port:** `PORT` (the server binds to `0.0.0.0`; defaults to `3000`)
+- **Node heap:** the frontend start scripts set `NODE_OPTIONS=--max-old-space-size=384` to cap V8 old-space; this is a heap cap, not an RSS/container-memory cap.
 - **Environment variables:**
   - `NEXT_PUBLIC_USE_MOCK=true` for the frontend mock API when no backend is deployed.
   - `NEXT_PUBLIC_USE_MOCK=false` to use the gateway through the same-origin `/api` proxy.
