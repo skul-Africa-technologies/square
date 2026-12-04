@@ -15,6 +15,7 @@ services:
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
       AUTH_CODE_PEPPER: ${AUTH_CODE_PEPPER:-}
+      AUTH_DEV_BYPASS: ${AUTH_DEV_BYPASS:-false}
       AUTH_TEST_MODE: ${AUTH_TEST_MODE:-false}
     ports:
       - "${GATEWAY_HOST_PORT:-4000}:4000"
