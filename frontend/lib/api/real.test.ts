@@ -65,6 +65,34 @@ describe("realApi session refresh", () => {
     expect(replace).toHaveBeenCalledWith("/login");
   });
 
+  it("keeps authenticated responses working when lifecycle browser APIs are unavailable", async () => {
+    vi.stubGlobal("window", { localStorage: { getItem: () => null, setItem: vi.fn() } });
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response("[]", {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Square-Access-Expires-At": String(Date.now() + 15 * 60 * 1000),
+        },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(realApi.listCommunityAssets("community-1")).resolves.toEqual([]);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("preserves the refresh 401 when the test runtime has no location object", async () => {
+    vi.stubGlobal("window", { localStorage: { getItem: () => null, setItem: vi.fn() } });
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(401, { error: { code: "TOKEN_EXPIRED", message: "Expired" } }))
+      .mockResolvedValueOnce(jsonResponse(401, { error: { code: "SESSION_EXPIRED", message: "Expired" } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(realApi.listConversations()).rejects.toMatchObject({ status: 401 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("does not redirect to login when refresh has a network failure", async () => {
     const replace = vi.fn();
     vi.stubGlobal("window", {

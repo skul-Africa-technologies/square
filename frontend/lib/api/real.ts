@@ -86,7 +86,14 @@ function changedRefreshStateResult(state: string): boolean {
 
 function redirectToLogin(): void {
   if (typeof window === 'undefined') return;
-  if (!window.location.pathname.startsWith('/login')) window.location.replace('/login');
+  const location = window.location;
+  if (
+    typeof location?.pathname === 'string' &&
+    typeof location.replace === 'function' &&
+    !location.pathname.startsWith('/login')
+  ) {
+    location.replace('/login');
+  }
 }
 
 function scheduleRefreshAt(timestamp: number): void {
@@ -111,16 +118,19 @@ function refreshIfDue(): void {
     .catch(() => scheduleRefreshAt(Date.now() + 30_000));
 }
 
-function installRefreshLifecycle(): void {
-  if (refreshLifecycleInstalled || typeof window === 'undefined') return;
+function installRefreshLifecycle(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (refreshLifecycleInstalled) return true;
+  if (typeof window.addEventListener !== 'function') return false;
   refreshLifecycleInstalled = true;
   window.addEventListener('focus', refreshIfDue);
   window.addEventListener('online', refreshIfDue);
-  if (typeof document !== 'undefined') {
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') refreshIfDue();
     });
   }
+  return true;
 }
 
 function requestHeaders(init?: RequestInit) {
@@ -161,8 +171,9 @@ async function performRequest(path: string, init?: RequestInit) {
       });
       const expiry = Number(response.headers.get('x-square-access-expires-at'));
       if (Number.isFinite(expiry) && expiry > Date.now()) {
-        installRefreshLifecycle();
-        scheduleRefreshAt(expiry - ACCESS_REFRESH_LEAD_MS);
+        if (installRefreshLifecycle()) {
+          scheduleRefreshAt(expiry - ACCESS_REFRESH_LEAD_MS);
+        }
       }
       return response;
     } catch (error: unknown) {
