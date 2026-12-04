@@ -4,5 +4,9 @@
   "/(app)/dm/page": "app/(app)/dm/page.js",
   "/(app)/messages/page": "app/(app)/messages/page.js",
   "/(app)/dm/[conversationId]/page": "app/(app)/dm/[conversationId]/page.js",
+  "/(app)/settings/page": "app/(app)/settings/page.js",
+  "/(app)/c/[community]/[asset]/page": "app/(app)/c/[community]/[asset]/page.js",
+  "/(app)/profile/page": "app/(app)/profile/page.js",
+  "/(app)/u/[username]/page": "app/(app)/u/[username]/page.js",
   "/(app)/c/[community]/page": "app/(app)/c/[community]/page.js"
 }
