@@ -1,15 +1,11 @@
-import { execFileSync } from "node:child_process";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { relative, resolve, sep } from "node:path";
+import { resolveBuildCommit } from "./build-version.mjs";
 
 const frontend = process.cwd();
 const staticDirectory = resolve(frontend, process.env.NEXT_DIST_DIR || ".next", "static");
 const packageJson = JSON.parse(await readFile(resolve(frontend, "package.json"), "utf8"));
-const commit = process.env.GIT_COMMIT?.slice(0, 7) ||
-  execFileSync("git", ["rev-parse", "--short=7", "HEAD"], {
-    cwd: resolve(frontend, ".."),
-    encoding: "utf8",
-  }).trim();
+const commit = resolveBuildCommit(resolve(frontend, ".."));
 const appVersion = `${packageJson.version}+${commit}`;
 const assets = [];
 const avatarDirectory = resolve(frontend, "public/avatars");

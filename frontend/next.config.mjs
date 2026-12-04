@@ -1,12 +1,11 @@
 import { createRequire } from "node:module";
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { resolveBuildCommit } from "../scripts/build-version.mjs";
 
 const require = createRequire(import.meta.url);
 const frontendPackage = JSON.parse(readFileSync(resolve(import.meta.dirname, "package.json"), "utf8"));
-const commit = process.env.GIT_COMMIT?.slice(0, 7) ||
-  execFileSync("git", ["rev-parse", "--short=7", "HEAD"], { cwd: resolve(import.meta.dirname, ".."), encoding: "utf8" }).trim();
+const commit = resolveBuildCommit(resolve(import.meta.dirname, ".."));
 const appVersion = `${frontendPackage.version}+${commit}`;
 
 const csp = [
