@@ -429,7 +429,11 @@ export function NewSchoolCard({ students }: { students: StudentPerson[] }) {
         )}
       </div>
       <div className="new-school-grid" role="list" style={{ padding: 16, gap: 12 }}>
-        {shown.map(s => {
+        {shown.length === 0 ? (
+          <div style={{ ...ROW, color: "var(--muted)", fontSize: 13 }}>
+            No one new yet. Check back soon.
+          </div>
+        ) : shown.map(s => {
           const done = sent.has(s.id);
           return (
             <div

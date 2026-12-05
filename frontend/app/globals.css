@@ -77,7 +77,7 @@ body { @apply bg-bg text-text font-body antialiased; }
   input, textarea, select { font-size: max(16px, 1em); }
   .mobile-shell {
     box-sizing: border-box;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   }
   .shell-grid {
     box-sizing: border-box;
@@ -713,6 +713,19 @@ body { @apply bg-bg text-text font-body antialiased; }
   background: var(--panel);
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
+}
+.mobile-sheet[data-mobile-user-bar="true"] {
+  padding-bottom: 0;
+}
+.mobile-sheet-content[data-mobile-dashboard="true"] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.mobile-sheet-content[data-mobile-dashboard="true"] > [data-route-screen] {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
 }
 .mobile-sheet-header {
   flex-shrink: 0;

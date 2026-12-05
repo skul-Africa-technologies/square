@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { getInitials } from "@square/shared";
 import { useBack } from "@/lib/navigation";
 import { CommunityStrip } from "./CommunityStrip";
+import { MobileUserBar } from "./MobileUserBar";
 import {
   STRIP_ANIMATION_MS,
   STRIP_EXPAND_GESTURE,
@@ -38,6 +39,9 @@ export function MobileShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const back = useBack();
   const isRoom = isRoomRoute(pathname);
+  const hasComposer = /^\/dm\/[^/]+(?:\/|$)/.test(pathname) || /^\/c\/[^/]+\/[^/]+(?:\/|$)/.test(pathname);
+  const showUserBar = !hasComposer;
+  const isMobileDashboard = pathname === "/home" || pathname === "/dm" || pathname === "/messages" || pathname === "/inbox";
 
   const [open, setOpen] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
@@ -222,6 +226,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
       <div
         className="mobile-sheet"
         data-testid="mobile-sheet"
+        data-mobile-user-bar={showUserBar ? "true" : undefined}
         style={
           isRoom
             ? {
@@ -235,7 +240,14 @@ export function MobileShell({ children }: { children: ReactNode }) {
         }
       >
         <RoomShellContext.Provider value={{ openStrip, back, unreadCount, switcherInitials, switcherLabel }}>
-          <div className="mobile-sheet-content min-h-0 flex-1 overflow-y-auto"><PageTransition>{children}</PageTransition></div>
+          <div
+            className="mobile-sheet-content min-h-0 flex-1 overflow-y-auto"
+            data-mobile-dashboard={isMobileDashboard ? "true" : undefined}
+            data-testid="mobile-content-scroll"
+          >
+            <PageTransition className={isMobileDashboard ? "h-full min-h-0 flex-1" : undefined}>{children}</PageTransition>
+          </div>
+          {showUserBar && <MobileUserBar includeInstall={pathname === "/home"} />}
         </RoomShellContext.Provider>
       </div>
     </div>
