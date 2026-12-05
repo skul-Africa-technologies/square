@@ -7,7 +7,7 @@ function createPresence(
   activeSessions = 1,
   lastActive: string | null = null,
 ) {
-  const query = vi.fn(async () => ({ rows, rowCount: rows.length }));
+  const query = vi.fn(async (..._args: unknown[]) => ({ rows, rowCount: rows.length }));
   const redis = {
     client: {
       zremrangebyscore: vi.fn(async () => 0),

@@ -294,13 +294,15 @@ describe("ConversationController", () => {
 
   it("returns the same pair-key conversation under concurrent starts", async () => {
     const { controller, query, transactionQuery } = testController();
-    query.mockImplementation(async (sql: string) => {
+    query.mockImplementation(async (...args: unknown[]) => {
+      const sql = String(args[0]);
       if (sql.includes("SELECT id FROM users.profiles")) return { rows: [{ id: "peer-1" }], rowCount: 1 };
       if (sql.includes("FROM users.blocks")) return { rows: [], rowCount: 0 };
       if (sql.includes("SELECT dm_privacy")) return { rows: [{ dm_privacy: "everyone" }], rowCount: 1 };
       throw new Error(`Unexpected query: ${sql}`);
     });
-    transactionQuery.mockImplementation(async (sql: string) => {
+    transactionQuery.mockImplementation(async (...args: unknown[]) => {
+      const sql = String(args[0]);
       if (sql.includes("INSERT INTO dm.conversations")) return { rows: [{ id: "dm-pair" }], rowCount: 1 };
       return { rows: [], rowCount: 2 };
     });

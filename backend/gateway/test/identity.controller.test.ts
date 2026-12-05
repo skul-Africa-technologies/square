@@ -344,7 +344,7 @@ describe('IdentityController public profiles', () => {
       ranks as never
     );
 
-    const profile = await controller.publicProfile('#ranked-user');
+    const profile = await controller.publicProfile('#ranked-user', { user: { id: 'viewer-1' } } as never);
 
     expect(profile).toMatchObject({
       username: 'ranked-user',
