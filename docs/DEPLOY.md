@@ -69,8 +69,10 @@ The health check is available at `GET /api/health`. The catch-all proxy forwards
 `/api/*` to the gateway, adding `/v1` except for `/healthz` and `/readyz`.
 Session cookies and CSRF headers are forwarded; cookie `Domain` attributes are
 removed so the browser stores them for the frontend host. Responses are not
-cached. This lets the frontend and API share a custom domain without a browser
-CORS dependency.
+cached. OAuth start and callback redirects pass through as 302 responses with
+their `Location` and separate `Set-Cookie` headers preserved; upstream redirects
+are not followed by the proxy. The proxy timeout is 60 seconds. This lets the
+frontend and API share a custom domain without a browser CORS dependency.
 
 The backend API is built with `pnpm build:backend` and started with
 `pnpm start:backend`. A separate outbox worker process can be started from the

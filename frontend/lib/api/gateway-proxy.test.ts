@@ -25,17 +25,18 @@ describe("same-origin gateway proxy helpers", () => {
     const headers = gatewayRequestHeaders(new Request("https://app.example/api/me", {
       headers: {
         cookie: "session=abc",
+        "x-request-id": "caller-controlled",
         "x-square-csrf": "csrf-token",
         "x-client-version": "1.0.0+abcdef0",
         "x-square-installed": "1",
       },
-    }));
+    }), undefined, "8c785a67-ff04-4466-8588-9d6381e72195");
 
     expect(headers.get("cookie")).toBe("session=abc");
     expect(headers.get("x-square-csrf")).toBe("csrf-token");
     expect(headers.get("x-client-version")).toBe("1.0.0+abcdef0");
     expect(headers.get("x-square-installed")).toBe("1");
-    expect(headers.get("x-request-id")).toBeTruthy();
+    expect(headers.get("x-request-id")).toBe("8c785a67-ff04-4466-8588-9d6381e72195");
   });
 
   it("maps only a same-origin development request to the configured HTTPS frontend origin", () => {
@@ -58,16 +59,29 @@ describe("same-origin gateway proxy helpers", () => {
     }), "https://square.pxxl.click/path")).toThrow(/HTTPS origin/);
   });
 
-  it("strips cookie domains and disables response caching", () => {
+  it("preserves redirects and multiple session cookies while disabling cache", () => {
     const upstream = new Response(null, {
+      status: 302,
       headers: {
-        "set-cookie": "sq_access=token; Path=/; Domain=.onrender.com; HttpOnly; Secure",
+        location: "https://accounts.google.com/o/oauth2/v2/auth",
         "cache-control": "public, max-age=60",
       },
     });
+    upstream.headers.append(
+      "set-cookie",
+      "sq_access=token; Path=/; Domain=.onrender.com; HttpOnly; Secure; SameSite=Lax",
+    );
+    upstream.headers.append(
+      "set-cookie",
+      "__Host-sq_state=value; Path=/; HttpOnly; Secure; SameSite=Lax",
+    );
 
     const headers = gatewayResponseHeaders(upstream);
-    expect(headers.getSetCookie()).toEqual(["sq_access=token; Path=/; HttpOnly; Secure"]);
+    expect(headers.get("location")).toBe("https://accounts.google.com/o/oauth2/v2/auth");
+    expect(headers.getSetCookie()).toEqual([
+      "sq_access=token; Path=/; HttpOnly; Secure; SameSite=Lax",
+      "__Host-sq_state=value; Path=/; HttpOnly; Secure; SameSite=Lax",
+    ]);
     expect(headers.get("cache-control")).toBe("no-store");
   });
 

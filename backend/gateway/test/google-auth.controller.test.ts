@@ -68,7 +68,8 @@ function makeController(
     work({
       query: vi.fn(async () => ({ rows: [], rowCount: 1 })),
     })
-  )
+  ),
+  exchangeCode = vi.fn(async () => 'verified-id-token')
 ) {
   let stateKey = '';
   let stateConsumed = false;
@@ -94,7 +95,6 @@ function makeController(
     consume: vi.fn(async () => ({ allowed: true, limit: 20, remaining: 19, retryAfterMs: 0 })),
   } as unknown as RedisRateLimiter;
   const consumeLimit = (limiter as unknown as { consume: ReturnType<typeof vi.fn> }).consume;
-  const exchangeCode = vi.fn(async () => 'verified-id-token');
   const verifyIdToken = vi.fn(async () => ({
     sub: 'google-subject',
     email: 'member@example.edu',
@@ -137,8 +137,12 @@ describe('Google auth controller flow', () => {
       googlePkceChallenge(signedState!.codeVerifier)
     );
     expect(authorization.searchParams.get('code_challenge_method')).toBe('S256');
-    expect(String(startReply.headers['Set-Cookie'])).toContain('HttpOnly');
-    expect(String(startReply.headers['Set-Cookie'])).toContain('Max-Age=300');
+    const stateSetCookie = String(startReply.headers['Set-Cookie']);
+    expect(stateSetCookie).toContain('Path=/');
+    expect(stateSetCookie).toContain('Secure');
+    expect(stateSetCookie).toContain('SameSite=Lax');
+    expect(stateSetCookie).toContain('HttpOnly');
+    expect(stateSetCookie).toContain('Max-Age=300');
     expect(poolQuery).not.toHaveBeenCalled();
 
     const callbackReply = makeReply();
@@ -174,7 +178,7 @@ describe('Google auth controller flow', () => {
       } as never,
       replayReply as never
     );
-    expect(String(replayReply.headers.location)).toContain('google_error=failed');
+    expect(String(replayReply.headers.location)).toContain('error=state_expired');
     expect(setup.verifyIdToken).toHaveBeenCalledOnce();
     expect(setup.redisGetdel).toHaveBeenCalledTimes(2);
   });
@@ -225,7 +229,17 @@ describe('Google auth controller flow', () => {
     expect(String(callbackReply.headers.location)).toBe('http://localhost:3000/home');
     expect(transaction).toHaveBeenCalledOnce();
     expect(setup.verifyIdToken).toHaveBeenCalledOnce();
-    expect(String(callbackReply.headers['Set-Cookie'])).toContain('__Host-sq_access=');
+    const setCookies = callbackReply.headers['Set-Cookie'];
+    const cookies = Array.isArray(setCookies) ? setCookies : [setCookies];
+    const sessionCookies = cookies.filter((cookie) =>
+      /^__Host-sq_(access|csrf|refresh)=/.test(cookie)
+    );
+    expect(sessionCookies).toHaveLength(2);
+    expect(sessionCookies.every((cookie) =>
+      cookie.includes('Path=/') &&
+      cookie.includes('Secure') &&
+      cookie.includes('SameSite=Lax')
+    )).toBe(true);
   });
 
   it('rejects expired state and does not exchange its authorization code', async () => {
@@ -245,7 +259,7 @@ describe('Google auth controller flow', () => {
       { ip: '127.0.0.1', headers: { cookie: `__Host-sq_google_state=${expiredCookie}` } } as never,
       callbackReply as never
     );
-    expect(String(callbackReply.headers.location)).toContain('google_error=failed');
+    expect(String(callbackReply.headers.location)).toContain('error=state_expired');
     expect(setup.exchangeCode).not.toHaveBeenCalled();
   });
 
@@ -259,7 +273,7 @@ describe('Google auth controller flow', () => {
     });
     const reply = makeReply();
     await setup.controller.startGoogle('signup', { ip: '127.0.0.1' } as never, reply as never);
-    expect(String(reply.headers.location)).toContain('/signup?google_error=failed');
+    expect(String(reply.headers.location)).toContain('/signup?error=rate_limited');
     expect(setup.redisSet).not.toHaveBeenCalled();
   });
 
@@ -283,7 +297,7 @@ describe('Google auth controller flow', () => {
       } as never,
       callbackReply as never
     );
-    expect(String(callbackReply.headers.location)).toContain('/login?google_error=failed');
+    expect(String(callbackReply.headers.location)).toContain('/login?error=callback_failed');
     expect(banned.transaction).not.toHaveBeenCalled();
 
     const limited = makeController(vi.fn(async () => ({ rows: [], rowCount: 0 })));
@@ -314,7 +328,125 @@ describe('Google auth controller flow', () => {
       } as never,
       limitedReply as never
     );
-    expect(String(limitedReply.headers.location)).toContain('/login?google_error=failed');
+    expect(String(limitedReply.headers.location)).toContain('/login?error=rate_limited');
     expect(limited.exchangeCode).not.toHaveBeenCalled();
+  });
+
+  it('callback without state cookie logs state_missing with request id and redirects with error code', async () => {
+    const setup = makeController(vi.fn(async () => ({ rows: [], rowCount: 0 })));
+    const warn = vi.spyOn((setup.controller as any).logger, 'warn');
+    const startReply = makeReply();
+    await setup.controller.startGoogle('login', { id: 'req-1', ip: '127.0.0.1', headers: {} } as never, startReply as never);
+    const callbackReply = makeReply();
+    await setup.controller.googleCallback(
+      'authorization-code',
+      undefined,
+      undefined,
+      { id: 'req-1', ip: '127.0.0.1', headers: {} } as never,
+      callbackReply as never
+    );
+    expect(String(callbackReply.headers.location)).toContain('/login?error=state_missing');
+    expect(warn).toHaveBeenCalledWith(
+      'google.auth reason=google.callback.state_missing requestId=req-1'
+    );
+    warn.mockRestore();
+  });
+
+  it('callback with mismatched state logs state_mismatch and redirects with error code', async () => {
+    const setup = makeController(vi.fn(async () => ({ rows: [], rowCount: 0 })));
+    const warn = vi.spyOn((setup.controller as any).logger, 'warn');
+    const startReply = makeReply();
+    await setup.controller.startGoogle('login', { id: 'req-2', ip: '127.0.0.1', headers: {} } as never, startReply as never);
+    const state = verifyGoogleStateCookie(decodeURIComponent(stateCookie(startReply)), pepper)!;
+    const callbackReply = makeReply();
+    await setup.controller.googleCallback(
+      'authorization-code',
+      'x'.repeat(40),
+      undefined,
+      { id: 'req-2', ip: '127.0.0.1', headers: { cookie: `__Host-sq_google_state=${stateCookie(startReply)}` } } as never,
+      callbackReply as never
+    );
+    expect(String(callbackReply.headers.location)).toContain('/login?error=state_mismatch');
+    expect(warn).toHaveBeenCalledWith(
+      'google.auth reason=google.callback.state_mismatch requestId=req-2'
+    );
+    warn.mockRestore();
+  });
+
+  it('callback returned by Google with an error logs code_missing and does not exchange', async () => {
+    const setup = makeController(vi.fn(async () => ({ rows: [], rowCount: 0 })));
+    const warn = vi.spyOn((setup.controller as any).logger, 'warn');
+    const startReply = makeReply();
+    await setup.controller.startGoogle('login', { id: 'req-3', ip: '127.0.0.1', headers: {} } as never, startReply as never);
+    const state = verifyGoogleStateCookie(decodeURIComponent(stateCookie(startReply)), pepper)!;
+    const callbackReply = makeReply();
+    await setup.controller.googleCallback(
+      undefined,
+      state.state,
+      'access_denied',
+      { id: 'req-3', ip: '127.0.0.1', headers: { cookie: `__Host-sq_google_state=${stateCookie(startReply)}` } } as never,
+      callbackReply as never
+    );
+    expect(String(callbackReply.headers.location)).toContain('/login?error=google_denied');
+    expect(setup.exchangeCode).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      'google.auth reason=google.callback.google_denied requestId=req-3'
+    );
+    warn.mockRestore();
+  });
+
+  it('callback whose code exchange fails logs exchange_failed with request id', async () => {
+    const exchangeCode = vi.fn(async () => {
+      throw new Error('upstream google token endpoint unreachable');
+    });
+    const setup = makeController(vi.fn(async () => ({ rows: [], rowCount: 0 })), undefined, exchangeCode);
+    const warn = vi.spyOn((setup.controller as any).logger, 'warn');
+    const startReply = makeReply();
+    await setup.controller.startGoogle('login', { id: 'req-4', ip: '127.0.0.1', headers: {} } as never, startReply as never);
+    const state = verifyGoogleStateCookie(decodeURIComponent(stateCookie(startReply)), pepper)!;
+    const callbackReply = makeReply();
+    await setup.controller.googleCallback(
+      'authorization-code',
+      state.state,
+      undefined,
+      { id: 'req-4', ip: '127.0.0.1', headers: { cookie: `__Host-sq_google_state=${stateCookie(startReply)}` } } as never,
+      callbackReply as never
+    );
+    expect(String(callbackReply.headers.location)).toContain('/login?error=exchange_failed');
+    expect(warn).toHaveBeenCalledWith(
+      'google.auth reason=google.callback.exchange_failed requestId=req-4'
+    );
+    warn.mockRestore();
+  });
+
+  it('start logs ok with request id on success', async () => {
+    const setup = makeController(vi.fn(async () => ({ rows: [], rowCount: 0 })));
+    const warn = vi.spyOn((setup.controller as any).logger, 'warn');
+    const debug = vi.spyOn((setup.controller as any).logger, 'debug');
+    const reply = makeReply();
+    await setup.controller.startGoogle('login', { id: 'req-5', ip: '127.0.0.1', headers: {} } as never, reply as never);
+    expect(warn).not.toHaveBeenCalled();
+    expect(debug).toHaveBeenCalledWith(
+      'google.auth reason=google.start.ok requestId=req-5 mode=login'
+    );
+    warn.mockRestore();
+    debug.mockRestore();
+  });
+
+  it('logs state storage failure with request id and redirects with a short code', async () => {
+    const setup = makeController(vi.fn(async () => ({ rows: [], rowCount: 0 })));
+    setup.redisSet.mockRejectedValueOnce(new Error('redis unavailable'));
+    const warn = vi.spyOn((setup.controller as any).logger, 'warn');
+    const reply = makeReply();
+    await setup.controller.startGoogle(
+      'login',
+      { id: 'req-state-store', ip: '127.0.0.1', headers: {} } as never,
+      reply as never
+    );
+    expect(String(reply.headers.location)).toContain('/login?error=state_store');
+    expect(warn).toHaveBeenCalledWith(
+      'google.auth reason=google.start.state_storage_failed requestId=req-state-store'
+    );
+    warn.mockRestore();
   });
 });

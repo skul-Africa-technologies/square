@@ -75,6 +75,7 @@ import {
   verifyGoogleIdToken,
   verifyGoogleStateCookie,
   GOOGLE_OAUTH,
+  type GoogleIdentity,
   type GoogleOAuthOperations,
 } from './google-oauth';
 
@@ -362,6 +363,12 @@ export class IdentityController {
       (config.NODE_ENV === 'test' ? 'test-only-refresh-token-secret-32-bytes' : this.codePepper);
   }
 
+  private googleLog(level: 'debug' | 'warn', reason: string, requestId: string, detail?: string): void {
+    const message = `google.auth reason=${reason} requestId=${requestId}${detail ? ` ${detail}` : ''}`;
+    if (level === 'warn') this.logger.warn(message);
+    else this.logger.debug(message);
+  }
+
   @Get('auth/google/start')
   @Public()
   async startGoogle(
@@ -369,9 +376,11 @@ export class IdentityController {
     @Req() request: IdentityRequest,
     @Res() reply: FastifyReply
   ) {
+    const requestId = request.id;
     const parsedMode = authGoogleStartQuerySchema.safeParse({ mode: modeValue });
     if (!parsedMode.success) {
-      return reply.redirect(this.googleReturnUrl('/login?google_error=failed'), 302);
+      this.googleLog('warn', 'google.start.invalid_mode', requestId);
+      return reply.redirect(this.googleReturnUrl('/login?error=invalid_mode'), 302);
     }
     const { mode } = parsedMode.data;
     if (
@@ -379,6 +388,7 @@ export class IdentityController {
       !this.config.GOOGLE_CLIENT_ID ||
       !this.config.AUTH_REDIRECT_BASE
     ) {
+      this.googleLog('warn', 'google.start.not_configured', requestId);
       return reply.code(404).send();
     }
     try {
@@ -388,10 +398,13 @@ export class IdentityController {
         15,
         60_000
       );
-    } catch {
+    } catch (error) {
+      const rateLimited = error instanceof ApiException && error.status === 429;
+      const reason = rateLimited ? 'rate_limited' : 'rate_limit_unavailable';
+      this.googleLog('warn', `google.start.${reason}`, requestId);
       return reply.redirect(
         this.googleReturnUrl(
-          mode === 'signup' ? '/signup?google_error=failed' : '/login?google_error=failed'
+          mode === 'signup' ? `/signup?error=${reason}` : `/login?error=${reason}`
         ),
         302
       );
@@ -408,17 +421,27 @@ export class IdentityController {
       ipHash: hmac(this.codePepper, request.ip || 'unknown'),
       issuedAt: Date.now(),
     } as const;
-    const storedState = await this.redis.client.set(
-      `auth:google:state:${hash(state)}`,
-      '1',
-      'EX',
-      300,
-      'NX'
-    );
+    let storedState: string | null;
+    try {
+      storedState = await this.redis.client.set(
+        `auth:google:state:${hash(state)}`,
+        '1',
+        'EX',
+        300,
+        'NX'
+      );
+    } catch {
+      this.googleLog('warn', 'google.start.state_storage_failed', requestId);
+      return reply.redirect(
+        this.googleReturnUrl(mode === 'signup' ? '/signup?error=state_store' : '/login?error=state_store'),
+        302
+      );
+    }
     if (storedState !== 'OK') {
+      this.googleLog('warn', 'google.start.state_storage_failed', requestId);
       return reply.redirect(
         this.googleReturnUrl(
-          mode === 'signup' ? '/signup?google_error=failed' : '/login?google_error=failed'
+          mode === 'signup' ? '/signup?error=state_store' : '/login?error=state_store'
         ),
         302
       );
@@ -427,6 +450,7 @@ export class IdentityController {
       reply,
       `__Host-sq_google_state=${encodeURIComponent(signGoogleStateCookie(googleState, this.codePepper))}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=300`
     );
+    this.googleLog('debug', 'google.start.ok', requestId, `mode=${mode}`);
     const redirectUri = `${this.config.AUTH_REDIRECT_BASE}/api/auth/google/callback`;
     return reply.redirect(
       googleAuthorizationUrl({
@@ -451,6 +475,15 @@ export class IdentityController {
   ) {
     let mode: 'login' | 'signup' = 'login';
     let ticketHash: string | undefined;
+    const requestId = request.id;
+    const rejectWith = (reason: string, path: string) => {
+      this.googleLog('warn', `google.callback.${reason}`, requestId);
+      addSetCookie(
+        reply,
+        '__Host-sq_google_state=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0'
+      );
+      return reply.redirect(this.googleReturnUrl(path), 302);
+    };
     try {
       if (
         !this.config.AUTH_GOOGLE_ENABLED ||
@@ -458,20 +491,36 @@ export class IdentityController {
         !this.config.GOOGLE_CLIENT_SECRET ||
         !this.config.AUTH_REDIRECT_BASE
       ) {
-        return reply.redirect(this.googleReturnUrl('/login?google_error=failed'), 302);
+        return rejectWith('not_configured', '/login?error=unavailable');
       }
-      const callbackQuery = authGoogleCallbackQuerySchema.parse({ code, state, error });
-      await this.consumeLimit(
-        'google_callback_ip',
-        hmac(this.codePepper, request.ip || 'unknown'),
-        20,
-        60_000
-      );
+      const parsedQuery = authGoogleCallbackQuerySchema.safeParse({ code, state, error });
+      if (!parsedQuery.success) {
+        return rejectWith('invalid_request', '/login?error=invalid_request');
+      }
+      const callbackQuery = parsedQuery.data;
+      try {
+        await this.consumeLimit(
+          'google_callback_ip',
+          hmac(this.codePepper, request.ip || 'unknown'),
+          20,
+          60_000
+        );
+      } catch (limitError) {
+        const rateLimited = limitError instanceof ApiException && limitError.status === 429;
+        const reason = rateLimited ? 'rate_limited' : 'rate_limit_unavailable';
+        return rejectWith(
+          reason,
+          `/login?error=${reason}`
+        );
+      }
       const cookieValueRaw = cookieValue(request.headers.cookie, '__Host-sq_google_state');
       const cookieValueDecoded = cookieValueRaw ? decodeURIComponent(cookieValueRaw) : '';
       const stateData = verifyGoogleStateCookie(cookieValueDecoded, this.codePepper);
-      if (!stateData || !callbackQuery.state || callbackQuery.state !== stateData.state) {
-        return reply.redirect(this.googleReturnUrl('/login?google_error=failed'), 302);
+      if (!stateData) {
+        return rejectWith('state_missing', '/login?error=state_missing');
+      }
+      if (!callbackQuery.state || callbackQuery.state !== stateData.state) {
+        return rejectWith('state_mismatch', '/login?error=state_mismatch');
       }
       mode = stateData.mode;
       const consumed = await this.redis.client.getdel(`auth:google:state:${hash(stateData.state)}`);
@@ -480,22 +529,46 @@ export class IdentityController {
         Date.now() - stateData.issuedAt > 300_000 ||
         stateData.ipHash !== hmac(this.codePepper, request.ip || 'unknown')
       ) {
-        throw new Error('Google state invalid');
+        return rejectWith(
+          'state_expired',
+          mode === 'signup' ? '/signup?error=state_expired' : '/login?error=state_expired'
+        );
       }
-      if (callbackQuery.error || !callbackQuery.code)
-        throw new Error('Google sign-in was not completed');
+      if (callbackQuery.error || !callbackQuery.code) {
+        const reason = callbackQuery.error ? 'google_denied' : 'code_missing';
+        return rejectWith(
+          reason,
+          mode === 'signup' ? `/signup?error=${reason}` : `/login?error=${reason}`
+        );
+      }
       const redirectUri = `${this.config.AUTH_REDIRECT_BASE}/api/auth/google/callback`;
-      const idToken = await (this.googleOAuth?.exchangeCode ?? exchangeGoogleCode)({
-        code: callbackQuery.code,
-        clientId: this.config.GOOGLE_CLIENT_ID,
-        clientSecret: this.config.GOOGLE_CLIENT_SECRET,
-        redirectUri,
-        codeVerifier: stateData.codeVerifier,
-      });
-      const identity = await (this.googleOAuth?.verifyIdToken ?? verifyGoogleIdToken)(idToken, {
-        clientId: this.config.GOOGLE_CLIENT_ID,
-        nonce: stateData.nonce,
-      });
+      let idToken: string;
+      try {
+        idToken = await (this.googleOAuth?.exchangeCode ?? exchangeGoogleCode)({
+          code: callbackQuery.code,
+          clientId: this.config.GOOGLE_CLIENT_ID,
+          clientSecret: this.config.GOOGLE_CLIENT_SECRET,
+          redirectUri,
+          codeVerifier: stateData.codeVerifier,
+        });
+      } catch {
+        return rejectWith(
+          'exchange_failed',
+          mode === 'signup' ? '/signup?error=exchange_failed' : '/login?error=exchange_failed'
+        );
+      }
+      let identity: GoogleIdentity;
+      try {
+        identity = await (this.googleOAuth?.verifyIdToken ?? verifyGoogleIdToken)(idToken, {
+          clientId: this.config.GOOGLE_CLIENT_ID,
+          nonce: stateData.nonce,
+        });
+      } catch {
+        return rejectWith(
+          'idtoken_invalid',
+          mode === 'signup' ? '/signup?error=identity_invalid' : '/login?error=identity_invalid'
+        );
+      }
 
       const linked = await this.database.pool.query<{
         id: string;
@@ -545,6 +618,7 @@ export class IdentityController {
           reply,
           '__Host-sq_google_state=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0'
         );
+        this.googleLog('debug', 'google.callback.ok', requestId, 'action=login');
         return reply.redirect(this.googleReturnUrl('/home'), 302);
       }
 
@@ -577,7 +651,7 @@ export class IdentityController {
       );
       const redirectPath =
         mode === 'login'
-          ? '/login?google_error=no_account'
+          ? '/login?error=no_account'
           : `/signup/setup#${new URLSearchParams({
               signupTicket,
               ...(school.rows[0]?.id
@@ -592,16 +666,24 @@ export class IdentityController {
         reply,
         '__Host-sq_google_state=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0'
       );
+      this.googleLog('debug', 'google.callback.ok', requestId, `action=${mode === 'login' ? 'no_account' : 'signup_ticket'}`);
       return reply.redirect(this.googleReturnUrl(redirectPath), 302);
     } catch {
-      if (ticketHash) await this.redis.client.del(`auth:ticket:${ticketHash}`);
+      if (ticketHash) {
+        try {
+          await this.redis.client.del(`auth:ticket:${ticketHash}`);
+        } catch {
+          this.googleLog('warn', 'google.callback.ticket_cleanup_failed', requestId);
+        }
+      }
       addSetCookie(
         reply,
         '__Host-sq_google_state=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0'
       );
+      this.googleLog('warn', 'google.callback.server_error', requestId);
       return reply.redirect(
         this.googleReturnUrl(
-          mode === 'signup' ? '/signup?google_error=failed' : '/login?google_error=failed'
+          mode === 'signup' ? '/signup?error=callback_failed' : '/login?error=callback_failed'
         ),
         302
       );
@@ -610,7 +692,7 @@ export class IdentityController {
 
   private googleReturnUrl(path: string): string {
     const base = this.config.AUTH_REDIRECT_BASE;
-    if (!base) return '/login?google_error=failed';
+    if (!base) return '/login?error=unavailable';
     return new URL(path, `${base}/`).href;
   }
 

@@ -92,7 +92,7 @@ export function LoginFlow({
         !stored.ticketExpiresAt ||
         stored.ticketExpiresAt <= Date.now()
       ) {
-        router.replace('/signup?google_error=failed');
+        router.replace('/signup?error=failed');
         return;
       }
       setFlow(stored);
@@ -103,10 +103,11 @@ export function LoginFlow({
     }
 
     const params = new URLSearchParams(window.location.search);
-    if (params.get('google_error') === 'no_account' && mode === 'login') {
+    const error = params.get('error') ?? params.get('google_error');
+    if (error === 'no_account' && mode === 'login') {
       setFlow({ mode });
       setStep('no-account');
-    } else if (params.has('google_error')) {
+    } else if (error) {
       setToast(GOOGLE_ERROR);
     }
   }, [initialStep, mode, router]);
@@ -157,6 +158,10 @@ export function LoginFlow({
           headers,
           redirect: 'manual',
         });
+        if (response.type === 'opaqueredirect') {
+          window.location.assign(url);
+          return;
+        }
         if (response.status === 426) {
           window.dispatchEvent(new Event('square:client-upgrade-required'));
           return;
@@ -291,7 +296,7 @@ export function LoginFlow({
               }}
               onExpired={() => {
                 setupFlow.current = null;
-                router.replace('/signup?google_error=failed');
+                router.replace('/signup?error=failed');
               }}
             />
           )}

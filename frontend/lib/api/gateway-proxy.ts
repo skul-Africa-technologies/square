@@ -45,7 +45,11 @@ export function gatewayRequestUrl(gatewayUrl: string, path: string[], search: st
   return url;
 }
 
-export function gatewayRequestHeaders(request: Request, trustedOrigin?: string): Headers {
+export function gatewayRequestHeaders(
+  request: Request,
+  trustedOrigin?: string,
+  requestId?: string,
+): Headers {
   const headers = new Headers();
   for (const name of FORWARDED_REQUEST_HEADERS) {
     const value = request.headers.get(name);
@@ -58,7 +62,7 @@ export function gatewayRequestHeaders(request: Request, trustedOrigin?: string):
     }
     headers.set("origin", origin.origin);
   }
-  if (!headers.has("x-request-id")) headers.set("x-request-id", crypto.randomUUID());
+  headers.set("x-request-id", requestId ?? headers.get("x-request-id") ?? crypto.randomUUID());
   return headers;
 }
 

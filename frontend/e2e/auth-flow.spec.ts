@@ -70,6 +70,16 @@ test('Google callback errors map to friendly copy', async ({ page }) => {
   );
 });
 
+test('error callback param maps to the same friendly copy', async ({ page }) => {
+  await page.goto('/login?error=state_missing');
+  await expect(page.getByRole('status')).toHaveText(
+    "Google sign-in couldn't be completed. Please try again."
+  );
+  await expect(page.locator('body')).not.toContainText(
+    /invalid state|nonce mismatch|id_token|access_denied/i
+  );
+});
+
 test('login and signup screens retain their layout at desktop and mobile sizes', async ({
   page,
 }) => {

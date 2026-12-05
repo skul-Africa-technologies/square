@@ -8,6 +8,8 @@ import { SwaggerModule } from "@nestjs/swagger";
 import { RequestMethod } from "@nestjs/common";
 import compress from "@fastify/compress";
 import helmet from "@fastify/helmet";
+import type { IncomingMessage } from "node:http";
+import type { Http2ServerRequest } from "node:http2";
 import { ApiException, ApiExceptionFilter, parseBackendConfig, validateJwtKeyPair } from "@square/kernel";
 import { collectDefaultMetrics, Counter, Histogram, register as metricsRegistry } from "prom-client";
 import { DocsAccessLimiter } from "./docs-access";
@@ -52,7 +54,13 @@ async function bootstrap(): Promise<void> {
       },
       bodyLimit: 64 * 1024,
       requestIdHeader: false,
-      genReqId: () => randomUUID(),
+      genReqId: (request: IncomingMessage | Http2ServerRequest) => {
+        const forwardedId = request.headers["x-request-id"];
+        return typeof forwardedId === "string" &&
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(forwardedId)
+          ? forwardedId
+          : randomUUID();
+      },
       trustProxy: false,
     }),
     { bufferLogs: true },
@@ -115,6 +123,7 @@ async function bootstrap(): Promise<void> {
     if (
       !path.startsWith("/v1/") ||
       path === "/v1/meta/client" ||
+      path === "/v1/auth/google/start" ||
       path === "/v1/auth/google/callback"
     ) return;
     const header = request.headers["x-client-version"];
