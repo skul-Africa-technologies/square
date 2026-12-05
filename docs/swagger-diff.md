@@ -3,11 +3,11 @@
 Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-gateway.onrender.com/docs/openapi.json (Swagger UI: https://square-gateway.onrender.com/docs).
 
 - OpenAPI version: 3.1.0
-- Published paths / operations: 97 / 122
-- Typed client methods / HTTP or SSE operations: 76 / 76
-- Client operations with a matching route and method: 76 / 76
-- Client operations that send JSON bodies / with a documented request body: 27 / 11
-- Operations with a documented response schema: 122 / 122
+- Published paths / operations: 100 / 125
+- Typed client methods / HTTP or SSE operations: 79 / 79
+- Client operations with a matching route and method: 79 / 79
+- Client operations that send JSON bodies / with a documented request body: 29 / 14
+- Operations with a documented response schema: 125 / 125
 
 ## Typed client operations
 
@@ -15,6 +15,7 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 |---|---|---|---|---|---|
 | `googleStart` | `GET /v1/auth/google/start` | OK | `authGoogleStartQuerySchema` | OK | — |
 | `googleCallback` | `GET /v1/auth/google/callback` | OK | `authGoogleCallbackQuerySchema` | OK | — |
+| `getClientVersion` | `GET /v1/meta/client` | OK | — | OK | `clientVersionSchema` |
 | `requestCode` | `POST /v1/auth/request-code` | OK | `authRequestCodeRequestSchema` | OK | `authRequestCodeResponseSchema` |
 | `verifyCode` | `POST /v1/auth/verify-code` | OK | `authVerifyCodeRequestSchema` | OK | `authVerifyCodeResponseSchema` |
 | `signup` | `POST /v1/auth/signup` | OK | `authSignupRequestSchema` | OK | `authSignupResponseSchema` |
@@ -26,6 +27,7 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `listSchools` | `GET /v1/schools` | OK | `schoolSearchQuerySchema` | OK | `schoolSchema` |
 | `me` | `GET /v1/me` | OK | — | OK | `userSchema` |
 | `updateMe` | `PATCH /v1/me` | OK | `userUpdateSchema` | OK | `userSchema` |
+| `setAvatar` | `PUT /v1/me/avatar` | OK | `setAvatarRequestSchema` | OK | `setAvatarResponseSchema` |
 | `getSettings` | `GET /v1/me/settings` | OK | — | OK | `userSettingsSchema` |
 | `updateSettings` | `PATCH /v1/me/settings` | OK | `userSettingsUpdateSchema` | OK | `userSettingsSchema` |
 | `listSessionDevices` | `GET /v1/me/sessions` | OK | — | OK | `sessionDeviceSchema` |
@@ -62,9 +64,9 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `getMyRank` | `GET /v1/me/rank` | OK | — | OK | — |
 | `markRankSeen` | `POST /v1/me/rank/seen` | OK | — | OK | — |
 | `listConversations` | `GET /v1/dm/conversations` | FIELD MISMATCH | — | OK | `dmConversationsResponseSchema` |
-| `getOrCreateConversation` | `POST /v1/dm/conversations` | MISSING IN SPEC | — | OK | — |
+| `getOrCreateConversation` | `POST /v1/dm/conversations` | OK | `dmStartRequestSchema` | OK | `dmStartResponseSchema` |
 | `getConversation` | `GET /v1/dm/conversations/:id` | OK | — | OK | — |
-| `listMessages` | `GET /v1/dm/conversations/:conversationId/messages` | OK | `dmMessageQuerySchema` | OK | — |
+| `listMessages` | `GET /v1/dm/conversations/:conversationId/messages` | OK | `dmMessageQuerySchema` | OK | `dmMessagesPageSchema` |
 | `sendMessage` | `POST /v1/dm/conversations/:conversationId/messages` | MISSING IN SPEC | — | OK | — |
 | `deleteMessage` | `DELETE /v1/dm/conversations/:conversationId/messages/:messageId` | OK | — | OK | — |
 | `setMyReaction` | `PUT /v1/dm/messages/:messageId/reactions/me`<br>`PUT /v1/messages/:messageId/reactions/me` | OK | `reactionMeBodySchema` | OK | `reactionSummaryResponseSchema` |
@@ -83,6 +85,7 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `search` | `GET /v1/search` | OK | — | OK | — |
 | `searchSuggested` | `GET /v1/search/suggested` | OK | — | OK | — |
 | `getPresence` | `GET /v1/presence` | OK | — | OK | — |
+| `heartbeatPresence` | `POST /v1/me/presence/heartbeat` | OK | `presenceHeartbeatRequestSchema` | OK | `apiOkResponseSchema` |
 | `setPresence` | `PATCH /v1/me/presence` | MISSING IN SPEC | — | OK | — |
 | `recentDms` | `GET /v1/dm/conversations` | OK | — | OK | `dmConversationsResponseSchema` |
 | `setConversationMuted` | `PATCH /v1/dm/conversations/:conversationId` | MISSING IN SPEC | — | OK | — |
@@ -139,6 +142,6 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 ## Backend contract gaps
 
 - The live document publishes no component schemas and no response-content schemas. All typed-client response shapes therefore remain unverified against Swagger; the shared Zod schema names above are client-side evidence, not a substitute for published response schemas.
-- The typed client sends JSON bodies for 27 operations; 16 have no documented request-body schema.
+- The typed client sends JSON bodies for 29 operations; 15 have no documented request-body schema.
 - The single-use cross-site stream ticket endpoint is missing. Per the integration requirements, use unread polling every 30 seconds until that endpoint is published.
 - Do not enable a real-API feature until its request and response contract is published and validated.

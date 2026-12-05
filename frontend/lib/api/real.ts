@@ -745,11 +745,11 @@ export const realApi: ApiClient = {
   searchSuggested: () => req(`/search/suggested`),
   // PROPOSED: not in backend doc
   getPresence: (ids) => req(`/presence?ids=${encodeURIComponent(ids.join(','))}`),
-  heartbeatPresence: (active, clientId) =>
-    req('/me/presence/heartbeat', {
+  heartbeatPresence: async (active, clientId) =>
+    apiOkResponseSchema.parse(await req<unknown>('/me/presence/heartbeat', {
       method: 'POST',
       body: JSON.stringify(presenceHeartbeatRequestSchema.parse({ active, clientId })),
-    }),
+    })),
   // PROPOSED: not in backend doc
   setPresence: (mode) => req(`/me/presence`, { method: 'PATCH', body: JSON.stringify({ mode }) }),
   // PROPOSED: not in backend doc

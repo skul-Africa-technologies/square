@@ -13,6 +13,12 @@
       ]
     },
     {
+      "clientMethod": "getClientVersion",
+      "endpoints": [
+        "GET /v1/meta/client"
+      ]
+    },
+    {
       "clientMethod": "requestCode",
       "endpoints": [
         "POST /v1/auth/request-code"
@@ -76,6 +82,12 @@
       "clientMethod": "updateMe",
       "endpoints": [
         "PATCH /v1/me"
+      ]
+    },
+    {
+      "clientMethod": "setAvatar",
+      "endpoints": [
+        "PUT /v1/me/avatar"
       ]
     },
     {
@@ -421,6 +433,12 @@
       ]
     },
     {
+      "clientMethod": "heartbeatPresence",
+      "endpoints": [
+        "POST /v1/me/presence/heartbeat"
+      ]
+    },
+    {
       "clientMethod": "setPresence",
       "endpoints": [
         "PATCH /v1/me/presence"
@@ -468,82 +486,82 @@
     {
       "endpoint": "PATCH /v1/communities/:slug",
       "handler": "updateCommunity",
-      "source": "backend/gateway/src/platform.controller.ts:151"
+      "source": "backend/gateway/src/platform.controller.ts:154"
     },
     {
       "endpoint": "DELETE /v1/communities/:slug/join-request",
       "handler": "cancelJoinRequest",
-      "source": "backend/gateway/src/platform.controller.ts:335"
+      "source": "backend/gateway/src/platform.controller.ts:338"
     },
     {
       "endpoint": "GET /v1/communities/:slug/join-requests",
       "handler": "listJoinRequests",
-      "source": "backend/gateway/src/platform.controller.ts:349"
+      "source": "backend/gateway/src/platform.controller.ts:352"
     },
     {
       "endpoint": "POST /v1/communities/:slug/join-requests/:id/decision",
       "handler": "decideJoinRequest",
-      "source": "backend/gateway/src/platform.controller.ts:375"
+      "source": "backend/gateway/src/platform.controller.ts:378"
     },
     {
       "endpoint": "GET /v1/communities/:slug/invites",
       "handler": "listInvites",
-      "source": "backend/gateway/src/platform.controller.ts:438"
+      "source": "backend/gateway/src/platform.controller.ts:441"
     },
     {
       "endpoint": "POST /v1/communities/:slug/invites",
       "handler": "createInvite",
-      "source": "backend/gateway/src/platform.controller.ts:464"
+      "source": "backend/gateway/src/platform.controller.ts:467"
     },
     {
       "endpoint": "DELETE /v1/communities/:slug/invites/:code",
       "handler": "revokeInvite",
-      "source": "backend/gateway/src/platform.controller.ts:498"
+      "source": "backend/gateway/src/platform.controller.ts:501"
     },
     {
       "endpoint": "GET /v1/invites/:code",
       "handler": "previewInvite",
-      "source": "backend/gateway/src/platform.controller.ts:530"
+      "source": "backend/gateway/src/platform.controller.ts:533"
     },
     {
       "endpoint": "POST /v1/invites/:code/accept",
       "handler": "acceptInvite",
-      "source": "backend/gateway/src/platform.controller.ts:560"
+      "source": "backend/gateway/src/platform.controller.ts:563"
     },
     {
       "endpoint": "PATCH /v1/communities/:slug/members/:userId",
       "handler": "updateCommunityMember",
-      "source": "backend/gateway/src/platform.controller.ts:672"
+      "source": "backend/gateway/src/platform.controller.ts:683"
     },
     {
       "endpoint": "DELETE /v1/communities/:slug/members/:userId",
       "handler": "removeCommunityMember",
-      "source": "backend/gateway/src/platform.controller.ts:697"
+      "source": "backend/gateway/src/platform.controller.ts:708"
     },
     {
       "endpoint": "GET /v1/communities/:slug/assets/:key",
       "handler": "resolveAsset",
-      "source": "backend/gateway/src/platform.controller.ts:869"
+      "source": "backend/gateway/src/platform.controller.ts:880"
     },
     {
       "endpoint": "GET /v1/assets/:id/messages",
       "handler": "chatMessages",
-      "source": "backend/gateway/src/conversation.controller.ts:156"
+      "source": "backend/gateway/src/conversation.controller.ts:165"
     },
     {
       "endpoint": "POST /v1/assets/:id/messages",
       "handler": "sendChat",
-      "source": "backend/gateway/src/conversation.controller.ts:188"
+      "source": "backend/gateway/src/conversation.controller.ts:197"
     },
     {
       "endpoint": "PATCH /v1/messages/:id",
       "handler": "editChat",
-      "source": "backend/gateway/src/conversation.controller.ts:275"
+      "source": "backend/gateway/src/conversation.controller.ts:284"
     },
     {
       "endpoint": "DELETE /v1/messages/:id",
       "handler": "deleteChat",
-      "source": "backend/gateway/src/conversation.controller.ts:291"
+      "source": "backend/gateway/src/conversation.controller.ts:300"
     },
     {
       "endpoint": "GET /v1/assets/:id/events",
@@ -653,17 +671,17 @@
     {
       "endpoint": "GET /v1/stream",
       "handler": "stream",
-      "source": "backend/gateway/src/utility.controller.ts:237"
+      "source": "backend/gateway/src/utility.controller.ts:273"
     },
     {
       "endpoint": "PUT /v1/stream/rooms",
       "handler": "subscribeRoom",
-      "source": "backend/gateway/src/utility.controller.ts:262"
+      "source": "backend/gateway/src/utility.controller.ts:298"
     },
     {
       "endpoint": "DELETE /v1/stream/rooms",
       "handler": "unsubscribeRoom",
-      "source": "backend/gateway/src/utility.controller.ts:270"
+      "source": "backend/gateway/src/utility.controller.ts:306"
     }
   ],
   "pathMethodMismatch": [],
@@ -907,33 +925,9 @@
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
     },
     {
-      "clientMethod": "getOrCreateConversation",
-      "direction": "request",
-      "endpoint": "POST /dm/conversations",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "getOrCreateConversation",
-      "direction": "response",
-      "endpoint": "POST /dm/conversations",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
       "clientMethod": "getConversation",
       "direction": "response",
       "endpoint": "GET /dm/conversations/:id",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "listMessages",
-      "direction": "response",
-      "endpoint": "GET /dm/conversations/:conversationId/messages?after=:after",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "listMessages",
-      "direction": "response",
-      "endpoint": "GET /dm/conversations/:conversationId/messages",
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
     },
     {
@@ -1102,9 +1096,9 @@
             "userId",
             "spread"
           ],
-          "source": "backend/gateway/src/reactions.service.ts:231",
+          "source": "backend/gateway/src/reactions.service.ts:232",
           "sources": [
-            "backend/gateway/src/reactions.service.ts:231"
+            "backend/gateway/src/reactions.service.ts:232"
           ]
         },
         {
@@ -1120,9 +1114,9 @@
             "userId",
             "spread"
           ],
-          "source": "backend/gateway/src/reactions.service.ts:527",
+          "source": "backend/gateway/src/reactions.service.ts:528",
           "sources": [
-            "backend/gateway/src/reactions.service.ts:527"
+            "backend/gateway/src/reactions.service.ts:528"
           ]
         }
       ],

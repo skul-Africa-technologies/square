@@ -14,7 +14,7 @@
       "field": "string|null|optional"
     }
   },
-  "apiMethodCount": 76,
+  "apiMethodCount": 79,
   "internalOperations": [
     {
       "transport": "http",
@@ -151,6 +151,12 @@
     "authSignupRequestSchema": {
       "type": "object",
       "properties": {
+        "avatarId": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
         "dateOfBirth": {
           "type": "string"
         },
@@ -179,10 +185,22 @@
         "user": {
           "type": "object",
           "properties": {
-            "avatarUrl": {
+            "avatar": {
               "type": "optional",
               "inner": {
-                "type": "string"
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "additionalProperties": false
               }
             },
             "badgeIds": {
@@ -299,7 +317,6 @@
               "inner": {
                 "type": "enum",
                 "values": [
-                  "hidden",
                   "offline",
                   "online"
                 ]
@@ -386,10 +403,22 @@
             "user": {
               "type": "object",
               "properties": {
-                "avatarUrl": {
+                "avatar": {
                   "type": "optional",
                   "inner": {
-                    "type": "string"
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "optional",
+                        "inner": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "additionalProperties": false
                   }
                 },
                 "badgeIds": {
@@ -506,7 +535,6 @@
                   "inner": {
                     "type": "enum",
                     "values": [
-                      "hidden",
                       "offline",
                       "online"
                     ]
@@ -583,6 +611,18 @@
         }
       ]
     },
+    "clientVersionSchema": {
+      "type": "object",
+      "properties": {
+        "latestVersion": {
+          "type": "string"
+        },
+        "minClientVersion": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
     "communityNotificationSchema": {
       "type": "enum",
       "values": [
@@ -617,10 +657,22 @@
               "participant": {
                 "type": "object",
                 "properties": {
-                  "avatarUrl": {
+                  "avatar": {
                     "type": "optional",
                     "inner": {
-                      "type": "string"
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "optional",
+                          "inner": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "additionalProperties": false
                     }
                   },
                   "id": {
@@ -637,6 +689,16 @@
                   }
                 },
                 "additionalProperties": false
+              },
+              "presence": {
+                "type": "optional",
+                "inner": {
+                  "type": "enum",
+                  "values": [
+                    "offline",
+                    "online"
+                  ]
+                }
               },
               "unreadCount": {
                 "type": "number"
@@ -674,6 +736,207 @@
           "inner": {
             "type": "string"
           }
+        },
+        "before": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "limit": {
+          "type": "optional",
+          "inner": {
+            "type": "number"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "dmMessagesPageSchema": {
+      "type": "object",
+      "properties": {
+        "hasMore": {
+          "type": "boolean"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "authorAvatar": {
+                "type": "optional",
+                "inner": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "authorUsername": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "conversationId": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "deleted": {
+                "type": "optional",
+                "inner": {
+                  "type": "boolean"
+                }
+              },
+              "id": {
+                "type": "string"
+              },
+              "mentionedUserIds": {
+                "type": "optional",
+                "inner": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "rank": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "reactions": {
+                "type": "optional",
+                "inner": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "count": {
+                        "type": "number"
+                      },
+                      "emoji": {
+                        "type": "string"
+                      },
+                      "me": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "replyPreview": {
+                "type": "optional",
+                "inner": {
+                  "type": "object",
+                  "properties": {
+                    "authorAvatar": {
+                      "type": "optional",
+                      "inner": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "optional",
+                            "inner": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "authorUsername": {
+                      "type": "string"
+                    },
+                    "deleted": {
+                      "type": "optional",
+                      "inner": {
+                        "type": "boolean"
+                      }
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "rank": {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string"
+                      }
+                    },
+                    "snippet": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "replyToId": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "senderId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "optional",
+                "inner": {
+                  "type": "enum",
+                  "values": [
+                    "failed",
+                    "seen",
+                    "sending",
+                    "sent"
+                  ]
+                }
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "nextCursor": {
+          "type": "nullable",
+          "inner": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "dmStartRequestSchema": {
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "dmStartResponseSchema": {
+      "type": "object",
+      "properties": {
+        "conversationId": {
+          "type": "string"
         }
       },
       "additionalProperties": false
@@ -778,10 +1041,22 @@
           "items": {
             "type": "object",
             "properties": {
-              "avatarUrl": {
+              "avatar": {
                 "type": "optional",
                 "inner": {
-                  "type": "string"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "id": {
@@ -792,7 +1067,6 @@
                 "inner": {
                   "type": "enum",
                   "values": [
-                    "hidden",
                     "offline",
                     "online"
                   ]
@@ -860,6 +1134,18 @@
           "inner": {
             "type": "string"
           }
+        }
+      },
+      "additionalProperties": false
+    },
+    "presenceHeartbeatRequestSchema": {
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "clientId": {
+          "type": "string"
         }
       },
       "additionalProperties": false
@@ -1031,10 +1317,22 @@
           "items": {
             "type": "object",
             "properties": {
-              "avatarUrl": {
+              "avatar": {
                 "type": "optional",
                 "inner": {
-                  "type": "string"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "id": {
@@ -1151,6 +1449,36 @@
       },
       "additionalProperties": false
     },
+    "setAvatarRequestSchema": {
+      "type": "object",
+      "properties": {
+        "avatarId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "setAvatarResponseSchema": {
+      "type": "object",
+      "properties": {
+        "avatar": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "url": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
     "unreadSummarySchema": {
       "type": "object",
       "properties": {
@@ -1193,7 +1521,6 @@
         "kind": {
           "type": "enum",
           "values": [
-            "avatar",
             "banner",
             "post-media"
           ]
@@ -1231,10 +1558,22 @@
     "userSchema": {
       "type": "object",
       "properties": {
-        "avatarUrl": {
+        "avatar": {
           "type": "optional",
           "inner": {
-            "type": "string"
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "url": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
           }
         },
         "badgeIds": {
@@ -1351,7 +1690,6 @@
           "inner": {
             "type": "enum",
             "values": [
-              "hidden",
               "offline",
               "online"
             ]
@@ -1559,15 +1897,6 @@
             }
           }
         },
-        "avatarUrl": {
-          "type": "optional",
-          "inner": {
-            "type": "optional",
-            "inner": {
-              "type": "string"
-            }
-          }
-        },
         "bannerUrl": {
           "type": "optional",
           "inner": {
@@ -1718,8 +2047,8 @@
     }
   },
   "schemaCoverage": {
-    "methodsWithRequestSchemas": 19,
-    "methodsWithResponseSchemas": 26,
+    "methodsWithRequestSchemas": 22,
+    "methodsWithResponseSchemas": 31,
     "methodsWithEventSchemas": 1,
     "methodsWithoutResponseSchemas": [
       "googleStart",
@@ -1754,9 +2083,7 @@
       "getPublicRank",
       "getMyRank",
       "markRankSeen",
-      "getOrCreateConversation",
       "getConversation",
-      "listMessages",
       "sendMessage",
       "deleteMessage",
       "markRead",
@@ -1841,6 +2168,33 @@
             "authGoogleCallbackQuerySchema"
           ],
           "direction": "request"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "getClientVersion",
+      "request": [],
+      "response": "Promise<{ minClientVersion: string; latestVersion: string }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/meta/client"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "clientVersionSchema"
+          ],
+          "direction": "response"
         }
       ],
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
@@ -2204,6 +2558,45 @@
         {
           "schemas": [
             "userSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "setAvatar",
+      "request": [
+        {
+          "name": "data",
+          "type": "SetAvatarRequest",
+          "optional": false
+        }
+      ],
+      "response": "Promise<SetAvatarResponse>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "PUT",
+          "hasBody": true,
+          "paths": [
+            "/me/avatar"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "setAvatarRequestSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "setAvatarResponseSchema"
           ],
           "direction": "response"
         }
@@ -3297,7 +3690,7 @@
           "optional": false
         }
       ],
-      "response": "Promise<Conversation>",
+      "response": "Promise<DmStartResponse>",
       "operations": [
         {
           "transport": "http",
@@ -3309,10 +3702,25 @@
           "queryParameters": []
         }
       ],
-      "sharedSchemas": [],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "dmStartRequestSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "dmStartResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
       "proposed": true,
-      "mockBehaviors": []
+      "mockBehaviors": [
+        "mutates-mock-state"
+      ]
     },
     {
       "method": "getConversation",
@@ -3350,22 +3758,24 @@
         },
         {
           "name": "opts",
-          "type": "{ after?: string }",
+          "type": "{ before?: string; after?: string; limit?: number }",
           "optional": true
         }
       ],
-      "response": "Promise<Paginated<DirectMessage>>",
+      "response": "Promise<DmMessagesPage>",
       "operations": [
         {
           "transport": "http",
           "method": "GET",
           "hasBody": false,
           "paths": [
-            "/dm/conversations/:conversationId/messages?after=:after",
+            "/dm/conversations/:conversationId/messages?{query}",
             "/dm/conversations/:conversationId/messages"
           ],
           "queryParameters": [
-            "after"
+            "after",
+            "before",
+            "limit"
           ]
         }
       ],
@@ -3375,11 +3785,18 @@
             "dmMessageQuerySchema"
           ],
           "direction": "request"
+        },
+        {
+          "schemas": [
+            "dmMessagesPageSchema"
+          ],
+          "direction": "response"
         }
       ],
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
       "proposed": true,
       "mockBehaviors": [
+        "pagination-or-limit",
         "ordered-results"
       ]
     },
@@ -4096,6 +4513,50 @@
       "mockBehaviors": []
     },
     {
+      "method": "heartbeatPresence",
+      "request": [
+        {
+          "name": "active",
+          "type": "PresenceHeartbeatRequest['active']",
+          "optional": false
+        },
+        {
+          "name": "clientId",
+          "type": "PresenceHeartbeatRequest['clientId']",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/me/presence/heartbeat"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "apiOkResponseSchema"
+          ],
+          "direction": "response"
+        },
+        {
+          "schemas": [
+            "presenceHeartbeatRequestSchema"
+          ],
+          "direction": "request"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
       "method": "setPresence",
       "request": [
         {
@@ -4272,10 +4733,12 @@
   ],
   "uiBehaviors": {
     "optimisticUpdateFiles": [
+      "frontend/components/shell/UserPanel.tsx",
       "frontend/features/assets/AddAssetDialog.tsx",
       "frontend/features/communities/CommunityAssetView.tsx",
       "frontend/features/communities/ExploreView.tsx",
-      "frontend/features/dm/ThreadView.tsx"
+      "frontend/features/dm/ThreadView.tsx",
+      "frontend/features/settings/SettingsScreens.tsx"
     ],
     "cacheInvalidationFiles": [
       "frontend/components/messages/useMentionJump.tsx",
@@ -4283,16 +4746,15 @@
       "frontend/components/shell/UserPanel.tsx",
       "frontend/features/assets/AddAssetDialog.tsx",
       "frontend/features/assets/AssetRowActions.tsx",
-      "frontend/features/assets/MemberList.tsx",
       "frontend/features/communities/CommunityAssetView.tsx",
       "frontend/features/communities/ExploreView.tsx",
       "frontend/features/dm/MessagesPanel.tsx",
       "frontend/features/dm/MobileHub.tsx",
       "frontend/features/dm/ThreadView.tsx",
+      "frontend/features/dm/useStartConversation.ts",
       "frontend/features/home/HomeHub.tsx",
       "frontend/features/home/MobileHomeHub.tsx",
       "frontend/features/profile/EditProfileView.tsx",
-      "frontend/features/profile/ProfileView.tsx",
       "frontend/features/profile/SettingsView.tsx",
       "frontend/features/settings/SettingsScreens.tsx"
     ],
