@@ -3970,7 +3970,7 @@
           "auth/users/settings"
         ],
         "x-rate-limit": [
-          "this.consumeLimit(\n        'google_callback_ip',\n        hmac(this.codePepper, request.ip || 'unknown'),\n        20,\n        60_000\n      )"
+          "this.consumeLimit(\n          'google_callback_ip',\n          hmac(this.codePepper, request.ip || 'unknown'),\n          20,\n          60_000\n        )"
         ]
       }
     },
