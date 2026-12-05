@@ -52,7 +52,7 @@ export const userSchema = z
     bio: z.string().max(500).optional(),
     skills: z.array(z.string().max(64)).optional(),
     badgeIds: z.array(idSchema).optional(),
-    presence: z.enum(['online', 'offline', 'hidden']).optional(),
+    presence: z.enum(['online', 'offline']).optional(),
     birthdayToday: z.boolean().optional(),
     showBirthday: z.boolean().optional(),
     joinedCommunitySlugs: z.array(z.string().max(100)).optional(),
@@ -290,7 +290,7 @@ export const mentionableMemberSchema = z
     avatar: avatarReferenceSchema.optional(),
     schoolName: z.string().max(200).optional(),
     role: z.enum(['owner', 'moderator', 'member']).optional(),
-    presence: z.enum(['online', 'offline', 'hidden']).optional(),
+    presence: z.enum(['online', 'offline']).optional(),
   })
   .strict();
 export const mentionSeenRequestSchema = z.union([
@@ -312,9 +312,55 @@ export const mentionableMembersPageSchema = z
   .strict();
 export const dmMessageQuerySchema = z
   .object({
+    before: cursorSchema.optional(),
     after: cursorSchema.optional(),
+    limit: z.coerce.number().int().positive().optional(),
+  })
+  .refine((query) => !(query.before && query.after), {
+    message: 'before and after cannot be used together',
   })
   .strict();
+export const DM_FIRST_PAGE = 30;
+export const DM_OLDER_PAGE = 20;
+export const DM_MAX_PAGE = 50;
+export const dmMessageSchema = z
+  .object({
+    id: idSchema,
+    conversationId: idSchema,
+    senderId: idSchema,
+    authorUsername: z.string().min(1).max(64).optional(),
+    rank: z.string().min(1).optional(),
+    authorAvatar: avatarReferenceSchema.optional(),
+    text: z.string().max(2000),
+    createdAt: z.string(),
+    status: z.enum(['sending', 'sent', 'failed', 'seen']).optional(),
+    deleted: z.boolean().optional(),
+    replyToId: idSchema.optional(),
+    replyPreview: z
+      .object({
+        id: idSchema,
+        authorUsername: z.string().min(1).max(64),
+        rank: z.string().min(1).optional(),
+        authorAvatar: avatarReferenceSchema.optional(),
+        snippet: z.string(),
+        deleted: z.boolean().optional(),
+      })
+      .optional(),
+    reactions: z.array(reactionSummarySchema).optional(),
+    mentionedUserIds: z.array(idSchema).optional(),
+  })
+  .strict();
+export const dmMessagesPageSchema = z
+  .object({
+    items: z.array(dmMessageSchema),
+    nextCursor: cursorSchema.nullable(),
+    hasMore: z.boolean(),
+  })
+  .strict();
+export const dmStartRequestSchema = z
+  .object({ username: z.string().trim().min(1).max(64) })
+  .strict();
+export const dmStartResponseSchema = z.object({ conversationId: idSchema }).strict();
 export const dmConversationSchema = z
   .object({
     id: idSchema,
@@ -329,6 +375,7 @@ export const dmConversationSchema = z
     lastMessage: z.string().optional(),
     lastMessageAt: z.string().datetime().optional(),
     unreadCount: z.number().int().nonnegative(),
+    presence: z.enum(['online', 'offline']).optional(),
   })
   .strict();
 export const dmConversationsResponseSchema = z
@@ -405,6 +452,9 @@ export const userSettingsSchema = z
   })
   .strict();
 export const userSettingsUpdateSchema = userSettingsSchema.partial().strict();
+export const presenceHeartbeatRequestSchema = z
+  .object({ active: z.boolean(), clientId: z.string().uuid() })
+  .strict();
 export const emailChangeStartSchema = z.object({ email: emailSchema }).strict();
 export const emailChangeVerifySchema = z.object({ code: codeSchema }).strict();
 export const feedbackCategorySchema = z.enum(['bug', 'idea', 'other']);

@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { toDisplayUsername } from "@square/shared";
 import { relativeTime, useNow } from "@/lib/time";
 import { CountBadge, RobotAvatar } from "@/components/ui/redesign";
+import { usePresence } from "@/lib/usePresence";
 import { BadgeCorner } from "@/components/ui/badge";
 import { QueryError } from "@/components/ui/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,6 +25,7 @@ export function MobileHub() {
     refetchInterval: (query) => query.state.error !== null ? false : 20_000,
   });
   const items = data || [];
+  const presence = usePresence(items.map((conversation) => conversation.participant.id));
   const recent = items.filter(c => !c.blocked).slice(0, 6);
   const firstUnread = items.findIndex(c => c.unreadCount > 0);
 
@@ -54,15 +56,18 @@ export function MobileHub() {
               {firstUnread >= 0 && <button type="button" onClick={markAllRead} className="text-[11px] text-lime hover:underline">Mark all read</button>}
             </div>
             <div className="-mx-1 -mt-2 flex gap-3 overflow-x-auto px-1 pt-2 pb-1 scrollbar-hide" style={{ scrollPadding: "8px" }}>
-              {recent.map((c) => (
+              {recent.map((c) => {
+                const participantPresence = presence.data ? presence.data[c.participant.id] : c.presence;
+                return (
                 <Link key={c.id} href={`/dm/${c.id}`} prefetch={false} className="w-[76px] shrink-0 text-center">
                   <span className="relative mx-auto block h-14 w-14">
-                    <RobotAvatar id={c.participant.id} avatar={c.participant.avatar} size={56} online={c.presence === "online"} />
+                    <RobotAvatar id={c.participant.id} avatar={c.participant.avatar} size={56} online={participantPresence == null ? undefined : participantPresence === "online"} />
                     {c.unreadCount > 0 && <BadgeCorner><CountBadge count={c.unreadCount} /></BadgeCorner>}
                   </span>
                   <span className="mt-1 block min-w-0 truncate text-[11px]"><Username username={c.participant.username} rank={c.participant.rank} size={11} /></span>
                 </Link>
-              ))}
+                );
+              })}
             </div>
           </section>
         )}
@@ -75,10 +80,11 @@ export function MobileHub() {
             {!isError && items.map((c, i) => {
               const unread = c.unreadCount > 0;
               const highlight = i === firstUnread;
+              const participantPresence = presence.data ? presence.data[c.participant.id] : c.presence;
               return (
                 <Link key={c.id} href={`/dm/${c.id}`} prefetch={false} className={clsx("flex min-h-[56px] items-center gap-3 py-2", highlight && "rounded-lg bg-surface/60 px-2")}>
                   <span className="relative shrink-0">
-                    <RobotAvatar id={c.participant.id} avatar={c.participant.avatar} size={40} online={c.presence === "online"} />
+                    <RobotAvatar id={c.participant.id} avatar={c.participant.avatar} size={40} online={participantPresence == null ? undefined : participantPresence === "online"} />
                     {unread && <BadgeCorner><CountBadge count={c.unreadCount} /></BadgeCorner>}
                   </span>
                   <span className="min-w-0 flex-1">

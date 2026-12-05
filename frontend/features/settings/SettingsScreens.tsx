@@ -884,11 +884,20 @@ export function PrivacyPage() {
       showOnline?: boolean;
       discoverable?: boolean;
     }) => api.updateSettings(v),
+    onMutate: async (changes) => {
+      await qc.cancelQueries({ queryKey: ['settings'] });
+      const previous = qc.getQueryData<UserSettings>(['settings']);
+      if (previous) qc.setQueryData<UserSettings>(['settings'], { ...previous, ...changes });
+      return { previous };
+    },
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ['settings'] });
       showInfoToast('Saved');
     },
-    onError: (error) => showErrorToast(friendlyErrorMessage(error)),
+    onError: (error, _changes, context) => {
+      if (context?.previous) qc.setQueryData(['settings'], context.previous);
+      showErrorToast(friendlyErrorMessage(error));
+    },
   });
   const options: { value: 'communities' | 'everyone' | 'none'; label: string }[] = [
     { value: 'communities', label: 'Everyone in my communities' },

@@ -15,6 +15,8 @@ import { Username } from "@/components/ui/Username";
 import { QueryError } from "@/components/ui/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ClientApiError } from "@/lib/api/errors";
+import { usePresence } from "@/lib/usePresence";
+import { useStartConversation } from "@/features/dm/useStartConversation";
 
 const HEX_POINTS = "26,3 49,16 49,42 26,55 3,42 3,16";
 
@@ -252,10 +254,8 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
     staleTime: 300_000,
   });
 
-  const msg = useMutation({
-    mutationFn: () => api.getOrCreateConversation(clean),
-    onSuccess: (c) => { qc.invalidateQueries({ queryKey: ["conversations"] }); router.push(`/dm/${c.id}`); },
-  });
+  const msg = useStartConversation();
+  const presence = usePresence([data?.id]);
 
   useEffect(() => {
     const t = searchParams.get("tab") as TabKey;
@@ -286,6 +286,9 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
 
   const relations = data.relations || { blocked: false, blockedBy: false, inCommonCount: 0 };
   const canMessage = !relations.blocked && !relations.blockedBy;
+  const effectivePresence = canMessage
+    ? presence.data ? presence.data[data.id] : data.presence
+    : undefined;
   const joinedShort = shortMonthYear(data.joinedAt);
 
   const earnedBadges = (data.badges || []).filter((b) => (data.badgeIds || []).includes(b.id));
@@ -324,7 +327,7 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
   const actionButtons = isOwn ? (
     <Link href="/settings/profile" aria-label="Edit profile"><PrimaryButton><Icon name="edit" size={14} /> Edit profile</PrimaryButton></Link>
   ) : canMessage ? (
-    <PrimaryButton onClick={() => msg.mutate()} disabled={msg.isPending}><Icon name="msg" size={14} /> Message</PrimaryButton>
+    <PrimaryButton onClick={() => msg.mutate({ username: clean })} disabled={msg.isPending}><Icon name="msg" size={14} /> Message</PrimaryButton>
   ) : (
     <PrimaryButton disabled title="You can't message this user"><Icon name="msg" size={14} /> Message</PrimaryButton>
   );
@@ -351,8 +354,8 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
         </div>
 
         <div className="relative flex flex-wrap items-end justify-between max-md:mt-[-46px] md:mt-[-56px]" style={{ paddingLeft: 14, paddingRight: 14 }}>
-          <div data-testid="profile-avatar-mobile" className="md:hidden"><HexAvatar data={data} size="sm" isOwn={isOwn} /></div>
-          <div data-testid="profile-avatar-desktop" className="hidden md:block"><HexAvatar data={data} size="lg" isOwn={isOwn} /></div>
+          <div data-testid="profile-avatar-mobile" className="md:hidden"><HexAvatar data={{ ...data, presence: effectivePresence }} size="sm" isOwn={isOwn} /></div>
+          <div data-testid="profile-avatar-desktop" className="hidden md:block"><HexAvatar data={{ ...data, presence: effectivePresence }} size="lg" isOwn={isOwn} /></div>
           <div className="ml-auto hidden items-center md:mb-2 md:flex" style={{ gap: 8 }}>
             {actionButtons}
             <SecondaryButton onClick={onShare} label="Share profile"><Icon name="share" size={16} /></SecondaryButton>

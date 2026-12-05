@@ -67,6 +67,7 @@ import { getAvatar, getRank, isAvatarUnlocked } from '@square/shared';
 import { avatarReferenceForId } from './avatar-media';
 import { BACKEND_CONFIG } from './tokens';
 import { PublicRankCacheService } from './public-rank-cache.service';
+import { PresenceService } from './presence.service';
 import {
   exchangeGoogleCode,
   googleAuthorizationUrl,
@@ -354,7 +355,8 @@ export class IdentityController {
     private readonly rateLimiter: RedisRateLimiter,
     @Inject(BACKEND_CONFIG) private readonly config: BackendConfig,
     @Optional() private readonly publicRanks?: PublicRankCacheService,
-    @Optional() @Inject(GOOGLE_OAUTH) private readonly googleOAuth?: GoogleOAuthOperations
+    @Optional() @Inject(GOOGLE_OAUTH) private readonly googleOAuth?: GoogleOAuthOperations,
+    @Optional() private readonly presence?: PresenceService
   ) {
     this.codePepper =
       config.AUTH_CODE_PEPPER ?? (config.NODE_ENV === 'test' ? 'test-only-auth-code-pepper' : '');
@@ -1321,7 +1323,7 @@ export class IdentityController {
 
   @Get('u/:username')
   @Public()
-  async publicProfile(@Param('username') username: string) {
+  async publicProfile(@Param('username') username: string, @Req() request: IdentityRequest) {
     const clean = username.replace(/^#/, '').normalize('NFC').toLowerCase();
     const result = await this.database.pool.query<Record<string, unknown>>(
       `SELECT id,username,display_name,school_id,school_name,avatar_id,banner_url,
@@ -1333,8 +1335,10 @@ export class IdentityController {
     const row = result.rows[0];
     if (!row) throw new ApiException(404, 'not_found', 'User not found');
     const user = await this.userFromProfileRow(row);
+    const effectivePresence = await this.presence?.effectiveFor(request.user?.id, [String(row.id)]);
     return {
       ...user,
+      ...(effectivePresence?.[String(row.id)] ? { presence: effectivePresence[String(row.id)] } : {}),
       projects: [],
       campaigns: [],
       badges: [],
@@ -1403,6 +1407,7 @@ export class IdentityController {
   @Patch('me/settings')
   async updateSettings(@Req() request: IdentityRequest, @Body() body: unknown) {
     const input = userSettingsUpdateSchema.parse(body);
+    await this.consumeLimit('settings-update', request.user?.id ?? '', 30, 60_000);
     const dmPrivacy =
       input.dmPolicy === undefined
         ? undefined

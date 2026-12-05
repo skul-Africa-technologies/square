@@ -7,6 +7,10 @@ import {
   ASSET_CATEGORY_ORDER,
   clientVersionSchema,
   DEFAULT_ASSETS,
+  DM_FIRST_PAGE,
+  DM_MAX_PAGE,
+  DM_OLDER_PAGE,
+  dmMessageQuerySchema,
   getAssetCatalogEntry,
   RANKS,
 } from '@square/shared';
@@ -137,6 +141,7 @@ let currentUser: User = { ...users[0] };
 let conversationsState: Conversation[] = JSON.parse(
   JSON.stringify(seedConversations)
 ) as Conversation[];
+const hiddenConversations = new Set<string>();
 let dms: DirectMessage[] = JSON.parse(JSON.stringify(seedDMs)) as DirectMessage[];
 let blocked: BlockedUser[] = [...seedBlocked];
 const mockSettings = new Map<string, UserSettings>();
@@ -158,6 +163,16 @@ function defaultMockSettings(): UserSettings {
       email: true,
     },
   });
+}
+function effectiveMockPresence(userId: string): PresenceStatus | undefined {
+  const user = users.find((entry) => entry.id === userId);
+  if (!user) return undefined;
+  if (userId === currentUser.id) return currentUser.presence === 'online' ? 'online' : 'offline';
+  if (blocked.some((entry) => entry.id === userId || entry.username.toLowerCase() === user.username.toLowerCase())) {
+    return undefined;
+  }
+  const settings = mockSettings.get(userId) ?? defaultMockSettings();
+  return settings.showOnline && user.presence === 'online' ? 'online' : 'offline';
 }
 const mockCommunityNotifications = new Map<string, CommunityNotification>();
 const mockPendingEmail = new Map<string, string>();
@@ -581,12 +596,14 @@ function summarizeAsset(asset: Asset): Asset {
 }
 function summarizeConversation(conversation: Conversation): Conversation {
   const participant = users.find((user) => user.id === conversation.participant.id);
+  const presence = conversation.blocked ? undefined : effectiveMockPresence(conversation.participant.id);
   return {
     ...conversation,
     participant: {
       ...conversation.participant,
       rank: participant?.rank ?? conversation.participant.rank ?? 'nobis',
     },
+    presence,
     mentions: unreadMentionCount('dm', conversation.id, conversation.unreadCount),
   };
 }
@@ -614,7 +631,7 @@ function mentionableCandidates(scope: MentionScope, roomId: string): Mentionable
         rank: person?.rank ?? 'nobis',
         avatar: person?.avatar,
         schoolName: person?.schoolName,
-        presence: person?.presence,
+        presence: person ? effectiveMockPresence(person.id) : undefined,
       },
     ];
   }
@@ -633,7 +650,7 @@ function mentionableCandidates(scope: MentionScope, roomId: string): Mentionable
             avatar: person.avatar,
             schoolName: person.schoolName,
             role: row.role,
-            presence: person.presence,
+            presence: effectiveMockPresence(person.id),
           }
         : null;
     })
@@ -1108,7 +1125,7 @@ export const mockApi: ApiClient = withTimeout({
     });
     mockSettings.set(userId, next);
     if (data.showOnline !== undefined) {
-      currentUser = { ...currentUser, presence: data.showOnline ? 'online' : 'hidden' };
+      currentUser = { ...currentUser, presence: data.showOnline ? 'online' : 'offline' };
     }
     if (data.showBirthday !== undefined) {
       currentUser = { ...currentUser, showBirthday: data.showBirthday };
@@ -1254,13 +1271,12 @@ export const mockApi: ApiClient = withTimeout({
     if (!c) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Community not found' });
     const rows: CommunityMember[] = (memberships[c.id] || []).map((m) => {
       const u = users.find((x) => x.id === m.userId);
-      const p = u?.presence;
       return {
         id: m.userId,
         username: u?.username || m.userId,
         rank: u?.rank ?? 'nobis',
         role: m.role,
-        presence: !p || p === 'hidden' ? 'offline' : p,
+        presence: effectiveMockPresence(m.userId),
       };
     });
     const byName = (a: CommunityMember, b: CommunityMember) => a.username.localeCompare(b.username);
@@ -1658,7 +1674,7 @@ export const mockApi: ApiClient = withTimeout({
       badgePins,
       featuredProjectId,
       mutualAvatars,
-      presence: u.presence,
+      ...(effectiveMockPresence(u.id) ? { presence: effectiveMockPresence(u.id) } : {}),
     };
     return profile;
   },
@@ -1739,46 +1755,79 @@ export const mockApi: ApiClient = withTimeout({
   async listConversations() {
     await delay(100);
     return conversationsState
+      .filter((conversation) => !hiddenConversations.has(conversation.id))
       .map(summarizeConversation)
       .sort((a, b) => (b.lastMessageAt || '').localeCompare(a.lastMessageAt || ''));
   },
   // PROPOSED: not in backend doc
   async getOrCreateConversation(username) {
     await delay(120);
-    const existing = conversationsState.find((c) => c.participant.username === username);
-    if (existing) return summarizeConversation(existing);
-    const u = users.find((x) => x.username === username) || {
-      id: username,
-      username,
-      presence: 'offline' as const,
-    };
+    const user = users.find((candidate) => candidate.username.toLowerCase() === username.replace(/^#/, '').toLowerCase());
+    if (!user) throw new ClientApiError({ code: 'not_found', message: 'User not found' }, 404);
+    if (user.id === currentUser.id) throw new ClientApiError({ code: 'cannot_message_self', message: 'You cannot message yourself' }, 422);
+    if (blocked.some((entry) => entry.id === user.id || entry.username.toLowerCase() === user.username.toLowerCase())) {
+      throw new ClientApiError({ code: 'dm_blocked', message: "You can't message this user" }, 403);
+    }
+    const targetSettings = mockSettings.get(user.id) ?? defaultMockSettings();
+    const sharesCommunity = Object.values(memberships).some((members) =>
+      members.some((member) => member.userId === currentUser.id)
+      && members.some((member) => member.userId === user.id)
+    );
+    if (targetSettings.dmPolicy === 'none' || (targetSettings.dmPolicy === 'communities' && !sharesCommunity)) {
+      throw new ClientApiError({ code: 'dm_closed', message: 'This user is not accepting messages' }, 403);
+    }
+    const existing = conversationsState.find((c) => c.participant.id === user.id);
+    if (existing) {
+      hiddenConversations.delete(existing.id);
+      return { conversationId: existing.id };
+    }
+    const u = user;
     const conv: Conversation = {
       id: `dm_${Date.now()}`,
       participant: { id: u.id, username: u.username },
       otherUserId: u.id,
       unreadCount: 0,
-      blocked: blocked.some((b) => b.username === username),
-      presence: u.presence === 'hidden' ? 'offline' : u.presence,
+      blocked: false,
+      presence: effectiveMockPresence(u.id),
     };
     conversationsState = [conv, ...conversationsState];
-    return summarizeConversation(conv);
+    return { conversationId: conv.id };
   },
   // PROPOSED: not in backend doc
   async getConversation(id) {
     await delay(80);
     const c = conversationsState.find((x) => x.id === id);
-    if (!c) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Conversation not found' });
+    if (!c || hiddenConversations.has(id)) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Conversation not found' });
     return summarizeConversation(c);
   },
   // PROPOSED: not in backend doc
   async listMessages(conversationId, opts) {
     await delay(100);
-    const out = afterFilter(
-      dms
-        .filter((m) => m.conversationId === conversationId)
-        .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)),
-      opts?.after
-    ).map((message) => {
+    const query = dmMessageQuerySchema.parse(opts ?? {});
+    const all = dms
+      .filter((message) => message.conversationId === conversationId)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+    const limit = Math.min(query.limit ?? (query.before ? DM_OLDER_PAGE : DM_FIRST_PAGE), DM_MAX_PAGE);
+    let start = 0;
+    let end = all.length;
+    let hasMore = false;
+    if (query.before) {
+      const cursorIndex = all.findIndex((message) => message.id === query.before);
+      if (cursorIndex < 0) throw new ClientApiError({ code: 'INVALID_CURSOR', message: 'Invalid message cursor' });
+      start = Math.max(0, cursorIndex - limit);
+      end = cursorIndex;
+      hasMore = start > 0;
+    } else if (query.after) {
+      const cursorIndex = all.findIndex((message) => message.id === query.after);
+      if (cursorIndex < 0) throw new ClientApiError({ code: 'INVALID_CURSOR', message: 'Invalid message cursor' });
+      start = cursorIndex + 1;
+      end = Math.min(all.length, start + limit);
+      hasMore = end < all.length;
+    } else {
+      start = Math.max(0, all.length - limit);
+      hasMore = start > 0;
+    }
+    const out = all.slice(start, end).map((message) => {
       const author = users.find((user) => user.id === message.senderId);
       return {
         ...message,
@@ -1787,7 +1836,11 @@ export const mockApi: ApiClient = withTimeout({
         authorAvatar: author?.avatar,
       };
     });
-    return paginate(out);
+    return {
+      items: out,
+      nextCursor: hasMore ? (query.after ? out[out.length - 1]?.id : out[0]?.id) ?? null : null,
+      hasMore,
+    };
   },
   // PROPOSED: not in backend doc
   async sendMessage(conversationId, text, opts) {
@@ -1974,22 +2027,18 @@ export const mockApi: ApiClient = withTimeout({
     await delay(120);
     const term = q.trim().toLowerCase();
     if (term.length < 2) return { people: [], dms: [], communities: [] };
-    const pres = (id: string): PresenceStatus => {
-      const p = users.find((u) => u.id === id)?.presence;
-      return !p || p === 'hidden' ? 'offline' : p;
-    };
     const people: SearchResult[] = users
-      .filter((u) => u.username.toLowerCase().includes(term))
+      .filter((u) => u.username.toLowerCase().includes(term) && !blocked.some((entry) => entry.id === u.id))
       .slice(0, 5)
       .map((u) => ({
         kind: 'person',
         id: u.id,
         username: u.username,
         rank: u.rank ?? 'nobis',
-        presence: pres(u.id),
+        presence: effectiveMockPresence(u.id),
       }));
     const dmResults: SearchResult[] = conversationsState
-      .filter((c) => !c.blocked && c.participant.username.toLowerCase().includes(term))
+      .filter((c) => !hiddenConversations.has(c.id) && !c.blocked && c.participant.username.toLowerCase().includes(term))
       .slice(0, 5)
       .map((c) => ({
         kind: 'dm',
@@ -1997,7 +2046,7 @@ export const mockApi: ApiClient = withTimeout({
         username: c.participant.username,
         rank: users.find((user) => user.id === c.participant.id)?.rank ?? 'nobis',
         preview: c.lastMessagePreview || c.lastMessage,
-        presence: c.presence,
+        presence: c.blocked ? undefined : effectiveMockPresence(c.participant.id),
       }));
     const comms: SearchResult[] = communitiesState
       .filter((c) => c.isPublic !== false && c.name.toLowerCase().includes(term))
@@ -2015,12 +2064,8 @@ export const mockApi: ApiClient = withTimeout({
   // PROPOSED: not in backend doc
   async searchSuggested() {
     await delay(100);
-    const pres = (id: string): PresenceStatus => {
-      const p = users.find((u) => u.id === id)?.presence;
-      return !p || p === 'hidden' ? 'offline' : p;
-    };
     const people: SearchResult[] = users
-      .filter((u) => u.id !== currentUser.id)
+      .filter((u) => u.id !== currentUser.id && !blocked.some((entry) => entry.id === u.id))
       .slice(0, 3)
       .map((u) => ({
         kind: 'person',
@@ -2028,7 +2073,7 @@ export const mockApi: ApiClient = withTimeout({
         username: u.username,
         rank: u.rank ?? 'nobis',
         schoolName: u.schoolName,
-        presence: pres(u.id),
+        presence: effectiveMockPresence(u.id),
       }));
     const comms: SearchResult[] = communitiesState
       .filter((c) => c.isPublic !== false)
@@ -2046,18 +2091,29 @@ export const mockApi: ApiClient = withTimeout({
   // PROPOSED: not in backend doc
   async getPresence(ids) {
     await delay(60);
-    return Object.fromEntries(
-      ids.map((id) => {
-        if (id === currentUser.id) return [id, currentUser.presence ?? 'online'] as const;
-        const p = users.find((u) => u.id === id || u.username === id)?.presence;
-        return [id, !p || p === 'hidden' ? 'offline' : p] as const;
-      })
-    ) as Record<string, PresenceStatus>;
+    return Object.fromEntries(ids.flatMap((id) => {
+      const user = users.find((entry) => entry.id === id || entry.username === id);
+      if (!user) return [];
+      const presence = effectiveMockPresence(user.id);
+      return presence ? [[user.id, presence]] : [];
+    }));
+  },
+  async heartbeatPresence(active, _clientId) {
+    await delay(30);
+    const settings = mockSettings.get(currentUser.id) ?? defaultMockSettings();
+    currentUser = {
+      ...currentUser,
+      presence: active && settings.showOnline ? 'online' : 'offline',
+    };
+    return { ok: true as const };
   },
   // PROPOSED: not in backend doc
   async setPresence(mode) {
     await delay(80);
-    currentUser = { ...currentUser, presence: mode === 'offline' ? 'hidden' : 'online' };
+    const current = mockSettings.get(currentUser.id) ?? defaultMockSettings();
+    const next = userSettingsSchema.parse({ ...current, showOnline: mode === 'online' });
+    mockSettings.set(currentUser.id, next);
+    currentUser = { ...currentUser, presence: mode === 'offline' ? 'offline' : 'online' };
     return { presence: currentUser.presence ?? 'online' };
   },
   // PROPOSED: not in backend doc
@@ -2082,7 +2138,10 @@ export const mockApi: ApiClient = withTimeout({
   // PROPOSED: not in backend doc
   async hideConversation(conversationId) {
     await delay(80);
-    conversationsState = conversationsState.filter((c) => c.id !== conversationId);
+    if (!conversationsState.some((conversation) => conversation.id === conversationId)) {
+      throw new ClientApiError({ code: 'NOT_FOUND', message: 'Conversation not found' });
+    }
+    hiddenConversations.add(conversationId);
     return { ok: true };
   },
 

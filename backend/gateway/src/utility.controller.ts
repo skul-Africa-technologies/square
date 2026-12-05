@@ -1,5 +1,5 @@
 import { createHmac, randomBytes } from "node:crypto";
-import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put, Query, Req, Res } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Inject, Optional, Param, Patch, Post, Put, Query, Req, Res } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import type { FastifyReply } from "fastify";
 import type { AuthenticatedUser, BackendConfig } from "@square/kernel";
@@ -10,12 +10,14 @@ import {
   feedbackRequestSchema,
   mentionRecordSchema,
   mentionSeenRequestSchema,
+  presenceHeartbeatRequestSchema,
   uploadSignRequestSchema,
   uploadSignResponseSchema,
 } from "@square/shared";
 import { PublicRankCacheService } from "./public-rank-cache.service";
 import { BACKEND_CONFIG } from "./tokens";
 import { avatarReferenceForId } from "./avatar-media";
+import { PresenceService } from "./presence.service";
 
 type UtilityRequest = FastifyRequest & { user?: AuthenticatedUser };
 
@@ -33,6 +35,7 @@ export class UtilityController {
     private readonly limiter: RedisRateLimiter,
     @Inject(BACKEND_CONFIG) private readonly config: BackendConfig,
     private readonly ranks: PublicRankCacheService,
+    @Optional() private readonly presenceService?: PresenceService,
   ) {}
 
   private async limit(userId: string, family: string, limit: number, windowMs = 60_000) {
@@ -90,27 +93,36 @@ export class UtilityController {
 
   @Get("presence")
   async presence(@Req() request: UtilityRequest, @Query("ids") idsValue?: string) {
+    await this.limit(request.user!.id, "presence-read", 120);
     const ids = [...new Set((idsValue || "").split(",").map((id) => id.trim()).filter(Boolean))].slice(0, 100);
     if (!ids.length) return {};
-    const result = await this.database.pool.query<{ id: string; appear_offline: boolean }>(
-      `SELECT id,appear_offline FROM users.profiles
+    const result = await this.database.pool.query<{ id: string }>(
+      `SELECT id FROM users.profiles
        WHERE (id=ANY($1::text[]) OR lower(username)=ANY($2::text[])) AND deleted_at IS NULL
-         AND NOT EXISTS (
-           SELECT 1 FROM users.blocks block
-           WHERE (block.blocker_id=$3 AND block.blocked_id=users.profiles.id)
-              OR (block.blocker_id=users.profiles.id AND block.blocked_id=$3)
-         )`,
-      [ids, ids.map((id) => id.toLowerCase()), request.user!.id],
+      `,
+      [ids, ids.map((id) => id.toLowerCase())],
     );
-    return Object.fromEntries(result.rows.map((row) => [
-      row.id,
-      row.appear_offline ? "offline" : "online",
-    ]));
+    const effective = await this.presenceService?.effectiveFor(request.user?.id, result.rows.map((row) => row.id));
+    return Object.fromEntries(
+      result.rows.flatMap((row) => effective?.[row.id] ? [[row.id, effective[row.id]]] : []),
+    );
+  }
+
+  @Post("me/presence/heartbeat")
+  async presenceHeartbeat(@Req() request: UtilityRequest, @Body() body: unknown) {
+    const input = presenceHeartbeatRequestSchema.parse(body);
+    const user = request.user;
+    if (!user) throw new ApiException(401, "unauthenticated", "Sign in to continue");
+    if (!this.presenceService) throw new ApiException(503, "service_unavailable", "Presence service is unavailable");
+    await this.limit(user.id, "presence-heartbeat", 10);
+    await this.presenceService.heartbeat(user.id, `${user.sessionId}:${input.clientId}`, input.active);
+    return apiOkResponseSchema.parse({ ok: true });
   }
 
   @Patch("me/presence")
   async setPresence(@Req() request: UtilityRequest, @Body() body: unknown) {
     const input = presenceSchema.parse(body);
+    await this.limit(request.user!.id, "presence-update", 30);
     await this.database.pool.query(
       "UPDATE users.profiles SET appear_offline=$1 WHERE id=$2",
       [input.mode === "offline", request.user!.id],
@@ -175,6 +187,10 @@ export class UtilityController {
       [`%${term}%`, request.user!.id],
     );
     const ranks = await this.ranks.load(people.rows.map((row) => String(row.id)));
+    const effectivePresence = await this.presenceService?.effectiveFor(
+      request.user?.id,
+      people.rows.map((row) => String(row.id)),
+    );
     const communities = await this.database.pool.query<Record<string, unknown>>(
       `SELECT id,name,slug,blurb,member_count,category,is_public
        FROM communities.communities
@@ -184,7 +200,14 @@ export class UtilityController {
       [`%${term}%`],
     );
     return {
-      people: people.rows.map((row) => ({ kind: "person", id: row.id, username: row.username, rank: ranks.get(String(row.id)) ?? "nobis", avatar: avatarReferenceForId(row.avatar_id) })),
+      people: people.rows.map((row) => ({
+        kind: "person",
+        id: row.id,
+        username: row.username,
+        rank: ranks.get(String(row.id)) ?? "nobis",
+        avatar: avatarReferenceForId(row.avatar_id),
+        presence: effectivePresence?.[String(row.id)] ?? "offline",
+      })),
       dms: [],
       communities: communities.rows.map((row) => ({ kind: "community", id: row.id, name: row.name, slug: row.slug, blurb: row.blurb, memberCount: row.member_count, category: row.category })),
     };
@@ -205,8 +228,20 @@ export class UtilityController {
       [request.user!.id],
     );
     const ranks = await this.ranks.load(result.rows.map((row) => String(row.id)));
+    const effectivePresence = await this.presenceService?.effectiveFor(
+      request.user?.id,
+      result.rows.map((row) => String(row.id)),
+    );
     return {
-      people: result.rows.map((row) => ({ kind: "person", id: row.id, username: row.username, rank: ranks.get(String(row.id)) ?? "nobis", avatar: avatarReferenceForId(row.avatar_id), schoolName: row.school_name })),
+      people: result.rows.map((row) => ({
+        kind: "person",
+        id: row.id,
+        username: row.username,
+        rank: ranks.get(String(row.id)) ?? "nobis",
+        avatar: avatarReferenceForId(row.avatar_id),
+        schoolName: row.school_name,
+        presence: effectivePresence?.[String(row.id)] ?? "offline",
+      })),
       communities: [],
     };
   }

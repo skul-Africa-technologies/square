@@ -361,8 +361,7 @@
               "presence": {
                 "enum": [
                   "online",
-                  "offline",
-                  "hidden"
+                  "offline"
                 ],
                 "type": "string"
               },
@@ -537,8 +536,7 @@
           "presence": {
             "enum": [
               "online",
-              "offline",
-              "hidden"
+              "offline"
             ],
             "type": "string"
           },
@@ -735,8 +733,7 @@
                   "presence": {
                     "enum": [
                       "online",
-                      "offline",
-                      "hidden"
+                      "offline"
                     ],
                     "type": "string"
                   },
@@ -938,6 +935,13 @@
             ],
             "type": "object"
           },
+          "presence": {
+            "enum": [
+              "online",
+              "offline"
+            ],
+            "type": "string"
+          },
           "unreadCount": {
             "maximum": 9007199254740991,
             "minimum": 0,
@@ -1015,6 +1019,13 @@
                   ],
                   "type": "object"
                 },
+                "presence": {
+                  "enum": [
+                    "online",
+                    "offline"
+                  ],
+                  "type": "string"
+                },
                 "unreadCount": {
                   "maximum": 9007199254740991,
                   "minimum": 0,
@@ -1066,8 +1077,373 @@
             "maxLength": 2048,
             "minLength": 1,
             "type": "string"
+          },
+          "before": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "limit": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "dmMessageSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "authorAvatar": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "url": {
+                "format": "uri",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "type": "object"
+          },
+          "authorUsername": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "conversationId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "mentionedUserIds": {
+            "items": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "rank": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "reactions": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991,
+                  "type": "integer"
+                },
+                "emoji": {
+                  "maxLength": 32,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "me": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "emoji",
+                "count",
+                "me"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "replyPreview": {
+            "additionalProperties": false,
+            "properties": {
+              "authorAvatar": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "url": {
+                    "format": "uri",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "type": "object"
+              },
+              "authorUsername": {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              "deleted": {
+                "type": "boolean"
+              },
+              "id": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "rank": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "snippet": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "authorUsername",
+              "snippet"
+            ],
+            "type": "object"
+          },
+          "replyToId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "senderId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "sending",
+              "sent",
+              "failed",
+              "seen"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "conversationId",
+          "senderId",
+          "text",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "dmMessagesPageSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "authorAvatar": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "maxLength": 128,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "url": {
+                      "format": "uri",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "type": "object"
+                },
+                "authorUsername": {
+                  "maxLength": 64,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "conversationId": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "deleted": {
+                  "type": "boolean"
+                },
+                "id": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "mentionedUserIds": {
+                  "items": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "rank": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "reactions": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "count": {
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991,
+                        "type": "integer"
+                      },
+                      "emoji": {
+                        "maxLength": 32,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "me": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "emoji",
+                      "count",
+                      "me"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "replyPreview": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "authorAvatar": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "url": {
+                          "format": "uri",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "type": "object"
+                    },
+                    "authorUsername": {
+                      "maxLength": 64,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "deleted": {
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "maxLength": 128,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "rank": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "snippet": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "authorUsername",
+                    "snippet"
+                  ],
+                  "type": "object"
+                },
+                "replyToId": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "senderId": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "sending",
+                    "sent",
+                    "failed",
+                    "seen"
+                  ],
+                  "type": "string"
+                },
+                "text": {
+                  "maxLength": 2000,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "conversationId",
+                "senderId",
+                "text",
+                "createdAt"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "hasMore"
+        ],
         "type": "object"
       },
       "dmPolicySchema": {
@@ -1077,6 +1453,34 @@
           "none"
         ],
         "type": "string"
+      },
+      "dmStartRequestSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "username": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "username"
+        ],
+        "type": "object"
+      },
+      "dmStartResponseSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "conversationId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "conversationId"
+        ],
+        "type": "object"
       },
       "dobSchema": {
         "minLength": 1,
@@ -1232,8 +1636,7 @@
           "presence": {
             "enum": [
               "online",
-              "offline",
-              "hidden"
+              "offline"
             ],
             "type": "string"
           },
@@ -1300,8 +1703,7 @@
                 "presence": {
                   "enum": [
                     "online",
-                    "offline",
-                    "hidden"
+                    "offline"
                   ],
                   "type": "string"
                 },
@@ -1485,6 +1887,24 @@
           "reactions",
           "inApp",
           "email"
+        ],
+        "type": "object"
+      },
+      "presenceHeartbeatRequestSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "clientId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "active",
+          "clientId"
         ],
         "type": "object"
       },
@@ -2524,8 +2944,7 @@
           "presence": {
             "enum": [
               "online",
-              "offline",
-              "hidden"
+              "offline"
             ],
             "type": "string"
           },
@@ -5949,8 +6368,25 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/dmStartRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dmStartResponseSchema"
+                }
+              }
+            },
             "description": "Successful response"
           },
           "default": {
@@ -6263,6 +6699,16 @@
           },
           {
             "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "after",
             "required": false,
             "schema": {
@@ -6270,10 +6716,27 @@
               "minLength": 1,
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dmMessagesPageSchema"
+                }
+              }
+            },
             "description": "Successful response"
           },
           "default": {
@@ -6296,7 +6759,9 @@
         "tags": [
           "chat/dm/mentions/unread"
         ],
-        "x-rate-limit": "No route-local limiter detected."
+        "x-rate-limit": [
+          "this.rateLimiter?.consume(\"dm-messages-read\", userId, {\n      limit: 120,\n      windowMs: 60_000,\n    })"
+        ]
       },
       "post": {
         "description": "Requires an authenticated cookie session.",
@@ -7565,6 +8030,65 @@
         "x-rate-limit": "No route-local limiter detected."
       }
     },
+    "/v1/me/presence/heartbeat": {
+      "post": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "Utility_presenceHeartbeat",
+        "parameters": [
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/presenceHeartbeatRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiOkResponseSchema"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Presence Heartbeat",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
     "/v1/me/rank": {
       "get": {
         "description": "Requires an authenticated cookie session.",
@@ -7773,7 +8297,9 @@
         "tags": [
           "auth/users/settings"
         ],
-        "x-rate-limit": "No route-local limiter detected."
+        "x-rate-limit": [
+          "this.consumeLimit('settings-update', request.user?.id ?? '', 30, 60_000)"
+        ]
       }
     },
     "/v1/me/unread": {

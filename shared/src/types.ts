@@ -10,6 +10,9 @@ import type {
   setAvatarResponseSchema,
   authVerifyCodeResponseSchema,
   dmConversationsResponseSchema,
+  dmStartRequestSchema,
+  dmStartResponseSchema,
+  presenceHeartbeatRequestSchema,
   mentionRecordSchema,
   mentionScopeSchema,
   mentionableMemberSchema,
@@ -31,7 +34,7 @@ import type {
 export type Role = "owner" | "moderator" | "member";
 export type AssetKind = "chat" | "feed" | "rules" | "events" | "list" | "board" | "campaigns";
 export type AssetCategory = "Information" | "Community" | "Resources" | "Build";
-export type PresenceStatus = "online" | "offline" | "hidden";
+export type PresenceStatus = "online" | "offline";
 
 export type School = z.infer<typeof schoolSchema>;
 export type UploadSignRequest = z.infer<typeof uploadSignRequestSchema>;
@@ -278,6 +281,12 @@ export interface DirectMessage {
   mentionedUserIds?: string[];
 }
 
+export interface DmMessagesPage {
+  items: DirectMessage[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
 export interface Conversation {
   id: string;
   participant: { id: string; username: string; rank?: string; avatar?: AvatarReference };
@@ -297,6 +306,9 @@ export interface Conversation {
   mentions?: number;
 }
 export type DmConversationListResponse = z.infer<typeof dmConversationsResponseSchema>;
+export type DmStartRequest = z.infer<typeof dmStartRequestSchema>;
+export type DmStartResponse = z.infer<typeof dmStartResponseSchema>;
+export type PresenceHeartbeatRequest = z.infer<typeof presenceHeartbeatRequestSchema>;
 
 // PROPOSED: not in backend doc
 export type CommunityRelation = "none" | "member";

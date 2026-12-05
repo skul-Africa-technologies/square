@@ -6,7 +6,11 @@ import { ApiException, DatabaseService, RedisRateLimiter, RedisService } from "@
 import {
   apiOkResponseSchema,
   dmConversationsResponseSchema,
+  dmStartRequestSchema,
+  dmStartResponseSchema,
+  dmMessagesPageSchema,
   MAX_MENTIONS,
+  DM_MAX_PAGE,
   dmMessageQuerySchema,
   mentionRecordSchema,
   mentionableMembersPageSchema,
@@ -18,6 +22,7 @@ import { z } from "zod";
 import { BACKEND_CONFIG } from "./tokens";
 import { PublicRankCacheService } from "./public-rank-cache.service";
 import { avatarReferenceForId } from "./avatar-media";
+import { PresenceService } from "./presence.service";
 
 type ConversationRequest = FastifyRequest & { user?: AuthenticatedUser };
 
@@ -29,7 +34,6 @@ const sendMessageSchema = z.object({
   replyPreview: z.unknown().optional(),
 }).strict();
 const readCursorSchema = z.object({ seq: z.number().int().nonnegative().safe().optional() }).strict().default({});
-const dmStartSchema = z.object({ username: z.string().trim().min(1).max(64) }).strict();
 function parseSendMessage(body: unknown) {
   if (body && typeof body === "object" && !Array.isArray(body)) {
     const bodyText = "body" in body ? body.body : undefined;
@@ -56,9 +60,13 @@ export class ConversationController {
   constructor(
     private readonly database: DatabaseService,
     private readonly redis: RedisService,
-    @Inject(BACKEND_CONFIG) private readonly config: Pick<BackendConfig, "DM_ENABLED">,
+    @Inject(BACKEND_CONFIG) private readonly config: Pick<
+      BackendConfig,
+      "DM_ENABLED" | "DM_FIRST_PAGE" | "DM_OLDER_PAGE" | "DM_MAX_PAGE"
+    >,
     private readonly publicRanks: PublicRankCacheService,
     @Optional() private readonly rateLimiter?: RedisRateLimiter,
+    @Optional() private readonly presence?: PresenceService,
   ) {}
 
   private assertDirectMessagesEnabled() {
@@ -482,6 +490,10 @@ export class ConversationController {
       [request.user?.id, limit],
     );
     const ranks = await this.publicRanks.load(result.rows.map(row => String(row.participant_id)));
+    const presence = await this.presence?.effectiveFor(
+      request.user?.id,
+      result.rows.map(row => String(row.participant_id)),
+    );
     const items = result.rows.map(row => {
       const lastMessageAt = row.last_message_at instanceof Date
         ? row.last_message_at.toISOString()
@@ -499,6 +511,9 @@ export class ConversationController {
         ...(typeof row.last_message === "string" ? { lastMessage: row.last_message } : {}),
         ...(lastMessageAt ? { lastMessageAt } : {}),
         unreadCount: Number(row.unread_count ?? 0),
+        ...(presence?.[String(row.participant_id)]
+          ? { presence: presence[String(row.participant_id)] }
+          : {}),
       };
     });
     return dmConversationsResponseSchema.parse({ items, page: { next: null, prev: null } });
@@ -507,53 +522,104 @@ export class ConversationController {
   @Post("dm/conversations")
   async createDm(@Req() request: ConversationRequest, @Body() body: unknown) {
     this.assertDirectMessagesEnabled();
-    const { username } = dmStartSchema.parse(body);
+    const { username } = dmStartRequestSchema.parse(body);
+    const senderId = request.user?.id;
+    if (!senderId) throw new ApiException(401, "unauthenticated", "Sign in to continue");
+    await this.consumeWriteLimit(senderId, "dm-create", 20);
     const peer = await this.database.pool.query<{ id: string }>(
       "SELECT id FROM users.profiles WHERE lower(username)=lower($1) AND deleted_at IS NULL",
       [username.replace(/^#/, "")],
     );
     if (!peer.rows[0]) throw new ApiException(404, "not_found", "User not found");
-    if (peer.rows[0].id === request.user?.id) throw new ApiException(400, "dm_closed", "You cannot message yourself");
-    await this.consumeWriteLimit(String(request.user?.id ?? ""), "dm-create", 20);
-    await this.assertDmAllowed(String(request.user?.id ?? ""), peer.rows[0].id);
-    const pair = [String(request.user?.id), peer.rows[0].id].sort().join(":");
+    if (peer.rows[0].id === senderId) throw new ApiException(422, "cannot_message_self", "You cannot message yourself");
+    await this.assertDmAllowed(senderId, peer.rows[0].id);
+    const pair = [senderId, peer.rows[0].id].sort().join(":");
     const conversation = await this.database.transaction(async (client) => {
       const found = await client.query<{ id: string }>(
         `INSERT INTO dm.conversations (id,pair_key) VALUES ($1,$2)
-         ON CONFLICT (pair_key) DO UPDATE SET pair_key=EXCLUDED.pair_key
+         ON CONFLICT (pair_key) DO UPDATE SET pair_key=EXCLUDED.pair_key,hidden_at=NULL
          RETURNING id`,
         [randomUUID(), pair],
       );
       const id = found.rows[0].id;
       await client.query(
         "INSERT INTO dm.participants (conversation_id,user_id) VALUES ($1,$2),($1,$3) ON CONFLICT DO NOTHING",
-        [id, request.user?.id, peer.rows[0].id],
+        [id, senderId, peer.rows[0].id],
       );
       return id;
     });
-    return { id: conversation, participantId: peer.rows[0].id };
+    return dmStartResponseSchema.parse({ conversationId: conversation });
   }
 
   @Get("dm/conversations/:id/messages")
-  async dmMessages(@Param("id") id: string, @Req() request: ConversationRequest, @Query("after") after?: string) {
+  async dmMessages(
+    @Param("id") id: string,
+    @Req() request: ConversationRequest,
+    @Query("before") before?: string,
+    @Query("after") after?: string,
+    @Query("limit") limitValue?: string,
+  ) {
     this.assertDirectMessagesEnabled();
-    const query = dmMessageQuerySchema.parse({ after });
+    const normalizedLimit = limitValue !== undefined && /^\d+$/.test(limitValue)
+      ? Math.min(Number(limitValue), DM_MAX_PAGE + 1)
+      : limitValue;
+    const query = dmMessageQuerySchema.parse({ before, after, limit: normalizedLimit });
+    const userId = String(request.user?.id ?? "");
+    const readLimit = await this.rateLimiter?.consume("dm-messages-read", userId, {
+      limit: 120,
+      windowMs: 60_000,
+    });
+    if (readLimit && !readLimit.allowed) {
+      throw new ApiException(429, "rate_limited", "Too many requests", null, Math.ceil(readLimit.retryAfterMs / 1000));
+    }
     const participant = await this.database.pool.query(
       "SELECT 1 FROM dm.participants WHERE conversation_id=$1 AND user_id=$2",
-      [id, request.user?.id],
+      [id, userId],
     );
     if (!participant.rowCount) throw new ApiException(404, "not_found", "Conversation not found");
+    const defaultLimit = query.before ? this.config.DM_OLDER_PAGE : this.config.DM_FIRST_PAGE;
+    const limit = Math.min(query.limit ?? defaultLimit, this.config.DM_MAX_PAGE, DM_MAX_PAGE);
+    const cursorId = query.before ?? query.after;
+    let cursorSeq: string | null = null;
+    if (cursorId) {
+      const cursor = await this.database.pool.query<{ id: string; seq: string }>(
+        "SELECT id,seq::text AS seq FROM dm.messages WHERE conversation_id=$1 AND id=$2",
+        [id, cursorId],
+      );
+      if (!cursor.rows[0]) throw new ApiException(400, "invalid_cursor", "Invalid message cursor");
+      cursorSeq = cursor.rows[0].seq;
+    }
+    const isAfter = Boolean(query.after);
     const result = await this.database.pool.query<Record<string, unknown>>(
       `SELECT m.*,p.username AS author_username,p.avatar_id AS author_avatar
        FROM dm.messages m JOIN users.profiles p ON p.id=m.author_id
        WHERE m.conversation_id=$1 AND m.deleted_at IS NULL
-        AND ($2::text IS NULL OR m.id>$2)
-       ORDER BY m.seq DESC,m.id DESC LIMIT 100`,
-      [id, query.after ?? null],
+        AND ($2::bigint IS NULL OR (m.seq,m.id) ${isAfter ? ">" : "<"} ($2::bigint,$3::text))
+       ORDER BY m.seq ${isAfter ? "ASC" : "DESC"},m.id ${isAfter ? "ASC" : "DESC"} LIMIT $4`,
+      [id, cursorSeq, cursorId ?? null, limit + 1],
     );
-    const ranks = await this.publicRanks.load(result.rows.map(row => String(row.author_id)));
-    const items = result.rows.map(row => ({ ...row, rank: ranks.get(String(row.author_id)) ?? "nobis" }));
-    return { items, page: { next: null, prev: null } };
+    const hasMore = result.rows.length > limit;
+    const pageRows = result.rows.slice(0, limit);
+    if (!isAfter) pageRows.reverse();
+    const ranks = await this.publicRanks.load(pageRows.map(row => String(row.author_id)));
+    const items = pageRows.map((row) => ({
+      id: String(row.id),
+      conversationId: String(row.conversation_id),
+      senderId: String(row.sender_id ?? row.author_id),
+      authorUsername: String(row.author_username),
+      rank: ranks.get(String(row.author_id)) ?? "nobis",
+      ...(row.author_avatar ? { authorAvatar: avatarReferenceForId(String(row.author_avatar)) } : {}),
+      text: String(row.body ?? row.content ?? ""),
+      createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
+      status: "sent" as const,
+      ...(row.reply_to_id ? { replyToId: String(row.reply_to_id) } : {}),
+      reactions: [],
+    }));
+    return dmMessagesPageSchema.parse({
+      items,
+      hasMore,
+      nextCursor: hasMore ? (isAfter ? items[items.length - 1]?.id : items[0]?.id) ?? null : null,
+    });
   }
 
   @Post("dm/conversations/:id/messages")
@@ -641,8 +707,15 @@ export class ConversationController {
     const row = result.rows[0];
     if (!row) throw new ApiException(404, "not_found", "Conversation not found");
     const ranks = await this.publicRanks.load([String(row.participant_id)]);
+    const effectivePresence = await this.presence?.effectiveFor(
+      request.user?.id,
+      [String(row.participant_id)],
+    );
     return {
       id: row.id,
+      ...(effectivePresence?.[String(row.participant_id)]
+        ? { presence: effectivePresence[String(row.participant_id)] }
+        : {}),
       participant: {
         id: String(row.participant_id),
         username: String(row.username),

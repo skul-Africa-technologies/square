@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { BackendConfig, DatabaseService, RedisRateLimiter, RedisService } from "@square/kernel";
 import { UtilityController } from "../src/utility.controller";
+import { PresenceService } from "../src/presence.service";
 
 function utilityController(rows: Record<string, unknown>[]) {
   const query = vi.fn(async (..._args: unknown[]) => ({ rows, rowCount: rows.length }));
@@ -8,12 +9,23 @@ function utilityController(rows: Record<string, unknown>[]) {
     consume: vi.fn(async () => ({ allowed: true, limit: 60, remaining: 59, retryAfterMs: 0 })),
   } as unknown as RedisRateLimiter;
   const ranks = { load: vi.fn(async (ids: string[]) => new Map(ids.map((id) => [id, "nobis"]))) };
+  const presence = new PresenceService(
+    { pool: { query } } as unknown as DatabaseService,
+    {
+      client: {
+        zremrangebyscore: vi.fn(async () => 0),
+        zcard: vi.fn(async () => 0),
+        get: vi.fn(async () => null),
+      },
+    } as unknown as RedisService,
+  );
   const controller = new UtilityController(
     { pool: { query } } as unknown as DatabaseService,
     {} as RedisService,
     limiter,
     {} as BackendConfig,
     ranks as never,
+    presence,
   );
   return { controller, query, limiter };
 }
@@ -63,9 +75,11 @@ describe("UtilityController privacy filters", () => {
     await expect(controller.presence({
       user: { id: "viewer-1" },
     } as never, "member-2")).resolves.toEqual({ "member-2": "offline" });
-    expect(query.mock.calls[0][0]).toContain("block.blocker_id=$3 AND block.blocked_id=users.profiles.id");
-    expect(query.mock.calls[0][0]).toContain("block.blocker_id=users.profiles.id AND block.blocked_id=$3");
-    expect(query.mock.calls[0][1]).toEqual([["member-2"], ["member-2"], "viewer-1"]);
+    expect(query.mock.calls[0][0]).toContain("lower(username)=ANY($2::text[])");
+    expect(query.mock.calls[0][1]).toEqual([["member-2"], ["member-2"]]);
+    expect(query.mock.calls[1][0]).toContain("block.blocker_id=$2 AND block.blocked_id=profile.id");
+    expect(query.mock.calls[1][0]).toContain("block.blocker_id=profile.id AND block.blocked_id=$2");
+    expect(query.mock.calls[1][1]).toEqual([["member-2"], "viewer-1"]);
   });
 
   it("filters undiscoverable and blocked profiles from search results", async () => {

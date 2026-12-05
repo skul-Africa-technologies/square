@@ -8,6 +8,9 @@ import {
   authGoogleCallbackQuerySchema,
   clientVersionSchema,
   dmConversationsResponseSchema,
+  dmStartRequestSchema,
+  dmStartResponseSchema,
+  presenceHeartbeatRequestSchema,
   authRequestCodeRequestSchema,
   authRequestCodeResponseSchema,
   authSessionSchema,
@@ -43,6 +46,7 @@ import {
   uploadSignRequestSchema,
   uploadSignResponseSchema,
   dmMessageQuerySchema,
+  dmMessagesPageSchema,
   feedbackRequestSchema,
   communityNotificationSchema,
   setAvatarRequestSchema,
@@ -553,15 +557,27 @@ export const realApi: ApiClient = {
     return dmConversationsResponseSchema.parse(response).items;
   },
   // PROPOSED: not in backend doc
-  getOrCreateConversation: (username) =>
-    req(`/dm/conversations`, { method: 'POST', body: JSON.stringify({ username }) }),
+  getOrCreateConversation: async (username) => {
+    const body = dmStartRequestSchema.parse({ username });
+    const response: unknown = await req(`/dm/conversations`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    return dmStartResponseSchema.parse(response);
+  },
   // PROPOSED: not in backend doc
   getConversation: (id) => req(`/dm/conversations/${id}`),
   // PROPOSED: not in backend doc
-  listMessages: (conversationId, opts) => {
+  listMessages: async (conversationId, opts) => {
     const query = dmMessageQuerySchema.parse(opts ?? {});
-    return req(
-      `/dm/conversations/${conversationId}/messages${query.after ? `?after=${encodeURIComponent(query.after)}` : ''}`
+    const params = new URLSearchParams();
+    if (query.before) params.set('before', query.before);
+    if (query.after) params.set('after', query.after);
+    if (query.limit) params.set('limit', String(query.limit));
+    const queryString = params.toString();
+    const suffix = queryString ? `?${queryString}` : '';
+    return dmMessagesPageSchema.parse(
+      await req<unknown>(`/dm/conversations/${conversationId}/messages${suffix}`)
     );
   },
   // PROPOSED: not in backend doc (reply fields)
@@ -729,6 +745,11 @@ export const realApi: ApiClient = {
   searchSuggested: () => req(`/search/suggested`),
   // PROPOSED: not in backend doc
   getPresence: (ids) => req(`/presence?ids=${encodeURIComponent(ids.join(','))}`),
+  heartbeatPresence: (active, clientId) =>
+    req('/me/presence/heartbeat', {
+      method: 'POST',
+      body: JSON.stringify(presenceHeartbeatRequestSchema.parse({ active, clientId })),
+    }),
   // PROPOSED: not in backend doc
   setPresence: (mode) => req(`/me/presence`, { method: 'PATCH', body: JSON.stringify({ mode }) }),
   // PROPOSED: not in backend doc

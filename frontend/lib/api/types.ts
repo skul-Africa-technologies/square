@@ -18,6 +18,7 @@ import type {
   CommunityMembers,
   Conversation,
   DirectMessage,
+  DmMessagesPage,
   DiscoverResponse,
   ExploreCommunity,
   MentionRecord,
@@ -36,6 +37,8 @@ import type {
   School,
   UserSettings,
   UserUpdate,
+  DmStartResponse,
+  PresenceHeartbeatRequest,
   SessionDevice,
   CommunityNotification,
   SearchResults,
@@ -183,14 +186,14 @@ export interface ApiClient {
   // PROPOSED: not in backend doc
   listConversations(): Promise<Conversation[]>;
   // PROPOSED: not in backend doc
-  getOrCreateConversation(username: string): Promise<Conversation>;
+  getOrCreateConversation(username: string): Promise<DmStartResponse>;
   // PROPOSED: not in backend doc
   getConversation(id: string): Promise<Conversation>;
   // PROPOSED: not in backend doc
   listMessages(
     conversationId: string,
-    opts?: { after?: string }
-  ): Promise<Paginated<DirectMessage>>;
+    opts?: { before?: string; after?: string; limit?: number }
+  ): Promise<DmMessagesPage>;
   // PROPOSED: not in backend doc (reply fields)
   sendMessage(
     conversationId: string,
@@ -262,6 +265,7 @@ export interface ApiClient {
   searchSuggested(): Promise<SearchSuggested>;
   // PROPOSED: not in backend doc
   getPresence(ids: string[]): Promise<Record<string, PresenceStatus>>;
+  heartbeatPresence(active: PresenceHeartbeatRequest['active'], clientId: PresenceHeartbeatRequest['clientId']): Promise<{ ok: true }>;
   // PROPOSED: not in backend doc
   setPresence(mode: 'online' | 'offline'): Promise<{ presence: PresenceStatus }>;
   // PROPOSED: not in backend doc

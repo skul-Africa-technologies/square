@@ -7,6 +7,7 @@ import { ASSET_CATALOG, DEFAULT_ASSETS, ASSET_CATEGORY_ORDER } from "@square/sha
 import { z } from "zod";
 import { PublicRankCacheService } from "./public-rank-cache.service";
 import { avatarReferenceForId } from "./avatar-media";
+import { PresenceService } from "./presence.service";
 
 type PlatformRequest = FastifyRequest & { user?: AuthenticatedUser };
 
@@ -71,6 +72,7 @@ export class PlatformController {
     private readonly database: DatabaseService,
     private readonly publicRanks: PublicRankCacheService,
     @Optional() private readonly limiter?: RedisRateLimiter,
+    @Optional() private readonly presence?: PresenceService,
   ) {}
 
   private async limit(key: string, family: string, limit: number): Promise<void> {
@@ -653,6 +655,10 @@ export class PlatformController {
     );
     const rows = members.rows.slice(0, 100);
     const ranks = await this.publicRanks.load(rows.map(member => member.id));
+    const effectivePresence = await this.presence?.effectiveFor(
+      request.user?.id,
+      rows.map(member => member.id),
+    );
     const people = rows.map(member => ({
       id: member.id,
       username: member.username,
@@ -660,12 +666,16 @@ export class PlatformController {
       avatar: avatarReferenceForId(member.avatar_id),
       schoolName: member.school_name ?? undefined,
       role: member.role,
+      ...(effectivePresence?.[member.id] ? { presence: effectivePresence[member.id] } : {}),
     }));
+    const visiblePeople = this.presence
+      ? people.filter(member => member.role !== "member" || effectivePresence?.[member.id] !== undefined)
+      : people;
     return {
-      owners: people.filter(member => member.role === "owner"),
-      moderators: people.filter(member => member.role === "moderator"),
-      online: [],
-      offline: people.filter(member => member.role === "member"),
+      owners: visiblePeople.filter(member => member.role === "owner"),
+      moderators: visiblePeople.filter(member => member.role === "moderator"),
+      online: visiblePeople.filter(member => member.role === "member" && member.presence === "online"),
+      offline: visiblePeople.filter(member => member.role === "member" && member.presence === "offline"),
       page: { next: members.rows.length > 100 ? members.rows[99].username : null, prev: null },
     };
   }

@@ -15,6 +15,8 @@ import { BadgeCorner } from "@/components/ui/badge";
 import { QueryError } from "@/components/ui/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HomeFamily } from "./HomeFamily";
+import { usePresence } from "@/lib/usePresence";
+import { useStartConversation } from "@/features/dm/useStartConversation";
 
 export const MOBILE_HOME_DEFAULT = "discover" as const;
 
@@ -443,6 +445,7 @@ function MobilePeopleCardRow({ people, currentUserId }: { people: PersonItem[]; 
 
 function MobilePersonCard({ person, onDismiss }: { person: PersonItem; onDismiss: () => void }) {
   const router = useRouter();
+  const startConversation = useStartConversation();
   const initials = getInitials(person.username);
 
   const sharedText =
@@ -498,8 +501,8 @@ function MobilePersonCard({ person, onDismiss }: { person: PersonItem; onDismiss
       <button
         type="button"
         className="message-btn"
-        onClick={e => { e.stopPropagation(); window.location.href = `/dm/${person.id}`; }}
-        disabled={!person.canMessage}
+        onClick={e => { e.stopPropagation(); startConversation.mutate({ username: person.username }); }}
+        disabled={!person.canMessage || startConversation.isPending}
         title={person.canMessage ? undefined : "Cannot message this person"}
       >
         Message
@@ -512,6 +515,7 @@ function MobilePersonCard({ person, onDismiss }: { person: PersonItem; onDismiss
 
 function MobileBirthdayStrip({ people, currentUserId }: { people: BirthdayItem[]; currentUserId?: string }) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const startConversation = useStartConversation();
   const filtered = people.filter(p => p.id !== currentUserId || p.isCurrentUser);
   useMask(scrollRef);
 
@@ -548,9 +552,8 @@ function MobileBirthdayStrip({ people, currentUserId }: { people: BirthdayItem[]
           <AngleButton
             type="button"
             small
-            onClick={() => {
-              window.location.href = `/dm/${p.id}?prefill=${encodeURIComponent(`Happy birthday ${formatUsername(p.displayName || p.username)}! 🎉`)}`;
-            }}
+            onClick={() => startConversation.mutate({ username: p.username, prefill: `Happy birthday ${formatUsername(p.displayName || p.username)}! 🎉` })}
+            disabled={startConversation.isPending}
             className="mt-2 w-full"
           >
             Wish
@@ -595,6 +598,7 @@ function MobileEventsList({ events }: { events: EventItem[] }) {
 // ─── New students (mobile) ────────────────────────────────────────────────────
 
 function MobileNewStudentsRow({ students }: { students: StudentItem[] }) {
+  const startConversation = useStartConversation();
   if (students.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-2" role="list">
@@ -602,7 +606,8 @@ function MobileNewStudentsRow({ students }: { students: StudentItem[] }) {
         <button
           key={s.id}
           type="button"
-          onClick={() => window.location.href = `/dm/${s.id}?prefill=${encodeURIComponent(`Hi ${formatUsername(s.displayName || s.username)}! 👋`)}`}
+          onClick={() => startConversation.mutate({ username: s.username, prefill: `Hi ${formatUsername(s.displayName || s.username)}! 👋` })}
+          disabled={startConversation.isPending}
           className="flex items-center gap-2 rounded-full border border-border/60 bg-surface px-3 py-1.5 text-sm hover:bg-surface-hi transition-colors"
           role="listitem"
         >
@@ -640,6 +645,7 @@ function MobileMessagesView({
   onMarkAllRead: () => void;
   me?: { username: string; rank?: string } | null;
 }) {
+  const presence = usePresence(items.map((conversation: any) => conversation.participant.id));
   return (
     <div className="space-y-6 pb-24">
       {!isError && recent.length > 0 && (
@@ -653,15 +659,18 @@ function MobileMessagesView({
             )}
           </div>
           <div className="-mx-2 -mt-2 flex gap-3 overflow-x-auto px-2 pt-2 pb-1 scrollbar-hide" style={{ scrollPadding: "8px" }}>
-            {recent.map((c: any) => (
+            {recent.map((c: any) => {
+              const participantPresence = presence.data ? presence.data[c.participant.id] : c.presence;
+              return (
               <Link key={c.id} href={`/dm/${c.id}`} prefetch={false} className="w-[72px] shrink-0 text-center">
                 <span className="relative mx-auto block h-14 w-14">
-                  <RobotAvatar id={c.participant.id} avatar={c.participant.avatar} size={56} online={c.presence === "online"} />
+                  <RobotAvatar id={c.participant.id} avatar={c.participant.avatar} size={56} online={participantPresence == null ? undefined : participantPresence === "online"} />
                   {c.unreadCount > 0 && <BadgeCorner><CountBadge count={c.unreadCount} /></BadgeCorner>}
                 </span>
                 <span className="mt-1 block min-w-0 truncate text-[11px]"><Username username={c.participant.username} rank={c.participant.rank} size={11} /></span>
               </Link>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
@@ -674,6 +683,7 @@ function MobileMessagesView({
           {!isError && items.map((c: any, i: number) => {
             const unread = c.unreadCount > 0;
             const highlight = i === firstUnread;
+            const participantPresence = presence.data ? presence.data[c.participant.id] : c.presence;
             return (
               <Link
                 key={c.id}
@@ -682,7 +692,7 @@ function MobileMessagesView({
                 className={clsx("flex min-h-[56px] items-center gap-3 py-2", highlight && "rounded-lg bg-surface/60 px-2")}
               >
                 <span className="relative shrink-0">
-                  <RobotAvatar id={c.participant.id} avatar={c.participant.avatar} size={40} online={c.presence === "online"} />
+                  <RobotAvatar id={c.participant.id} avatar={c.participant.avatar} size={40} online={participantPresence == null ? undefined : participantPresence === "online"} />
                   {unread && <BadgeCorner><CountBadge count={c.unreadCount} /></BadgeCorner>}
                 </span>
                 <span className="min-w-0 flex-1">

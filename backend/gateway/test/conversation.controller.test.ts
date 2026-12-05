@@ -1,8 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
 import type { BackendConfig, DatabaseService, RedisService } from "@square/kernel";
+import { DM_FIRST_PAGE, DM_MAX_PAGE, DM_OLDER_PAGE } from "@square/shared";
 import { ConversationController } from "../src/conversation.controller";
 
-function testController(config: Pick<BackendConfig, "DM_ENABLED"> = { DM_ENABLED: true }) {
+function testController(config: Partial<Pick<
+  BackendConfig,
+  "DM_ENABLED" | "DM_FIRST_PAGE" | "DM_OLDER_PAGE" | "DM_MAX_PAGE"
+>> = {}) {
+  const fullConfig = {
+    DM_ENABLED: true,
+    DM_FIRST_PAGE,
+    DM_OLDER_PAGE,
+    DM_MAX_PAGE,
+    ...config,
+  };
   const query = vi.fn(async (..._args: unknown[]) => ({
     rows: [] as Record<string, unknown>[],
     rowCount: 0,
@@ -27,11 +38,32 @@ function testController(config: Pick<BackendConfig, "DM_ENABLED"> = { DM_ENABLED
     },
   } as unknown as RedisService;
   const rankLoad = vi.fn(async () => new Map<string, string>());
+  const consume = vi.fn(async () => ({ allowed: true, retryAfterMs: 0 }));
   return {
-    controller: new ConversationController(database, redis, config, { load: rankLoad } as never),
+    controller: new ConversationController(
+      database,
+      redis,
+      fullConfig,
+      { load: rankLoad } as never,
+      { consume } as never,
+    ),
     query,
     transactionQuery,
     rankLoad,
+    consume,
+  };
+}
+
+function messageRow(seq: number) {
+  return {
+    id: `message-${seq}`,
+    seq,
+    conversation_id: "conversation-1",
+    author_id: "sender-1",
+    sender_id: "sender-1",
+    author_username: "sender",
+    body: `message ${seq}`,
+    created_at: new Date(Date.UTC(2025, 0, 1, 0, 0, seq)),
   };
 }
 
@@ -45,6 +77,107 @@ describe("ConversationController", () => {
       code: "validation_failed",
     });
   });
+
+  it("returns only the latest 30 DM messages by default with a keyset cursor", async () => {
+      const { controller, query, consume } = testController();
+      query
+        .mockResolvedValueOnce({ rows: [{}], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: Array.from({ length: 31 }, (_, index) => messageRow(31 - index)), rowCount: 31 });
+
+      const result = await controller.dmMessages("conversation-1", {
+        user: { id: "reader-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+      } as never, undefined, undefined, undefined);
+
+      expect(result.items).toHaveLength(30);
+      expect(result.items[0].id).toBe("message-2");
+      expect(result.items[29].id).toBe("message-31");
+      expect(result).toMatchObject({ nextCursor: "message-2", hasMore: true });
+      expect(query.mock.calls[1][0]).toContain("(m.seq,m.id) < ($2::bigint,$3::text)");
+      expect(query.mock.calls[1][0]).not.toMatch(/\bOFFSET\b/i);
+      expect(query.mock.calls[1][1]).toEqual(["conversation-1", null, null, 31]);
+      expect(consume).toHaveBeenCalledWith("dm-messages-read", "reader-1", { limit: 120, windowMs: 60_000 });
+    });
+
+  it("clamps DM message limits above 50", async () => {
+      const { controller, query } = testController();
+      query
+        .mockResolvedValueOnce({ rows: [{}], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: Array.from({ length: 51 }, (_, index) => messageRow(51 - index)), rowCount: 51 });
+
+      const result = await controller.dmMessages("conversation-1", {
+        user: { id: "reader-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+      } as never, undefined, undefined, "500");
+
+      expect(result.items).toHaveLength(50);
+      expect(query.mock.calls[1][1]).toEqual(["conversation-1", null, null, 51]);
+    });
+
+  it.each([30, 31, 50])("uses stable before-cursor boundaries for %i rows", async (rowCount) => {
+      const { controller, query } = testController();
+      query
+        .mockResolvedValueOnce({ rows: [{}], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [{ id: "cursor-message", seq: "50" }], rowCount: 1 })
+        .mockResolvedValueOnce({
+          rows: Array.from({ length: rowCount }, (_, index) => messageRow(49 - index)),
+          rowCount,
+        });
+
+      const result = await controller.dmMessages("conversation-1", {
+        user: { id: "reader-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+      } as never, "cursor-message", undefined, "30");
+
+      expect(query.mock.calls[2][0]).toContain("(m.seq,m.id) < ($2::bigint,$3::text)");
+      expect(query.mock.calls[2][1]).toEqual(["conversation-1", "50", "cursor-message", 31]);
+      expect(result.items).toHaveLength(Math.min(rowCount, 30));
+      expect(result.hasMore).toBe(rowCount > 30);
+    });
+
+    it("uses the configured 20-message size when a before cursor omits limit", async () => {
+      const { controller, query } = testController();
+      query
+        .mockResolvedValueOnce({ rows: [{}], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [{ id: "cursor-message", seq: "50" }], rowCount: 1 })
+        .mockResolvedValueOnce({
+          rows: Array.from({ length: 21 }, (_, index) => messageRow(49 - index)),
+          rowCount: 21,
+        });
+
+      const result = await controller.dmMessages("conversation-1", {
+        user: { id: "reader-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+      } as never, "cursor-message");
+
+      expect(result.items).toHaveLength(20);
+      expect(query.mock.calls[2][1]).toEqual(["conversation-1", "50", "cursor-message", 21]);
+      expect(result.hasMore).toBe(true);
+    });
+
+    it("uses after cursors to return only later messages in ascending order", async () => {
+      const { controller, query } = testController();
+      query
+        .mockResolvedValueOnce({ rows: [{}], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [{ id: "cursor-message", seq: "50" }], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [messageRow(51), messageRow(52), messageRow(53)], rowCount: 3 });
+
+      const result = await controller.dmMessages("conversation-1", {
+        user: { id: "reader-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+      } as never, undefined, "cursor-message", "2");
+
+      expect(result.items.map(message => message.id)).toEqual(["message-51", "message-52"]);
+      expect(query.mock.calls[2][0]).toContain("(m.seq,m.id) > ($2::bigint,$3::text)");
+      expect(query.mock.calls[2][0]).toContain("ORDER BY m.seq ASC,m.id ASC");
+      expect(query.mock.calls[2][1]).toEqual(["conversation-1", "50", "cursor-message", 3]);
+      expect(result).toMatchObject({ nextCursor: "message-52", hasMore: true });
+    });
+
+  it("rate limits DM message reads per authenticated user", async () => {
+      const { controller, query, consume } = testController();
+      consume.mockResolvedValueOnce({ allowed: false, retryAfterMs: 2_000 });
+
+      await expect(controller.dmMessages("conversation-1", {
+        user: { id: "reader-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+      } as never, undefined, undefined, undefined)).rejects.toMatchObject({ status: 429, code: "rate_limited" });
+      expect(query).not.toHaveBeenCalled();
+    });
 
   it("rejects oversized chat messages", async () => {
     const { controller } = testController();
@@ -138,6 +271,73 @@ describe("ConversationController", () => {
     await expect(controller.dmList({
       user: { id: "user-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
     } as never)).rejects.toMatchObject({ status: 403, code: "dm_closed" });
+  });
+
+  it("creates a DM with a normalized pair key and restores a hidden conversation", async () => {
+    const { controller, query, transactionQuery } = testController();
+    query
+      .mockResolvedValueOnce({ rows: [{ id: "peer-1" }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 })
+      .mockResolvedValueOnce({ rows: [{ dm_privacy: "everyone" }], rowCount: 1 });
+    transactionQuery
+      .mockResolvedValueOnce({ rows: [{ id: "dm-existing" }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [], rowCount: 2 });
+
+    await expect(controller.createDm({
+      user: { id: "sender-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+    } as never, { username: "#Peer" })).resolves.toEqual({ conversationId: "dm-existing" });
+
+    expect(transactionQuery.mock.calls[0]?.[0]).toContain("ON CONFLICT (pair_key) DO UPDATE");
+    expect(transactionQuery.mock.calls[0]?.[0]).toContain("hidden_at=NULL");
+    expect(transactionQuery.mock.calls[1]?.[1]).toEqual(["dm-existing", "sender-1", "peer-1"]);
+  });
+
+  it("returns the same pair-key conversation under concurrent starts", async () => {
+    const { controller, query, transactionQuery } = testController();
+    query.mockImplementation(async (sql: string) => {
+      if (sql.includes("SELECT id FROM users.profiles")) return { rows: [{ id: "peer-1" }], rowCount: 1 };
+      if (sql.includes("FROM users.blocks")) return { rows: [], rowCount: 0 };
+      if (sql.includes("SELECT dm_privacy")) return { rows: [{ dm_privacy: "everyone" }], rowCount: 1 };
+      throw new Error(`Unexpected query: ${sql}`);
+    });
+    transactionQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes("INSERT INTO dm.conversations")) return { rows: [{ id: "dm-pair" }], rowCount: 1 };
+      return { rows: [], rowCount: 2 };
+    });
+    const request = {
+      user: { id: "sender-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+    } as never;
+
+    await expect(Promise.all([
+      controller.createDm(request, { username: "peer" }),
+      controller.createDm(request, { username: "peer" }),
+    ])).resolves.toEqual([{ conversationId: "dm-pair" }, { conversationId: "dm-pair" }]);
+    expect(transactionQuery.mock.calls.filter(([sql]) => String(sql).includes("ON CONFLICT (pair_key) DO UPDATE"))).toHaveLength(2);
+  });
+
+  it("rejects self, missing, and blocked DM targets before creating a conversation", async () => {
+    const self = testController();
+    self.query.mockResolvedValueOnce({ rows: [{ id: "sender-1" }], rowCount: 1 });
+    await expect(self.controller.createDm({
+      user: { id: "sender-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+    } as never, { username: "sender" })).rejects.toMatchObject({ status: 422, code: "cannot_message_self" });
+    expect(self.transactionQuery).not.toHaveBeenCalled();
+
+    const missing = testController();
+    missing.query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
+    await expect(missing.controller.createDm({
+      user: { id: "sender-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+    } as never, { username: "missing" })).rejects.toMatchObject({ status: 404, code: "not_found" });
+
+    const blocked = testController();
+    blocked.query
+      .mockResolvedValueOnce({ rows: [{ id: "peer-1" }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ blocked: true }], rowCount: 1 });
+    await expect(blocked.controller.createDm({
+      user: { id: "sender-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+    } as never, { username: "peer" })).rejects.toMatchObject({ status: 403, code: "dm_blocked" });
+    expect(blocked.query).toHaveBeenCalledTimes(2);
+    expect(blocked.transactionQuery).not.toHaveBeenCalled();
   });
 
   it("returns a schema-validated empty page for a new member with no conversations", async () => {

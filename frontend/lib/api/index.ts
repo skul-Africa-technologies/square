@@ -68,6 +68,7 @@ const featureByMethod: Record<string, keyof typeof appConfig.mockFeatureFlags> =
   hideConversation: 'dms',
   getPresence: 'dms',
   setPresence: 'dms',
+  heartbeatPresence: 'dms',
   markRead: 'dms',
   search: 'search',
   searchSuggested: 'search',

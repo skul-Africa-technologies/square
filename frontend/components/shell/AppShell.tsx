@@ -9,6 +9,7 @@ import { AppSidebar } from "./AppSidebar";
 import { MessagesPanel } from "@/features/dm/MessagesPanel";
 import { MobileHub } from "@/features/dm/MobileHub";
 import { MobileHomeHub } from "@/features/home/MobileHomeHub";
+import { api } from "@/lib/api";
 import { ServerBanner } from "./ServerBanner";
 import { ToastHost } from "@/components/ui/ToastHost";
 import { markNavigation } from "@/lib/navigation";
@@ -25,11 +26,44 @@ export function AppShell({ children, rightRail }: { children: ReactNode; rightRa
   const [isMobile, setIsMobile] = useState(false);
   const [toast, setToast] = useState("");
   const [profileBanner, setProfileBanner] = useState("");
+  const presenceClientId = useRef<string | null>(null);
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768);
     check();
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
+  }, []);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setInterval> | undefined;
+    let clientId = window.crypto.randomUUID();
+    try {
+      const saved = window.sessionStorage.getItem("square:presence-client-id");
+      if (saved) clientId = saved;
+      else window.sessionStorage.setItem("square:presence-client-id", clientId);
+    } catch {}
+    presenceClientId.current = clientId;
+    const heartbeat = (active: boolean) => {
+      const id = presenceClientId.current;
+      if (!id) return;
+      void api.heartbeatPresence(active, id).catch((error: unknown) => {
+        console.warn("Presence heartbeat failed", error);
+      });
+    };
+    const syncPresence = () => {
+      if (timer) clearInterval(timer);
+      timer = undefined;
+      const active = document.visibilityState === "visible";
+      heartbeat(active);
+      if (active) timer = setInterval(() => heartbeat(true), 35_000);
+    };
+    syncPresence();
+    document.addEventListener("visibilitychange", syncPresence);
+    return () => {
+      if (timer) clearInterval(timer);
+      document.removeEventListener("visibilitychange", syncPresence);
+      heartbeat(false);
+    };
   }, []);
 
   useEffect(() => {

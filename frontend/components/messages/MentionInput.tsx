@@ -31,6 +31,7 @@ export function MentionInput({
   placeholder = "Write a message",
   disabled,
   className,
+  autoFocus,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -40,6 +41,7 @@ export function MentionInput({
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  autoFocus?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -211,6 +213,7 @@ export function MentionInput({
       )}
       <input
         ref={inputRef}
+        autoFocus={autoFocus}
         value={value}
         onChange={event => {
           onChange(event.target.value);

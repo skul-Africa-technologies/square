@@ -26,6 +26,7 @@ import { ReputationService } from "./reputation.service";
 import { loadScoringConfig, SCORING_CONFIG, type ScoringConfig } from "./reputation.config";
 import { PublicRankCacheService } from "./public-rank-cache.service";
 import { UtilityController } from "./utility.controller";
+import { PresenceService } from "./presence.service";
 import { exchangeGoogleCode, GOOGLE_OAUTH, verifyGoogleIdToken } from "./google-oauth";
 
 const config = parseBackendConfig(process.env);
@@ -43,6 +44,7 @@ const config = parseBackendConfig(process.env);
       inject: [RedisService],
     },
     ReactionsService,
+    PresenceService,
     PublicRankCacheService,
     { provide: SCORING_CONFIG, useFactory: () => loadScoringConfig() },
     {

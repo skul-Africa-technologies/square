@@ -70,7 +70,11 @@ describe("feature-specific API routing", () => {
       vi.spyOn(realApi, "setMyReaction").mockResolvedValue({ reactions: [] }),
       vi.spyOn(realApi, "unreadCount").mockResolvedValue({ unread: 2, mentions: 1 }),
     ];
-    const mockMessages = vi.spyOn(mockApi, "listMessages").mockResolvedValue({ items: [] });
+    const mockMessages = vi.spyOn(mockApi, "listMessages").mockResolvedValue({
+      items: [],
+      nextCursor: null,
+      hasMore: false,
+    });
 
     await api.requestCode("member@example.org");
     await api.me();

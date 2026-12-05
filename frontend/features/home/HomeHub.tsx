@@ -11,6 +11,7 @@ import { useNow, useMounted } from "@/lib/time";
 import { AngleButton, HexBadge, RobotAvatar } from "@/components/ui/redesign";
 import { HomeFamily } from "./HomeFamily";
 import { Username } from "@/components/ui/Username";
+import { useStartConversation } from "@/features/dm/useStartConversation";
 
 // ─── localStorage key ────────────────────────────────────────────────────────
 const DISMISSED_KEY = "square:dismissedPeople";
@@ -651,6 +652,7 @@ function TwoColZone({ people, birthdays, extraBirthdays, events, onDismiss }: {
 
 // ─── Person row ───────────────────────────────────────────────────────────────
 function PersonRow({ person, onDismiss, divider }: { person: PersonItem; onDismiss: (id: string) => void; divider: boolean }) {
+  const startConversation = useStartConversation();
   const router = useRouter();
   const initials = getInitials(person.username);
   const meta = [
@@ -711,8 +713,8 @@ function PersonRow({ person, onDismiss, divider }: { person: PersonItem; onDismi
       <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
         <button
           type="button"
-          onClick={() => window.location.href = `/dm/${person.id}`}
-          disabled={!person.canMessage}
+          onClick={() => startConversation.mutate({ username: person.username })}
+          disabled={!person.canMessage || startConversation.isPending}
           aria-label={`Message ${formatUsername(person.username)}`}
           style={{
             height: 32, padding: "0 12px", borderRadius: 8, cursor: person.canMessage ? "pointer" : "not-allowed",
@@ -740,7 +742,7 @@ function PersonRow({ person, onDismiss, divider }: { person: PersonItem; onDismi
 
 // ─── Birthday row ─────────────────────────────────────────────────────────────
 function BirthdayRow({ person, divider }: { person: BirthdayItem; divider: boolean }) {
-  const prefill  = encodeURIComponent(`Happy birthday ${formatUsername(person.username)}! 🎉`);
+  const startConversation = useStartConversation();
   return (
     <div
       role="listitem"
@@ -771,8 +773,8 @@ function BirthdayRow({ person, divider }: { person: BirthdayItem; divider: boole
 
       {/* Wish button */}
       <AngleButton
-        as="link"
-        href={`/dm/${person.id}?prefill=${prefill}`}
+        onClick={() => startConversation.mutate({ username: person.username, prefill: `Happy birthday ${formatUsername(person.username)}! 🎉` })}
+        disabled={startConversation.isPending}
         secondary
         small
         aria-label={`Wish ${formatUsername(person.username)} happy birthday`}
@@ -885,13 +887,21 @@ function InterestGrid({ communities, joinedSlugs, onJoin }: {
 
 // ─── Skeletons ────────────────────────────────────────────────────────────────// ─── New students row ─────────────────────────────────────────────────────────
 function NewStudentsRow({ students }: { students: StudentItem[] }) {
+  const startConversation = useStartConversation();
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }} role="list">
       {students.slice(0, 6).map(s => (
         <a
           key={s.id}
-          href={`/dm/${s.id}?prefill=${encodeURIComponent(`Hi ${formatUsername(s.username)}! 👋`)}`}
+          href={`/u/${encodeURIComponent(s.username)}`}
           role="listitem"
+          aria-disabled={startConversation.isPending}
+          onClick={event => {
+            event.preventDefault();
+            if (!startConversation.isPending) {
+              startConversation.mutate({ username: s.username, prefill: `Hi ${formatUsername(s.username)}! 👋` });
+            }
+          }}
           style={{
             display: "flex", alignItems: "center", gap: 8,
             padding: "6px 12px", borderRadius: 999,

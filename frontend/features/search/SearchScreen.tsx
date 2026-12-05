@@ -12,6 +12,7 @@ import { RobotAvatar, HexBadge } from "@/components/ui/redesign";
 import { Badge } from "@/components/ui/badge";
 import clsx from "clsx";
 import { QueryError } from "@/components/ui/query-error";
+import { usePresence } from "@/lib/usePresence";
 
 type Chip = { label: string; types: string[] };
 const FILTER_CHIPS: Chip[] = [
@@ -114,6 +115,12 @@ export function SearchScreen() {
     staleTime: 300_000,
   });
 
+  const personIds = useMemo(() => [
+    ...(suggested?.people || []),
+    ...(results?.people || []),
+  ].filter((r): r is Extract<SearchResult, { kind: "person" }> => r.kind === "person" && !blockedNames.has(r.username)).map((r) => r.id), [suggested, results, blockedNames]);
+  const presence = usePresence(personIds);
+
   const groups = useMemo(() => {
     if (!results) return [];
     const people = (results.people || []).filter((r): r is Extract<SearchResult, { kind: "person" }> => r.kind === "person" && !blockedNames.has(r.username) && types.includes("people"));
@@ -196,7 +203,7 @@ export function SearchScreen() {
           onClick={() => pick(r)}
           className={clsx("flex h-[60px] w-full items-center gap-3 px-4 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue", active ? "bg-[#18211c]" : "hover:bg-[#18211c]")}
         >
-          <RobotAvatar id={r.id} avatar={r.avatar} size={40} online={r.presence === "online"} />
+          <RobotAvatar id={r.id} avatar={r.avatar} size={40} online={(presence.data ? presence.data[r.id] : r.presence) === "online"} />
           <span className="min-w-0 flex-1">
             <span className="block min-w-0 truncate text-[15px]"><Username username={r.username} rank={r.rank} size={15} /></span>
             <span className="block truncate text-[13px] text-muted"><Highlight text={sub} term={term} /></span>

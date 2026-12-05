@@ -24,6 +24,9 @@ describe('parseBackendConfig', () => {
     expect(config.MIN_CLIENT_VERSION).toBe('1.0.0');
     expect(config.SESSION_WEB_IDLE_DAYS).toBe(5);
     expect(config.SESSION_PWA_IDLE_DAYS).toBe(365);
+    expect(config.DM_FIRST_PAGE).toBe(30);
+    expect(config.DM_OLDER_PAGE).toBe(20);
+    expect(config.DM_MAX_PAGE).toBe(50);
   });
 
   it('validates client versions and configured session idle windows', () => {

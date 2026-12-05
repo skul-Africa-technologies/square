@@ -95,6 +95,26 @@ test.describe("profile redesign — mobile 360x740", () => {
     await expect(page.getByText("Add a bio")).toHaveCount(0);
   });
 
+  test("Message starts or opens the profile owner's DM", async ({ page }) => {
+    await page.goto(OTHER);
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: /Message/ }).first().click();
+    await expect(page).toHaveURL(/\/dm\/dm1\?focus=1$/);
+    await expect(page.getByText("#tunde-ade").first()).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Message" })).toBeFocused();
+  });
+
+  test("a community member-list Message action starts the selected member's DM", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/c/web3-club/general");
+    await page.getByRole("button", { name: "Members" }).first().click();
+    const memberList = page.locator("aside").filter({ has: page.getByRole("button", { name: "Hide members" }) });
+    await memberList.getByRole("button", { name: /tunde-ade/ }).click();
+    await memberList.getByRole("button", { name: "Message" }).click();
+    await expect(page).toHaveURL(/\/dm\/dm1\?focus=1$/);
+    await expect(page.getByText("#tunde-ade").first()).toBeVisible();
+  });
+
   test("the word follow appears nowhere", async ({ page }) => {
     await page.goto(OWN);
     await page.waitForLoadState("networkidle");

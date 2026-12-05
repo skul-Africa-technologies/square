@@ -485,6 +485,7 @@ Copy `.env.example` (repo root) to `.env`. Backend-parsed variables (see
 | `RESEND_API_KEY` / `RESEND_SENDER_EMAIL` / `RESEND_SENDER_NAME` | — / — / `Square` | email delivery (required in prod) |
 | `CLOUDINARY_*` | — | media (cloud name, key, secret, folder) |
 | `SIGNUP_ENABLED` `DM_ENABLED` `UPLOADS_ENABLED` | `true` | feature switches |
+| `DM_FIRST_PAGE` `DM_OLDER_PAGE` `DM_MAX_PAGE` | `30` / `20` / `50` | DM keyset message page sizes |
 | `ENABLE_TYPING` `ENABLE_PUSH` | `false` | feature switches |
 | `AUTH_TEST_MODE` | `false` | **test only** — code `123456` |
 | `DUMMY_SERVICE_URL` | `http://127.0.0.1:4010` | dev dummy health probe |

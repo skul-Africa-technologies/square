@@ -1568,6 +1568,26 @@ export interface paths {
         patch: operations["Utility_setPresence"];
         trace?: never;
     };
+    "/v1/me/presence/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Presence Heartbeat
+         * @description Requires an authenticated cookie session.
+         */
+        post: operations["Utility_presenceHeartbeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/rank": {
         parameters: {
             query?: never;
@@ -2176,7 +2196,7 @@ export interface components {
                 }[];
                 location?: string;
                 /** @enum {string} */
-                presence?: "online" | "offline" | "hidden";
+                presence?: "online" | "offline";
                 profileComplete: boolean;
                 /** @default nobis */
                 rank: string;
@@ -2217,7 +2237,7 @@ export interface components {
             }[];
             location?: string;
             /** @enum {string} */
-            presence?: "online" | "offline" | "hidden";
+            presence?: "online" | "offline";
             profileComplete: boolean;
             /** @default nobis */
             rank: string;
@@ -2265,7 +2285,7 @@ export interface components {
                 }[];
                 location?: string;
                 /** @enum {string} */
-                presence?: "online" | "offline" | "hidden";
+                presence?: "online" | "offline";
                 profileComplete: boolean;
                 /** @default nobis */
                 rank: string;
@@ -2313,6 +2333,8 @@ export interface components {
                 rank: string;
                 username: string;
             };
+            /** @enum {string} */
+            presence?: "online" | "offline";
             unreadCount: number;
         };
         dmConversationsResponseSchema: {
@@ -2332,6 +2354,8 @@ export interface components {
                     rank: string;
                     username: string;
                 };
+                /** @enum {string} */
+                presence?: "online" | "offline";
                 unreadCount: number;
             }[];
             page: {
@@ -2341,9 +2365,93 @@ export interface components {
         };
         dmMessageQuerySchema: {
             after?: string;
+            before?: string;
+            limit?: number;
+        };
+        dmMessageSchema: {
+            authorAvatar?: {
+                id: string;
+                /** Format: uri */
+                url?: string;
+            };
+            authorUsername?: string;
+            conversationId: string;
+            createdAt: string;
+            deleted?: boolean;
+            id: string;
+            mentionedUserIds?: string[];
+            rank?: string;
+            reactions?: {
+                count: number;
+                emoji: string;
+                me: boolean;
+            }[];
+            replyPreview?: {
+                authorAvatar?: {
+                    id: string;
+                    /** Format: uri */
+                    url?: string;
+                };
+                authorUsername: string;
+                deleted?: boolean;
+                id: string;
+                rank?: string;
+                snippet: string;
+            };
+            replyToId?: string;
+            senderId: string;
+            /** @enum {string} */
+            status?: "sending" | "sent" | "failed" | "seen";
+            text: string;
+        };
+        dmMessagesPageSchema: {
+            hasMore: boolean;
+            items: {
+                authorAvatar?: {
+                    id: string;
+                    /** Format: uri */
+                    url?: string;
+                };
+                authorUsername?: string;
+                conversationId: string;
+                createdAt: string;
+                deleted?: boolean;
+                id: string;
+                mentionedUserIds?: string[];
+                rank?: string;
+                reactions?: {
+                    count: number;
+                    emoji: string;
+                    me: boolean;
+                }[];
+                replyPreview?: {
+                    authorAvatar?: {
+                        id: string;
+                        /** Format: uri */
+                        url?: string;
+                    };
+                    authorUsername: string;
+                    deleted?: boolean;
+                    id: string;
+                    rank?: string;
+                    snippet: string;
+                };
+                replyToId?: string;
+                senderId: string;
+                /** @enum {string} */
+                status?: "sending" | "sent" | "failed" | "seen";
+                text: string;
+            }[];
+            nextCursor: string | null;
         };
         /** @enum {string} */
         dmPolicySchema: "communities" | "everyone" | "none";
+        dmStartRequestSchema: {
+            username: string;
+        };
+        dmStartResponseSchema: {
+            conversationId: string;
+        };
         dobSchema: string;
         /** @enum {string} */
         educationStatusSchema: "student" | "alumni";
@@ -2382,7 +2490,7 @@ export interface components {
             };
             id: string;
             /** @enum {string} */
-            presence?: "online" | "offline" | "hidden";
+            presence?: "online" | "offline";
             /** @default nobis */
             rank: string;
             /** @enum {string} */
@@ -2399,7 +2507,7 @@ export interface components {
                 };
                 id: string;
                 /** @enum {string} */
-                presence?: "online" | "offline" | "hidden";
+                presence?: "online" | "offline";
                 /** @default nobis */
                 rank: string;
                 /** @enum {string} */
@@ -2438,6 +2546,11 @@ export interface components {
             mentions: boolean;
             reactions: boolean;
             replies: boolean;
+        };
+        presenceHeartbeatRequestSchema: {
+            active: boolean;
+            /** Format: uuid */
+            clientId: string;
         };
         reactionMeBodySchema: {
             emoji: string;
@@ -2661,7 +2774,7 @@ export interface components {
             }[];
             location?: string;
             /** @enum {string} */
-            presence?: "online" | "offline" | "hidden";
+            presence?: "online" | "offline";
             /** @default nobis */
             rank: string;
             schoolId?: string;
@@ -4742,14 +4855,20 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["dmStartRequestSchema"];
+            };
+        };
         responses: {
             /** @description Successful response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["dmStartResponseSchema"];
+                };
             };
             /** @description Error response */
             default: {
@@ -4926,7 +5045,9 @@ export interface operations {
     Conversation_dmMessages: {
         parameters: {
             query?: {
+                before?: string;
                 after?: string;
+                limit?: number;
             };
             header?: never;
             path: {
@@ -4941,7 +5062,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["dmMessagesPageSchema"];
+                };
             };
             /** @description Error response */
             default: {
@@ -5754,6 +5877,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
+    Utility_presenceHeartbeat: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Double-submit CSRF token for writes using the session cookie. */
+                "X-Square-CSRF"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["presenceHeartbeatRequestSchema"];
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiOkResponseSchema"];
+                };
             };
             /** @description Error response */
             default: {

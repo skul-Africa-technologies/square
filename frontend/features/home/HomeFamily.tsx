@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { formatUsername, getInitials } from "@square/shared";
 import { RobotAvatar } from "@/components/ui/redesign";
 import { Username } from "@/components/ui/Username";
+import { useStartConversation } from "@/features/dm/useStartConversation";
 
 // ─── Shared card style (one family) ─────────────────────────────────────────
 // Surface #101410, 1px border #303A2D, radius 16px. No inner boxes inside boxes.
@@ -114,12 +115,14 @@ function PillButton({
   children,
   onClick,
   done,
+  disabled = false,
   doneLabel,
   ariaLabel,
 }: {
   children: React.ReactNode;
   onClick: () => void;
   done?: boolean;
+  disabled?: boolean;
   doneLabel?: string;
   ariaLabel: string;
 }) {
@@ -127,7 +130,7 @@ function PillButton({
     <button
       type="button"
       onClick={onClick}
-      disabled={done}
+      disabled={done || disabled}
       aria-label={ariaLabel}
       className="home-pill"
       style={{
@@ -185,6 +188,7 @@ function CardHeader({
 // ─── Celebrating today ──────────────────────────────────────────────────────
 export function CelebratingCard({ people, currentUserId }: { people: BirthdayPerson[]; currentUserId?: string }) {
   const router = useRouter();
+  const startConversation = useStartConversation();
   const { sent, mark } = useSentSet("square:wishedBirthdays");
   const [expanded, setExpanded] = useState(false);
 
@@ -196,9 +200,11 @@ export function CelebratingCard({ people, currentUserId }: { people: BirthdayPer
   const hidden = others.length - shown.length;
 
   const wish = (p: BirthdayPerson) => {
-    mark(p.id);
     const name = formatUsername(p.displayName || p.username);
-    router.push(`/dm/${p.id}?prefill=${encodeURIComponent(`Happy birthday ${name}! 🎉`)}`);
+    startConversation.mutate(
+      { username: p.username, prefill: `Happy birthday ${name}! 🎉` },
+      { onSuccess: () => mark(p.id) },
+    );
   };
 
   return (
@@ -240,6 +246,7 @@ export function CelebratingCard({ people, currentUserId }: { people: BirthdayPer
               <PillButton
                 onClick={() => wish(p)}
                 done={done}
+                disabled={startConversation.isPending}
                 doneLabel="Wished"
                 ariaLabel={done ? `Wished ${formatUsername(p.username)}` : `Wish ${formatUsername(p.username)} happy birthday`}
               >
@@ -398,15 +405,18 @@ export function EventsCard({ events }: { events: EventItem[] }) {
 // ─── New from your school ───────────────────────────────────────────────────
 export function NewSchoolCard({ students }: { students: StudentPerson[] }) {
   const router = useRouter();
+  const startConversation = useStartConversation();
   const { sent, mark } = useSentSet("square:saidHi");
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? students.slice(0, 8) : students.slice(0, 8);
   const hasMore = students.length > 8;
 
   const sayHi = (s: StudentPerson) => {
-    mark(s.id);
     const name = formatUsername(s.displayName || s.username);
-    router.push(`/dm/${s.id}?prefill=${encodeURIComponent(`Hi ${name}! 👋`)}`);
+    startConversation.mutate(
+      { username: s.username, prefill: `Hi ${name}! 👋` },
+      { onSuccess: () => mark(s.id) },
+    );
   };
 
   return (
@@ -466,6 +476,7 @@ export function NewSchoolCard({ students }: { students: StudentPerson[] }) {
               <PillButton
                 onClick={() => sayHi(s)}
                 done={done}
+                disabled={startConversation.isPending}
                 doneLabel="Sent"
                 ariaLabel={done ? `Sent to ${formatUsername(s.username)}` : `Say hi to ${formatUsername(s.username)}`}
               >

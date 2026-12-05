@@ -66,6 +66,17 @@ test.describe("mobile search 390x844", () => {
     await expect(page.getByRole("listitem").first()).toContainText("tunde-ade");
   });
 
+  test("a person found in search can be messaged from their profile", async ({ page }) => {
+    await openSearch(page);
+    await page.getByRole("searchbox").fill("tunde");
+    await page.waitForTimeout(500);
+    await page.getByRole("listitem").filter({ hasText: "tunde-ade" }).first().click();
+    await expect(page).toHaveURL(/\/u\/tunde-ade$/);
+    await page.getByRole("button", { name: /Message/ }).first().click();
+    await expect(page).toHaveURL(/\/dm\/dm1\?focus=1$/);
+    await expect(page.getByText("#tunde-ade").first()).toBeVisible();
+  });
+
   test("recent searches save, remove and clear", async ({ page }) => {
     await openSearch(page);
     await page.getByRole("searchbox").fill("tunde");

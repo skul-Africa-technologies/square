@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { PresenceDot } from "./PresenceDot";
 import clsx from "clsx";
@@ -11,13 +11,15 @@ import { useRouter } from "next/navigation";
 import { RobotAvatar } from "@/components/ui/redesign";
 import { Username } from "@/components/ui/Username";
 import { InstallButton } from "@/components/pwa/InstallProvider";
+import { showErrorToast, friendlyErrorMessage } from "@/lib/errors";
+import type { UserSettings } from "@square/shared";
 
 export function UserPanel({ onOpenProfile, className }: { onOpenProfile?: () => void; className?: string }) {
   const qc = useQueryClient();
   const router = useRouter();
   const { data: me, isError, error, refetch } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000, retry: 1 });
+  const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: () => api.getSettings(), staleTime: 30_000 });
   const [open, setOpen] = useState(false);
-  const [appearOffline, setAppearOffline] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   // The session/me query must resolve to a user or a redirect to /login. Only
@@ -33,12 +35,30 @@ export function UserPanel({ onOpenProfile, className }: { onOpenProfile?: () => 
     return () => document.removeEventListener("mousedown", onDoc);
   }, []);
 
-  const status = appearOffline ? "hidden" : "online";
-  async function choose(mode: "online" | "offline") {
+  const appearOffline = !(settings?.showOnline ?? true);
+  const status = appearOffline ? "offline" : "online";
+  const updatePresence = useMutation({
+    mutationFn: (showOnline: boolean) => api.updateSettings({ showOnline }),
+    onMutate: async (showOnline) => {
+      await qc.cancelQueries({ queryKey: ["settings"] });
+      const previous = qc.getQueryData<UserSettings>(["settings"]);
+      if (previous) qc.setQueryData<UserSettings>(["settings"], { ...previous, showOnline });
+      return { previous };
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["settings"] }),
+        qc.invalidateQueries({ queryKey: ["presence"] }),
+      ]);
+    },
+    onError: (reason, _showOnline, context) => {
+      if (context?.previous) qc.setQueryData(["settings"], context.previous);
+      showErrorToast(friendlyErrorMessage(reason));
+    },
+  });
+  function choose(mode: "online" | "offline") {
     setOpen(false);
-    setAppearOffline(mode === "offline");
-    await api.setPresence(mode); // PROPOSED
-    await qc.invalidateQueries({ queryKey: ["presence"] });
+    updatePresence.mutate(mode === "online");
   }
 
   return (
@@ -69,10 +89,10 @@ export function UserPanel({ onOpenProfile, className }: { onOpenProfile?: () => 
       {open && (
         <div role="menu" className="absolute bottom-full left-2 right-2 mb-2 rounded-xl border bg-surface p-1 shadow-xl">
           <div className="px-2 py-1.5 text-[11px] uppercase tracking-wide text-muted">Presence</div>
-          <button type="button" role="menuitemradio" aria-checked={!appearOffline} onClick={() => choose("online")} className={clsx("flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm", !appearOffline ? "bg-surface-hi" : "hover:bg-surface-hi")}>
+          <button type="button" role="menuitemradio" aria-checked={!appearOffline} disabled={updatePresence.isPending} onClick={() => choose("online")} className={clsx("flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60", !appearOffline ? "bg-surface-hi" : "hover:bg-surface-hi")}>
             <PresenceDot status="online" /> Online
           </button>
-          <button type="button" role="menuitemradio" aria-checked={appearOffline} onClick={() => choose("offline")} className={clsx("flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm", appearOffline ? "bg-surface-hi" : "hover:bg-surface-hi")}>
+          <button type="button" role="menuitemradio" aria-checked={appearOffline} disabled={updatePresence.isPending} onClick={() => choose("offline")} className={clsx("flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60", appearOffline ? "bg-surface-hi" : "hover:bg-surface-hi")}>
             <PresenceDot status="offline" /> Appear offline
           </button>
           <div className="my-1 h-px bg-border" />
