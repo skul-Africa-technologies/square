@@ -752,6 +752,201 @@
       },
       "additionalProperties": false
     },
+    "dmMessageSchema": {
+      "type": "object",
+      "properties": {
+        "authorAvatar": {
+          "type": "optional",
+          "inner": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "url": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "authorUsername": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "clientMsgId": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "conversationId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "deleted": {
+          "type": "optional",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "mentionedUserIds": {
+          "type": "optional",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "rank": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "reactions": {
+          "type": "optional",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "count": {
+                  "type": "number"
+                },
+                "emoji": {
+                  "type": "string"
+                },
+                "me": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "replyPreview": {
+          "type": "optional",
+          "inner": {
+            "type": "object",
+            "properties": {
+              "authorAvatar": {
+                "type": "optional",
+                "inner": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "authorUsername": {
+                "type": "string"
+              },
+              "deleted": {
+                "type": "optional",
+                "inner": {
+                  "type": "boolean"
+                }
+              },
+              "id": {
+                "type": "string"
+              },
+              "rank": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "snippet": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "replyToId": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "sender": {
+          "type": "optional",
+          "inner": {
+            "type": "object",
+            "properties": {
+              "avatar": {
+                "type": "optional",
+                "inner": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "id": {
+                "type": "string"
+              },
+              "rank": {
+                "type": "string"
+              },
+              "username": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "senderId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "optional",
+          "inner": {
+            "type": "enum",
+            "values": [
+              "failed",
+              "seen",
+              "sending",
+              "sent"
+            ]
+          }
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
     "dmMessagesPageSchema": {
       "type": "object",
       "properties": {
@@ -782,6 +977,12 @@
                 }
               },
               "authorUsername": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "clientMsgId": {
                 "type": "optional",
                 "inner": {
                   "type": "string"
@@ -890,6 +1091,42 @@
                 "type": "optional",
                 "inner": {
                   "type": "string"
+                }
+              },
+              "sender": {
+                "type": "optional",
+                "inner": {
+                  "type": "object",
+                  "properties": {
+                    "avatar": {
+                      "type": "optional",
+                      "inner": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "optional",
+                            "inner": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "rank": {
+                      "type": "string"
+                    },
+                    "username": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "senderId": {
@@ -2048,7 +2285,7 @@
   },
   "schemaCoverage": {
     "methodsWithRequestSchemas": 22,
-    "methodsWithResponseSchemas": 31,
+    "methodsWithResponseSchemas": 32,
     "methodsWithEventSchemas": 1,
     "methodsWithoutResponseSchemas": [
       "googleStart",
@@ -2084,7 +2321,6 @@
       "getMyRank",
       "markRankSeen",
       "getConversation",
-      "sendMessage",
       "deleteMessage",
       "markRead",
       "blockUser",
@@ -3815,7 +4051,7 @@
         },
         {
           "name": "opts",
-          "type": "{ replyToId?: string; replyPreview?: ReplyPreview }",
+          "type": "{ clientMsgId?: string; replyToId?: string; replyPreview?: ReplyPreview }",
           "optional": true
         }
       ],
@@ -3831,7 +4067,14 @@
           "queryParameters": []
         }
       ],
-      "sharedSchemas": [],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "dmMessageSchema"
+          ],
+          "direction": "response"
+        }
+      ],
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
       "proposed": true,
       "mockBehaviors": [
@@ -4078,9 +4321,12 @@
           "method": "GET",
           "hasBody": false,
           "paths": [
-            "/stream"
+            "/reactions/stream?{query}"
           ],
-          "queryParameters": []
+          "queryParameters": [
+            "roomId",
+            "scope"
+          ]
         }
       ],
       "sharedSchemas": [
@@ -4765,7 +5011,7 @@
       },
       {
         "file": "frontend/lib/api/real.ts",
-        "urlExpression": "`${appConfig.apiUrl}/stream`"
+        "urlExpression": "`${appConfig.apiUrl}/reactions/stream?${params}`"
       }
     ],
     "realtimeConsumers": {

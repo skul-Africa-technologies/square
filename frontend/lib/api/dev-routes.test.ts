@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GET as getMockStream } from "../../app/api/me/stream/route";
+import { GET as proxyStream } from "../../app/api/me/stream/route";
 import {
   DELETE as deleteMockSession,
   POST as createMockSession,
@@ -10,14 +10,35 @@ import { NextRequest } from "next/server";
 describe("development-only API routes", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
-  it("does not expose the simulated stream in production", async () => {
+  it("proxies the authenticated SSE route without following redirects or caching", async () => {
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("GATEWAY_URL", "https://gateway.example");
+    let requestedUrl: URL | undefined;
+    let fetchInit: RequestInit | undefined;
+    const fetchMock = vi.fn(async (input: URL, init: RequestInit) => {
+      requestedUrl = input;
+      fetchInit = init;
+      return new Response(null, {
+        status: 302,
+        headers: { location: "https://identity.example/continue" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
 
-    const response = await getMockStream();
+    const request = new NextRequest("https://app.example/api/me/stream", {
+      headers: { cookie: "sq_session=private-session" },
+    });
+    const response = await proxyStream(request);
 
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("https://identity.example/continue");
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(requestedUrl).toEqual(new URL("https://gateway.example/v1/stream"));
+    expect(fetchInit).toMatchObject({ cache: "no-store", redirect: "manual" });
+    expect(new Headers(fetchInit?.headers).get("cookie")).toBe("sq_session=private-session");
   });
 
   it("does not expose mock session cookie helpers in production", async () => {

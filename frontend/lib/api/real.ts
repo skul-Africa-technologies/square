@@ -46,6 +46,7 @@ import {
   uploadSignRequestSchema,
   uploadSignResponseSchema,
   dmMessageQuerySchema,
+  dmMessageSchema,
   dmMessagesPageSchema,
   feedbackRequestSchema,
   communityNotificationSchema,
@@ -318,7 +319,12 @@ async function executeRequest<T>(path: string, init?: RequestInit): Promise<T> {
   }
   const data = (await res.json().catch(() => ({}))) as unknown;
   if (!res.ok) {
-    throw new ClientApiError(apiErrorFromResponse(data), res.status);
+    const retryAfter = Number(res.headers.get('retry-after'));
+    throw new ClientApiError(
+      apiErrorFromResponse(data),
+      res.status,
+      Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
+    );
   }
   return data as T;
 }
@@ -581,11 +587,11 @@ export const realApi: ApiClient = {
     );
   },
   // PROPOSED: not in backend doc (reply fields)
-  sendMessage: (conversationId, text, opts) =>
-    req(`/dm/conversations/${conversationId}/messages`, {
+  sendMessage: async (conversationId, text, opts) =>
+    dmMessageSchema.parse(await req<unknown>(`/dm/conversations/${conversationId}/messages`, {
       method: 'POST',
       body: JSON.stringify({ text, ...opts }),
-    }),
+    })),
   // PROPOSED: not in backend doc
   deleteMessage: (conversationId, messageId) =>
     req(`/dm/conversations/${conversationId}/messages/${messageId}`, { method: 'DELETE' }),
@@ -637,13 +643,8 @@ export const realApi: ApiClient = {
   },
   // PROPOSED: not in backend doc
   subscribeReactionEvents: (scope, roomId, listener) => {
-    const source = new EventSource(`${appConfig.apiUrl}/stream`, { withCredentials: true });
-    void fetch(`${appConfig.apiUrl}/stream/rooms`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ scope, roomId }),
-    }).catch(() => undefined);
+    const params = new URLSearchParams({ scope, roomId });
+    const source = new EventSource(`${appConfig.apiUrl}/reactions/stream?${params}`, { withCredentials: true });
     const onReaction = (message: MessageEvent<string>) => {
       try {
         const event: unknown = JSON.parse(message.data);
@@ -655,12 +656,6 @@ export const realApi: ApiClient = {
     source.addEventListener('reaction.updated', onReaction as EventListener);
     source.addEventListener('reaction.resync', onReaction as EventListener);
     return () => {
-      void fetch(`${appConfig.apiUrl}/stream/rooms`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ scope, roomId }),
-      }).catch(() => undefined);
       source.close();
     };
   },

@@ -1117,6 +1117,11 @@
             "minLength": 1,
             "type": "string"
           },
+          "clientMsgId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
           "conversationId": {
             "maxLength": 128,
             "minLength": 1,
@@ -1226,6 +1231,49 @@
             "minLength": 1,
             "type": "string"
           },
+          "sender": {
+            "additionalProperties": false,
+            "properties": {
+              "avatar": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "url": {
+                    "format": "uri",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "type": "object"
+              },
+              "id": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "rank": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "username": {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "username",
+              "rank"
+            ],
+            "type": "object"
+          },
           "senderId": {
             "maxLength": 128,
             "minLength": 1,
@@ -1284,6 +1332,11 @@
                 },
                 "authorUsername": {
                   "maxLength": 64,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "clientMsgId": {
+                  "maxLength": 128,
                   "minLength": 1,
                   "type": "string"
                 },
@@ -1395,6 +1448,49 @@
                   "maxLength": 128,
                   "minLength": 1,
                   "type": "string"
+                },
+                "sender": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "avatar": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "url": {
+                          "format": "uri",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "type": "object"
+                    },
+                    "id": {
+                      "maxLength": 128,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "rank": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "username": {
+                      "maxLength": 64,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "username",
+                    "rank"
+                  ],
+                  "type": "object"
                 },
                 "senderId": {
                   "maxLength": 128,
@@ -6787,6 +6883,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dmMessageSchema"
+                }
+              }
+            },
             "description": "Successful response"
           },
           "default": {
@@ -6809,7 +6912,10 @@
         "tags": [
           "chat/dm/mentions/unread"
         ],
-        "x-rate-limit": "No route-local limiter detected."
+        "x-rate-limit": [
+          "this.rateLimiter?.consume(\"dm-send-user\", userId, {\n      limit: 30,\n      windowMs: 60_000,\n    })",
+          "this.rateLimiter?.consume(\n      \"dm-send-conversation\",\n      `${userId}:${id}`,\n      { limit: 30, windowMs: 60_000 },\n    )"
+        ]
       }
     },
     "/v1/dm/conversations/{id}/read": {

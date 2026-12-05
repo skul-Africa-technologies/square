@@ -67,12 +67,12 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `getOrCreateConversation` | `POST /v1/dm/conversations` | OK | `dmStartRequestSchema` | OK | `dmStartResponseSchema` |
 | `getConversation` | `GET /v1/dm/conversations/:id` | OK | — | OK | — |
 | `listMessages` | `GET /v1/dm/conversations/:conversationId/messages` | OK | `dmMessageQuerySchema` | OK | `dmMessagesPageSchema` |
-| `sendMessage` | `POST /v1/dm/conversations/:conversationId/messages` | MISSING IN SPEC | — | OK | — |
+| `sendMessage` | `POST /v1/dm/conversations/:conversationId/messages` | MISSING IN SPEC | — | OK | `dmMessageSchema` |
 | `deleteMessage` | `DELETE /v1/dm/conversations/:conversationId/messages/:messageId` | OK | — | OK | — |
 | `setMyReaction` | `PUT /v1/dm/messages/:messageId/reactions/me`<br>`PUT /v1/messages/:messageId/reactions/me` | OK | `reactionMeBodySchema` | OK | `reactionSummaryResponseSchema` |
 | `removeMyReaction` | `DELETE /v1/dm/messages/:messageId/reactions/me`<br>`DELETE /v1/messages/:messageId/reactions/me` | OK | — | OK | `reactionSummaryResponseSchema` |
 | `listReactionUsers` | `GET /v1/dm/messages/:messageId/reactions/:emoji/users`<br>`GET /v1/messages/:messageId/reactions/:emoji/users` | OK | `reactionPathSchema`, `reactionUsersQuerySchema` | OK | `reactionUsersPageSchema` |
-| `subscribeReactionEvents` | `GET /v1/stream` | OK | — | OK | — |
+| `subscribeReactionEvents` | `GET /v1/reactions/stream` | OK | — | OK | — |
 | `listMentions` | `GET /v1/dm/conversations/:roomId/mentions`<br>`GET /v1/assets/:roomId/mentions` | FIELD MISMATCH | `mentionScopeSchema` | OK | `mentionRecordSchema` |
 | `markMentionsSeen` | `POST /v1/dm/conversations/:roomId/mentions/seen`<br>`POST /v1/assets/:roomId/mentions/seen` | OK | `mentionScopeSchema`, `mentionSeenRequestSchema` | OK | `apiOkResponseSchema` |
 | `mentionableMembers` | `GET /v1/dm/conversations/:roomId/mentionable`<br>`GET /v1/assets/:roomId/mentionable` | OK | `mentionScopeSchema`, `mentionableQuerySchema` | OK | `mentionableMembersPageSchema` |
@@ -133,8 +133,8 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `PATCH /v1/messages/{id}` | `Conversation_editChat` |
 | `DELETE /v1/messages/{id}/reactions` | `Reactions_clearAssetReactions` |
 | `DELETE /v1/messages/{id}/reactions/{emoji}` | `Reactions_clearAssetEmoji` |
-| `GET /v1/reactions/stream` | `Reactions_streamRoomReactions` |
 | `POST /v1/reports/{id}/resolve` | `Moderation_resolveReport` |
+| `GET /v1/stream` | `Utility_stream` |
 | `DELETE /v1/stream/rooms` | `Utility_unsubscribeRoom` |
 | `PUT /v1/stream/rooms` | `Utility_subscribeRoom` |
 | `POST /v1/tasks/{id}/complete` | `Content_completeTask` |

@@ -198,7 +198,7 @@ export interface ApiClient {
   sendMessage(
     conversationId: string,
     text: string,
-    opts?: { replyToId?: string; replyPreview?: ReplyPreview }
+    opts?: { clientMsgId?: string; replyToId?: string; replyPreview?: ReplyPreview }
   ): Promise<DirectMessage>;
   // PROPOSED: not in backend doc
   deleteMessage(conversationId: string, messageId: string): Promise<{ ok: true }>;

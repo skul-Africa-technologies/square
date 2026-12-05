@@ -9,6 +9,7 @@ import {
   dmStartRequestSchema,
   dmStartResponseSchema,
   dmMessagesPageSchema,
+  dmMessageSchema,
   MAX_MENTIONS,
   DM_MAX_PAGE,
   dmMessageQuerySchema,
@@ -602,19 +603,29 @@ export class ConversationController {
     const pageRows = result.rows.slice(0, limit);
     if (!isAfter) pageRows.reverse();
     const ranks = await this.publicRanks.load(pageRows.map(row => String(row.author_id)));
-    const items = pageRows.map((row) => ({
-      id: String(row.id),
-      conversationId: String(row.conversation_id),
-      senderId: String(row.sender_id ?? row.author_id),
-      authorUsername: String(row.author_username),
-      rank: ranks.get(String(row.author_id)) ?? "nobis",
-      ...(row.author_avatar ? { authorAvatar: avatarReferenceForId(String(row.author_avatar)) } : {}),
-      text: String(row.body ?? row.content ?? ""),
-      createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
-      status: "sent" as const,
-      ...(row.reply_to_id ? { replyToId: String(row.reply_to_id) } : {}),
-      reactions: [],
-    }));
+    const items = pageRows.map((row) => {
+      const senderId = String(row.sender_id ?? row.author_id);
+      const username = String(row.author_username);
+      const rank = ranks.get(String(row.author_id)) ?? "nobis";
+      const avatar = row.author_avatar
+        ? avatarReferenceForId(String(row.author_avatar))
+        : undefined;
+      return {
+        id: String(row.id),
+        conversationId: String(row.conversation_id),
+        senderId,
+        authorUsername: username,
+        rank,
+        ...(avatar ? { authorAvatar: avatar } : {}),
+        ...(row.client_msg_id ? { clientMsgId: String(row.client_msg_id) } : {}),
+        sender: { id: senderId, username, rank, ...(avatar ? { avatar } : {}) },
+        text: String(row.body ?? row.content ?? ""),
+        createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
+        status: "sent" as const,
+        ...(row.reply_to_id ? { replyToId: String(row.reply_to_id) } : {}),
+        reactions: [],
+      };
+    });
     return dmMessagesPageSchema.parse({
       items,
       hasMore,
@@ -629,7 +640,14 @@ export class ConversationController {
     const text = input.body ?? input.text ?? "";
     if (!text.trim()) throw new ApiException(400, "validation_failed", "Message is required", "body");
     mentionRows(text);
-    await this.consumeWriteLimit(String(request.user?.id ?? ""), "dm-send", 30);
+    const userId = String(request.user?.id ?? "");
+    const userLimit = await this.rateLimiter?.consume("dm-send-user", userId, {
+      limit: 30,
+      windowMs: 60_000,
+    });
+    if (userLimit && !userLimit.allowed) {
+      throw new ApiException(429, "dm_rate_limited", "Too many messages. Try again later.", null, Math.ceil(userLimit.retryAfterMs / 1000));
+    }
     const participant = await this.database.pool.query<{ peer_id: string }>(
       `SELECT peer.user_id AS peer_id
        FROM dm.participants mine
@@ -638,58 +656,93 @@ export class ConversationController {
       [id, request.user?.id],
     );
     if (!participant.rows[0]) throw new ApiException(404, "not_found", "Conversation not found");
-    await this.assertDmAllowed(String(request.user?.id ?? ""), participant.rows[0].peer_id);
+    const conversationLimit = await this.rateLimiter?.consume(
+      "dm-send-conversation",
+      `${userId}:${id}`,
+      { limit: 30, windowMs: 60_000 },
+    );
+    if (conversationLimit && !conversationLimit.allowed) {
+      throw new ApiException(429, "dm_rate_limited", "Too many messages. Try again later.", null, Math.ceil(conversationLimit.retryAfterMs / 1000));
+    }
+    await this.assertDmAllowed(userId, participant.rows[0].peer_id);
     const clientMsgId = input.clientMsgId ?? randomUUID();
-    const existing = await this.database.pool.query<Record<string, unknown>>(
-      "SELECT * FROM dm.messages WHERE conversation_id=$1 AND client_msg_id=$2",
-      [id, clientMsgId],
-    );
-    if (existing.rows[0]) {
-      if (existing.rows[0].author_id !== request.user?.id) {
-        throw new ApiException(409, "conflict", "Message id was already used");
-      }
-      return existing.rows[0];
-    }
-    if (input.replyToId) {
-      const reply = await this.database.pool.query(
-        "SELECT 1 FROM dm.messages WHERE id=$1 AND conversation_id=$2 AND deleted_at IS NULL",
-        [input.replyToId, id],
-      );
-      if (!reply.rowCount) throw new ApiException(404, "not_found", "Reply target not found");
-    }
-    const seq = Number(await this.redis.client.hincrby(`dmseq:${id}`, "seq", 1));
-    const messageId = randomUUID();
-    const inserted = await this.database.pool.query<{ id: string }>(
-      `INSERT INTO dm.messages
-         (id,conversation_id,author_id,body,sender_id,content,reply_to_id,seq,client_msg_id,created_at)
-       VALUES ($1,$2,$3,$4,$3,$4,$5,$6,$7,now())
-       ON CONFLICT (conversation_id,client_msg_id) DO NOTHING
-       RETURNING id`,
-      [messageId, id, request.user?.id, text, input.replyToId ?? null, seq, clientMsgId],
-    );
-    let message: Record<string, unknown>;
-    if (!inserted.rowCount) {
-      const duplicate = await this.database.pool.query<Record<string, unknown>>(
+    const message = await this.database.transaction(async (client) => {
+      const existing = await client.query<Record<string, unknown>>(
         "SELECT * FROM dm.messages WHERE conversation_id=$1 AND client_msg_id=$2",
         [id, clientMsgId],
       );
-      if (duplicate.rows[0]?.author_id !== request.user?.id) {
+      if (existing.rows[0]?.author_id && existing.rows[0].author_id !== userId) {
         throw new ApiException(409, "conflict", "Message id was already used");
       }
-      message = duplicate.rows[0];
-    } else {
-      message = {
-        id: messageId,
-        conversationId: id,
-        body: text,
-        seq,
-        createdAt: new Date().toISOString(),
-        authorId: request.user?.id,
-      };
-    }
-    const authorId = String(message.author_id ?? message.authorId ?? request.user?.id ?? "");
-    const ranks = await this.publicRanks.load([authorId]);
-    return { ...message, rank: ranks.get(authorId) ?? "nobis" };
+      if (!existing.rows[0]) {
+        if (input.replyToId) {
+          const reply = await client.query(
+            "SELECT 1 FROM dm.messages WHERE id=$1 AND conversation_id=$2 AND deleted_at IS NULL",
+            [input.replyToId, id],
+          );
+          if (!reply.rowCount) throw new ApiException(404, "not_found", "Reply target not found");
+        }
+        const seq = Number(await this.redis.client.hincrby(`dmseq:${id}`, "seq", 1));
+        const messageId = randomUUID();
+        const inserted = await client.query<{ id: string }>(
+          `INSERT INTO dm.messages
+             (id,conversation_id,author_id,body,sender_id,content,reply_to_id,seq,client_msg_id,created_at)
+           VALUES ($1,$2,$3,$4,$3,$4,$5,$6,$7,now())
+           ON CONFLICT (conversation_id,client_msg_id) DO NOTHING
+           RETURNING id`,
+          [messageId, id, userId, text, input.replyToId ?? null, seq, clientMsgId],
+        );
+        if (!inserted.rowCount) {
+          const duplicate = await client.query<{ author_id: string }>(
+            "SELECT author_id FROM dm.messages WHERE conversation_id=$1 AND client_msg_id=$2",
+            [id, clientMsgId],
+          );
+          if (duplicate.rows[0]?.author_id !== userId) {
+            throw new ApiException(409, "conflict", "Message id was already used");
+          }
+        }
+      }
+      const canonical = await client.query<Record<string, unknown>>(
+        `SELECT m.id,m.conversation_id,m.author_id,m.sender_id,m.body,m.content,
+                m.client_msg_id,m.reply_to_id,m.created_at,p.username,p.avatar_id
+         FROM dm.messages m
+         JOIN users.profiles p ON p.id=m.author_id
+         WHERE m.conversation_id=$1 AND m.client_msg_id=$2`,
+        [id, clientMsgId],
+      );
+      const row = canonical.rows[0];
+      if (!row?.id || row.author_id !== userId) {
+        throw new ApiException(500, "dm_message_persist_failed", "Message could not be saved");
+      }
+      return row;
+    });
+    const ranks = await this.publicRanks.load([userId]);
+    const rank = ranks.get(userId) ?? "nobis";
+    const avatar = message.avatar_id
+      ? avatarReferenceForId(String(message.avatar_id))
+      : undefined;
+    return dmMessageSchema.parse({
+      id: String(message.id),
+      conversationId: String(message.conversation_id),
+      senderId: userId,
+      authorUsername: String(message.username),
+      rank,
+      ...(avatar ? { authorAvatar: avatar } : {}),
+      clientMsgId: String(message.client_msg_id),
+      sender: {
+        id: userId,
+        username: String(message.username),
+        rank,
+        ...(avatar ? { avatar } : {}),
+      },
+      text: String(message.body ?? message.content ?? ""),
+      createdAt: message.created_at instanceof Date
+        ? message.created_at.toISOString()
+        : String(message.created_at),
+      status: "sent",
+      ...(message.reply_to_id ? { replyToId: String(message.reply_to_id) } : {}),
+      reactions: [],
+    });
   }
 
   @Get("dm/conversations/:id")

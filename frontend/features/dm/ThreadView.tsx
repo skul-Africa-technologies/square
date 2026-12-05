@@ -19,16 +19,8 @@ import { ClientApiError } from "@/lib/api/errors";
 import { Username } from "@/components/ui/Username";
 import { usePresence } from "@/lib/usePresence";
 
-const draftKey = (id: string) => `square:draft:${id}`;
 const emptyMessagePage = (): DmMessagesPage => ({ items: [], nextCursor: null, hasMore: false });
-function readDraft(id: string): string {
-  if (typeof window === "undefined") return "";
-  try {
-    return localStorage.getItem(draftKey(id)) || "";
-  } catch {
-    return "";
-  }
-}
+const sendWait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 export function ThreadView({ conversationId }: { conversationId: string }) {
   const qc = useQueryClient();
@@ -43,19 +35,26 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  const [text, setText] = useState(() => readDraft(conversationId));
+  const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState<MessageItem | null>(null);
   const [flashId, setFlashId] = useState<string | null>(null);
   const [showJumpLatest, setShowJumpLatest] = useState(false);
   const [floatingUiOpen, setFloatingUiOpen] = useState(false);
   const [olderLoading, setOlderLoading] = useState(false);
   const [olderError, setOlderError] = useState(false);
+  const [retryClock, setRetryClock] = useState(Date.now());
+  const [streamStatus, setStreamStatus] = useState<"connected" | "reconnecting" | "fallback">("connected");
   const listRef = useRef<HTMLDivElement | null>(null);
   const scrollAnchorRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
   const nearBottomRef = useRef(true);
   const initialScrollRef = useRef(false);
   const previousLastIdRef = useRef<string | null>(null);
   const olderRequestRef = useRef(false);
+  const manualRetriesRef = useRef(new Map<string, number>());
+  const lastRetryAtRef = useRef(new Map<string, number>());
+  const retryDeadlinesRef = useRef(new Map<string, number>());
+  const exhaustedRetriesRef = useRef(new Set<string>());
+  const sendTimesRef = useRef<number[]>([]);
   const mentionJump = useMentionJump("dm", conversationId, listRef, data?.items?.length || 0);
   const participantPresence = presence.data
     ? presence.data[conv?.participant.id ?? ""]
@@ -68,12 +67,10 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
 
   useEffect(() => { void api.markRead(conversationId).then(() => { qc.invalidateQueries({ queryKey: ["conversations"] }); qc.invalidateQueries({ queryKey: ["unread"] }); }).catch(() => {}); }, [conversationId, qc, data?.items?.length]); // PROPOSED
 
-  // Persist the unsent draft per conversation so it survives back/forward.
   useEffect(() => {
-    try {
-      localStorage.setItem(draftKey(conversationId), text);
-    } catch {}
-  }, [text, conversationId]);
+    const timer = window.setInterval(() => setRetryClock(Date.now()), 250);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => api.subscribeReactionEvents("dm", conversationId, (event: ReactionStreamEvent) => {
     if (event.type === "reaction.resync") {
@@ -98,17 +95,27 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
 
   useEffect(() => {
     let es: EventSource | null = null;
-    let timer: ReturnType<typeof setTimeout> | null = null;
+    let pollTimer: ReturnType<typeof setTimeout> | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let stopped = false;
-    let interval = 5000;
+    let pollDelay = 5000;
+    let streamFailures = 0;
+    const maxStreamFailures = 3;
+    const schedulePoll = (delay = pollDelay) => {
+      if (pollTimer) clearTimeout(pollTimer);
+      pollTimer = setTimeout(() => { void poll(); }, delay);
+    };
     const poll = async () => {
       if (stopped) return;
-      if (document.visibilityState === "hidden") { interval = Math.min(interval * 2, 30000); timer = setTimeout(poll, interval); return; }
-      interval = 5000;
+      if (document.visibilityState === "hidden") {
+        pollDelay = Math.min(pollDelay * 2, 30_000);
+        schedulePoll();
+        return;
+      }
       const cur = qc.getQueryData<DmMessagesPage>(["messages", conversationId]);
       const last = cur?.items.slice().reverse().find(message => !message.id.startsWith("tmp_"));
       if (!last) {
-        timer = setTimeout(poll, interval);
+        schedulePoll();
         return;
       }
       let after = last.id;
@@ -130,22 +137,67 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
           qc.invalidateQueries({ queryKey: ["conversations"] });
           qc.invalidateQueries({ queryKey: ["unread"] });
         }
-      } catch { interval = Math.min(interval * 2, 30000); }
-      timer = setTimeout(poll, interval);
+        pollDelay = 5000;
+      } catch {
+        pollDelay = Math.min(pollDelay * 2, 30_000);
+      }
+      schedulePoll();
     };
-    const startPolling = () => { if (!timer) timer = setTimeout(poll, interval); };
-    if (typeof EventSource !== "undefined" && !appConfig.useMock) {
+    const connect = () => {
+      if (stopped || streamFailures >= maxStreamFailures) {
+        setStreamStatus("fallback");
+        return;
+      }
       try {
-        es = new EventSource("/api/me/stream", { withCredentials: true } as EventSourceInit); // PROPOSED
+        es = new EventSource("/api/me/stream", { withCredentials: true } as EventSourceInit);
+        es.onopen = () => {
+          streamFailures = 0;
+          setStreamStatus("connected");
+        };
         es.onmessage = () => { void poll(); };
-        es.onerror = () => { es?.close(); es = null; startPolling(); };
-      } catch { startPolling(); }
-    } else {
-      startPolling();
+        es.onerror = () => {
+          es?.close();
+          es = null;
+          streamFailures += 1;
+          if (streamFailures >= maxStreamFailures) {
+            setStreamStatus("fallback");
+            pollDelay = 30_000;
+            schedulePoll(pollDelay);
+            return;
+          }
+          setStreamStatus("reconnecting");
+          reconnectTimer = setTimeout(connect, Math.min(1000 * 2 ** (streamFailures - 1), 30_000));
+        };
+      } catch {
+        streamFailures += 1;
+        if (streamFailures >= maxStreamFailures) {
+          setStreamStatus("fallback");
+          pollDelay = 30_000;
+          schedulePoll(pollDelay);
+        } else {
+          setStreamStatus("reconnecting");
+          reconnectTimer = setTimeout(connect, Math.min(1000 * 2 ** (streamFailures - 1), 30_000));
+        }
+      }
+    };
+    if (typeof EventSource !== "undefined" && !appConfig.useMock) {
+      connect();
     }
-    const onVis = () => { if (document.visibilityState === "visible") interval = 5000; };
+    schedulePoll();
+    const onVis = () => {
+      if (document.visibilityState === "visible") {
+        pollDelay = 5000;
+        schedulePoll();
+      }
+    };
     document.addEventListener("visibilitychange", onVis);
-    return () => { stopped = true; es?.close(); if (timer) clearTimeout(timer); document.removeEventListener("visibilitychange", onVis); };
+    return () => {
+      stopped = true;
+      es?.close();
+      if (pollTimer) clearTimeout(pollTimer);
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      document.removeEventListener("visibilitychange", onVis);
+    };
   }, [conversationId, qc]);
 
   const lastMessageId = data?.items.length ? data.items[data.items.length - 1].id : null;
@@ -203,34 +255,156 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
   }
 
   const send = useMutation({
-    mutationFn: async (payload: { value: string; reply?: MessageItem | null }) => api.sendMessage(conversationId, payload.value, { replyToId: payload.reply?.id, replyPreview: payload.reply ? { id: payload.reply.id, authorUsername: payload.reply.authorUsername || payload.reply.authorId, rank: payload.reply.rank ?? "nobis", snippet: payload.reply.deleted ? "" : payload.reply.content.slice(0, 80), deleted: payload.reply.deleted } as ReplyPreview : undefined }), // PROPOSED
+    mutationFn: async (payload: {
+      value: string;
+      clientMsgId: string;
+      optimisticId: string;
+      reply?: MessageItem | null;
+    }) => {
+      const request = () => {
+        const now = Date.now();
+        sendTimesRef.current = sendTimesRef.current.filter(timestamp => now - timestamp < 60_000);
+        if (sendTimesRef.current.length >= 30) {
+          const waitSeconds = Math.ceil((60_000 - (now - sendTimesRef.current[0])) / 1000);
+          throw new ClientApiError({ code: "dm_rate_limited", message: "Too many messages. Try again later." }, 429, waitSeconds);
+        }
+        sendTimesRef.current.push(now);
+        return api.sendMessage(conversationId, payload.value, {
+          clientMsgId: payload.clientMsgId,
+          replyToId: payload.reply?.id,
+          replyPreview: payload.reply ? {
+            id: payload.reply.id,
+            authorUsername: payload.reply.authorUsername || payload.reply.authorId,
+            rank: payload.reply.rank ?? "nobis",
+            snippet: payload.reply.deleted ? "" : payload.reply.content.slice(0, 80),
+            deleted: payload.reply.deleted,
+          } as ReplyPreview : undefined,
+        });
+      };
+      for (let attempt = 0; ; attempt += 1) {
+        try {
+          return await request();
+        } catch (error) {
+          const retryable = error instanceof ClientApiError
+            ? error.status === undefined || error.status >= 500
+            : true;
+          if (!retryable || attempt >= 2) throw error;
+          await sendWait(attempt === 0 ? 1000 : 3000);
+        }
+      }
+    },
     onMutate: async (payload) => {
       await qc.cancelQueries({ queryKey: ["messages", conversationId] });
       const prev = qc.getQueryData<DmMessagesPage>(["messages", conversationId]);
-      const optimistic: DirectMessage = { id: `tmp_${Date.now()}`, conversationId, senderId: "u1", rank: "nobis", text: payload.value, createdAt: new Date().toISOString(), status: "sending", replyToId: payload.reply?.id, replyPreview: payload.reply ? { id: payload.reply.id, authorUsername: payload.reply.authorUsername || payload.reply.authorId, rank: payload.reply.rank ?? "nobis", snippet: payload.reply.deleted ? "" : payload.reply.content.slice(0, 80), deleted: payload.reply.deleted } : undefined };
+      const existing = prev?.items.some(message => message.id === payload.optimisticId);
+      const optimistic: DirectMessage = {
+        id: payload.optimisticId,
+        conversationId,
+        senderId: currentUser?.id ?? "u1",
+        authorUsername: currentUser?.username ?? "amaka-eze",
+        rank: currentUser?.rank ?? "nobis",
+        authorAvatar: currentUser?.avatar,
+        sender: {
+          id: currentUser?.id ?? "u1",
+          username: currentUser?.username ?? "amaka-eze",
+          rank: currentUser?.rank ?? "nobis",
+          avatar: currentUser?.avatar,
+        },
+        clientMsgId: payload.clientMsgId,
+        text: payload.value,
+        createdAt: new Date().toISOString(),
+        status: "sending",
+        replyToId: payload.reply?.id,
+        replyPreview: payload.reply ? {
+          id: payload.reply.id,
+          authorUsername: payload.reply.authorUsername || payload.reply.authorId,
+          rank: payload.reply.rank ?? "nobis",
+          snippet: payload.reply.deleted ? "" : payload.reply.content.slice(0, 80),
+          deleted: payload.reply.deleted,
+        } : undefined,
+      };
       qc.setQueryData<DmMessagesPage>(["messages", conversationId], {
         ...(prev ?? emptyMessagePage()),
-        items: [...(prev?.items || []), optimistic],
+        items: existing
+          ? (prev?.items ?? []).map(message => message.id === payload.optimisticId ? { ...message, status: "sending" } : message)
+          : [...(prev?.items || []), optimistic],
       });
-      setText(""); setReplyTo(null);
-      return { prev, tmpId: optimistic.id };
+      if (!existing) { setText(""); setReplyTo(null); }
+      return { prev, optimisticId: payload.optimisticId };
     },
-    onError: (_e, _v, ctx) => {
+    onError: (error, payload, ctx) => {
       if (!ctx) return;
       qc.setQueryData<DmMessagesPage>(["messages", conversationId], (old) => ({
         ...(old ?? emptyMessagePage()),
-        items: (old?.items || []).map(m => m.id === ctx.tmpId ? { ...m, status: "failed" } : m),
+        items: (old?.items || []).map(m => m.id === ctx.optimisticId
+          ? { ...m, clientMsgId: payload.clientMsgId, status: "failed" }
+          : m),
       }));
+      if (error instanceof ClientApiError && error.status === 429 && error.retryAfterSeconds) {
+        retryDeadlinesRef.current.set(payload.optimisticId, Date.now() + error.retryAfterSeconds * 1000);
+        setRetryClock(Date.now());
+      }
     },
-    onSuccess: (m, _v, ctx) => {
-      qc.setQueryData<DmMessagesPage>(["messages", conversationId], (old) => ({
-        ...(old ?? emptyMessagePage()),
-        items: (old?.items || []).map(x => x.id === ctx?.tmpId ? m : x),
-      }));
+    onSuccess: (message, payload) => {
+      qc.setQueryData<DmMessagesPage>(["messages", conversationId], old => {
+        const previous = old ?? emptyMessagePage();
+        const index = previous.items.findIndex(item =>
+          item.id === payload.optimisticId || item.clientMsgId === payload.clientMsgId || item.id === message.id
+        );
+        const items = previous.items.filter(item =>
+          item.id !== payload.optimisticId && item.clientMsgId !== payload.clientMsgId && item.id !== message.id
+        );
+        items.splice(index < 0 ? items.length : Math.min(index, items.length), 0, message);
+        return { ...previous, items };
+      });
+      retryDeadlinesRef.current.delete(payload.optimisticId);
+      exhaustedRetriesRef.current.delete(payload.optimisticId);
       qc.invalidateQueries({ queryKey: ["conversations"] });
       qc.invalidateQueries({ queryKey: ["mentions", "dm", conversationId] });
     },
   });
+
+  function startNewMessage(value: string) {
+    if (!value.trim() || send.isPending) return;
+    const clientMsgId = crypto.randomUUID();
+    const optimisticId = `tmp_${clientMsgId}`;
+    send.mutate({ value: value.trim(), clientMsgId, optimisticId, reply: replyTo });
+  }
+
+  function retryMessage(item: MessageItem) {
+    if (item.status !== "failed" || send.isPending || !item.mine) return;
+    const retries = manualRetriesRef.current.get(item.id) ?? 0;
+    if (retries >= 5) {
+      exhaustedRetriesRef.current.add(item.id);
+      setRetryClock(Date.now());
+      return;
+    }
+    const now = Date.now();
+    const lastRetry = lastRetryAtRef.current.get(item.id) ?? 0;
+    if (now - lastRetry < 2000) {
+      retryDeadlinesRef.current.set(item.id, lastRetry + 2000);
+      setRetryClock(now);
+      return;
+    }
+    sendTimesRef.current = sendTimesRef.current.filter(timestamp => now - timestamp < 60_000);
+    if (sendTimesRef.current.length >= 30) {
+      retryDeadlinesRef.current.set(item.id, sendTimesRef.current[0] + 60_000);
+      setRetryClock(now);
+      return;
+    }
+    const clientMsgId = (data?.items.find(message => message.id === item.id)?.clientMsgId) ?? item.id;
+    if (item.id.startsWith("tmp_") && !clientMsgId) return;
+    manualRetriesRef.current.set(item.id, retries + 1);
+    lastRetryAtRef.current.set(item.id, now);
+    retryDeadlinesRef.current.set(item.id, now + 2000);
+    setRetryClock(now);
+    send.mutate({
+      value: item.content,
+      clientMsgId,
+      optimisticId: item.id,
+      reply: replyTo,
+    });
+  }
 
   const del = useMutation({
     mutationFn: (id: string) => api.deleteMessage(conversationId, id), // PROPOSED
@@ -280,9 +454,10 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
   const peer = conv?.participant.username || "user";
   const items = (data?.items || []).map((m): MessageItem => ({
     id: m.id,
-    authorId: m.senderId,
-    authorUsername: m.authorUsername ?? (m.senderId === currentUser?.id ? currentUser.username : peer),
-    rank: m.rank ?? (m.senderId === currentUser?.id ? currentUser.rank : conv?.participant.rank) ?? "nobis",
+    authorId: m.sender?.id ?? m.senderId,
+    authorUsername: m.sender?.username ?? m.authorUsername ?? (m.senderId === currentUser?.id ? currentUser.username : peer),
+    rank: m.sender?.rank ?? m.rank ?? (m.senderId === currentUser?.id ? currentUser.rank : conv?.participant.rank) ?? "nobis",
+    authorAvatar: m.sender?.avatar ?? m.authorAvatar,
     content: m.text,
     createdAt: m.createdAt,
     status: m.status,
@@ -291,7 +466,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
     replyPreview: m.replyPreview,
     reactions: m.reactions || [],
     mentionedUserIds: m.mentionedUserIds,
-    mine: m.senderId === "u1",
+    mine: (m.sender?.id ?? m.senderId) === (currentUser?.id ?? "u1"),
   }));
   const lastMine = [...items].reverse().find(m => m.mine && !m.deleted);
   const grouped = config.GROUP_CONSECUTIVE_MESSAGES;
@@ -328,6 +503,11 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
         nearBottomRef.current = distanceFromBottom <= 120;
         setShowJumpLatest(distanceFromBottom > 160);
       }} data-testid="dm-message-list" className="relative min-h-0 flex-1 overflow-auto p-3 [overflow-anchor:none]">
+        {streamStatus !== "connected" && (
+          <p role="status" className="px-2 py-1 text-center text-xs text-muted">
+            {streamStatus === "reconnecting" ? "Reconnecting…" : "Live updates unavailable. Checking periodically."}
+          </p>
+        )}
         {isLoading && <Skeleton className="h-24" />}
         {isError && <QueryError message="Could not load messages." onRetry={() => refetch()} />}
         {!isLoading && !isError && items.length === 0 && <p className="text-sm text-muted px-2">No messages yet.</p>}
@@ -354,7 +534,28 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
           return (
             <div key={m.id}>
               {showDay && <DaySeparator label={dayLabel(m.createdAt)} />}
-              <MessageRow item={m} currentUserId={currentUser?.id || "u1"} grouped={!!isGrouped} flash={flashId === m.id || mentionJump.flashId === m.id} showSeen={lastMine?.id === m.id} onReply={!blocked ? setReplyTo : undefined} onDelete={m.mine ? (it) => del.mutate(it.id) : undefined} onRetry={m.status === "failed" ? (it) => send.mutate({ value: it.content, reply: replyTo }) : undefined} onJumpToReply={jumpTo} showReactions canReact={!blocked} reactionDisabledReason={blocked ? "You can't message this user" : undefined} onFloatingUiChange={setFloatingUiOpen} onReaction={(emoji, clientId) => react(m.id, emoji, clientId)} onReactionUsers={(emoji, cursor) => api.listReactionUsers("dm", conversationId, m.id, emoji, cursor)} />
+              <MessageRow
+                item={m}
+                currentUserId={currentUser?.id || "u1"}
+                grouped={!!isGrouped}
+                flash={flashId === m.id || mentionJump.flashId === m.id}
+                showSeen={lastMine?.id === m.id}
+                onReply={!blocked ? setReplyTo : undefined}
+                onDelete={m.mine ? (it) => del.mutate(it.id) : undefined}
+                onRetry={m.status === "failed" ? retryMessage : undefined}
+                retryDisabled={send.isPending || (retryDeadlinesRef.current.get(m.id) ?? 0) > retryClock}
+                retryLabel={(retryDeadlinesRef.current.get(m.id) ?? 0) > retryClock
+                  ? `Retry in ${Math.ceil(((retryDeadlinesRef.current.get(m.id) ?? 0) - retryClock) / 1000)}s`
+                  : "Retry"}
+                retryExhausted={exhaustedRetriesRef.current.has(m.id) || (manualRetriesRef.current.get(m.id) ?? 0) >= 5}
+                onJumpToReply={jumpTo}
+                showReactions
+                canReact={!blocked}
+                reactionDisabledReason={blocked ? "You can't message this user" : undefined}
+                onFloatingUiChange={setFloatingUiOpen}
+                onReaction={(emoji, clientId) => react(m.id, emoji, clientId)}
+                onReactionUsers={(emoji, cursor) => api.listReactionUsers("dm", conversationId, m.id, emoji, cursor)}
+              />
             </div>
           );
         })}
@@ -380,11 +581,11 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
         )}
         <div className="p-3">
           {blocked ? (
-            <div className="rounded-lg border bg-surface p-3 text-sm text-muted">You can't message this user</div>
+            <div className="rounded-lg border bg-surface p-3 text-sm text-muted">You can&apos;t message this user</div>
           ) : (
             <div className="flex gap-2">
-              <MentionInput value={text} onChange={setText} scope="dm" roomId={conversationId} onSubmit={() => { if (text.trim()) send.mutate({ value: text.trim(), reply: replyTo }); }} placeholder="Message" className="w-full rounded-lg border bg-bg px-3 py-2 text-sm outline-none focus:border-blue-strong" autoFocus={searchParams.get("focus") === "1"} />
-              <Button onClick={() => text.trim() && send.mutate({ value: text.trim(), reply: replyTo })} disabled={!text.trim() || send.isPending} aria-label="Send message">
+              <MentionInput value={text} onChange={setText} scope="dm" roomId={conversationId} onSubmit={() => startNewMessage(text)} placeholder="Message" className="w-full rounded-lg border bg-bg px-3 py-2 text-sm outline-none focus:border-blue-strong" autoFocus={searchParams.get("focus") === "1"} />
+              <Button onClick={() => startNewMessage(text)} disabled={!text.trim() || send.isPending} aria-label="Send message">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9l20-7z"/></svg>
               </Button>
             </div>

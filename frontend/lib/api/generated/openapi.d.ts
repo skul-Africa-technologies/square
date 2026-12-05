@@ -2375,6 +2375,7 @@ export interface components {
                 url?: string;
             };
             authorUsername?: string;
+            clientMsgId?: string;
             conversationId: string;
             createdAt: string;
             deleted?: boolean;
@@ -2399,6 +2400,16 @@ export interface components {
                 snippet: string;
             };
             replyToId?: string;
+            sender?: {
+                avatar?: {
+                    id: string;
+                    /** Format: uri */
+                    url?: string;
+                };
+                id: string;
+                rank: string;
+                username: string;
+            };
             senderId: string;
             /** @enum {string} */
             status?: "sending" | "sent" | "failed" | "seen";
@@ -2413,6 +2424,7 @@ export interface components {
                     url?: string;
                 };
                 authorUsername?: string;
+                clientMsgId?: string;
                 conversationId: string;
                 createdAt: string;
                 deleted?: boolean;
@@ -2437,6 +2449,16 @@ export interface components {
                     snippet: string;
                 };
                 replyToId?: string;
+                sender?: {
+                    avatar?: {
+                        id: string;
+                        /** Format: uri */
+                        url?: string;
+                    };
+                    id: string;
+                    rank: string;
+                    username: string;
+                };
                 senderId: string;
                 /** @enum {string} */
                 status?: "sending" | "sent" | "failed" | "seen";
@@ -5096,7 +5118,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["dmMessageSchema"];
+                };
             };
             /** @description Error response */
             default: {

@@ -546,22 +546,22 @@
     {
       "endpoint": "GET /v1/assets/:id/messages",
       "handler": "chatMessages",
-      "source": "backend/gateway/src/conversation.controller.ts:165"
+      "source": "backend/gateway/src/conversation.controller.ts:166"
     },
     {
       "endpoint": "POST /v1/assets/:id/messages",
       "handler": "sendChat",
-      "source": "backend/gateway/src/conversation.controller.ts:197"
+      "source": "backend/gateway/src/conversation.controller.ts:198"
     },
     {
       "endpoint": "PATCH /v1/messages/:id",
       "handler": "editChat",
-      "source": "backend/gateway/src/conversation.controller.ts:284"
+      "source": "backend/gateway/src/conversation.controller.ts:285"
     },
     {
       "endpoint": "DELETE /v1/messages/:id",
       "handler": "deleteChat",
-      "source": "backend/gateway/src/conversation.controller.ts:300"
+      "source": "backend/gateway/src/conversation.controller.ts:301"
     },
     {
       "endpoint": "GET /v1/assets/:id/events",
@@ -933,12 +933,6 @@
     {
       "clientMethod": "sendMessage",
       "direction": "request",
-      "endpoint": "POST /dm/conversations/:conversationId/messages",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "sendMessage",
-      "direction": "response",
       "endpoint": "POST /dm/conversations/:conversationId/messages",
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
     },

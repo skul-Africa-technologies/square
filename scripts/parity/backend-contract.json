@@ -2425,6 +2425,12 @@
             "type": "string"
           }
         },
+        "clientMsgId": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
         "conversationId": {
           "type": "string"
         },
@@ -2530,6 +2536,42 @@
             "type": "string"
           }
         },
+        "sender": {
+          "type": "optional",
+          "inner": {
+            "type": "object",
+            "properties": {
+              "avatar": {
+                "type": "optional",
+                "inner": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "id": {
+                "type": "string"
+              },
+              "rank": {
+                "type": "string"
+              },
+              "username": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
         "senderId": {
           "type": "string"
         },
@@ -2581,6 +2623,12 @@
                 }
               },
               "authorUsername": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "clientMsgId": {
                 "type": "optional",
                 "inner": {
                   "type": "string"
@@ -2689,6 +2737,42 @@
                 "type": "optional",
                 "inner": {
                   "type": "string"
+                }
+              },
+              "sender": {
+                "type": "optional",
+                "inner": {
+                  "type": "object",
+                  "properties": {
+                    "avatar": {
+                      "type": "optional",
+                      "inner": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "optional",
+                            "inner": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "rank": {
+                      "type": "string"
+                    },
+                    "username": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "senderId": {
@@ -6408,7 +6492,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:110"
+      "source": "backend/gateway/src/conversation.controller.ts:111"
     },
     {
       "method": "GET",
@@ -6470,7 +6554,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:165"
+      "source": "backend/gateway/src/conversation.controller.ts:166"
     },
     {
       "method": "POST",
@@ -6522,7 +6606,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:197"
+      "source": "backend/gateway/src/conversation.controller.ts:198"
     },
     {
       "method": "PATCH",
@@ -6574,7 +6658,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:284"
+      "source": "backend/gateway/src/conversation.controller.ts:285"
     },
     {
       "method": "DELETE",
@@ -6617,7 +6701,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:300"
+      "source": "backend/gateway/src/conversation.controller.ts:301"
     },
     {
       "method": "POST",
@@ -6679,7 +6763,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:315"
+      "source": "backend/gateway/src/conversation.controller.ts:316"
     },
     {
       "method": "GET",
@@ -6733,7 +6817,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:341"
+      "source": "backend/gateway/src/conversation.controller.ts:342"
     },
     {
       "method": "POST",
@@ -6803,7 +6887,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:364"
+      "source": "backend/gateway/src/conversation.controller.ts:365"
     },
     {
       "method": "GET",
@@ -6898,7 +6982,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:393"
+      "source": "backend/gateway/src/conversation.controller.ts:394"
     },
     {
       "method": "GET",
@@ -6993,7 +7077,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:433"
+      "source": "backend/gateway/src/conversation.controller.ts:434"
     },
     {
       "method": "GET",
@@ -7046,7 +7130,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:469"
+      "source": "backend/gateway/src/conversation.controller.ts:470"
     },
     {
       "method": "POST",
@@ -7108,7 +7192,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:522"
+      "source": "backend/gateway/src/conversation.controller.ts:523"
     },
     {
       "method": "GET",
@@ -7208,7 +7292,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:554"
+      "source": "backend/gateway/src/conversation.controller.ts:555"
     },
     {
       "method": "POST",
@@ -7253,14 +7337,46 @@
         }
       ],
       "requestSchemas": [],
-      "responseSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "dmMessageSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{\n      id: String(message.id),\n      conversationId: String(message.conversation_id),\n      senderId: userId,\n      authorUsername: String(message.username),\n      rank,\n      ...(avatar ? { authorAvatar: avatar } : {}),\n      clientMsgId: String(message.client_msg_id),\n      sender: {\n        id: userId,\n        username: String(message.username),\n        rank,\n        ...(avatar ? { avatar } : {}),\n      },\n      text: String(message.body ?? message.content ?? \"\"),\n      createdAt: message.created_at instanceof Date\n        ? message.created_at.toISOString()\n        : String(message.created_at),\n      status: \"sent\",\n      ...(message.reply_to_id ? { replyToId: String(message.reply_to_id) } : {}),\n      reactions: [],\n    }",
+          "fields": [
+            "authorAvatar",
+            "authorUsername",
+            "clientMsgId",
+            "conversationId",
+            "createdAt",
+            "deleted",
+            "id",
+            "mentionedUserIds",
+            "rank",
+            "reactions",
+            "replyPreview",
+            "replyToId",
+            "sender",
+            "senderId",
+            "status",
+            "text"
+          ]
+        }
+      ],
       "eventSchemas": [],
-      "rateLimits": [],
+      "rateLimits": [
+        {
+          "expression": "this.rateLimiter?.consume(\"dm-send-user\", userId, {\n      limit: 30,\n      windowMs: 60_000,\n    })"
+        },
+        {
+          "expression": "this.rateLimiter?.consume(\n      \"dm-send-conversation\",\n      `${userId}:${id}`,\n      { limit: 30, windowMs: 60_000 },\n    )"
+        }
+      ],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:625"
+      "source": "backend/gateway/src/conversation.controller.ts:636"
     },
     {
       "method": "GET",
@@ -7302,7 +7418,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:695"
+      "source": "backend/gateway/src/conversation.controller.ts:748"
     },
     {
       "method": "DELETE",
@@ -7355,7 +7471,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:728"
+      "source": "backend/gateway/src/conversation.controller.ts:781"
     },
     {
       "method": "PATCH",
@@ -7407,7 +7523,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:743"
+      "source": "backend/gateway/src/conversation.controller.ts:796"
     },
     {
       "method": "DELETE",
@@ -7450,7 +7566,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:755"
+      "source": "backend/gateway/src/conversation.controller.ts:808"
     },
     {
       "method": "POST",
@@ -7512,7 +7628,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:769"
+      "source": "backend/gateway/src/conversation.controller.ts:822"
     },
     {
       "method": "GET",

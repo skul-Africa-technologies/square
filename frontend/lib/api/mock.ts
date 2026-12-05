@@ -1847,6 +1847,11 @@ export const mockApi: ApiClient = withTimeout({
     await delay(120);
     const conv = conversationsState.find((c) => c.id === conversationId);
     if (conv?.blocked) throw new ClientApiError({ code: 'BLOCKED', message: 'Blocked' });
+    const existing = opts?.clientMsgId
+      ? dms.find(message => message.conversationId === conversationId &&
+          message.clientMsgId === opts.clientMsgId && message.senderId === currentUser.id)
+      : undefined;
+    if (existing) return existing;
     const m: DirectMessage = {
       id: `m_${Date.now()}`,
       conversationId,
@@ -1854,6 +1859,13 @@ export const mockApi: ApiClient = withTimeout({
       authorUsername: currentUser.username,
       rank: currentUser.rank ?? 'nobis',
       authorAvatar: currentUser.avatar,
+      sender: {
+        id: currentUser.id,
+        username: currentUser.username,
+        rank: currentUser.rank ?? 'nobis',
+        avatar: currentUser.avatar,
+      },
+      clientMsgId: opts?.clientMsgId,
       text,
       createdAt: new Date().toISOString(),
       status: 'sent',

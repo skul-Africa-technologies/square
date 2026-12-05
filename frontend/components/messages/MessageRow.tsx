@@ -5,7 +5,7 @@ import { getInitials, type Paginated, type ReactionSummary, type ReactionUser, t
 import clsx from "clsx";
 import { SmilePlus } from "lucide-react";
 import { isSelf } from "@/lib/nameColor";
-import { RobotAvatar } from "@/components/ui/redesign";
+import { Avatar } from "@/components/ui/redesign";
 import { Username } from "@/components/ui/Username";
 import { openReactionPicker, closeReactionPicker, useReactionPicker } from "./reactionPickerStore";
 import { friendlyErrorMessage, showErrorToast } from "@/lib/errors";
@@ -95,6 +95,9 @@ export const MessageRow = forwardRef<HTMLDivElement, {
   onReply?: (item: MessageItem) => void;
   onDelete?: (item: MessageItem) => void;
   onRetry?: (item: MessageItem) => void;
+  retryDisabled?: boolean;
+  retryLabel?: string;
+  retryExhausted?: boolean;
   onJumpToReply?: (id: string) => void;
   showReactions?: boolean;
   canReact?: boolean;
@@ -103,7 +106,10 @@ export const MessageRow = forwardRef<HTMLDivElement, {
   onFloatingUiChange?: (open: boolean) => void;
   onReaction?: (emoji: string, clientId: string) => Promise<void>;
   onReactionUsers?: (emoji: string, cursor?: string) => Promise<Paginated<ReactionUser>>;
-}>(function MessageRow({ item, currentUserId, grouped, showSeen, flash, onReply, onDelete, onRetry, onJumpToReply, showReactions, canReact = true, reactionDisabledReason, currentUsername = "amaka-eze", onFloatingUiChange, onReaction, onReactionUsers }, ref) {
+}>(function MessageRow({ item, currentUserId, grouped, showSeen, flash, onReply, onDelete, onRetry,
+retryDisabled = false,
+retryLabel = "Retry",
+retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionDisabledReason, currentUsername = "amaka-eze", onFloatingUiChange, onReaction, onReactionUsers }, ref) {
   const self = isSelf(item.authorId, currentUserId);
   const reactions = item.reactions || [];
   const { messageId: openMessageId } = useReactionPicker();
@@ -170,10 +176,10 @@ export const MessageRow = forwardRef<HTMLDivElement, {
       <div className="flex gap-3">
         <div className="w-9 shrink-0">
           {!grouped && (
-            <RobotAvatar
-              id={item.authorId}
+            <Avatar
               avatar={item.authorAvatar}
               size={36}
+              alt={`${item.authorUsername || item.authorId || "User"} avatar`}
             />
           )}
         </div>
@@ -273,7 +279,7 @@ export const MessageRow = forwardRef<HTMLDivElement, {
           )}
           <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted">
             {item.mine && item.status === "sending" && <span>Sending…</span>}
-            {item.mine && item.status === "failed" && <><span className="text-red-400">Failed</span>{onRetry && <button className="text-lime hover:underline" onClick={() => onRetry(item)}>Retry</button>}</>}
+            {item.mine && item.status === "failed" && <><span className="text-red-400">{retryExhausted ? "Couldn't send. Try again later." : "Failed"}</span>{onRetry && !retryExhausted && <button type="button" className="text-lime hover:underline disabled:cursor-not-allowed disabled:opacity-50" disabled={retryDisabled} onClick={() => onRetry(item)}>{retryLabel}</button>}</>}
             {showSeen && item.mine && item.status === "seen" && <span>Seen</span>}
           </div>
         </div>

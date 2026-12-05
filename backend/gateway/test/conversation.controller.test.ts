@@ -51,6 +51,8 @@ function testController(config: Partial<Pick<
     transactionQuery,
     rankLoad,
     consume,
+    redis,
+    hincrby: (redis as unknown as { client: { hincrby: ReturnType<typeof vi.fn> } }).client.hincrby,
   };
 }
 
@@ -177,6 +179,103 @@ describe("ConversationController", () => {
         user: { id: "reader-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
       } as never, undefined, undefined, undefined)).rejects.toMatchObject({ status: 429, code: "rate_limited" });
       expect(query).not.toHaveBeenCalled();
+    });
+
+    it("persists a DM with a canonical sender payload and idempotency key", async () => {
+      const { controller, query, transactionQuery, consume } = testController();
+      query
+        .mockResolvedValueOnce({ rows: [{ peer_id: "peer-1" }], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 })
+        .mockResolvedValueOnce({ rows: [{ dm_privacy: "everyone" }], rowCount: 1 });
+      transactionQuery
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 })
+        .mockResolvedValueOnce({ rows: [{ id: "message-1" }], rowCount: 1 })
+        .mockResolvedValueOnce({
+          rows: [{
+            id: "message-1",
+            conversation_id: "conversation-1",
+            author_id: "sender-1",
+            sender_id: "sender-1",
+            body: "hello",
+            content: "hello",
+            client_msg_id: "client-message-1",
+            created_at: new Date("2026-12-05T12:00:00.000Z"),
+            username: "sender-name",
+            avatar_id: null,
+          }],
+          rowCount: 1,
+        });
+
+      await expect(controller.sendDm("conversation-1", {
+        user: { id: "sender-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+      } as never, { text: "hello", clientMsgId: "client-message-1" })).resolves.toMatchObject({
+        id: "message-1",
+        conversationId: "conversation-1",
+        senderId: "sender-1",
+        authorUsername: "sender-name",
+        clientMsgId: "client-message-1",
+        sender: { id: "sender-1", username: "sender-name" },
+        text: "hello",
+        status: "sent",
+      });
+      expect(consume).toHaveBeenCalledWith("dm-send-user", "sender-1", { limit: 30, windowMs: 60_000 });
+      expect(consume).toHaveBeenCalledWith("dm-send-conversation", "sender-1:conversation-1", { limit: 30, windowMs: 60_000 });
+      expect(transactionQuery.mock.calls[1]?.[0]).toContain("ON CONFLICT (conversation_id,client_msg_id) DO NOTHING");
+    });
+
+    it("returns an existing DM for a repeated client message id without inserting again", async () => {
+      const { controller, query, transactionQuery, hincrby } = testController();
+      query
+        .mockResolvedValueOnce({ rows: [{ peer_id: "peer-1" }], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 })
+        .mockResolvedValueOnce({ rows: [{ dm_privacy: "everyone" }], rowCount: 1 });
+      transactionQuery
+        .mockResolvedValueOnce({
+          rows: [{ id: "message-1", author_id: "sender-1" }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({
+          rows: [{
+            id: "message-1",
+            conversation_id: "conversation-1",
+            author_id: "sender-1",
+            sender_id: "sender-1",
+            body: "already sent",
+            content: "already sent",
+            client_msg_id: "client-message-1",
+            created_at: new Date("2026-12-05T12:00:00.000Z"),
+            username: "sender-name",
+            avatar_id: null,
+          }],
+          rowCount: 1,
+        });
+
+      await expect(controller.sendDm("conversation-1", {
+        user: { id: "sender-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+      } as never, { text: "already sent", clientMsgId: "client-message-1" })).resolves.toMatchObject({
+        id: "message-1",
+        clientMsgId: "client-message-1",
+      });
+      expect(transactionQuery.mock.calls.some(([sql]) => String(sql).startsWith("INSERT INTO dm.messages"))).toBe(false);
+      expect(hincrby).not.toHaveBeenCalled();
+    });
+
+    it("returns a stable 429 before any DM insert when the conversation send cap is reached", async () => {
+      const { controller, query, consume } = testController();
+      query.mockResolvedValueOnce({ rows: [{ peer_id: "peer-1" }], rowCount: 1 });
+      consume
+        .mockResolvedValueOnce({ allowed: true, retryAfterMs: 0 })
+        .mockResolvedValueOnce({ allowed: false, retryAfterMs: 3_000 });
+
+      await expect(controller.sendDm("conversation-1", {
+        user: { id: "sender-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+      } as never, { text: "hello", clientMsgId: "client-message-1" })).rejects.toMatchObject({
+        status: 429,
+        code: "dm_rate_limited",
+        retryAfterSeconds: 3,
+      });
+      expect(query).toHaveBeenCalledOnce();
+      expect(query.mock.calls.some(([sql]) => String(sql).startsWith("INSERT INTO dm.messages"))).toBe(false);
     });
 
   it("rejects oversized chat messages", async () => {

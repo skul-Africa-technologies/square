@@ -331,6 +331,13 @@ export const dmMessageSchema = z
     authorUsername: z.string().min(1).max(64).optional(),
     rank: z.string().min(1).optional(),
     authorAvatar: avatarReferenceSchema.optional(),
+    clientMsgId: idSchema.optional(),
+    sender: z.object({
+      id: idSchema,
+      username: z.string().min(1).max(64),
+      rank: z.string().min(1),
+      avatar: avatarReferenceSchema.optional(),
+    }).strict().optional(),
     text: z.string().max(2000),
     createdAt: z.string(),
     status: z.enum(['sending', 'sent', 'failed', 'seen']).optional(),

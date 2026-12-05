@@ -269,6 +269,13 @@ export interface DirectMessage {
   authorUsername?: string;
   rank?: string;
   authorAvatar?: AvatarReference;
+  clientMsgId?: string;
+  sender?: {
+    id: string;
+    username: string;
+    rank: string;
+    avatar?: AvatarReference;
+  };
   text: string;
   createdAt: string;
   status?: "sending" | "sent" | "failed" | "seen";

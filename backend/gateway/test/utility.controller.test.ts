@@ -31,6 +31,15 @@ function utilityController(rows: Record<string, unknown>[]) {
 }
 
 describe("UtilityController privacy filters", () => {
+  it("requires authentication for the SSE stream", async () => {
+    const { controller } = utilityController([]);
+
+    await expect(controller.stream({ user: undefined } as never, {} as never)).rejects.toMatchObject({
+      status: 401,
+      code: "unauthenticated",
+    });
+  });
+
   it("returns empty search suggestions and discovery sections for a new member", async () => {
     const { controller } = utilityController([]);
     const request = { user: { id: "new-user" } } as never;
