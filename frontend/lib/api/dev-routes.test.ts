@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET as proxyStream } from "../../app/api/me/stream/route";
+import { GET as proxyApiGet } from "../../app/api/[...path]/route";
 import {
   DELETE as deleteMockSession,
   POST as createMockSession,
@@ -36,9 +37,38 @@ describe("development-only API routes", () => {
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe("https://identity.example/continue");
     expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(response.headers.get("connection")).toBeNull();
     expect(requestedUrl).toEqual(new URL("https://gateway.example/v1/stream"));
     expect(fetchInit).toMatchObject({ cache: "no-store", redirect: "manual" });
     expect(new Headers(fetchInit?.headers).get("cookie")).toBe("sq_session=private-session");
+  });
+
+  it("keeps the reaction SSE proxy streaming without a fixed timeout or hop-by-hop headers", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("GATEWAY_URL", "https://gateway.example");
+    let fetchInit: RequestInit | undefined;
+    const fetchMock = vi.fn(async (_input: URL, init: RequestInit) => {
+      fetchInit = init;
+      return new Response("event: reaction.resync\ndata: {}\n\n", {
+        headers: {
+          "content-type": "text/event-stream",
+          "cache-control": "no-cache",
+          connection: "keep-alive",
+        },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const request = new NextRequest("https://app.example/api/reactions/stream?scope=dm&roomId=conversation-1");
+
+    const response = await proxyApiGet(request, {
+      params: Promise.resolve({ path: ["reactions", "stream"] }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/event-stream");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("connection")).toBeNull();
+    expect(fetchInit?.signal).toBe(request.signal);
   });
 
   it("does not expose mock session cookie helpers in production", async () => {

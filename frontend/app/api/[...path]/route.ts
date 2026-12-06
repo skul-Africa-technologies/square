@@ -28,12 +28,19 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
   const isGoogleAuthRoute =
     request.nextUrl.pathname === "/api/auth/google/start" ||
     request.nextUrl.pathname === "/api/auth/google/callback";
+  const isDmSendRoute =
+    request.nextUrl.pathname.startsWith("/api/dm/conversations/") &&
+    request.nextUrl.pathname.endsWith("/messages") &&
+    request.method === "POST";
+  const isReactionStreamRoute = request.nextUrl.pathname === "/api/reactions/stream";
   const log = (
     level: "debug" | "warn" | "error",
     reason: string,
     detail?: string,
   ) => {
-    if (isGoogleAuthRoute) proxyLog(level, reason, requestId, detail);
+    if (isGoogleAuthRoute || isDmSendRoute || isReactionStreamRoute) {
+      proxyLog(level, reason, requestId, detail);
+    }
   };
   const gatewayUrl = process.env.GATEWAY_URL;
   if (!gatewayUrl) {
@@ -57,7 +64,9 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     );
   }
 
-  log("debug", "upstream_request", `method=${request.method}`);
+  if (isGoogleAuthRoute || isDmSendRoute || isReactionStreamRoute) {
+    log("debug", "upstream_request", `method=${request.method}`);
+  }
 
   const method = request.method.toUpperCase();
   let body: ArrayBuffer | undefined;
@@ -74,6 +83,7 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     ? process.env.GATEWAY_PROXY_ORIGIN
     : undefined;
   let upstream: Response;
+  const isReactionEventStream = path.join("/") === "reactions/stream";
   try {
     upstream = await fetch(url, {
       method,
@@ -81,7 +91,9 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
       body,
       cache: "no-store",
       redirect: "manual",
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
+      signal: isReactionEventStream
+        ? request.signal
+        : AbortSignal.any([request.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
     });
   } catch (error) {
     const reason = error instanceof DOMException && error.name === "TimeoutError"
@@ -97,13 +109,19 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
   }
 
   const responseRequestId = upstream.headers.get("x-request-id");
-  if (upstream.status >= 400) {
+  if (upstream.status >= 500) {
+    log(
+      "error",
+      "upstream_error_response",
+      `method=${method} route=${path.join("/") || "root"} status=${upstream.status}${responseRequestId ? ` gatewayRequestId=${responseRequestId}` : ""}`,
+    );
+  } else if (upstream.status >= 400) {
     log(
       "warn",
       "upstream_error_response",
-      `status=${upstream.status}${responseRequestId ? ` gatewayRequestId=${responseRequestId}` : ""}`,
+      `method=${method} status=${upstream.status}${responseRequestId ? ` gatewayRequestId=${responseRequestId}` : ""}`,
     );
-  } else {
+  } else if (isGoogleAuthRoute || isDmSendRoute || isReactionStreamRoute) {
     log(
       "debug",
       upstream.status >= 300 && upstream.status < 400 ? "upstream_redirect" : "upstream_response",
