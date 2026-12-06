@@ -3,31 +3,34 @@ import type { BackendConfig, DatabaseService, RedisRateLimiter, RedisService } f
 import { UtilityController } from "../src/utility.controller";
 import { PresenceService } from "../src/presence.service";
 
-function utilityController(rows: Record<string, unknown>[]) {
+function utilityController(rows: Record<string, unknown>[], options: { presence?: boolean; events?: boolean } = {}) {
   const query = vi.fn(async (..._args: unknown[]) => ({ rows, rowCount: rows.length }));
+  const redisClient = {
+    get: vi.fn(async () => null),
+    set: vi.fn(async () => "OK"),
+    del: vi.fn(async () => 1),
+    zremrangebyscore: vi.fn(async () => 0),
+    zcard: vi.fn(async () => 0),
+  };
   const limiter = {
     consume: vi.fn(async () => ({ allowed: true, limit: 60, remaining: 59, retryAfterMs: 0 })),
   } as unknown as RedisRateLimiter;
   const ranks = { load: vi.fn(async (ids: string[]) => new Map(ids.map((id) => [id, "nobis"]))) };
-  const presence = new PresenceService(
+  const presence = options.presence === false ? undefined : new PresenceService(
     { pool: { query } } as unknown as DatabaseService,
     {
-      client: {
-        zremrangebyscore: vi.fn(async () => 0),
-        zcard: vi.fn(async () => 0),
-        get: vi.fn(async () => null),
-      },
+      client: redisClient,
     } as unknown as RedisService,
   );
   const controller = new UtilityController(
     { pool: { query } } as unknown as DatabaseService,
-    {} as RedisService,
+    { client: redisClient } as unknown as RedisService,
     limiter,
-    {} as BackendConfig,
+    { EVENTS_ENABLED: options.events ?? false, NEW_FROM_SCHOOL_FILL_FROM_ALL: true } as BackendConfig,
     ranks as never,
     presence,
   );
-  return { controller, query, limiter };
+  return { controller, query, limiter, rankLoad: ranks.load };
 }
 
 describe("UtilityController privacy filters", () => {
@@ -45,16 +48,19 @@ describe("UtilityController privacy filters", () => {
     const request = { user: { id: "new-user" } } as never;
 
     await expect(controller.search(request, "")).resolves.toEqual({
-      people: [],
-      dms: [],
-      communities: [],
+      items: [],
+      nextCursor: null,
+      hasMore: false,
     });
     await expect(controller.searchSuggested(request)).resolves.toEqual({
       people: [],
       communities: [],
     });
     await expect(controller.discover(request)).resolves.toEqual({
-      sections: [{ id: "birthdays", items: [] }],
+      sections: [
+        { id: "birthdays", items: [] },
+        { id: "peopleYouMayKnow", items: [] },
+      ],
     });
   });
 
@@ -66,10 +72,12 @@ describe("UtilityController privacy filters", () => {
       display_name: "Member Two",
     }]);
 
-    await expect(controller.discover({
+    const result = await controller.discover({
       user: { id: "viewer-1" },
-    } as never)).resolves.toMatchObject({
-      sections: [{ id: "birthdays", items: [{ id: "member-2", rank: "nobis" }] }],
+    } as never);
+    expect(result.sections[0]).toMatchObject({
+      id: "birthdays",
+      items: [{ id: "member-2", rank: "nobis" }],
     });
     expect(query.mock.calls[0][0]).toContain("birthday_opt_in=true");
     expect(query.mock.calls[0][0]).toContain("birthday_md=to_char");
@@ -94,11 +102,95 @@ describe("UtilityController privacy filters", () => {
   it("filters undiscoverable and blocked profiles from search results", async () => {
     const { controller, query } = utilityController([]);
 
-    await controller.search({ user: { id: "viewer-1" } } as never, "member");
+    await controller.search({ user: { id: "viewer-1" } } as never, "member", "people");
 
     expect(query.mock.calls[0]?.[0]).toContain("profile.discoverable=true");
     expect(query.mock.calls[0]?.[0]).toContain("users.blocks");
-    expect(query.mock.calls[1]?.[0]).toContain("WHERE deleted_at IS NULL AND is_public=true");
+    expect(query.mock.calls[0]?.[0]).toContain("account.status='active'");
+    expect(query.mock.calls[0]?.[1]).toEqual(["member%", "viewer-1", null, null, 4]);
+  });
+
+  it("does not query people for a search term shorter than two characters", async () => {
+    const { controller, query } = utilityController([]);
+
+    await expect(controller.search({ user: { id: "viewer-1" } } as never, "a", "people")).resolves.toEqual({
+      items: [],
+      nextCursor: null,
+      hasMore: false,
+    });
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it("caps search pages at 20 even when 5,000 profiles match", async () => {
+    const matches = Array.from({ length: 5_000 }, (_, index) => ({
+      id: `user-${index}`,
+      username: `member-${index}`,
+      school_name: null,
+      avatar_id: null,
+    }));
+    const { controller, query, rankLoad } = utilityController(matches, { presence: false });
+
+    const page = await controller.search({ user: { id: "viewer-1" } } as never, "mem", "people", "5000");
+
+    expect(page.items).toHaveLength(20);
+    expect(page.hasMore).toBe(true);
+    expect(page.nextCursor).toBeTruthy();
+    expect(query.mock.calls[0]?.[1]).toEqual(["mem%", "viewer-1", null, null, 21]);
+    expect(rankLoad).toHaveBeenCalledWith(matches.slice(0, 20).map((row) => row.id));
+  });
+
+  it("uses the supplied keyset cursor without OFFSET", async () => {
+    const { controller, query } = utilityController([], { presence: false });
+    const cursor = Buffer.from(JSON.stringify({ key: "member", id: "member-2" })).toString("base64url");
+
+    await controller.search({ user: { id: "viewer-1" } } as never, "mem", "people", "10", cursor);
+
+    expect(query.mock.calls[0]?.[0]).toContain("(lower(profile.username),profile.id)>($3::text,$4::text)");
+    expect(query.mock.calls[0]?.[0]).not.toMatch(/\bOFFSET\b/i);
+    expect(query.mock.calls[0]?.[1]).toEqual(["mem%", "viewer-1", "member", "member-2", 11]);
+  });
+
+  it("does not query the events table while events are disabled", async () => {
+    const { controller, query } = utilityController([]);
+
+    await expect(controller.upcomingEvents({ user: { id: "viewer-1" } } as never)).resolves.toEqual({ items: [] });
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it("returns only upcoming events visible to the requesting member", async () => {
+    const { controller, query } = utilityController([{
+      id: "event-1",
+      title: "Meetup",
+      community_name: "Community",
+      community_slug: "community",
+      starts_at: new Date("2026-06-01T10:00:00.000Z"),
+      place: "Hall",
+    }], { events: true });
+
+    await expect(controller.upcomingEvents({ user: { id: "viewer-1" } } as never)).resolves.toMatchObject({
+      items: [{ id: "event-1", title: "Meetup", communitySlug: "community" }],
+    });
+    expect(query.mock.calls[0]?.[0]).toContain("event.starts_at>now()");
+    expect(query.mock.calls[0]?.[0]).toContain("membership.role=ANY(asset.can_read_roles)");
+    expect(query.mock.calls[0]?.[1]).toEqual(["viewer-1", 3]);
+  });
+
+  it("loads new school members with recent, block, existing-DM and fill filters", async () => {
+    const { controller, query } = utilityController([], { presence: false });
+    query
+      .mockResolvedValueOnce({ rows: [{ school_id: "school-1" }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 });
+
+    await expect(controller.newFromSchool({ user: { id: "viewer-1" } } as never)).resolves.toMatchObject({
+      items: [],
+      hasMore: false,
+    });
+    const sql = query.mock.calls[1]?.[0] as string;
+    expect(sql).toContain("profile.joined_at>=now()-interval '14 days'");
+    expect(sql).toContain("users.blocks");
+    expect(sql).toContain("JOIN dm.messages message");
+    expect(sql).toContain("profile.school_id=$2");
+    expect(query.mock.calls[1]?.[1]).toEqual(["viewer-1", "school-1", null, null, null, true, 9]);
   });
 
   it("applies the same discoverability and block filters to suggested people", async () => {
@@ -108,6 +200,6 @@ describe("UtilityController privacy filters", () => {
 
     expect(query.mock.calls[0]?.[0]).toContain("profile.discoverable=true");
     expect(query.mock.calls[0]?.[0]).toContain("users.blocks");
-    expect(query.mock.calls[0]?.[1]).toEqual(["viewer-1"]);
+    expect(query.mock.calls[0]?.[1]).toEqual(["viewer-1", 3]);
   });
 });

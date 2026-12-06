@@ -13,6 +13,13 @@ import {
   presenceHeartbeatRequestSchema,
   uploadSignRequestSchema,
   uploadSignResponseSchema,
+  searchPageSchema,
+  searchQuerySchema,
+  searchSuggestedSchema,
+  upcomingEventsPageSchema,
+  upcomingEventsQuerySchema,
+  newSchoolQuerySchema,
+  newSchoolPageSchema,
 } from "@square/shared";
 import { PublicRankCacheService } from "./public-rank-cache.service";
 import { BACKEND_CONFIG } from "./tokens";
@@ -27,6 +34,37 @@ const notificationSchema = z.object({
 const presenceSchema = z.object({
   mode: z.enum(["online", "offline"]),
 }).strict();
+const searchCursorSchema = z.object({ key: z.string().max(200), id: z.string().min(1).max(128) }).strict();
+const schoolCursorSchema = z.object({
+  priority: z.number().int().min(0).max(1),
+  joinedAt: z.string().datetime(),
+  id: z.string().min(1).max(128),
+}).strict();
+
+function decodeCursor<T>(cursor: string | undefined, schema: z.ZodType<T>): T | null {
+  if (!cursor) return null;
+  try {
+    return schema.parse(JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")));
+  } catch {
+    throw new ApiException(400, "invalid_cursor", "Invalid search cursor");
+  }
+}
+
+function encodeCursor(value: unknown): string {
+  return Buffer.from(JSON.stringify(value)).toString("base64url");
+}
+
+function prefixPattern(value: string): string {
+  return `${value.replace(/[\\%_]/g, "\\$&")}%`;
+}
+
+function boundedLimit(value: string | undefined, defaultValue: number): number {
+  if (value === undefined) return defaultValue;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return defaultValue;
+  return Math.max(1, Math.min(20, Math.floor(parsed)));
+}
+
 @Controller()
 export class UtilityController {
   constructor(
@@ -43,6 +81,37 @@ export class UtilityController {
     if (!result.allowed) {
       throw new ApiException(429, "rate_limited", "Too many requests. Try again later.", null, Math.ceil(result.retryAfterMs / 1000));
     }
+  }
+
+  private async suggestedPeople(userId: string, limit: number) {
+    const result = await this.database.pool.query<Record<string, unknown>>(
+        `SELECT profile.id,profile.username,profile.avatar_id,profile.school_name
+         FROM users.profiles profile
+         JOIN identity.accounts account ON account.id=profile.id AND account.status='active'
+         WHERE profile.id<>$1 AND profile.deleted_at IS NULL AND profile.discoverable=true
+           AND NOT EXISTS (
+             SELECT 1 FROM users.blocks block
+             WHERE (block.blocker_id=$1 AND block.blocked_id=profile.id)
+                OR (block.blocker_id=profile.id AND block.blocked_id=$1)
+           )
+         ORDER BY profile.joined_at DESC,profile.id ASC
+         LIMIT $2`,
+        [userId, limit],
+      );
+    const ranks = await this.ranks.load(result.rows.map((row) => String(row.id)));
+    const presence = await this.presenceService?.effectiveFor(
+      userId,
+      result.rows.map((row) => String(row.id)),
+    );
+    return result.rows.map((row) => ({
+      kind: "person",
+      id: row.id,
+      username: row.username,
+      rank: ranks.get(String(row.id)) ?? "nobis",
+      ...(row.school_name ? { schoolName: String(row.school_name) } : {}),
+      ...(row.avatar_id ? { avatar: avatarReferenceForId(row.avatar_id) } : {}),
+      presence: presence?.[String(row.id)] ?? "offline",
+    }));
   }
 
   @Post("feedback")
@@ -171,79 +240,237 @@ export class UtilityController {
   }
 
   @Get("search")
-  async search(@Req() request: UtilityRequest, @Query("q") q = "") {
-    await this.limit(request.user!.id, "search", 60);
-    const term = q.trim().toLowerCase();
-    if (term.length < 2) return { people: [], dms: [], communities: [] };
-    const people = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT profile.id,profile.username,profile.avatar_id FROM users.profiles profile
-       WHERE profile.deleted_at IS NULL AND profile.discoverable=true AND lower(profile.username) LIKE $1
-         AND NOT EXISTS (
-           SELECT 1 FROM users.blocks block
-           WHERE (block.blocker_id=$2 AND block.blocked_id=profile.id)
-              OR (block.blocker_id=profile.id AND block.blocked_id=$2)
-         )
-       LIMIT 10`,
-      [`%${term}%`, request.user!.id],
-    );
-    const ranks = await this.ranks.load(people.rows.map((row) => String(row.id)));
-    const effectivePresence = await this.presenceService?.effectiveFor(
-      request.user?.id,
-      people.rows.map((row) => String(row.id)),
-    );
-    const communities = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT id,name,slug,blurb,member_count,category,is_public
-       FROM communities.communities
-       WHERE deleted_at IS NULL AND is_public=true
-         AND (lower(name) LIKE $1 OR lower(slug) LIKE $1)
-       LIMIT 10`,
-      [`%${term}%`],
-    );
-    return {
-      people: people.rows.map((row) => ({
+  async search(
+    @Req() request: UtilityRequest,
+    @Query("q") q = "",
+    @Query("type") typeValue = "people",
+    @Query("limit") limitValue?: string,
+    @Query("cursor") cursorValue?: string,
+  ) {
+    const query = searchQuerySchema.parse({
+      q,
+      type: typeValue,
+      limit: boundedLimit(limitValue, 3),
+      cursor: cursorValue,
+    });
+    const userId = request.user!.id;
+    await this.limit(userId, "search", 30);
+    if (query.q.length < 2) {
+      return searchPageSchema.parse({ items: [], nextCursor: null, hasMore: false });
+    }
+
+    const limit = query.limit;
+    const cursor = decodeCursor(query.cursor, searchCursorSchema);
+    const pattern = prefixPattern(query.q.toLowerCase());
+    if (query.type === "people") {
+      const result = await this.database.pool.query<Record<string, unknown>>(
+        `SELECT profile.id,profile.username,profile.display_name,profile.school_name,profile.avatar_id
+         FROM users.profiles profile
+         JOIN identity.accounts account ON account.id=profile.id AND account.status='active'
+         WHERE profile.id<>$2 AND profile.deleted_at IS NULL AND profile.discoverable=true
+           AND (lower(profile.username) LIKE $1 OR
+             (profile.display_name IS NOT NULL AND lower(profile.display_name) LIKE $1))
+           AND ($3::text IS NULL OR (lower(profile.username),profile.id)>($3::text,$4::text))
+           AND NOT EXISTS (
+             SELECT 1 FROM users.blocks block
+             WHERE (block.blocker_id=$2 AND block.blocked_id=profile.id)
+                OR (block.blocker_id=profile.id AND block.blocked_id=$2)
+           )
+         ORDER BY lower(profile.username),profile.id
+         LIMIT $5`,
+        [pattern, userId, cursor?.key ?? null, cursor?.id ?? null, limit + 1],
+      );
+      const hasMore = result.rows.length > limit;
+      const rows = result.rows.slice(0, limit);
+      const ranks = await this.ranks.load(rows.map((row) => String(row.id)));
+      const presence = await this.presenceService?.effectiveFor(userId, rows.map((row) => String(row.id)));
+      const items = rows.map((row) => ({
         kind: "person",
         id: row.id,
         username: row.username,
         rank: ranks.get(String(row.id)) ?? "nobis",
-        avatar: avatarReferenceForId(row.avatar_id),
-        presence: effectivePresence?.[String(row.id)] ?? "offline",
-      })),
-      dms: [],
-      communities: communities.rows.map((row) => ({ kind: "community", id: row.id, name: row.name, slug: row.slug, blurb: row.blurb, memberCount: row.member_count, category: row.category })),
-    };
+        ...(row.school_name ? { schoolName: String(row.school_name) } : {}),
+        ...(row.avatar_id ? { avatar: avatarReferenceForId(row.avatar_id) } : {}),
+        presence: presence?.[String(row.id)] ?? "offline",
+      }));
+      const last = rows.at(-1);
+      return searchPageSchema.parse({
+        items,
+        hasMore,
+        nextCursor: hasMore && last
+          ? encodeCursor({ key: String(last.username).toLowerCase(), id: String(last.id) })
+          : null,
+      });
+    }
+
+    const result = await this.database.pool.query<Record<string, unknown>>(
+      `SELECT community.id,community.name,community.slug,community.blurb,
+              community.member_count,community.category
+       FROM communities.communities community
+       WHERE community.deleted_at IS NULL AND community.is_public=true
+         AND (lower(community.name) LIKE $1 OR lower(community.slug) LIKE $1)
+         AND ($2::text IS NULL OR (lower(community.name),community.id)>($2::text,$3::text))
+       ORDER BY lower(community.name),community.id
+       LIMIT $4`,
+      [pattern, cursor?.key ?? null, cursor?.id ?? null, limit + 1],
+    );
+    const hasMore = result.rows.length > limit;
+    const rows = result.rows.slice(0, limit);
+    const items = rows.map((row) => ({
+      kind: "community",
+      id: row.id,
+      name: row.name,
+      slug: row.slug,
+      ...(row.blurb ? { blurb: row.blurb } : {}),
+      memberCount: Number(row.member_count ?? 0),
+      ...(row.category ? { category: row.category } : {}),
+    }));
+    const last = rows.at(-1);
+    return searchPageSchema.parse({
+      items,
+      hasMore,
+      nextCursor: hasMore && last
+        ? encodeCursor({ key: String(last.name).toLowerCase(), id: String(last.id) })
+        : null,
+    });
   }
 
   @Get("search/suggested")
   async searchSuggested(@Req() request: UtilityRequest) {
-    await this.limit(request.user!.id, "search-suggested", 60);
+    await this.limit(request.user!.id, "search", 30);
+    return searchSuggestedSchema.parse({
+      people: await this.suggestedPeople(request.user!.id, 3),
+      communities: [],
+    });
+  }
+
+  @Get("discover/new-students")
+  async newFromSchool(
+    @Req() request: UtilityRequest,
+    @Query("cursor") cursorValue?: string,
+    @Query("limit") limitValue?: string,
+  ) {
+    const userId = request.user!.id;
+    const query = newSchoolQuerySchema.parse({
+      cursor: cursorValue,
+      limit: boundedLimit(limitValue, 8),
+    });
+    const limit = query.limit;
+    const cacheKey = `discover:new-school:${userId}:${limit}:${query.cursor ?? "first"}`;
+    await this.limit(userId, "new-from-school", 30);
+    const cached = await this.redis.client.get(cacheKey);
+    if (cached) {
+      let cachedValue: unknown;
+      try {
+        cachedValue = JSON.parse(cached);
+      } catch (error) {
+        if (!(error instanceof SyntaxError)) throw error;
+      }
+      const parsed = newSchoolPageSchema.safeParse(cachedValue);
+      if (parsed.success) return parsed.data;
+      await this.redis.client.del(cacheKey);
+    }
+    const cursor = decodeCursor(query.cursor, schoolCursorSchema);
+    const viewer = await this.database.pool.query<{ school_id: string | null }>(
+      "SELECT school_id FROM users.profiles WHERE id=$1 AND deleted_at IS NULL",
+      [userId],
+    );
+    const schoolId = viewer.rows[0]?.school_id ?? null;
     const result = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT profile.id,profile.username,profile.avatar_id,profile.school_name FROM users.profiles profile
-       WHERE profile.deleted_at IS NULL AND profile.discoverable=true
+      `SELECT profile.id,profile.username,profile.display_name,profile.school_name,profile.avatar_id,
+              profile.joined_at,
+              CASE WHEN $2::text IS NOT NULL AND profile.school_id=$2 THEN 0 ELSE 1 END AS school_priority
+       FROM users.profiles profile
+       JOIN identity.accounts account ON account.id=profile.id AND account.status='active'
+       WHERE profile.id<>$1 AND profile.deleted_at IS NULL AND profile.discoverable=true
+         AND profile.joined_at>=now()-interval '14 days'
+         AND ($6::boolean OR ($2::text IS NOT NULL AND profile.school_id=$2))
+         AND ($3::integer IS NULL OR
+           CASE WHEN $2::text IS NOT NULL AND profile.school_id=$2 THEN 0 ELSE 1 END>$3
+           OR (CASE WHEN $2::text IS NOT NULL AND profile.school_id=$2 THEN 0 ELSE 1 END=$3
+             AND (profile.joined_at<$4::timestamptz OR
+               (profile.joined_at=$4::timestamptz AND profile.id>$5::text))))
          AND NOT EXISTS (
            SELECT 1 FROM users.blocks block
            WHERE (block.blocker_id=$1 AND block.blocked_id=profile.id)
               OR (block.blocker_id=profile.id AND block.blocked_id=$1)
          )
-       ORDER BY joined_at DESC LIMIT 8`,
-      [request.user!.id],
+         AND NOT EXISTS (
+           SELECT 1
+           FROM dm.participants mine
+           JOIN dm.participants peer ON peer.conversation_id=mine.conversation_id AND peer.user_id=profile.id
+           JOIN dm.messages message ON message.conversation_id=mine.conversation_id
+           WHERE mine.user_id=$1
+         )
+       ORDER BY school_priority,profile.joined_at DESC,profile.id ASC
+       LIMIT $7`,
+      [
+        userId, schoolId, cursor?.priority ?? null, cursor?.joinedAt ?? null, cursor?.id ?? null,
+        this.config.NEW_FROM_SCHOOL_FILL_FROM_ALL, limit + 1,
+      ],
     );
-    const ranks = await this.ranks.load(result.rows.map((row) => String(row.id)));
-    const effectivePresence = await this.presenceService?.effectiveFor(
-      request.user?.id,
-      result.rows.map((row) => String(row.id)),
+    const hasMore = result.rows.length > limit;
+    const rows = result.rows.slice(0, limit);
+    const ranks = await this.ranks.load(rows.map((row) => String(row.id)));
+    const items = rows.map((row) => ({
+      id: String(row.id),
+      username: String(row.username),
+      rank: ranks.get(String(row.id)) ?? "nobis",
+      ...(row.display_name ? { displayName: String(row.display_name) } : {}),
+      ...(row.school_name ? { schoolName: String(row.school_name) } : {}),
+      ...(row.avatar_id ? { avatar: avatarReferenceForId(row.avatar_id) } : {}),
+    }));
+    const last = rows.at(-1);
+    const page = newSchoolPageSchema.parse({
+      items,
+      hasMore,
+      nextCursor: hasMore && last
+        ? encodeCursor({
+          priority: Number(last.school_priority),
+          joinedAt: last.joined_at instanceof Date ? last.joined_at.toISOString() : String(last.joined_at),
+          id: String(last.id),
+        })
+        : null,
+    });
+    await this.redis.client.set(cacheKey, JSON.stringify(page), "EX", 60);
+    return page;
+  }
+
+  @Get("events/upcoming")
+  async upcomingEvents(@Req() request: UtilityRequest, @Query("limit") limitValue?: string) {
+    if (!this.config.EVENTS_ENABLED) {
+      return upcomingEventsPageSchema.parse({ items: [] });
+    }
+    await this.limit(request.user!.id, "events-upcoming", 30);
+    const { limit } = upcomingEventsQuerySchema.parse({
+      limit: boundedLimit(limitValue, 3),
+    });
+    const result = await this.database.pool.query<Record<string, unknown>>(
+      `SELECT event.id,event.title,community.name AS community_name,community.slug AS community_slug,
+              event.starts_at,event.place
+       FROM events.events event
+       JOIN assets.assets asset ON asset.id=event.asset_id AND asset.deleted_at IS NULL
+       JOIN communities.communities community
+         ON community.id=asset.community_id AND community.deleted_at IS NULL AND community.is_public=true
+       JOIN communities.memberships membership
+         ON membership.community_id=community.id AND membership.user_id=$1
+       WHERE event.cancelled_at IS NULL AND event.starts_at>now()
+         AND membership.role=ANY(asset.can_read_roles)
+         AND (NOT asset.hidden_from_members OR membership.role IN ('owner','moderator'))
+       ORDER BY event.starts_at,event.id
+       LIMIT $2`,
+      [request.user!.id, limit],
     );
-    return {
-      people: result.rows.map((row) => ({
-        kind: "person",
+    return upcomingEventsPageSchema.parse({
+      items: result.rows.map((row) => ({
         id: row.id,
-        username: row.username,
-        rank: ranks.get(String(row.id)) ?? "nobis",
-        avatar: avatarReferenceForId(row.avatar_id),
-        schoolName: row.school_name,
-        presence: effectivePresence?.[String(row.id)] ?? "offline",
+        title: row.title,
+        communityName: row.community_name,
+        communitySlug: row.community_slug,
+        date: row.starts_at instanceof Date ? row.starts_at.toISOString() : String(row.starts_at),
+        ...(row.place ? { place: String(row.place) } : {}),
       })),
-      communities: [],
-    };
+    });
   }
 
   @Get("discover")
@@ -262,11 +489,15 @@ export class UtilityController {
       [request.user!.id],
     );
     const ranks = await this.ranks.load(birthdays.rows.map((row) => String(row.id)));
+    const people = await this.suggestedPeople(request.user!.id, 5);
     return {
-      sections: [{
-        id: "birthdays",
-        items: birthdays.rows.map((row) => ({ id: row.id, username: row.username, rank: ranks.get(String(row.id)) ?? "nobis", displayName: row.display_name, avatar: avatarReferenceForId(row.avatar_id) })),
-      }],
+      sections: [
+        {
+          id: "birthdays",
+          items: birthdays.rows.map((row) => ({ id: row.id, username: row.username, rank: ranks.get(String(row.id)) ?? "nobis", displayName: row.display_name, avatar: avatarReferenceForId(row.avatar_id) })),
+        },
+        { id: "peopleYouMayKnow", items: people.map((person) => ({ ...person, canMessage: true })) },
+      ],
     };
   }
 

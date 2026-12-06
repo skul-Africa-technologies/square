@@ -12,6 +12,7 @@ import { AngleButton, HexBadge, RobotAvatar } from "@/components/ui/redesign";
 import { HomeFamily } from "./HomeFamily";
 import { Username } from "@/components/ui/Username";
 import { useStartConversation } from "@/features/dm/useStartConversation";
+import { appConfig } from "@/lib/config";
 
 // ─── localStorage key ────────────────────────────────────────────────────────
 const DISMISSED_KEY = "square:dismissedPeople";
@@ -92,6 +93,17 @@ export function HomeHub() {
   const { data: discover, isLoading, isError, refetch } = useQuery({
     queryKey: ["discover"], queryFn: () => api.discover(), staleTime: 300_000,
   });
+  const { data: upcomingEvents } = useQuery({
+    queryKey: ["events", "upcoming"],
+    queryFn: () => api.upcomingEvents(3),
+    enabled: appConfig.eventsEnabled,
+    staleTime: 60_000,
+  });
+  const { data: newSchoolPage } = useQuery({
+    queryKey: ["discover", "new-school"],
+    queryFn: () => api.newFromSchool({ limit: 8 }),
+    staleTime: 60_000,
+  });
 
   // load dismissed ids
   useEffect(() => {
@@ -130,8 +142,8 @@ export function HomeHub() {
   const topCommunities      = get<CommunityItem>("topCommunities");
   const people              = get<PersonItem>("peopleYouMayKnow");
   const birthdays           = get<BirthdayItem>("birthdays");
-  const events              = get<EventItem>("events");
-  const newStudents         = get<StudentItem>("newStudents");
+  const events              = upcomingEvents?.items ?? [];
+  const newStudents         = newSchoolPage?.items ?? [];
   const interestCommunities = get<CommunityItem>("interestCommunities");
 
   const topSlugs     = topCommunities.map(c => c.slug);
@@ -144,7 +156,6 @@ export function HomeHub() {
   const selfBirthday = birthdays.find(b => b.id === me?.id);
   const otherBirthdays = birthdays.filter(b => b.id !== me?.id).slice(0, 4);
   const extraBirthdays = Math.max(0, birthdays.filter(b => b.id !== me?.id).length - 4);
-  const visibleEvents   = events.slice(0, 3);
   const interestTiles   = interestCommunities
     .filter(c => !joinedSlugs.includes(c.slug) && !topSlugs.includes(c.slug))
     .slice(0, 6);

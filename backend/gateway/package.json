@@ -15,7 +15,8 @@
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "pnpm --filter @square/kernel build && vitest run",
-    "migrate": "tsx src/migrate.ts"
+    "migrate": "tsx src/migrate.ts",
+    "cleanup:empty-dms": "tsx src/cleanup-empty-dms.ts"
   },
   "dependencies": {
     "@fastify/compress": "^8.0.1",

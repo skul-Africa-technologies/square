@@ -112,27 +112,55 @@ export function CommandPalette({
     staleTime: 300_000,
   });
 
-  const { data: results, isFetching } = useQuery({
-    queryKey: ["search", debounced, chip],
-    queryFn: () => api.search(debounced),
-    enabled: open && debounced.length >= 2,
+  const peopleSearch = useQuery({
+    queryKey: ["search", debounced, "people"],
+    queryFn: ({ signal }) => api.search(debounced, { type: "people", limit: 3, signal }),
+    enabled: open && debounced.length >= 2 && types.includes("people"),
     staleTime: 30_000,
   });
+  const communitySearch = useQuery({
+    queryKey: ["search", debounced, "communities"],
+    queryFn: ({ signal }) => api.search(debounced, { type: "communities", limit: 3, signal }),
+    enabled: open && debounced.length >= 2 && types.includes("communities"),
+    staleTime: 30_000,
+  });
+  const chatsSearch = useQuery({
+    queryKey: ["search", debounced, "chats"],
+    queryFn: () => api.listConversations(),
+    enabled: open && debounced.length >= 2 && types.includes("chats"),
+    staleTime: 30_000,
+  });
+  const isFetching = peopleSearch.isFetching || communitySearch.isFetching || chatsSearch.isFetching;
+  const searchError = peopleSearch.isError || communitySearch.isError || chatsSearch.isError;
+  const people = peopleSearch.data?.items ?? [];
+  const communities = communitySearch.data?.items ?? [];
+  const chats: SearchResult[] = (chatsSearch.data ?? [])
+    .filter((conversation) =>
+      !conversation.blocked && conversation.participant.username.toLowerCase().includes(debounced.toLowerCase())
+    )
+    .slice(0, 3)
+    .map((conversation) => ({
+      kind: "dm",
+      id: conversation.id,
+      username: conversation.participant.username,
+      rank: conversation.participant.rank || "nobis",
+      ...(conversation.participant.avatar ? { avatar: conversation.participant.avatar } : {}),
+      ...(conversation.lastMessage || conversation.lastMessagePreview
+        ? { preview: conversation.lastMessage || conversation.lastMessagePreview }
+        : {}),
+      ...(conversation.presence ? { presence: conversation.presence } : {}),
+    }));
 
-  useEffect(() => { setError(false); }, [debounced]);
+  useEffect(() => { setError(searchError); }, [searchError]);
 
   // group results
   const groups = useMemo(() => {
-    if (!results) return [];
-    const people = (results.people || []).filter(() => types.includes("people"));
-    const dms = (results.dms || []).filter(() => types.includes("chats"));
-    const comms = (results.communities || []).filter(() => types.includes("communities"));
     const out: { title: string; items: SearchResult[]; count: number }[] = [];
-    if (people.length) out.push({ title: "People", items: people.slice(0, 4), count: people.length });
-    if (dms.length) out.push({ title: "Chats", items: dms.slice(0, 4), count: dms.length });
-    if (comms.length) out.push({ title: "Communities", items: comms.slice(0, 4), count: comms.length });
+    if (people.length) out.push({ title: "People", items: people, count: people.length });
+    if (chats.length) out.push({ title: "Chats", items: chats, count: chats.length });
+    if (communities.length) out.push({ title: "Communities", items: communities, count: communities.length });
     return out;
-  }, [results, types]);
+  }, [people, communities, chats]);
 
   const flat = useMemo(() => groups.flatMap(g => g.items), [groups]);
   const total = flat.length;

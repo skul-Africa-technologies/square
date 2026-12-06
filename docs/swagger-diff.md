@@ -3,11 +3,11 @@
 Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-gateway.onrender.com/docs/openapi.json (Swagger UI: https://square-gateway.onrender.com/docs).
 
 - OpenAPI version: 3.1.0
-- Published paths / operations: 100 / 125
-- Typed client methods / HTTP or SSE operations: 79 / 79
-- Client operations with a matching route and method: 79 / 79
+- Published paths / operations: 102 / 127
+- Typed client methods / HTTP or SSE operations: 81 / 81
+- Client operations with a matching route and method: 81 / 81
 - Client operations that send JSON bodies / with a documented request body: 29 / 14
-- Operations with a documented response schema: 125 / 125
+- Operations with a documented response schema: 127 / 127
 
 ## Typed client operations
 
@@ -82,8 +82,10 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `unblockUser` | `DELETE /v1/me/blocks/:username` | OK | — | OK | — |
 | `listBlocked` | `GET /v1/me/blocks` | OK | — | OK | — |
 | `reportUser` | `POST /v1/reports` | MISSING IN SPEC | — | OK | — |
-| `search` | `GET /v1/search` | OK | — | OK | — |
-| `searchSuggested` | `GET /v1/search/suggested` | OK | — | OK | — |
+| `search` | `GET /v1/search` | OK | `searchQuerySchema` | OK | `searchPageSchema` |
+| `searchSuggested` | `GET /v1/search/suggested` | OK | — | OK | `searchSuggestedSchema` |
+| `upcomingEvents` | `GET /v1/events/upcoming` | OK | `upcomingEventsQuerySchema` | OK | `upcomingEventsPageSchema` |
+| `newFromSchool` | `GET /v1/discover/new-students` | OK | `newSchoolQuerySchema` | OK | `newSchoolPageSchema` |
 | `getPresence` | `GET /v1/presence` | OK | — | OK | — |
 | `heartbeatPresence` | `POST /v1/me/presence/heartbeat` | OK | `presenceHeartbeatRequestSchema` | OK | `apiOkResponseSchema` |
 | `setPresence` | `PATCH /v1/me/presence` | MISSING IN SPEC | — | OK | — |

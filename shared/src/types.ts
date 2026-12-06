@@ -12,6 +12,12 @@ import type {
   dmConversationsResponseSchema,
   dmStartRequestSchema,
   dmStartResponseSchema,
+  searchPageSchema,
+  searchQuerySchema,
+  searchSuggestedSchema,
+  upcomingEventsQuerySchema,
+  upcomingEventsPageSchema,
+  newSchoolPageSchema,
   presenceHeartbeatRequestSchema,
   mentionRecordSchema,
   mentionScopeSchema,
@@ -316,6 +322,12 @@ export type DmConversationListResponse = z.infer<typeof dmConversationsResponseS
 export type DmStartRequest = z.infer<typeof dmStartRequestSchema>;
 export type DmStartResponse = z.infer<typeof dmStartResponseSchema>;
 export type PresenceHeartbeatRequest = z.infer<typeof presenceHeartbeatRequestSchema>;
+export type SearchQuery = z.infer<typeof searchQuerySchema>;
+export type SearchPage = z.infer<typeof searchPageSchema>;
+export type SearchSuggested = z.infer<typeof searchSuggestedSchema>;
+export type UpcomingEventsPage = z.infer<typeof upcomingEventsPageSchema>;
+export type UpcomingEventsQuery = z.infer<typeof upcomingEventsQuerySchema>;
+export type NewSchoolPage = z.infer<typeof newSchoolPageSchema>;
 
 // PROPOSED: not in backend doc
 export type CommunityRelation = "none" | "member";
@@ -331,7 +343,6 @@ export type SearchResult =
 // PROPOSED: not in backend doc
 export interface SearchResults { people: SearchResult[]; dms: SearchResult[]; communities: SearchResult[] }
 // PROPOSED: not in backend doc
-export interface SearchSuggested { people: SearchResult[]; communities: SearchResult[] }
 
 export interface BlockedUser { id: string; username: string; rank?: string }
 

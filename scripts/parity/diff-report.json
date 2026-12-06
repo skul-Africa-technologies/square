@@ -427,6 +427,18 @@
       ]
     },
     {
+      "clientMethod": "upcomingEvents",
+      "endpoints": [
+        "GET /v1/events/upcoming"
+      ]
+    },
+    {
+      "clientMethod": "newFromSchool",
+      "endpoints": [
+        "GET /v1/discover/new-students"
+      ]
+    },
+    {
       "clientMethod": "getPresence",
       "endpoints": [
         "GET /v1/presence"
@@ -546,22 +558,22 @@
     {
       "endpoint": "GET /v1/assets/:id/messages",
       "handler": "chatMessages",
-      "source": "backend/gateway/src/conversation.controller.ts:166"
+      "source": "backend/gateway/src/conversation.controller.ts:169"
     },
     {
       "endpoint": "POST /v1/assets/:id/messages",
       "handler": "sendChat",
-      "source": "backend/gateway/src/conversation.controller.ts:198"
+      "source": "backend/gateway/src/conversation.controller.ts:201"
     },
     {
       "endpoint": "PATCH /v1/messages/:id",
       "handler": "editChat",
-      "source": "backend/gateway/src/conversation.controller.ts:285"
+      "source": "backend/gateway/src/conversation.controller.ts:288"
     },
     {
       "endpoint": "DELETE /v1/messages/:id",
       "handler": "deleteChat",
-      "source": "backend/gateway/src/conversation.controller.ts:301"
+      "source": "backend/gateway/src/conversation.controller.ts:304"
     },
     {
       "endpoint": "GET /v1/assets/:id/events",
@@ -671,17 +683,17 @@
     {
       "endpoint": "GET /v1/stream",
       "handler": "stream",
-      "source": "backend/gateway/src/utility.controller.ts:273"
+      "source": "backend/gateway/src/utility.controller.ts:504"
     },
     {
       "endpoint": "PUT /v1/stream/rooms",
       "handler": "subscribeRoom",
-      "source": "backend/gateway/src/utility.controller.ts:298"
+      "source": "backend/gateway/src/utility.controller.ts:529"
     },
     {
       "endpoint": "DELETE /v1/stream/rooms",
       "handler": "unsubscribeRoom",
-      "source": "backend/gateway/src/utility.controller.ts:306"
+      "source": "backend/gateway/src/utility.controller.ts:537"
     }
   ],
   "pathMethodMismatch": [],
@@ -988,18 +1000,6 @@
       "clientMethod": "reportUser",
       "direction": "response",
       "endpoint": "POST /reports",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "search",
-      "direction": "response",
-      "endpoint": "GET /search?q=:q",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "searchSuggested",
-      "direction": "response",
-      "endpoint": "GET /search/suggested",
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
     },
     {

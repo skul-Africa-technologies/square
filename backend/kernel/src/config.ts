@@ -157,6 +157,8 @@ const backendConfigSchema = z
     DM_FIRST_PAGE: z.coerce.number().int().min(1).max(50).default(30),
     DM_OLDER_PAGE: z.coerce.number().int().min(1).max(50).default(20),
     DM_MAX_PAGE: z.coerce.number().int().min(1).max(50).default(50),
+    EVENTS_ENABLED: boolFromEnv(false),
+    NEW_FROM_SCHOOL_FILL_FROM_ALL: boolFromEnv(true),
     UPLOADS_ENABLED: boolFromEnv(true),
     ENABLE_TYPING: boolFromEnv(false),
     ENABLE_PUSH: boolFromEnv(false),

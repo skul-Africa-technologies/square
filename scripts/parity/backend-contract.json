@@ -4,13 +4,13 @@
     "introspection": "Nest controller/method PATH_METADATA and METHOD_METADATA",
     "compiledModule": "backend/gateway/dist/app.module.js",
     "controllerCount": 10,
-    "routeCount": 128,
+    "routeCount": 130,
     "prefix": "/v1 except /healthz, /readyz, /metrics"
   },
   "services": [
     {
       "name": "gateway",
-      "routeCount": 128,
+      "routeCount": 130,
       "ownsControllers": [
         "HealthController",
         "GatewayController",
@@ -2589,6 +2589,700 @@
         },
         "text": {
           "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "searchQuerySchema": {
+      "type": "object",
+      "properties": {
+        "cursor": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "limit": {
+          "type": "default",
+          "inner": {
+            "type": "number"
+          }
+        },
+        "q": {
+          "type": "default",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "type": {
+          "type": "enum",
+          "values": [
+            "communities",
+            "people"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "searchResultSchema": {
+      "type": "union",
+      "options": [
+        {
+          "type": "object",
+          "properties": {
+            "avatar": {
+              "type": "optional",
+              "inner": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "id": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "literal",
+              "values": [
+                "person"
+              ]
+            },
+            "presence": {
+              "type": "optional",
+              "inner": {
+                "type": "enum",
+                "values": [
+                  "offline",
+                  "online"
+                ]
+              }
+            },
+            "rank": {
+              "type": "string"
+            },
+            "schoolName": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "username": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "blurb": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "category": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "id": {
+              "type": "string"
+            },
+            "joined": {
+              "type": "optional",
+              "inner": {
+                "type": "boolean"
+              }
+            },
+            "kind": {
+              "type": "literal",
+              "values": [
+                "community"
+              ]
+            },
+            "memberCount": {
+              "type": "optional",
+              "inner": {
+                "type": "number"
+              }
+            },
+            "name": {
+              "type": "string"
+            },
+            "slug": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "searchPageSchema": {
+      "type": "object",
+      "properties": {
+        "hasMore": {
+          "type": "boolean"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "union",
+            "options": [
+              {
+                "type": "object",
+                "properties": {
+                  "avatar": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "optional",
+                          "inner": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "literal",
+                    "values": [
+                      "person"
+                    ]
+                  },
+                  "presence": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "enum",
+                      "values": [
+                        "offline",
+                        "online"
+                      ]
+                    }
+                  },
+                  "rank": {
+                    "type": "string"
+                  },
+                  "schoolName": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string"
+                    }
+                  },
+                  "username": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "blurb": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string"
+                    }
+                  },
+                  "category": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string"
+                    }
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "joined": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "boolean"
+                    }
+                  },
+                  "kind": {
+                    "type": "literal",
+                    "values": [
+                      "community"
+                    ]
+                  },
+                  "memberCount": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "number"
+                    }
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "slug": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "nextCursor": {
+          "type": "nullable",
+          "inner": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "searchSuggestedSchema": {
+      "type": "object",
+      "properties": {
+        "communities": {
+          "type": "array",
+          "items": {
+            "type": "union",
+            "options": [
+              {
+                "type": "object",
+                "properties": {
+                  "avatar": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "optional",
+                          "inner": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "literal",
+                    "values": [
+                      "person"
+                    ]
+                  },
+                  "presence": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "enum",
+                      "values": [
+                        "offline",
+                        "online"
+                      ]
+                    }
+                  },
+                  "rank": {
+                    "type": "string"
+                  },
+                  "schoolName": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string"
+                    }
+                  },
+                  "username": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "blurb": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string"
+                    }
+                  },
+                  "category": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string"
+                    }
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "joined": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "boolean"
+                    }
+                  },
+                  "kind": {
+                    "type": "literal",
+                    "values": [
+                      "community"
+                    ]
+                  },
+                  "memberCount": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "number"
+                    }
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "slug": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "people": {
+          "type": "array",
+          "items": {
+            "type": "union",
+            "options": [
+              {
+                "type": "object",
+                "properties": {
+                  "avatar": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "optional",
+                          "inner": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "literal",
+                    "values": [
+                      "person"
+                    ]
+                  },
+                  "presence": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "enum",
+                      "values": [
+                        "offline",
+                        "online"
+                      ]
+                    }
+                  },
+                  "rank": {
+                    "type": "string"
+                  },
+                  "schoolName": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string"
+                    }
+                  },
+                  "username": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "blurb": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string"
+                    }
+                  },
+                  "category": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string"
+                    }
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "joined": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "boolean"
+                    }
+                  },
+                  "kind": {
+                    "type": "literal",
+                    "values": [
+                      "community"
+                    ]
+                  },
+                  "memberCount": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "number"
+                    }
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "slug": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "upcomingEventSchema": {
+      "type": "object",
+      "properties": {
+        "communityName": {
+          "type": "string"
+        },
+        "communitySlug": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "place": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "time": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "upcomingEventsPageSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "communityName": {
+                "type": "string"
+              },
+              "communitySlug": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "place": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "time": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "upcomingEventsQuerySchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "default",
+          "inner": {
+            "type": "number"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "newSchoolQuerySchema": {
+      "type": "object",
+      "properties": {
+        "cursor": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "limit": {
+          "type": "default",
+          "inner": {
+            "type": "number"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "newSchoolPersonSchema": {
+      "type": "object",
+      "properties": {
+        "avatar": {
+          "type": "optional",
+          "inner": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "url": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "displayName": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "rank": {
+          "type": "string"
+        },
+        "schoolName": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "newSchoolPageSchema": {
+      "type": "object",
+      "properties": {
+        "hasMore": {
+          "type": "boolean"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "avatar": {
+                "type": "optional",
+                "inner": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "displayName": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "id": {
+                "type": "string"
+              },
+              "rank": {
+                "type": "string"
+              },
+              "schoolName": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "username": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "nextCursor": {
+          "type": "nullable",
+          "inner": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false
@@ -6554,7 +7248,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:166"
+      "source": "backend/gateway/src/conversation.controller.ts:169"
     },
     {
       "method": "POST",
@@ -6606,7 +7300,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:198"
+      "source": "backend/gateway/src/conversation.controller.ts:201"
     },
     {
       "method": "PATCH",
@@ -6658,7 +7352,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:285"
+      "source": "backend/gateway/src/conversation.controller.ts:288"
     },
     {
       "method": "DELETE",
@@ -6701,7 +7395,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:301"
+      "source": "backend/gateway/src/conversation.controller.ts:304"
     },
     {
       "method": "POST",
@@ -6763,7 +7457,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:316"
+      "source": "backend/gateway/src/conversation.controller.ts:319"
     },
     {
       "method": "GET",
@@ -6817,7 +7511,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:342"
+      "source": "backend/gateway/src/conversation.controller.ts:345"
     },
     {
       "method": "POST",
@@ -6887,7 +7581,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:365"
+      "source": "backend/gateway/src/conversation.controller.ts:368"
     },
     {
       "method": "GET",
@@ -6982,7 +7676,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:394"
+      "source": "backend/gateway/src/conversation.controller.ts:397"
     },
     {
       "method": "GET",
@@ -7077,7 +7771,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:434"
+      "source": "backend/gateway/src/conversation.controller.ts:437"
     },
     {
       "method": "GET",
@@ -7130,7 +7824,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:470"
+      "source": "backend/gateway/src/conversation.controller.ts:473"
     },
     {
       "method": "POST",
@@ -7192,7 +7886,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:523"
+      "source": "backend/gateway/src/conversation.controller.ts:526"
     },
     {
       "method": "GET",
@@ -7292,7 +7986,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:555"
+      "source": "backend/gateway/src/conversation.controller.ts:558"
     },
     {
       "method": "POST",
@@ -7376,7 +8070,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:636"
+      "source": "backend/gateway/src/conversation.controller.ts:639"
     },
     {
       "method": "GET",
@@ -7418,7 +8112,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:748"
+      "source": "backend/gateway/src/conversation.controller.ts:763"
     },
     {
       "method": "DELETE",
@@ -7471,7 +8165,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:781"
+      "source": "backend/gateway/src/conversation.controller.ts:796"
     },
     {
       "method": "PATCH",
@@ -7523,7 +8217,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:796"
+      "source": "backend/gateway/src/conversation.controller.ts:811"
     },
     {
       "method": "DELETE",
@@ -7566,7 +8260,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:808"
+      "source": "backend/gateway/src/conversation.controller.ts:823"
     },
     {
       "method": "POST",
@@ -7628,7 +8322,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:822"
+      "source": "backend/gateway/src/conversation.controller.ts:837"
     },
     {
       "method": "GET",
@@ -9893,7 +10587,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:48"
+      "source": "backend/gateway/src/utility.controller.ts:117"
     },
     {
       "method": "PATCH",
@@ -9964,7 +10658,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:59"
+      "source": "backend/gateway/src/utility.controller.ts:128"
     },
     {
       "method": "POST",
@@ -10031,7 +10725,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:72"
+      "source": "backend/gateway/src/utility.controller.ts:141"
     },
     {
       "method": "GET",
@@ -10073,7 +10767,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:94"
+      "source": "backend/gateway/src/utility.controller.ts:163"
     },
     {
       "method": "POST",
@@ -10136,7 +10830,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:111"
+      "source": "backend/gateway/src/utility.controller.ts:180"
     },
     {
       "method": "PATCH",
@@ -10188,7 +10882,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:122"
+      "source": "backend/gateway/src/utility.controller.ts:191"
     },
     {
       "method": "GET",
@@ -10242,7 +10936,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:133"
+      "source": "backend/gateway/src/utility.controller.ts:202"
     },
     {
       "method": "POST",
@@ -10312,7 +11006,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:155"
+      "source": "backend/gateway/src/utility.controller.ts:224"
     },
     {
       "method": "GET",
@@ -10344,17 +11038,72 @@
               "argument": "q"
             }
           ]
+        },
+        {
+          "name": "typeValue",
+          "type": "inferred",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "type"
+            }
+          ]
+        },
+        {
+          "name": "limitValue",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "limit"
+            }
+          ]
+        },
+        {
+          "name": "cursorValue",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "cursor"
+            }
+          ]
         }
       ],
-      "requestSchemas": [],
-      "responseSchemas": [],
+      "requestSchemas": [
+        {
+          "name": "searchQuerySchema",
+          "direction": "request",
+          "shared": true,
+          "input": "{\n      q,\n      type: typeValue,\n      limit: boundedLimit(limitValue, 3),\n      cursor: cursorValue,\n    }",
+          "fields": [
+            "cursor",
+            "limit",
+            "q",
+            "type"
+          ]
+        }
+      ],
+      "responseSchemas": [
+        {
+          "name": "searchPageSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{\n      items,\n      hasMore,\n      nextCursor: hasMore && last\n        ? encodeCursor({ key: String(last.name).toLowerCase(), id: String(last.id) })\n        : null,\n    }",
+          "fields": [
+            "hasMore",
+            "items",
+            "nextCursor"
+          ]
+        }
+      ],
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
       "inlineAuthorizationPresent": true,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:173"
+      "source": "backend/gateway/src/utility.controller.ts:242"
     },
     {
       "method": "GET",
@@ -10379,14 +11128,162 @@
         }
       ],
       "requestSchemas": [],
-      "responseSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "searchSuggestedSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{\n      people: await this.suggestedPeople(request.user!.id, 3),\n      communities: [],\n    }",
+          "fields": [
+            "communities",
+            "people"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "gateway",
+      "controller": "UtilityController",
+      "source": "backend/gateway/src/utility.controller.ts:338"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/discover/new-students"
+      ],
+      "handler": "newFromSchool",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "UtilityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "cursorValue",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "cursor"
+            }
+          ]
+        },
+        {
+          "name": "limitValue",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "limit"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "newSchoolQuerySchema",
+          "direction": "request",
+          "shared": true,
+          "input": "{\n      cursor: cursorValue,\n      limit: boundedLimit(limitValue, 8),\n    }",
+          "fields": [
+            "cursor",
+            "limit"
+          ]
+        }
+      ],
+      "responseSchemas": [
+        {
+          "name": "newSchoolPageSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{\n      items,\n      hasMore,\n      nextCursor: hasMore && last\n        ? encodeCursor({\n          priority: Number(last.school_priority),\n          joinedAt: last.joined_at instanceof Date ? last.joined_at.toISOString() : String(last.joined_at),\n          id: String(last.id),\n        })\n        : null,\n    }",
+          "fields": [
+            "hasMore",
+            "items",
+            "nextCursor"
+          ]
+        }
+      ],
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
       "inlineAuthorizationPresent": true,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:216"
+      "source": "backend/gateway/src/utility.controller.ts:347"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/events/upcoming"
+      ],
+      "handler": "upcomingEvents",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "UtilityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "limitValue",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "limit"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "upcomingEventsQuerySchema",
+          "direction": "request",
+          "shared": true,
+          "input": "{\n      limit: boundedLimit(limitValue, 3),\n    }",
+          "fields": [
+            "limit"
+          ]
+        }
+      ],
+      "responseSchemas": [
+        {
+          "name": "upcomingEventsPageSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{\n      items: result.rows.map((row) => ({\n        id: row.id,\n        title: row.title,\n        communityName: row.community_name,\n        communitySlug: row.community_slug,\n        date: row.starts_at instanceof Date ? row.starts_at.toISOString() : String(row.starts_at),\n        ...(row.place ? { place: String(row.place) } : {}),\n      })),\n    }",
+          "fields": [
+            "items"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "UtilityController",
+      "source": "backend/gateway/src/utility.controller.ts:439"
     },
     {
       "method": "GET",
@@ -10418,7 +11315,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:249"
+      "source": "backend/gateway/src/utility.controller.ts:476"
     },
     {
       "method": "GET",
@@ -10459,7 +11356,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:273"
+      "source": "backend/gateway/src/utility.controller.ts:504"
     },
     {
       "method": "PUT",
@@ -10511,7 +11408,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:298"
+      "source": "backend/gateway/src/utility.controller.ts:529"
     },
     {
       "method": "DELETE",
@@ -10563,7 +11460,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:306"
+      "source": "backend/gateway/src/utility.controller.ts:537"
     },
     {
       "method": "POST",
@@ -10606,7 +11503,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:313"
+      "source": "backend/gateway/src/utility.controller.ts:544"
     }
   ]
 }

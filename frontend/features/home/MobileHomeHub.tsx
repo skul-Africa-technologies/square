@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { HomeFamily } from "./HomeFamily";
 import { usePresence } from "@/lib/usePresence";
 import { useStartConversation } from "@/features/dm/useStartConversation";
+import { appConfig } from "@/lib/config";
 
 export const MOBILE_HOME_DEFAULT = "discover" as const;
 
@@ -153,6 +154,17 @@ export function MobileHomeHub() {
     queryKey: ["discover"],
     queryFn: () => api.discover(),
   });
+  const { data: upcomingEvents } = useQuery({
+    queryKey: ["events", "upcoming"],
+    queryFn: () => api.upcomingEvents(3),
+    enabled: appConfig.eventsEnabled,
+    staleTime: 60_000,
+  });
+  const { data: newSchoolPage } = useQuery({
+    queryKey: ["discover", "new-school"],
+    queryFn: () => api.newFromSchool({ limit: 8 }),
+    staleTime: 60_000,
+  });
 
   const items = conversations || [];
   const totalUnread = items.reduce((sum, conversation) => sum + conversation.unreadCount, 0);
@@ -218,6 +230,8 @@ export function MobileHomeHub() {
             onRetry={() => discoverRefetch()}
             user={me}
             now={now}
+            events={upcomingEvents?.items ?? []}
+            newStudents={newSchoolPage?.items ?? []}
           />
         ) : (
           <MobileMessagesView
@@ -247,6 +261,8 @@ function MobileDiscoverView({
   onRetry,
   user,
   now,
+  events,
+  newStudents,
 }: {
   sections: { id: string; items: unknown[] }[];
   isLoading: boolean;
@@ -254,6 +270,8 @@ function MobileDiscoverView({
   onRetry?: () => void;
   user?: { username: string; displayName?: string; id: string; joinedCommunitySlugs?: string[] } | null;
   now: number;
+  events: EventItem[];
+  newStudents: StudentItem[];
 }) {
   if (isLoading) return <MobileDiscoverSkeletons />;
   if (isError) {
@@ -268,8 +286,6 @@ function MobileDiscoverView({
   const topCommunities = (sections.find(s => s.id === "topCommunities")?.items || []) as CommunityItem[];
   const people = (sections.find(s => s.id === "peopleYouMayKnow")?.items || []) as PersonItem[];
   const birthdays = (sections.find(s => s.id === "birthdays")?.items || []) as BirthdayItem[];
-  const events = (sections.find(s => s.id === "events")?.items || []) as EventItem[];
-  const newStudents = (sections.find(s => s.id === "newStudents")?.items || []) as StudentItem[];
   const interestCommunities = (sections.find(s => s.id === "interestCommunities")?.items || []) as CommunityItem[];
 
   return (

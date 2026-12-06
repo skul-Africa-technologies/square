@@ -357,6 +357,74 @@ export const dmMessageSchema = z
     mentionedUserIds: z.array(idSchema).optional(),
   })
   .strict();
+export const searchQuerySchema = z.object({
+  q: z.string().trim().max(100).default(''),
+  type: z.enum(['people', 'communities']),
+  limit: z.coerce.number().int().min(1).max(20).default(3),
+  cursor: cursorSchema.optional(),
+}).strict();
+export const searchResultSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('person'),
+    id: idSchema,
+    username: z.string().min(1).max(64),
+    rank: z.string().min(1),
+    schoolName: z.string().max(200).optional(),
+    avatar: avatarReferenceSchema.optional(),
+    presence: z.enum(['online', 'offline']).optional(),
+  }).strict(),
+  z.object({
+    kind: z.literal('community'),
+    id: idSchema,
+    name: z.string().min(1).max(200),
+    slug: z.string().min(1).max(128),
+    blurb: z.string().max(2000).optional(),
+    memberCount: z.number().int().nonnegative().optional(),
+    category: z.string().max(100).optional(),
+    joined: z.boolean().optional(),
+  }).strict(),
+]);
+export const searchPageSchema = z.object({
+  items: z.array(searchResultSchema),
+  nextCursor: cursorSchema.nullable(),
+  hasMore: z.boolean(),
+}).strict();
+export const searchSuggestedSchema = z.object({
+  people: z.array(searchResultSchema),
+  communities: z.array(searchResultSchema),
+}).strict();
+export const upcomingEventSchema = z.object({
+  id: idSchema,
+  title: z.string().min(1).max(200),
+  communityName: z.string().min(1).max(200),
+  communitySlug: z.string().min(1).max(128),
+  date: z.string().datetime(),
+  time: z.string().optional(),
+  place: z.string().optional(),
+}).strict();
+export const upcomingEventsPageSchema = z.object({
+  items: z.array(upcomingEventSchema),
+}).strict();
+export const upcomingEventsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(20).default(3),
+}).strict();
+export const newSchoolQuerySchema = z.object({
+  cursor: cursorSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(20).default(8),
+}).strict();
+export const newSchoolPersonSchema = z.object({
+  id: idSchema,
+  username: z.string().min(1).max(64),
+  rank: z.string().min(1),
+  displayName: z.string().max(200).optional(),
+  schoolName: z.string().max(200).optional(),
+  avatar: avatarReferenceSchema.optional(),
+}).strict();
+export const newSchoolPageSchema = z.object({
+  items: z.array(newSchoolPersonSchema),
+  nextCursor: cursorSchema.nullable(),
+  hasMore: z.boolean(),
+}).strict();
 export const dmMessagesPageSchema = z
   .object({
     items: z.array(dmMessageSchema),

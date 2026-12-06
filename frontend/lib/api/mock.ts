@@ -119,8 +119,10 @@ import type {
   ReactionUser,
   Role,
   SearchResult,
-  SearchResults,
+  SearchPage,
   SearchSuggested,
+  UpcomingEventsPage,
+  NewSchoolPage,
   User,
   UserSettings,
   SessionDevice,
@@ -2035,35 +2037,25 @@ export const mockApi: ApiClient = withTimeout({
   },
 
   // PROPOSED: not in backend doc
-  async search(q) {
+  async search(q, options) {
     await delay(120);
     const term = q.trim().toLowerCase();
-    if (term.length < 2) return { people: [], dms: [], communities: [] };
-    const people: SearchResult[] = users
-      .filter((u) => u.username.toLowerCase().includes(term) && !blocked.some((entry) => entry.id === u.id))
-      .slice(0, 5)
-      .map((u) => ({
+    if (term.length < 2) return { items: [], nextCursor: null, hasMore: false } satisfies SearchPage;
+    const source: SearchPage['items'] = options.type === 'people'
+      ? users
+        .filter((u) => u.id !== currentUser.id && u.username.toLowerCase().startsWith(term) && !blocked.some((entry) => entry.id === u.id))
+        .sort((a, b) => a.username.localeCompare(b.username))
+        .map((u) => ({
         kind: 'person',
         id: u.id,
         username: u.username,
         rank: u.rank ?? 'nobis',
         presence: effectiveMockPresence(u.id),
-      }));
-    const dmResults: SearchResult[] = conversationsState
-      .filter((c) => !hiddenConversations.has(c.id) && !c.blocked && c.participant.username.toLowerCase().includes(term))
-      .slice(0, 5)
-      .map((c) => ({
-        kind: 'dm',
-        id: c.id,
-        username: c.participant.username,
-        rank: users.find((user) => user.id === c.participant.id)?.rank ?? 'nobis',
-        preview: c.lastMessagePreview || c.lastMessage,
-        presence: c.blocked ? undefined : effectiveMockPresence(c.participant.id),
-      }));
-    const comms: SearchResult[] = communitiesState
-      .filter((c) => c.isPublic !== false && c.name.toLowerCase().includes(term))
-      .slice(0, 6)
-      .map((c) => ({
+      }))
+      : communitiesState
+        .filter((c) => c.isPublic !== false && (c.name.toLowerCase().startsWith(term) || c.slug.toLowerCase().startsWith(term)))
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((c) => ({
         kind: 'community',
         id: c.id,
         name: c.name,
@@ -2071,7 +2063,46 @@ export const mockApi: ApiClient = withTimeout({
         blurb: c.blurb,
         memberCount: c.memberCount,
       }));
-    return { people, dms: dmResults, communities: comms } as SearchResults;
+    const cursorIndex = options.cursor ? source.findIndex((entry) => entry.id === options.cursor) + 1 : 0;
+    const limit = Math.min(options.limit ?? 3, 20);
+    const items = source.slice(cursorIndex, cursorIndex + limit);
+    const hasMore = cursorIndex + items.length < source.length;
+    return {
+      items,
+      hasMore,
+      nextCursor: hasMore ? items.at(-1)?.id ?? null : null,
+    } satisfies SearchPage;
+  },
+  async upcomingEvents() {
+    await delay(80);
+    return {
+      items: upcomingEvents().slice(0, 3).map((event) => ({
+        id: event.id,
+        title: event.title,
+        communityName: event.communityName,
+        communitySlug: event.communitySlug,
+        date: event.date,
+        ...(event.time ? { time: event.time } : {}),
+        ...(event.place ? { place: event.place } : {}),
+      })),
+    } satisfies UpcomingEventsPage;
+  },
+  async newFromSchool(options = {}) {
+    await delay(80);
+    const candidates = users
+      .filter((user) => user.id !== currentUser.id && !blocked.some((entry) => entry.id === user.id))
+      .sort((a, b) => a.username.localeCompare(b.username));
+    const start = options.cursor ? candidates.findIndex((entry) => entry.id === options.cursor) + 1 : 0;
+    const limit = Math.min(options.limit ?? 8, 20);
+    const items = candidates.slice(start, start + limit).map((user) => ({
+      id: user.id,
+      username: user.username,
+      rank: user.rank ?? 'nobis',
+      ...(user.schoolName ? { schoolName: user.schoolName } : {}),
+      ...(user.avatar ? { avatar: user.avatar } : {}),
+    }));
+    const hasMore = start + items.length < candidates.length;
+    return { items, hasMore, nextCursor: hasMore ? items.at(-1)?.id ?? null : null } satisfies NewSchoolPage;
   },
   // PROPOSED: not in backend doc
   async searchSuggested() {

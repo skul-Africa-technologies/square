@@ -41,8 +41,10 @@ import type {
   PresenceHeartbeatRequest,
   SessionDevice,
   CommunityNotification,
-  SearchResults,
+  SearchPage,
   SearchSuggested,
+  UpcomingEventsPage,
+  NewSchoolPage,
   User,
   PublicRank,
   MeRank,
@@ -260,9 +262,14 @@ export interface ApiClient {
   reportUser(username: string, reason: string, note?: string): Promise<{ ok: true }>;
 
   // PROPOSED: not in backend doc
-  search(q: string): Promise<SearchResults>;
+  search(
+    q: string,
+    options: { type: 'people' | 'communities'; limit?: number; cursor?: string; signal?: AbortSignal }
+  ): Promise<SearchPage>;
   // PROPOSED: not in backend doc
   searchSuggested(): Promise<SearchSuggested>;
+  upcomingEvents(limit?: number): Promise<UpcomingEventsPage>;
+  newFromSchool(options?: { cursor?: string; limit?: number }): Promise<NewSchoolPage>;
   // PROPOSED: not in backend doc
   getPresence(ids: string[]): Promise<Record<string, PresenceStatus>>;
   heartbeatPresence(active: PresenceHeartbeatRequest['active'], clientId: PresenceHeartbeatRequest['clientId']): Promise<{ ok: true }>;

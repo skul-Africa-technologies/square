@@ -314,18 +314,11 @@ function DateTile({ date }: { date: string }) {
 export function EventsCard({ events }: { events: EventItem[] }) {
   const router = useRouter();
   const shown = events.slice(0, 3);
+  if (shown.length === 0) return null;
   return (
     <section aria-labelledby="home-events" style={CARD}>
       <CardHeader id="home-events" title="Upcoming events" />
-      {shown.length === 0 ? (
-        <div style={{ ...ROW, color: "var(--muted)", fontSize: 13 }}>
-          No upcoming events yet.{" "}
-          <Link href="/explore" prefetch={false} style={{ color: "var(--blue)", textDecoration: "none" }}>
-            Explore
-          </Link>
-        </div>
-      ) : (
-        <div role="list" style={{ display: "flex", flexDirection: "column" }}>
+      <div role="list" style={{ display: "flex", flexDirection: "column" }}>
           {shown.map((e, i) => {
             const venue = e.place?.trim();
             const metaParts = [e.communityName];
@@ -396,8 +389,7 @@ export function EventsCard({ events }: { events: EventItem[] }) {
               See all events
             </Link>
           )}
-        </div>
-      )}
+      </div>
     </section>
   );
 }
@@ -504,12 +496,13 @@ export function HomeFamily({
 }) {
   return (
     <div className="home-family">
-      <div className="col-events">
-        <EventsCard events={events} />
-      </div>
-      <div className="col-birthdays">
-        <CelebratingCard people={birthdays} currentUserId={currentUserId} />
-      </div>
+      {events.length > 0 && <div className="col-events"><EventsCard events={events} /></div>}
+      {(birthdays.some((person) => person.id !== currentUserId) ||
+        birthdays.some((person) => person.id === currentUserId && person.isCurrentUser)) && (
+        <div className="col-birthdays">
+          <CelebratingCard people={birthdays} currentUserId={currentUserId} />
+        </div>
+      )}
       <div className="col-newschool">
         <NewSchoolCard students={newStudents} />
       </div>

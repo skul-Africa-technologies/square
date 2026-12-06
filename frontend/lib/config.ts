@@ -8,6 +8,11 @@ if (useMockSetting !== undefined && useMockSetting !== "true" && useMockSetting 
 
 const useMock = useMockSetting === "true"
   || (useMockSetting === undefined && process.env.NODE_ENV !== "production");
+const eventsEnabledSetting = process.env.NEXT_PUBLIC_EVENTS_ENABLED;
+if (eventsEnabledSetting !== undefined && eventsEnabledSetting !== "true" && eventsEnabledSetting !== "false") {
+  throw new Error('NEXT_PUBLIC_EVENTS_ENABLED must be set to "true" or "false".');
+}
+const eventsEnabled = eventsEnabledSetting === "true";
 
 const featureNames = [
   "AUTH", "PROFILE", "SETTINGS", "COMMUNITIES", "ASSETS", "MESSAGES",
@@ -52,6 +57,7 @@ export const mockFeatureFlags = Object.fromEntries(
 export const appConfig = {
   ...shared,
   useMock,
+  eventsEnabled,
   apiUrl: "/api",
   mockFeatureFlags,
 };

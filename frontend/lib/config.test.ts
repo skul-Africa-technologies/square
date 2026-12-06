@@ -27,4 +27,22 @@ describe("mock feature flags", () => {
 
     expect(mockFeatureFlags.unread).toBe(true);
   });
+
+  it("keeps upcoming events disabled unless explicitly enabled", async () => {
+    vi.stubEnv("NEXT_PUBLIC_EVENTS_ENABLED", "false");
+    vi.resetModules();
+
+    const { appConfig } = await import("./config");
+
+    expect(appConfig.eventsEnabled).toBe(false);
+  });
+
+  it("enables upcoming events only when explicitly configured", async () => {
+    vi.stubEnv("NEXT_PUBLIC_EVENTS_ENABLED", "true");
+    vi.resetModules();
+
+    const { appConfig } = await import("./config");
+
+    expect(appConfig.eventsEnabled).toBe(true);
+  });
 });

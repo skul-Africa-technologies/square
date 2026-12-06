@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { Username } from "@/components/ui/Username";
 import { formatUsername, getInitials, plural, type SearchResult } from "@square/shared";
@@ -72,7 +72,7 @@ export function SearchScreen() {
   }, [focusParam]);
 
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(q.trim()), 200);
+    const t = setTimeout(() => setDebounced(q.trim()), 300);
     return () => clearTimeout(t);
   }, [q]);
 
@@ -103,35 +103,103 @@ export function SearchScreen() {
     staleTime: 300_000,
   });
 
-  const {
-    data: results,
-    isFetching,
-    isError: resultsError,
-    refetch: refetchResults,
-  } = useQuery({
-    queryKey: ["search", term, chip],
-    queryFn: () => api.search(term),
-    enabled: term.length >= 2,
+  const peopleSearch = useInfiniteQuery({
+    queryKey: ["search", term, "people"],
+    queryFn: ({ pageParam, signal }) => api.search(term, {
+      type: "people",
+      limit: pageParam ? 10 : 3,
+      cursor: pageParam,
+      signal,
+    }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.hasMore ? page.nextCursor ?? undefined : undefined,
+    enabled: term.length >= 2 && types.includes("people"),
+    placeholderData: keepPreviousData,
     staleTime: 300_000,
   });
+  const communitySearch = useInfiniteQuery({
+    queryKey: ["search", term, "communities"],
+    queryFn: ({ pageParam, signal }) => api.search(term, {
+      type: "communities",
+      limit: pageParam ? 10 : 3,
+      cursor: pageParam,
+      signal,
+    }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.hasMore ? page.nextCursor ?? undefined : undefined,
+    enabled: term.length >= 2 && types.includes("communities"),
+    placeholderData: keepPreviousData,
+    staleTime: 300_000,
+  });
+  const chatsSearch = useQuery({
+    queryKey: ["search", term, "chats"],
+    queryFn: () => api.listConversations(),
+    enabled: term.length >= 2 && types.includes("chats"),
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+  });
+  const people = (peopleSearch.data?.pages.flatMap((page) => page.items) ?? [])
+    .filter((item) => item.kind === "person")
+    .map((item) => ({ ...item, rank: item.rank || "nobis" }));
+  const communities = (communitySearch.data?.pages.flatMap((page) => page.items) ?? [])
+    .filter((item) => item.kind === "community");
+  const conversations = chatsSearch.data ?? [];
+  const matchingChats = conversations
+    .filter((conversation) => !conversation.blocked && conversation.participant.username.toLowerCase().includes(term.toLowerCase()))
+    .map((conversation): SearchResult => ({
+      kind: "dm",
+      id: conversation.id,
+      username: conversation.participant.username,
+      rank: conversation.participant.rank || "nobis",
+      ...(conversation.participant.avatar ? { avatar: conversation.participant.avatar } : {}),
+      ...(conversation.lastMessage || conversation.lastMessagePreview
+        ? { preview: conversation.lastMessage || conversation.lastMessagePreview }
+        : {}),
+      ...(conversation.presence ? { presence: conversation.presence } : {}),
+    }));
+  const [chatLimit, setChatLimit] = useState(3);
+  useEffect(() => setChatLimit(3), [term]);
+  const isFetching = peopleSearch.isFetching || communitySearch.isFetching || chatsSearch.isFetching;
+  const resultsError = (types.includes("people") && peopleSearch.isError) ||
+    (types.includes("communities") && communitySearch.isError) ||
+    (types.includes("chats") && chatsSearch.isError);
+  const refetchResults = () => Promise.all([
+    types.includes("people") ? peopleSearch.refetch() : Promise.resolve(undefined),
+    types.includes("communities") ? communitySearch.refetch() : Promise.resolve(undefined),
+    types.includes("chats") ? chatsSearch.refetch() : Promise.resolve(undefined),
+  ]);
 
   const personIds = useMemo(() => [
     ...(suggested?.people || []),
-    ...(results?.people || []),
-  ].filter((r): r is Extract<SearchResult, { kind: "person" }> => r.kind === "person" && !blockedNames.has(r.username)).map((r) => r.id), [suggested, results, blockedNames]);
+    ...people,
+  ].filter((r) => r.kind === "person" && !blockedNames.has(r.username)).map((r) => r.id), [suggested, people, blockedNames]);
   const presence = usePresence(personIds);
 
   const groups = useMemo(() => {
-    if (!results) return [];
-    const people = (results.people || []).filter((r): r is Extract<SearchResult, { kind: "person" }> => r.kind === "person" && !blockedNames.has(r.username) && types.includes("people"));
-    const dms = (results.dms || []).filter((r): r is Extract<SearchResult, { kind: "dm" }> => r.kind === "dm" && !blockedNames.has(r.username) && types.includes("chats"));
-    const comms = (results.communities || []).filter(() => types.includes("communities"));
-    const out: { key: string; title: string; items: SearchResult[]; count: number }[] = [];
-    if (people.length) out.push({ key: "people", title: "People", items: people.slice(0, 5), count: people.length });
-    if (dms.length) out.push({ key: "chats", title: "Chats", items: dms.slice(0, 5), count: dms.length });
-    if (comms.length) out.push({ key: "communities", title: "Communities", items: comms.slice(0, 5), count: comms.length });
+    const filteredPeople = people.filter((r) => !blockedNames.has(r.username));
+    const filteredCommunities = communities;
+    const out: { key: string; title: string; items: SearchResult[]; hasMore: boolean; isLoadingMore: boolean; loadMore: () => void }[] = [];
+    const visibleChats = matchingChats.slice(0, chatLimit);
+    if (filteredPeople.length) out.push({
+      key: "people", title: "People", items: filteredPeople,
+      hasMore: peopleSearch.hasNextPage,
+      isLoadingMore: peopleSearch.isFetchingNextPage,
+      loadMore: () => { void peopleSearch.fetchNextPage(); },
+    });
+    if (filteredCommunities.length) out.push({
+      key: "communities", title: "Communities", items: filteredCommunities,
+      hasMore: communitySearch.hasNextPage,
+      isLoadingMore: communitySearch.isFetchingNextPage,
+      loadMore: () => { void communitySearch.fetchNextPage(); },
+    });
+    if (visibleChats.length) out.push({
+      key: "chats", title: "Chats", items: visibleChats,
+      hasMore: matchingChats.length > chatLimit,
+      isLoadingMore: false,
+      loadMore: () => setChatLimit((limit) => limit + 10),
+    });
     return out;
-  }, [results, types, blockedNames]);
+  }, [people, communities, matchingChats, chatLimit, blockedNames, peopleSearch.hasNextPage, peopleSearch.isFetchingNextPage, peopleSearch.fetchNextPage, communitySearch.hasNextPage, communitySearch.isFetchingNextPage, communitySearch.fetchNextPage]);
 
   const flat = useMemo(() => groups.flatMap(g => g.items), [groups]);
   const total = flat.length;
@@ -267,17 +335,21 @@ export function SearchScreen() {
   const rowFor = (r: SearchResult, i: number) => r.kind === "person" ? renderPerson(r, i) : r.kind === "dm" ? renderDm(r, i) : renderCommunity(r, i);
 
   let cursor = 0;
-  const section = (title: string, items: SearchResult[], showSeeAll: boolean, count: number) => (
+  const section = (title: string, items: SearchResult[], hasMore: boolean, loadingMore: boolean, loadMore: () => void) => (
     <section key={title} className="mt-4">
       <div className="flex items-center justify-between px-4 pb-1">
         <h2 className="text-[12px] font-semibold uppercase tracking-wide text-muted">{title}</h2>
-        {showSeeAll && count > items.length && (
-          <button type="button" onClick={() => setChip(title)} className="text-[13px] text-blue hover:underline">See all</button>
-        )}
       </div>
       <ul role="list" className="divide-y divide-[#222c27]">
         {items.map(r => { const i = cursor++; return rowFor(r, i); })}
       </ul>
+      {hasMore && (
+        <div className="px-4 py-2">
+          <button type="button" disabled={loadingMore} onClick={loadMore} className="text-[13px] text-muted hover:text-text disabled:opacity-50">
+            See more
+          </button>
+        </div>
+      )}
     </section>
   );
 
@@ -352,7 +424,7 @@ export function SearchScreen() {
               ) : (
                 <>
                   <ul role="list" className="divide-y divide-[#222c27]">
-                    {(suggested?.people || []).filter((r): r is Extract<SearchResult, { kind: "person" }> => r.kind === "person" && !blockedNames.has(r.username)).map(r => { const i = cursor++; return rowFor(r, i); })}
+                    {(suggested?.people || []).filter((r) => r.kind === "person" && !blockedNames.has(r.username)).map(r => { const i = cursor++; return rowFor(r, i); })}
                   </ul>
                   <ul role="list" className="divide-y divide-[#222c27]">
                     {(suggested?.communities || []).map(r => { const i = cursor++; return rowFor(r, i); })}
@@ -367,7 +439,7 @@ export function SearchScreen() {
           <p className="px-4 py-6 text-center text-[13px] text-muted">Keep typing, at least 2 characters</p>
         )}
 
-        {term.length >= 2 && isFetching && (
+        {term.length >= 2 && isFetching && total === 0 && (
           <div className="space-y-2 px-4 py-2">{[1, 2, 3, 4].map(i => <div key={i} className="h-[60px] animate-pulse rounded-lg bg-[#18211c]" />)}</div>
         )}
 
@@ -383,7 +455,7 @@ export function SearchScreen() {
           </div>
         )}
 
-        {term.length >= 2 && !isFetching && !resultsError && total > 0 && groups.map(g => section(g.title, g.items, chip === "All", g.count))}
+        {term.length >= 2 && !resultsError && groups.map(g => section(g.title, g.items, g.hasMore, g.isLoadingMore, g.loadMore))}
       </div>
     </div>
   );

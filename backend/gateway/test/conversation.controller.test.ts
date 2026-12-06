@@ -221,6 +221,8 @@ describe("ConversationController", () => {
       expect(consume).toHaveBeenCalledWith("dm-send-user", "sender-1", { limit: 30, windowMs: 60_000 });
       expect(consume).toHaveBeenCalledWith("dm-send-conversation", "sender-1:conversation-1", { limit: 30, windowMs: 60_000 });
       expect(transactionQuery.mock.calls[1]?.[0]).toContain("ON CONFLICT (conversation_id,client_msg_id) DO NOTHING");
+      expect(transactionQuery.mock.calls[3]?.[0]).toContain("SET last_message_id=");
+      expect(transactionQuery.mock.calls[3]?.[0]).toContain("hidden_at=NULL");
     });
 
     it("returns an existing DM for a repeated client message id without inserting again", async () => {
@@ -450,8 +452,23 @@ describe("ConversationController", () => {
       items: [],
       page: { next: null, prev: null },
     });
+
     expect(query).toHaveBeenCalledOnce();
     expect(rankLoad).toHaveBeenCalledWith([]);
+  });
+
+  it("hides empty conversations from the list and unread counts", async () => {
+    const { controller, query } = testController();
+
+    await controller.dmList({
+      user: { id: "reader-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+    } as never);
+    await controller.unreadSummary({
+      user: { id: "reader-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
+    } as never);
+
+    expect(query.mock.calls[0]?.[0]).toContain("c.last_message_id IS NOT NULL");
+    expect(query.mock.calls[2]?.[0]).toContain("conversation.last_message_id IS NOT NULL");
   });
 
   it("returns zero unread counts for a new member with no memberships or conversations", async () => {

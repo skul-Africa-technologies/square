@@ -1016,6 +1016,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/discover/new-students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * New From School
+         * @description Requires an authenticated cookie session.
+         */
+        get: operations["Utility_newFromSchool"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/discover/people/{id}/dismiss": {
         parameters: {
             query?: never;
@@ -1289,6 +1309,26 @@ export interface paths {
          * @description Requires an authenticated cookie session.
          */
         put: operations["Content_rsvp"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/upcoming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Upcoming Events
+         * @description Requires an authenticated cookie session.
+         */
+        get: operations["Utility_upcomingEvents"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2558,6 +2598,39 @@ export interface components {
             /** @constant */
             all: true;
         };
+        newSchoolPageSchema: {
+            hasMore: boolean;
+            items: {
+                avatar?: {
+                    id: string;
+                    /** Format: uri */
+                    url?: string;
+                };
+                displayName?: string;
+                id: string;
+                rank: string;
+                schoolName?: string;
+                username: string;
+            }[];
+            nextCursor: string | null;
+        };
+        newSchoolPersonSchema: {
+            avatar?: {
+                id: string;
+                /** Format: uri */
+                url?: string;
+            };
+            displayName?: string;
+            id: string;
+            rank: string;
+            schoolName?: string;
+            username: string;
+        };
+        newSchoolQuerySchema: {
+            cursor?: string;
+            /** @default 8 */
+            limit: number;
+        };
         notificationSettingsSchema: {
             birthdays: boolean;
             communityAnnouncements: boolean;
@@ -2715,6 +2788,121 @@ export interface components {
         schoolSearchQuerySchema: {
             q: string;
         };
+        searchPageSchema: {
+            hasMore: boolean;
+            items: ({
+                avatar?: {
+                    id: string;
+                    /** Format: uri */
+                    url?: string;
+                };
+                id: string;
+                /** @constant */
+                kind: "person";
+                /** @enum {string} */
+                presence?: "online" | "offline";
+                rank: string;
+                schoolName?: string;
+                username: string;
+            } | {
+                blurb?: string;
+                category?: string;
+                id: string;
+                joined?: boolean;
+                /** @constant */
+                kind: "community";
+                memberCount?: number;
+                name: string;
+                slug: string;
+            })[];
+            nextCursor: string | null;
+        };
+        searchQuerySchema: {
+            cursor?: string;
+            /** @default 3 */
+            limit: number;
+            /** @default  */
+            q: string;
+            /** @enum {string} */
+            type: "people" | "communities";
+        };
+        searchResultSchema: {
+            avatar?: {
+                id: string;
+                /** Format: uri */
+                url?: string;
+            };
+            id: string;
+            /** @constant */
+            kind: "person";
+            /** @enum {string} */
+            presence?: "online" | "offline";
+            rank: string;
+            schoolName?: string;
+            username: string;
+        } | {
+            blurb?: string;
+            category?: string;
+            id: string;
+            joined?: boolean;
+            /** @constant */
+            kind: "community";
+            memberCount?: number;
+            name: string;
+            slug: string;
+        };
+        searchSuggestedSchema: {
+            communities: ({
+                avatar?: {
+                    id: string;
+                    /** Format: uri */
+                    url?: string;
+                };
+                id: string;
+                /** @constant */
+                kind: "person";
+                /** @enum {string} */
+                presence?: "online" | "offline";
+                rank: string;
+                schoolName?: string;
+                username: string;
+            } | {
+                blurb?: string;
+                category?: string;
+                id: string;
+                joined?: boolean;
+                /** @constant */
+                kind: "community";
+                memberCount?: number;
+                name: string;
+                slug: string;
+            })[];
+            people: ({
+                avatar?: {
+                    id: string;
+                    /** Format: uri */
+                    url?: string;
+                };
+                id: string;
+                /** @constant */
+                kind: "person";
+                /** @enum {string} */
+                presence?: "online" | "offline";
+                rank: string;
+                schoolName?: string;
+                username: string;
+            } | {
+                blurb?: string;
+                category?: string;
+                id: string;
+                joined?: boolean;
+                /** @constant */
+                kind: "community";
+                memberCount?: number;
+                name: string;
+                slug: string;
+            })[];
+        };
         sessionDeviceSchema: {
             browser: string;
             createdAt: string;
@@ -2748,6 +2936,32 @@ export interface components {
                 mentions: number;
                 unread: number;
             };
+        };
+        upcomingEventSchema: {
+            communityName: string;
+            communitySlug: string;
+            /** Format: date-time */
+            date: string;
+            id: string;
+            place?: string;
+            time?: string;
+            title: string;
+        };
+        upcomingEventsPageSchema: {
+            items: {
+                communityName: string;
+                communitySlug: string;
+                /** Format: date-time */
+                date: string;
+                id: string;
+                place?: string;
+                time?: string;
+                title: string;
+            }[];
+        };
+        upcomingEventsQuerySchema: {
+            /** @default 3 */
+            limit: number;
         };
         uploadSignRequestSchema: {
             /** @enum {string} */
@@ -4802,6 +5016,38 @@ export interface operations {
             };
         };
     };
+    Utility_newFromSchool: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["newSchoolPageSchema"];
+                };
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
     Utility_dismissPerson: {
         parameters: {
             query?: never;
@@ -5392,6 +5638,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
+    Utility_upcomingEvents: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["upcomingEventsPageSchema"];
+                };
             };
             /** @description Error response */
             default: {
@@ -6549,6 +6826,9 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                type?: "people" | "communities";
+                limit?: number;
+                cursor?: string;
             };
             header?: never;
             path?: never;
@@ -6561,7 +6841,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["searchPageSchema"];
+                };
             };
             /** @description Error response */
             default: {
@@ -6588,7 +6870,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["searchSuggestedSchema"];
+                };
             };
             /** @description Error response */
             default: {

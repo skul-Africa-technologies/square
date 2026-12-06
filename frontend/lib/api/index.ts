@@ -72,6 +72,8 @@ const featureByMethod: Record<string, keyof typeof appConfig.mockFeatureFlags> =
   markRead: 'dms',
   search: 'search',
   searchSuggested: 'search',
+  newFromSchool: 'discover',
+  upcomingEvents: 'events',
   discover: 'discover',
   dismissPerson: 'discover',
   homeFeed: 'discover',

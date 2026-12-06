@@ -152,6 +152,9 @@ export class ConversationController {
            ON message.conversation_id=participant.conversation_id AND message.deleted_at IS NULL
          LEFT JOIN dm.mentions mention
            ON mention.message_id=message.id AND mention.user_id=$1
+         JOIN dm.conversations conversation
+           ON conversation.id=participant.conversation_id
+          AND conversation.last_message_id IS NOT NULL
          WHERE participant.user_id=$1`,
         [userId],
       ),
@@ -486,7 +489,7 @@ export class ConversationController {
        JOIN dm.participants mine ON mine.conversation_id=c.id AND mine.user_id=$1
        JOIN dm.participants peer ON peer.conversation_id=c.id AND peer.user_id<>$1
        JOIN users.profiles p ON p.id=peer.user_id
-       WHERE c.hidden_at IS NULL
+       WHERE c.hidden_at IS NULL AND c.last_message_id IS NOT NULL
        ORDER BY c.created_at DESC LIMIT $2`,
       [request.user?.id, limit],
     );
@@ -714,6 +717,18 @@ export class ConversationController {
       if (!row?.id || row.author_id !== userId) {
         throw new ApiException(500, "dm_message_persist_failed", "Message could not be saved");
       }
+      await client.query(
+        `UPDATE dm.conversations conversation
+         SET last_message_id=(
+           SELECT message.id
+           FROM dm.messages message
+           WHERE message.conversation_id=conversation.id
+           ORDER BY message.seq DESC,message.id DESC
+           LIMIT 1
+         ),hidden_at=NULL
+         WHERE conversation.id=$1`,
+        [id],
+      );
       return row;
     });
     const ranks = await this.publicRanks.load([userId]);

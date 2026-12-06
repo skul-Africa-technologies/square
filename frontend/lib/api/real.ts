@@ -48,6 +48,13 @@ import {
   dmMessageQuerySchema,
   dmMessageSchema,
   dmMessagesPageSchema,
+  searchPageSchema,
+  searchQuerySchema,
+  searchSuggestedSchema,
+  upcomingEventsPageSchema,
+  upcomingEventsQuerySchema,
+  newSchoolPageSchema,
+  newSchoolQuerySchema,
   feedbackRequestSchema,
   communityNotificationSchema,
   setAvatarRequestSchema,
@@ -736,8 +743,28 @@ export const realApi: ApiClient = {
     }),
 
   // PROPOSED: not in backend doc
-  search: (q) => req(`/search?q=${encodeURIComponent(q)}`),
-  searchSuggested: () => req(`/search/suggested`),
+  search: async (q, options) => {
+    const query = searchQuerySchema.parse({ q, type: options.type, limit: options.limit, cursor: options.cursor });
+    const params = new URLSearchParams({ q: query.q, type: query.type });
+    if (query.limit) params.set('limit', String(query.limit));
+    if (query.cursor) params.set('cursor', query.cursor);
+    return searchPageSchema.parse(await req<unknown>(`/search?${params}`, { signal: options.signal }));
+  },
+  searchSuggested: async () => searchSuggestedSchema.parse(await req<unknown>(`/search/suggested`)),
+  upcomingEvents: async (limit = 3) => {
+    const query = upcomingEventsQuerySchema.parse({ limit });
+    const params = new URLSearchParams({ limit: String(query.limit) });
+    return upcomingEventsPageSchema.parse(await req<unknown>(`/events/upcoming?${params}`));
+  },
+  newFromSchool: async (options = {}) => {
+    const query = newSchoolQuerySchema.parse(options);
+    const params = new URLSearchParams();
+    if (query.limit) params.set('limit', String(query.limit));
+    if (query.cursor) params.set('cursor', query.cursor);
+    return newSchoolPageSchema.parse(await req<unknown>(
+      `/discover/new-students${params.size ? `?${params}` : ''}`
+    ));
+  },
   // PROPOSED: not in backend doc
   getPresence: (ids) => req(`/presence?ids=${encodeURIComponent(ids.join(','))}`),
   heartbeatPresence: async (active, clientId) =>
