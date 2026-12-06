@@ -4,6 +4,7 @@ import {
   mkdir,
   readFile,
   readdir,
+  rm,
   rename,
   stat,
   unlink,
@@ -98,9 +99,13 @@ async function trimAndClean(path, output) {
     .ensureAlpha()
     .raw()
     .toBuffer();
+  let clearedPixels = 0;
   for (let pixel = 0; pixel < cropped.length / 4; pixel += 1) {
     const index = pixel * 4;
     if (cropped[index + 3] <= 8) {
+      if (cropped[index] || cropped[index + 1] || cropped[index + 2] || cropped[index + 3]) {
+        clearedPixels += 1;
+      }
       cropped[index] = 0;
       cropped[index + 1] = 0;
       cropped[index + 2] = 0;
@@ -108,7 +113,7 @@ async function trimAndClean(path, output) {
     }
   }
   await sharp(cropped, { raw: { width, height, channels: 4 } }).png().toFile(output);
-  return { left, top, width, height };
+  return { left, top, width, height, clearedPixels, sourceWidth: info.width, sourceHeight: info.height };
 }
 
 function greenBounds(image) {
@@ -226,10 +231,12 @@ for (const [season, filename] of Object.entries(encoders)) {
   const bounds = await trimAndClean(originalPath, trimmedPath);
   const { data, info } = await sharp(trimmedPath).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const sBounds = greenBounds({ data, info });
-  const original = await readFile(originalPath);
-  const trimmed = await readFile(trimmedPath);
-  const hash = createHash("sha256").update(original).update(trimmed).digest("hex").slice(0, 16);
-  const outputDirectory = resolve(assets, season, hash);
+  const sourceHash = createHash("sha256")
+    .update(await readFile(originalPath))
+    .update(await readFile(trimmedPath))
+    .digest("hex")
+    .slice(0, 16);
+  const outputDirectory = resolve(assets, season, sourceHash);
   await mkdir(outputDirectory, { recursive: true });
 
   for (const height of [32, 48, 64, 96]) {
@@ -290,7 +297,7 @@ for (const [season, filename] of Object.entries(encoders)) {
 
   await renderIcon(trimmedPath, 180, background, 0.70, resolve(outputDirectory, "apple-touch-icon.png"));
 
-  const splashPaths = [];
+  const splashFiles = [];
   for (const [width, height] of splashSizes) {
     const targetHeight = Math.round(width * 0.28);
     const logo = await sharp(trimmedPath).resize({ height: targetHeight, fit: "inside" }).png().toBuffer();
@@ -298,41 +305,61 @@ for (const [season, filename] of Object.entries(encoders)) {
     await sharp({
       create: { width, height, channels: 4, background },
     }).composite([{ input: logo, gravity: "centre" }]).png().toFile(path);
-    splashPaths.push(`/${relative(publicRoot, path)}`);
+    splashFiles.push(`splash-${width}x${height}.png`);
   }
 
   if (season === "normal") {
     await writeFile(resolve(publicRoot, "email/square-logo.png"), await sharp(trimmedPath).resize(108, 120, { fit: "contain" }).png().toBuffer());
   }
 
+  const logo = await sharp(trimmedPath).resize(315, 315, { fit: "inside" }).png().toBuffer();
+  const ogSvg = svgLabel("Square", 1200, 630, 640, 350, 104);
+  await sharp({ create: { width: 1200, height: 630, channels: 4, background } })
+    .composite([
+      { input: logo, left: 152, top: 158 },
+      { input: ogSvg, left: 0, top: 0 },
+    ])
+    .png()
+    .toFile(resolve(outputDirectory, "og-image.png"));
+
+  const outputHash = createHash("sha256");
+  for (const assetName of (await readdir(outputDirectory)).sort()) {
+    outputHash.update(assetName).update(await readFile(resolve(outputDirectory, assetName)));
+  }
+  const hash = outputHash.digest("hex").slice(0, 16);
+  const versionedDirectory = resolve(assets, season, hash);
+  if (versionedDirectory !== outputDirectory) {
+    if (await exists(versionedDirectory)) await rm(outputDirectory, { recursive: true });
+    else await rename(outputDirectory, versionedDirectory);
+  }
+  const directory = `/brand/${season}/${hash}`;
+  const optimizedBytes = (await Promise.all(
+    (await readdir(versionedDirectory)).map(async (name) => (await stat(resolve(versionedDirectory, name))).size),
+  )).reduce((total, size) => total + size, 0);
+  const originalBytes = (await stat(originalPath)).size;
+  const trimmedBytes = (await stat(trimmedPath)).size;
+  process.stdout.write(
+    `${season}: ${bounds.sourceWidth}x${bounds.sourceHeight} ${originalBytes} bytes -> ` +
+    `${bounds.width}x${bounds.height} ${trimmedBytes} bytes; cleared ${bounds.clearedPixels} near-transparent fringe pixels; ` +
+    `generated ${optimizedBytes} bytes of versioned assets.\n`,
+  );
   generated[season] = {
     hash,
-    directory: `/brand/${season}/${hash}`,
+    directory,
     logoSize: { width: bounds.width, height: bounds.height },
     sBounds,
     icons: {
-      icon192: `/brand/${season}/${hash}/icon-192.png`,
-      icon512: `/brand/${season}/${hash}/icon-512.png`,
-      maskable512: `/brand/${season}/${hash}/icon-maskable-512.png`,
-      monochrome512: `/brand/${season}/${hash}/icon-monochrome-512.png`,
-      appleTouch: `/brand/${season}/${hash}/apple-touch-icon.png`,
-      icon32: `/brand/${season}/${hash}/icon-32.png`,
-      favicon: `/brand/${season}/${hash}/favicon.ico`,
+      icon192: `${directory}/icon-192.png`,
+      icon512: `${directory}/icon-512.png`,
+      maskable512: `${directory}/icon-maskable-512.png`,
+      monochrome512: `${directory}/icon-monochrome-512.png`,
+      appleTouch: `${directory}/apple-touch-icon.png`,
+      icon32: `${directory}/icon-32.png`,
+      favicon: `${directory}/favicon.ico`,
     },
-    ogImage: `/brand/${season}/${hash}/og-image.png`,
-    splash: splashPaths,
+    ogImage: `${directory}/og-image.png`,
+    splash: splashFiles.map((name) => `${directory}/${name}`),
   };
-  if (season === "normal") {
-    const logo = await sharp(trimmedPath).resize(315, 315, { fit: "inside" }).png().toBuffer();
-    const ogSvg = svgLabel("Square", 1200, 630, 640, 350, 104);
-    await sharp({ create: { width: 1200, height: 630, channels: 4, background } })
-      .composite([
-        { input: logo, left: 152, top: 158 },
-        { input: ogSvg, left: 0, top: 0 },
-      ])
-      .png()
-      .toFile(resolve(outputDirectory, "og-image.png"));
-  }
 }
 
 function findArtworkBounds(data, size) {

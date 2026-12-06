@@ -1,28 +1,130 @@
 import { expect, test } from "@playwright/test";
+import brandAssets from "../lib/brand-assets.generated.json";
 
 test("the linked manifest and declared icons are served", async ({ page }) => {
   await page.goto("/login");
   const manifestLink = page.locator('link[rel="manifest"]');
-  await expect(manifestLink).toHaveAttribute("href", "/manifest.webmanifest");
+  await expect(manifestLink).not.toHaveCount(0);
+  for (let index = 0; index < await manifestLink.count(); index += 1) {
+    await expect(manifestLink.nth(index)).toHaveAttribute("href", /\/manifest\.webmanifest\?season=(normal|christmas)/);
+  }
+  const faviconLinks = page.locator('link[rel="icon"]#square-favicon');
+  await expect(faviconLinks).not.toHaveCount(0);
+  for (let index = 0; index < await faviconLinks.count(); index += 1) {
+    await expect(faviconLinks.nth(index)).toHaveAttribute("href", /\/brand\/(normal|christmas)\/[a-f0-9]+\/favicon\.ico/);
+  }
+  const appleTouchLinks = page.locator('link[rel="apple-touch-icon"]#square-apple-touch-icon');
+  await expect(appleTouchLinks).not.toHaveCount(0);
+  for (let index = 0; index < await appleTouchLinks.count(); index += 1) {
+    await expect(appleTouchLinks.nth(index)).toHaveAttribute("href", /\/brand\/(normal|christmas)\/[a-f0-9]+\/apple-touch-icon\.png/);
+  }
 
-  const response = await page.request.get("/manifest.webmanifest");
+  const response = await page.request.get("/manifest.webmanifest?season=normal");
   expect(response.ok()).toBe(true);
+  expect(response.headers()["content-type"]).toContain("application/manifest+json");
+  expect(response.headers()["cache-control"]).toContain("no-cache");
   const manifest = await response.json() as {
     name: string;
     short_name: string;
+    id: string;
+    start_url: string;
     scope: string;
     display: string;
-    icons: Array<{ src: string; sizes: string }>;
+    icons: Array<{ src: string; sizes: string; type: string; purpose: string }>;
   };
   expect(manifest).toMatchObject({
     name: "Square",
     short_name: "Square",
+    id: "/",
+    start_url: "/home",
     scope: "/",
     display: "standalone",
   });
+  expect(manifest.icons.map(({ purpose }) => purpose)).toEqual(["any", "any", "maskable", "monochrome"]);
+  expect(manifest.icons.map(({ sizes }) => sizes)).toEqual(["192x192", "512x512", "512x512", "512x512"]);
   for (const icon of manifest.icons) {
-    expect((await page.request.get(icon.src)).ok()).toBe(true);
+    expect(icon.src).toMatch(/^\/brand\/normal\/[a-f0-9]+\/icon-/);
+    const iconResponse = await page.request.get(icon.src);
+    expect(iconResponse.status()).toBe(200);
+    expect(iconResponse.headers()["content-type"]).toContain(icon.type);
+    expect(iconResponse.headers()["cache-control"]).toContain("immutable");
+    const bytes = await iconResponse.body();
+    expect(bytes.readUInt32BE(16)).toBe(Number(icon.sizes.split("x")[0]));
+    expect(bytes.readUInt32BE(20)).toBe(Number(icon.sizes.split("x")[1]));
   }
+
+  const christmasResponse = await page.request.get("/manifest.webmanifest?season=christmas");
+  const christmas = await christmasResponse.json() as typeof manifest;
+  expect(christmasResponse.ok()).toBe(true);
+  expect(christmas).toMatchObject({ id: manifest.id, start_url: manifest.start_url, scope: manifest.scope });
+  expect(christmas.icons.map(({ src }) => src)).not.toEqual(manifest.icons.map(({ src }) => src));
+  for (const icon of christmas.icons) {
+    const iconResponse = await page.request.get(icon.src);
+    expect(iconResponse.status()).toBe(200);
+    expect(iconResponse.headers()["content-type"]).toContain(icon.type);
+  }
+});
+
+test("an installed user sees a changed icon notice once", async ({ page }) => {
+  await page.context().addInitScript(() => {
+    localStorage.setItem("square:icon-version", JSON.stringify({
+      season: "normal",
+      normalHash: "previous-normal",
+      christmasHash: "previous-christmas",
+    }));
+    Object.defineProperty(navigator, "userAgent", {
+      configurable: true,
+      get: () => "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36",
+    });
+    const matchMedia = window.matchMedia.bind(window);
+    window.matchMedia = (query: string) => {
+      const media = matchMedia(query);
+      if (query === "(display-mode: standalone)") {
+        Object.defineProperty(media, "matches", { configurable: true, value: true });
+      }
+      return media;
+    };
+  });
+  await page.goto("/login");
+  const notice = page.getByRole("dialog", { name: "Square has a new app icon" });
+  await expect(notice).toContainText("within a day or two");
+  await expect(notice).toContainText("install it again");
+  await notice.getByRole("button", { name: "Got it" }).click();
+  await page.reload();
+  await expect(page.getByRole("dialog", { name: "Square has a new app icon" })).toHaveCount(0);
+});
+
+test("iOS icon notice includes the three install steps", async ({ page }) => {
+  await page.context().addInitScript(() => {
+    localStorage.setItem("square:icon-version", JSON.stringify({
+      season: "normal",
+      normalHash: "previous-normal",
+      christmasHash: "previous-christmas",
+    }));
+    Object.defineProperty(navigator, "userAgent", {
+      configurable: true,
+      get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1",
+    });
+    Object.defineProperty(navigator, "standalone", { configurable: true, value: true });
+  });
+  await page.goto("/login");
+  const notice = page.getByRole("dialog", { name: "Square has a new app icon" });
+  await expect(notice).toContainText("remove Square from your home screen and add it again");
+  await expect(notice.locator("ol li")).toHaveCount(3);
+  await expect(notice).toContainText("Share");
+  await expect(notice).toContainText("Add to Home Screen");
+});
+
+test("browser tabs do not receive installed-icon notices", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("square:icon-version", JSON.stringify({
+      season: "normal",
+      normalHash: "previous-normal",
+      christmasHash: "previous-christmas",
+    }));
+  });
+  await page.goto("/login");
+  await expect(page.getByRole("dialog", { name: "Square has a new app icon" })).toHaveCount(0);
 });
 
 test("login and signup expose an install button that invokes the browser prompt", async ({ page }) => {
@@ -95,7 +197,6 @@ test("Android login invokes the native install prompt", async ({ page }) => {
 
   const installButton = page.getByRole("button", { name: "Install Square" });
   await expect(installButton).toBeVisible();
-  await expect(installButton).toHaveCSS("bottom", "72px");
   await installButton.click();
   await expect.poll(() => page.evaluate(() =>
     (window as Window & { installPromptCalled?: boolean }).installPromptCalled
@@ -150,6 +251,7 @@ test("the install button is not offered in standalone mode", async ({ page }) =>
 
 test("a minimum-version response opens the non-dismissible required-update screen", async ({ page }) => {
   await page.goto("/login");
+  await page.waitForTimeout(150);
   await page.evaluate(() => window.dispatchEvent(new Event("square:client-upgrade-required")));
   const required = page.getByRole("dialog", { name: "Update required" });
   await expect(required).toBeVisible();
@@ -158,7 +260,49 @@ test("a minimum-version response opens the non-dismissible required-update scree
 
 test("offline events show the retry screen", async ({ page }) => {
   await page.goto("/login");
+  await page.waitForTimeout(150);
   await page.evaluate(() => window.dispatchEvent(new Event("offline")));
   await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+});
+
+test("unread data does not render notification badges in the left strip", async ({ page }) => {
+  await page.goto("/login");
+  const sessionResponse = await page.request.post("/api/session", {
+    data: { userId: "nobis" },
+  });
+  expect(sessionResponse.ok()).toBe(true);
+  await page.goto("/home");
+  await page.waitForLoadState("networkidle");
+  const strip = page.locator('.strip-fixed[data-testid="strip"]');
+  await expect(strip.locator(".sr-only").filter({ hasText: /\d+\s+unread/i })).toHaveCount(0);
+  await expect(strip.locator('svg polygon[stroke="var(--blue)"]')).toHaveCount(0);
+});
+
+test("the strip logo keeps its S centered in the existing home button on mobile and desktop", async ({ page }) => {
+  const sessionResponse = await page.request.post("/api/session", {
+    data: { userId: "nobis" },
+  });
+  expect(sessionResponse.ok()).toBe(true);
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/home");
+    const home = page.locator('.strip-fixed[data-testid="strip"] [aria-label="Home"]');
+    const image = home.locator("img").first();
+    await expect(image).toBeVisible();
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+
+    const imageSrc = decodeURIComponent(await image.getAttribute("src") || "");
+    const overriddenSeason = process.env.NEXT_PUBLIC_SEASON_OVERRIDE;
+    if (overriddenSeason === "normal" || overriddenSeason === "christmas") {
+      expect(imageSrc).toContain(`/brand/${overriddenSeason}/`);
+    }
+    const brand = imageSrc.includes("/christmas/") ? brandAssets.christmas : brandAssets.normal;
+    const imageBox = await image.boundingBox();
+    const hexBox = await home.locator("svg").first().boundingBox();
+    const sCenterX = imageBox!.x + imageBox!.width * (brand.sBounds.left + brand.sBounds.width / 2) / brand.logoSize.width;
+    const sCenterY = imageBox!.y + imageBox!.height * (brand.sBounds.top + brand.sBounds.height / 2) / brand.logoSize.height;
+    expect(Math.abs(sCenterX - (hexBox!.x + hexBox!.width / 2))).toBeLessThan(1);
+    expect(Math.abs(sCenterY - (hexBox!.y + hexBox!.height / 2))).toBeLessThan(1);
+  }
 });

@@ -107,6 +107,9 @@ SELECT 'parity-dm-message-' || sequence, 'parity-dm', 'parity-tunde', 'Unread pa
        'parity-tunde', 'Unread parity DM', sequence
 FROM generate_series(1, 5) AS sequence
 ON CONFLICT (id) DO NOTHING;
+UPDATE dm.conversations
+SET last_message_id = 'parity-dm-message-5'
+WHERE id = 'parity-dm';
 INSERT INTO dm.read_cursors (conversation_id, user_id, seq)
 VALUES ('parity-dm', 'parity-login', 0)
 ON CONFLICT (conversation_id, user_id) DO UPDATE SET seq = 0;

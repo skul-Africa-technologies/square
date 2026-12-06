@@ -24,7 +24,11 @@ export function Logo({
   alt?: string;
   className?: string;
 }) {
-  const [season, setSeason] = useState<BrandSeason>(() => resolveBrandSeason());
+  const [season, setSeason] = useState<BrandSeason>(() =>
+    typeof window === "undefined"
+      ? resolveBrandSeason()
+      : window.__squareSeason ?? resolveBrandSeason()
+  );
 
   useEffect(() => {
     const update = () => setSeason(resolveBrandSeason());
@@ -52,26 +56,28 @@ export function Logo({
 
   return (
     <span
-      className={`relative inline-block shrink-0 overflow-visible ${className || ""}`}
+      className={`inline-block shrink-0 overflow-visible ${className || ""}`}
       style={{ width: size, height: size }}
     >
-      <Image
-        src={source}
-        alt={alt}
-        aria-hidden={alt ? undefined : true}
-        width={rasterWidth}
-        height={rasterHeight}
-        sizes={`${Math.ceil(imageWidth)}px`}
-        priority={priority}
-        style={{
-          position: "absolute",
-          left: imageLeft,
-          top: imageTop,
-          width: imageWidth,
-          height: imageHeight,
-          maxWidth: "none",
-        }}
-      />
+      <span className="relative block h-full w-full overflow-visible">
+        <Image
+          src={source}
+          alt={alt}
+          aria-hidden={alt ? undefined : true}
+          width={rasterWidth}
+          height={rasterHeight}
+          sizes={`${Math.ceil(imageWidth)}px`}
+          priority={priority}
+          style={{
+            position: "absolute",
+            left: imageLeft,
+            top: imageTop,
+            width: imageWidth,
+            height: imageHeight,
+            maxWidth: "none",
+          }}
+        />
+      </span>
     </span>
   );
 }

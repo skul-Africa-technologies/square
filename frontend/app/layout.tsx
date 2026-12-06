@@ -40,7 +40,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`dark ${kaushan.variable}`} style={{ height: "100dvh", overflow: "hidden" }}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: seasonBootstrapScript() }} />
+        <Script id="square-season-bootstrap" strategy="beforeInteractive">
+          {seasonBootstrapScript()}
+        </Script>
         <link id="square-favicon" rel="icon" href={brandAssets.normal.icons.favicon} />
         <link id="square-favicon-32" rel="icon" sizes="32x32" type="image/png" href={brandAssets.normal.icons.icon32} />
         <link id="square-apple-touch-icon" rel="apple-touch-icon" href={brandAssets.normal.icons.appleTouch} />

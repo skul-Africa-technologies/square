@@ -21,7 +21,6 @@ function ProfileHex({ me, active }: { me?: User; active: boolean }) {
   const size = ICON_SIZE;
   const height = (size * 58) / 52;
   const clipId = "strip-profile-clip";
-  const rankUpPending = (me as (User & { rankUpPending?: boolean }) | undefined)?.rankUpPending;
   return (
     <span className="relative inline-block shrink-0" style={{ width: size, height }}>
       <svg viewBox="0 0 52 58" width={size} height={height} aria-hidden="true" className="absolute inset-0">
@@ -52,9 +51,6 @@ function ProfileHex({ me, active }: { me?: User; active: boolean }) {
       </svg>
       {me && me.presence === "online" && (
         <span aria-hidden="true" className="absolute bottom-[-1px] right-[-1px] h-[11px] w-[11px] rounded-full border-[3px]" style={{ background: "var(--blue)", borderColor: "var(--bg)" }} />
-      )}
-      {rankUpPending && (
-        <span aria-hidden="true" className="absolute right-0 top-0 h-2 w-2 rounded-full border-2 border-bg bg-blue-strong" />
       )}
     </span>
   );

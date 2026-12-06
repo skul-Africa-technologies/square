@@ -14,7 +14,7 @@
     "dev": "turbo run dev --filter=@square/frontend",
     "dev:frontend": "pnpm --filter @square/frontend dev",
     "dev:backend": "pnpm --filter @square/gateway dev",
-    "icons:build": "node scripts/pwa-icons.mjs",
+    "icons:build": "node scripts/logos-build.mjs",
     "logos:build": "node scripts/logos-build.mjs",
     "start:backend": "pnpm --filter @square/gateway start",
     "start:worker": "pnpm --filter @square/gateway start:worker",

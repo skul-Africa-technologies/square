@@ -1,15 +1,36 @@
 importScripts("/pwa-version.js");
 
 const BUILD = self.SQUARE_PWA_VERSION;
-const PRECACHE = `square-pwa-shell-${BUILD}`;
-const RUNTIME = `square-pwa-runtime-${BUILD}`;
-const PRECACHE_URLS = [
-  "/offline.html",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-  "/icons/icon-maskable-512.png",
-  "/icons/apple-touch-icon.png",
-];
+const parameters = new URL(self.location.href).searchParams;
+const requestedSeason = parameters.get("season");
+const SEASON = requestedSeason === "christmas" ? "christmas" : "normal";
+const ICON_HASH = parameters.get("icon") || "unknown";
+const CACHE_SUFFIX = `${BUILD}-${SEASON}-${ICON_HASH}`;
+const PRECACHE = `square-pwa-shell-${CACHE_SUFFIX}`;
+const RUNTIME = `square-pwa-runtime-${CACHE_SUFFIX}`;
+const PRECACHE_URLS = ["/offline.html"];
+
+async function activeBrandAssets() {
+  const response = await fetch(`/manifest.webmanifest?season=${SEASON}`, { cache: "no-store" });
+  if (!response.ok) throw new Error(`Could not load active brand manifest (${response.status})`);
+  const manifest = await response.json();
+  if (!Array.isArray(manifest.icons) || typeof manifest.icons[0]?.src !== "string") {
+    throw new Error("Active brand manifest does not declare icons");
+  }
+  const directory = manifest.icons[0].src.slice(0, manifest.icons[0].src.lastIndexOf("/") + 1);
+  const logos = [
+    "logo-32-1x.webp", "logo-32-2x.webp", "logo-32-3x.webp",
+    "logo-48-1x.webp", "logo-48-2x.webp", "logo-48-3x.webp",
+    "logo-64-1x.webp", "logo-64-2x.webp", "logo-64-3x.webp",
+    "logo-96-1x.webp", "logo-96-2x.webp", "logo-96-3x.webp",
+    "logo-512.png", "logo-512.webp",
+    "apple-touch-icon.png", "favicon.ico", "favicon-32.png", "favicon-48.png",
+  ];
+  return [
+    ...manifest.icons.map((icon) => icon.src),
+    ...logos.map((filename) => `${directory}${filename}`),
+  ];
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -23,7 +44,8 @@ self.addEventListener("install", (event) => {
         typeof asset === "string" &&
         (asset.startsWith("/_next/static/") || asset.startsWith("/avatars/")),
       );
-      await cache.addAll([...PRECACHE_URLS, ...assets]);
+      const brandAssets = await activeBrandAssets();
+      await cache.addAll([...new Set([...PRECACHE_URLS, ...assets, ...brandAssets])]);
     })(),
   );
 });
@@ -84,7 +106,9 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/_next/static/") &&
     request.destination !== "document";
   const avatarOrIcon =
-    url.pathname.startsWith("/avatars/") || url.pathname.startsWith("/icons/");
+    url.pathname.startsWith("/avatars/") ||
+    url.pathname.startsWith("/icons/") ||
+    url.pathname.startsWith("/brand/");
   const fontRequest =
     request.destination === "font" || /\.(?:woff2?|ttf|otf)$/i.test(url.pathname);
 

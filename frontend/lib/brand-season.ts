@@ -34,14 +34,15 @@ export function seasonBootstrapScript() {
     normal: brandAssets.normal.hash,
     christmas: brandAssets.christmas.hash,
   });
-  return `(()=>{const o=${override};const v=${versions};const d=new Date();const s=o==="normal"||o==="christmas"?o:(d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=5)?"christmas":"normal");const b=${JSON.stringify(brandAssets)}[s];window.__squareSeason=s;const set=(q,h)=>{const e=document.querySelector(q);if(e)e.href=h};set("#square-favicon",b.icons.favicon);set("#square-favicon-32",b.icons.icon32);set("#square-apple-touch-icon",b.icons.appleTouch);set("#square-manifest","/manifest.webmanifest?season="+s);document.querySelectorAll("[data-square-splash]").forEach((e)=>{const i=Number(e.dataset.squareSplash);if(b.splash[i])e.href=b.splash[i]});window.__squareIconVersions=v;})();`;
+  return `(()=>{const o=${override};const v=${versions};const d=new Date();const s=o==="normal"||o==="christmas"?o:(d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=5)?"christmas":"normal");const b=${JSON.stringify(brandAssets)}[s];window.__squareSeason=s;const set=(q,h)=>document.querySelectorAll(q).forEach(e=>e.href=h);set("#square-favicon",b.icons.favicon);set("#square-favicon-32",b.icons.icon32);set("#square-apple-touch-icon",b.icons.appleTouch);set("#square-manifest","/manifest.webmanifest?season="+s);document.querySelectorAll("[data-square-splash]").forEach((e)=>{const i=Number(e.dataset.squareSplash);if(b.splash[i])e.href=b.splash[i]});window.__squareIconVersions=v;})();`;
 }
 
 export function syncBrandHeadLinks(season: BrandSeason) {
   const brand = brandAssets[season];
   const setHref = (selector: string, href: string) => {
-    const element = document.querySelector<HTMLLinkElement>(selector);
-    if (element) element.href = href;
+    document.querySelectorAll<HTMLLinkElement>(selector).forEach((element) => {
+      element.href = href;
+    });
   };
   setHref("#square-favicon", brand.icons.favicon);
   setHref("#square-favicon-32", brand.icons.icon32);
