@@ -12,10 +12,21 @@ import {
 } from "react";
 import { RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
+import { Logo } from "@/components/brand/Logo";
+import {
+  brandForSeason,
+  resolveBrandSeason,
+  seasonIconNotificationsEnabled,
+  syncBrandHeadLinks,
+  type BrandSeason,
+} from "@/lib/brand-season";
+import brandAssets from "@/lib/brand-assets.generated.json";
+import { reconcileIconVersion, type IconVersionState } from "@/lib/icon-version";
 
 const VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "1.0.0";
 const DEFERRED_KEY = "square:pwa-update-deferred";
 const UPDATED_KEY = "square:pwa-updated-version";
+type IconNoticePlatform = "android" | "ios" | "desktop";
 
 type PwaContextValue = {
   appVersion: string;
@@ -44,6 +55,32 @@ function compareVersions(left: string, right: string): number {
   return 0;
 }
 
+function isInstalledApp() {
+  return window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    document.referrer.startsWith("android-app://");
+}
+
+function iconNoticePlatform(): IconNoticePlatform {
+  const userAgent = navigator.userAgent;
+  if (/iPad|iPhone|iPod/.test(userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "ios";
+  if (/Android/i.test(userAgent) && /Chrome/i.test(userAgent)) return "android";
+  return "desktop";
+}
+
+function iconVersionState(season: BrandSeason): IconVersionState {
+  return {
+    season,
+    normalHash: brandAssets.normal.hash,
+    christmasHash: brandAssets.christmas.hash,
+  };
+}
+
+function serviceWorkerUrl(season: BrandSeason) {
+  return `/sw.js?season=${season}&icon=${brandForSeason(season).hash}`;
+}
+
 export function usePwa() {
   return useContext(PwaContext);
 }
@@ -58,6 +95,7 @@ export function PwaManager({ children }: { children: ReactNode }) {
   const [updateError, setUpdateError] = useState("");
   const [checking, setChecking] = useState(false);
   const [success, setSuccess] = useState("");
+  const [iconNotice, setIconNotice] = useState<IconNoticePlatform | null>(null);
   const [latestVersion, setLatestVersion] = useState(VERSION.split("+")[0]);
   const [closingCard, setClosingCard] = useState(false);
 
@@ -136,6 +174,56 @@ export function PwaManager({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setOffline(!navigator.onLine);
+    let activeSeason = resolveBrandSeason();
+    const reconcileCurrentIcon = (season: BrandSeason) => {
+      let storage: Storage | undefined;
+      try {
+        storage = window.localStorage;
+      } catch {
+        storage = undefined;
+      }
+      if (reconcileIconVersion(
+        storage,
+        iconVersionState(season),
+        isInstalledApp(),
+        seasonIconNotificationsEnabled(),
+      )) {
+        setIconNotice(iconNoticePlatform());
+      }
+    };
+    const registerForSeason = async (season: BrandSeason) => {
+      try {
+        const registered = await navigator.serviceWorker.register(serviceWorkerUrl(season), {
+          scope: "/",
+          updateViaCache: "none",
+        });
+        registration.current = registered;
+        if (registered.waiting) setWaiting(true);
+        const observeInstalling = () => {
+          const worker = registered.installing;
+          if (!worker) return;
+          worker.addEventListener("statechange", () => {
+            if (worker.state === "installed" && registered.waiting) setWaiting(true);
+          });
+        };
+        registered.addEventListener("updatefound", observeInstalling);
+        void registered.update();
+      } catch {
+        setUpdateError("Square could not enable offline support on this connection.");
+      }
+    };
+    const reconcileSeason = () => {
+      const nextSeason = resolveBrandSeason();
+      if (nextSeason === activeSeason) return;
+      activeSeason = nextSeason;
+      syncBrandHeadLinks(nextSeason);
+      reconcileCurrentIcon(nextSeason);
+      if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
+        void registerForSeason(nextSeason);
+      }
+    };
+    syncBrandHeadLinks(activeSeason);
+    reconcileCurrentIcon(activeSeason);
     try {
       setDeferred(sessionStorage.getItem(DEFERRED_KEY) === "1");
       const updatedVersion = sessionStorage.getItem(UPDATED_KEY);
@@ -149,12 +237,14 @@ export function PwaManager({ children }: { children: ReactNode }) {
 
     const handleOnline = () => {
       setOffline(false);
+      reconcileSeason();
       void readClientVersion().catch(() => {});
       void registration.current?.update().catch(() => {});
     };
     const handleOffline = () => setOffline(true);
     const handleVisibility = () => {
       if (document.visibilityState === "visible") {
+        reconcileSeason();
         void readClientVersion().catch(() => {});
         void registration.current?.update().catch(() => {});
       }
@@ -177,28 +267,15 @@ export function PwaManager({ children }: { children: ReactNode }) {
     window.addEventListener("unhandledrejection", handleChunkError);
 
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
-      void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).then((registered) => {
-        registration.current = registered;
-        if (registered.waiting) setWaiting(true);
-        const observeInstalling = () => {
-          const worker = registered.installing;
-          if (!worker) return;
-          worker.addEventListener("statechange", () => {
-            if (worker.state === "installed" && registered.waiting) setWaiting(true);
-          });
-        };
-        registered.addEventListener("updatefound", observeInstalling);
-        void registered.update();
-      }).catch(() => {
-        setUpdateError("Square could not enable offline support on this connection.");
-      });
+      void registerForSeason(activeSeason);
     }
 
     void readClientVersion().catch(() => {});
     const timer = window.setInterval(() => {
+      reconcileSeason();
       void registration.current?.update().catch(() => {});
       void readClientVersion().catch(() => {});
-    }, 60 * 60 * 1000);
+    }, 60_000);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("online", handleOnline);
@@ -239,7 +316,7 @@ export function PwaManager({ children }: { children: ReactNode }) {
       {offline && (
         <div className="pwa-offline-screen" role="status" aria-live="polite">
           <section className="pwa-offline-card">
-            <img src="/icons/icon-192.png" alt="" width="56" height="56" />
+            <Logo size={56} alt="" />
             <h1>You&apos;re offline</h1>
             <p>Check your connection, then try again.</p>
             <button type="button" onClick={() => window.location.reload()}>Retry</button>
@@ -248,7 +325,7 @@ export function PwaManager({ children }: { children: ReactNode }) {
       )}
       {!forced && waiting && !deferred && !offline && (
         <aside className={`pwa-update-card${closingCard ? " pwa-fade-out" : ""}`} role="status" aria-live="polite">
-          <img src="/images/hero-mascot.jpg" alt="" width="56" height="56" />
+          <Logo size={56} alt="" />
           <div className="pwa-update-copy">
             <strong>Update available</strong>
             <span>{updateError || "A new version of Square is ready."}</span>
@@ -269,12 +346,54 @@ export function PwaManager({ children }: { children: ReactNode }) {
       {forced && (
         <div className="pwa-required-screen" role="dialog" aria-modal="true" aria-labelledby="pwa-required-title">
           <section className="pwa-required-card">
-            <img src="/images/hero-mascot.jpg" alt="" width="72" height="72" />
+            <Logo size={72} alt="" />
             <h1 id="pwa-required-title">Update required</h1>
             <p>This version of Square is no longer supported. Update to continue.</p>
             {updateError && <p className="pwa-update-error" role="alert">{updateError}</p>}
             <button type="button" onClick={() => void activateWaitingWorker()} disabled={updating || checking}>
               {updating ? "Updating..." : checking ? "Checking..." : "Update now"}
+            </button>
+          </section>
+        </div>
+      )}
+      {iconNotice && (
+        <div className="install-sheet-overlay fixed inset-0 z-[140] flex items-end justify-center bg-black/65 p-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:items-center">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="icon-update-title"
+            className="w-full max-w-md rounded-t-[24px] border border-border bg-bg-2 p-5 shadow-2xl sm:rounded-2xl"
+          >
+            <h2 id="icon-update-title" className="font-heading text-lg font-semibold">Square has a new app icon</h2>
+            <p className="mt-3 text-sm text-muted">
+              {iconNotice === "android"
+                ? "Square has a new app icon. It will refresh on your home screen within a day or two. Want it now? Remove Square from your home screen and install it again."
+                : iconNotice === "ios"
+                  ? "Square has a new app icon. To see it, remove Square from your home screen and add it again (Share, then Add to Home Screen)."
+                  : "Square has a new app icon. It will update automatically soon."}
+            </p>
+            {iconNotice === "ios" && (
+              <ol className="mt-4 space-y-3">
+                <li className="flex items-center gap-3 text-sm text-muted">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-blue">1</span>
+                  <span>Open Square in Safari.</span>
+                </li>
+                <li className="flex items-center gap-3 text-sm text-muted">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-blue">2</span>
+                  <span>Tap <strong>Share</strong> in Safari.</span>
+                </li>
+                <li className="flex items-center gap-3 text-sm text-muted">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-blue">3</span>
+                  <span>Tap <strong>Add to Home Screen</strong>, then confirm <strong>Add</strong>.</span>
+                </li>
+              </ol>
+            )}
+            <button
+              type="button"
+              onClick={() => setIconNotice(null)}
+              className="mt-5 min-h-11 w-full rounded-lg bg-lime px-4 text-sm font-semibold text-bg hover:bg-lime/90"
+            >
+              Got it
             </button>
           </section>
         </div>

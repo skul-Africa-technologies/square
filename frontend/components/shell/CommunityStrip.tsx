@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 import { getInitials, type User } from "@square/shared";
 import { CreateCommunityModal } from "./CreateCommunityModal";
 import { HexBadge, HEX_POINTS } from "@/components/ui/redesign";
-import { Badge, BadgeCorner } from "@/components/ui/badge";
+import { Logo } from "@/components/brand/Logo";
 
 const ICON_SIZE = 36; // hex 36x40 (HexBadge derives height from the 52x58 ratio)
 
@@ -93,19 +93,11 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
     queryFn: () => api.myCommunities(),
     staleTime: 30_000,
   });
-  const { data: unread } = useQuery({
-    queryKey: ["unread"],
-    queryFn: () => api.unreadCount(),
-    staleTime: 5_000,
-    refetchInterval: (query) => query.state.error !== null ? false : 15_000,
-  });
   // Shared with UserPanel/ProfileView — no extra request.
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });
   const isHub = pathname === "/home" || pathname.startsWith("/dm");
   const isExplore = pathname.startsWith("/explore") || pathname.startsWith("/channels");
   const isProfileActive = pathname === "/profile" || pathname.startsWith("/profile/");
-  const homeUnread = unread?.unread || 0;
-
   const openProfile = () => {
     if (isProfileActive) {
       const main = document.querySelector(".main-content");
@@ -129,8 +121,13 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
           className="relative flex h-11 w-11 items-center justify-center"
         >
           <span className="relative inline-flex">
-            <HexBadge label="Square home" imageSrc="/logo-mark.png" active={isHub} unread={homeUnread} size={ICON_SIZE} />
-            {homeUnread > 0 && <BadgeCorner><Badge unread={homeUnread} mentions={0} /></BadgeCorner>}
+            <HexBadge label="Square home" active={isHub} unread={0} size={ICON_SIZE} />
+            <Logo
+              size={28}
+              priority
+              alt=""
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+            />
           </span>
         </Link>
 
@@ -142,8 +139,6 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
         {(myCommunities || []).map(c => {
           const href = `/c/${c.slug}`;
           const active = pathname.startsWith(`/c/${c.slug}`);
-          const mentions = c.mentions || 0;
-          const count = (c.unreadCount || 0) + mentions;
           return (
             <Link
               key={c.id}
@@ -154,16 +149,13 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
               data-testid="strip-icon"
               className="relative flex h-11 w-11 shrink-0 items-center justify-center"
             >
-              <span className="relative inline-flex">
-                <HexBadge
-                  label={c.name}
-                  initials={c.avatar || getInitials(c.name)}
-                  active={active}
-                  unread={count}
-                  size={ICON_SIZE}
-                />
-                {count > 0 && <BadgeCorner><Badge unread={count} mentions={mentions} /></BadgeCorner>}
-              </span>
+              <HexBadge
+                label={c.name}
+                initials={c.avatar || getInitials(c.name)}
+                active={active}
+                unread={0}
+                size={ICON_SIZE}
+              />
             </Link>
           );
         })}

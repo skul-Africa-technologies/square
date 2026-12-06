@@ -1,0 +1,76 @@
+{
+  "normal": {
+    "hash": "fe5ecd5a30828b1f",
+    "directory": "/brand/normal/fe5ecd5a30828b1f",
+    "logoSize": {
+      "width": 575,
+      "height": 612
+    },
+    "sBounds": {
+      "left": 0,
+      "top": 0,
+      "width": 575,
+      "height": 612
+    },
+    "icons": {
+      "icon192": "/brand/normal/fe5ecd5a30828b1f/icon-192.png",
+      "icon512": "/brand/normal/fe5ecd5a30828b1f/icon-512.png",
+      "maskable512": "/brand/normal/fe5ecd5a30828b1f/icon-maskable-512.png",
+      "monochrome512": "/brand/normal/fe5ecd5a30828b1f/icon-monochrome-512.png",
+      "appleTouch": "/brand/normal/fe5ecd5a30828b1f/apple-touch-icon.png",
+      "icon32": "/brand/normal/fe5ecd5a30828b1f/icon-32.png",
+      "favicon": "/brand/normal/fe5ecd5a30828b1f/favicon.ico"
+    },
+    "ogImage": "/brand/normal/fe5ecd5a30828b1f/og-image.png",
+    "splash": [
+      "/brand/normal/fe5ecd5a30828b1f/splash-1170x2532.png",
+      "/brand/normal/fe5ecd5a30828b1f/splash-1179x2556.png",
+      "/brand/normal/fe5ecd5a30828b1f/splash-1206x2622.png",
+      "/brand/normal/fe5ecd5a30828b1f/splash-1290x2796.png",
+      "/brand/normal/fe5ecd5a30828b1f/splash-1284x2778.png",
+      "/brand/normal/fe5ecd5a30828b1f/splash-1242x2688.png",
+      "/brand/normal/fe5ecd5a30828b1f/splash-1125x2436.png",
+      "/brand/normal/fe5ecd5a30828b1f/splash-828x1792.png",
+      "/brand/normal/fe5ecd5a30828b1f/splash-750x1334.png",
+      "/brand/normal/fe5ecd5a30828b1f/splash-1080x2340.png",
+      "/brand/normal/fe5ecd5a30828b1f/splash-1320x2868.png"
+    ]
+  },
+  "christmas": {
+    "hash": "d7267462ae969d74",
+    "directory": "/brand/christmas/d7267462ae969d74",
+    "logoSize": {
+      "width": 759,
+      "height": 796
+    },
+    "sBounds": {
+      "left": 188,
+      "top": 238,
+      "width": 571,
+      "height": 558
+    },
+    "icons": {
+      "icon192": "/brand/christmas/d7267462ae969d74/icon-192.png",
+      "icon512": "/brand/christmas/d7267462ae969d74/icon-512.png",
+      "maskable512": "/brand/christmas/d7267462ae969d74/icon-maskable-512.png",
+      "monochrome512": "/brand/christmas/d7267462ae969d74/icon-monochrome-512.png",
+      "appleTouch": "/brand/christmas/d7267462ae969d74/apple-touch-icon.png",
+      "icon32": "/brand/christmas/d7267462ae969d74/icon-32.png",
+      "favicon": "/brand/christmas/d7267462ae969d74/favicon.ico"
+    },
+    "ogImage": "/brand/christmas/d7267462ae969d74/og-image.png",
+    "splash": [
+      "/brand/christmas/d7267462ae969d74/splash-1170x2532.png",
+      "/brand/christmas/d7267462ae969d74/splash-1179x2556.png",
+      "/brand/christmas/d7267462ae969d74/splash-1206x2622.png",
+      "/brand/christmas/d7267462ae969d74/splash-1290x2796.png",
+      "/brand/christmas/d7267462ae969d74/splash-1284x2778.png",
+      "/brand/christmas/d7267462ae969d74/splash-1242x2688.png",
+      "/brand/christmas/d7267462ae969d74/splash-1125x2436.png",
+      "/brand/christmas/d7267462ae969d74/splash-828x1792.png",
+      "/brand/christmas/d7267462ae969d74/splash-750x1334.png",
+      "/brand/christmas/d7267462ae969d74/splash-1080x2340.png",
+      "/brand/christmas/d7267462ae969d74/splash-1320x2868.png"
+    ]
+  }
+}

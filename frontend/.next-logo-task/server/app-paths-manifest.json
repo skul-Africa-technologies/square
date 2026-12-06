@@ -1,0 +1,8 @@
+{
+  "/api/session/route": "app/api/session/route.js",
+  "/login/page": "app/login/page.js",
+  "/(app)/home/page": "app/(app)/home/page.js",
+  "/(app)/dm/[conversationId]/page": "app/(app)/dm/[conversationId]/page.js",
+  "/(app)/settings/page": "app/(app)/settings/page.js",
+  "/signup/page": "app/signup/page.js"
+}

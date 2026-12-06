@@ -17,6 +17,7 @@ import { AvatarPicker } from '@/components/avatar/AvatarPicker';
 import { AuthBackdrop } from './AuthBackdrop';
 import authStyles from './AuthBackdrop.module.css';
 import { InstallButton } from '@/components/pwa/InstallProvider';
+import { Logo } from '@/components/brand/Logo';
 
 type Mode = 'login' | 'signup';
 type Step = 'email' | 'no-account' | 'setup';
@@ -221,13 +222,7 @@ export function LoginFlow({
         <div className="from-bg via-bg/40 absolute inset-0 bg-gradient-to-t to-transparent" />
         <div className="relative z-10 max-w-md">
           <div className="mb-6 flex items-center gap-2">
-            <Image
-              src="/logo-mark.png"
-              alt="Square"
-              width={36}
-              height={36}
-              className="rounded-lg"
-            />
+            <Logo size={36} />
             <span className="font-heading text-xl font-semibold">Square</span>
           </div>
           <h1 className="font-heading text-4xl font-semibold leading-tight">
@@ -244,13 +239,7 @@ export function LoginFlow({
         <div className="w-full max-w-md">
           <div className="mb-8 lg:hidden">
             <div className="mb-4 flex items-center gap-2">
-              <Image
-                src="/logo-mark.png"
-                alt="Square"
-                width={32}
-                height={32}
-                className="rounded-lg"
-              />
+              <Logo size={32} />
               <span className="font-heading text-lg font-semibold">Square</span>
             </div>
             <h1 className="font-heading text-3xl font-semibold">{copy.login.heroTitle}</h1>

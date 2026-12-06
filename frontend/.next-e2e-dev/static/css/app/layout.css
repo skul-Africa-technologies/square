@@ -807,6 +807,9 @@ video {
 .mr-1\.5 {
   margin-right: 0.375rem;
 }
+.mr-2 {
+  margin-right: 0.5rem;
+}
 .mt-0\.5 {
   margin-top: 0.125rem;
 }
@@ -1071,9 +1074,6 @@ video {
 .min-h-\[70vh\] {
   min-height: 70vh;
 }
-.min-h-full {
-  min-height: 100%;
-}
 .\!w-full {
   width: 100% !important;
 }
@@ -1312,6 +1312,15 @@ video {
 }
 .animate-pulse {
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@keyframes spin {
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+.animate-spin {
+  animation: spin 1s linear infinite;
 }
 .cursor-not-allowed {
   cursor: not-allowed;
@@ -1650,6 +1659,9 @@ video {
 .border-border\/60 {
   border-color: rgb(48 58 45 / 0.6);
 }
+.border-current {
+  border-color: currentColor;
+}
 .border-lime {
   --tw-border-opacity: 1;
   border-color: rgb(182 255 59 / var(--tw-border-opacity, 1));
@@ -1677,6 +1689,9 @@ video {
 }
 .border-transparent {
   border-color: transparent;
+}
+.border-t-transparent {
+  border-top-color: transparent;
 }
 .bg-\[\#0B0D0B\] {
   --tw-bg-opacity: 1;
@@ -2429,6 +2444,9 @@ video {
 .\[overflow-anchor\:auto\] {
   overflow-anchor: auto;
 }
+.\[overflow-anchor\:none\] {
+  overflow-anchor: none;
+}
 
 :root {
   --bg: #0a0e0c;
@@ -2516,7 +2534,7 @@ body {
   input, textarea, select { font-size: max(16px, 1em); }
   .mobile-shell {
     box-sizing: border-box;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   }
   .shell-grid {
     box-sizing: border-box;
@@ -3153,6 +3171,19 @@ body {
   background: var(--panel);
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
+}
+.mobile-sheet[data-mobile-user-bar="true"] {
+  padding-bottom: 0;
+}
+.mobile-sheet-content[data-mobile-dashboard="true"] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.mobile-sheet-content[data-mobile-dashboard="true"] > [data-route-screen] {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
 }
 .mobile-sheet-header {
   flex-shrink: 0;

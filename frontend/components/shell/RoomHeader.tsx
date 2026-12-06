@@ -23,13 +23,10 @@ export function RoomHeader({
           type="button"
           data-no-drag
           onClick={shell.openStrip}
-          aria-label={`Open communities${shell.unreadCount ? `, ${shell.unreadCount} unread` : ""}`}
+          aria-label="Open communities"
           className="relative flex h-8 w-8 items-center justify-center rounded-full"
         >
           <HexBadge label={shell.switcherLabel} initials={shell.switcherInitials} unread={0} size={30} />
-          {shell.unreadCount > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-bg-2 bg-blue-strong" aria-hidden="true" />
-          )}
         </button>
       )}
       {shell && (

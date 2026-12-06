@@ -22,7 +22,6 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 type RoomShellValue = {
   openStrip: () => void;
   back: () => void;
-  unreadCount: number;
   switcherInitials: string;
   switcherLabel: string;
 };
@@ -64,16 +63,8 @@ export function MobileShell({ children }: { children: ReactNode }) {
     queryFn: () => api.myCommunities(),
     staleTime: 30_000,
   });
-  const { data: unread } = useQuery({
-    queryKey: ["unread"],
-    queryFn: () => api.unreadCount(),
-    staleTime: 5_000,
-    refetchInterval: (query) => query.state.error !== null ? false : 15_000,
-  });
-
   const offset = open ? stripW : dragOffset;
   const curved = !isRoom || offset > 0;
-  const unreadCount = unread?.unread || 0;
 
   const close = useCallback(() => {
     setOpen(false);
@@ -239,7 +230,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
             : undefined
         }
       >
-        <RoomShellContext.Provider value={{ openStrip, back, unreadCount, switcherInitials, switcherLabel }}>
+        <RoomShellContext.Provider value={{ openStrip, back, switcherInitials, switcherLabel }}>
           <div
             className="mobile-sheet-content min-h-0 flex-1 overflow-y-auto"
             data-mobile-dashboard={isMobileDashboard ? "true" : undefined}
