@@ -2,9 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { DatabaseService, RedisRateLimiter } from "@square/kernel";
 import { PlatformController } from "../src/platform.controller";
 
-const request = {
-  user: { id: "owner-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
-} as never;
+const user = { id: "owner-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 };
+const request = { user } as never;
 
 function makeController(
   joinLimitAllowed = true,
@@ -156,7 +155,7 @@ describe("PlatformController", () => {
     try {
       await expect(controller.uploadCommunityImage("club", "icon", image, {
         headers: { "content-type": "image/png" },
-        user: request.user,
+        user,
       } as never)).resolves.toEqual({
         kind: "icon",
         iconUrl: "https://res.cloudinary.com/demo/image/upload/c_fill,g_auto,w_256,h_256,f_webp,q_auto/v123/square/communities/community-1/icon.png",
@@ -178,7 +177,7 @@ describe("PlatformController", () => {
     });
     await expect(controller.uploadCommunityImage("club", "icon", Buffer.from("not a PNG"), {
       headers: { "content-type": "image/png" },
-      user: request.user,
+      user,
     } as never)).rejects.toMatchObject({ status: 400, code: "validation_failed" });
     expect(query).not.toHaveBeenCalled();
   });

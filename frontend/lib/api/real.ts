@@ -63,7 +63,6 @@ import {
   communityImageResponseSchema,
 } from '@square/shared';
 import {
-  normalizeCommunity,
   normalizeCommunityDetail,
   normalizeCommunityList,
   normalizeExploreCommunityPage,

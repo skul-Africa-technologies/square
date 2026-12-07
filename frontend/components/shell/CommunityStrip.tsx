@@ -12,10 +12,6 @@ import { Logo } from "@/components/brand/Logo";
 
 const ICON_SIZE = 36; // hex 36x40 (HexBadge derives height from the 52x58 ratio)
 
-function isImageUrl(v?: string | null): v is string {
-  return !!v && (v.startsWith("/") || v.startsWith("http") || v.startsWith("data:") || v.startsWith("blob:"));
-}
-
 /** Member's own avatar clipped to a hex with a 2px lime outline (profile-page style). */
 function ProfileHex({ me, active }: { me?: User; active: boolean }) {
   const size = ICON_SIZE;
