@@ -4,13 +4,13 @@
     "introspection": "Nest controller/method PATH_METADATA and METHOD_METADATA",
     "compiledModule": "backend/gateway/dist/app.module.js",
     "controllerCount": 10,
-    "routeCount": 130,
+    "routeCount": 131,
     "prefix": "/v1 except /healthz, /readyz, /metrics"
   },
   "services": [
     {
       "name": "gateway",
-      "routeCount": 130,
+      "routeCount": 131,
       "ownsControllers": [
         "HealthController",
         "GatewayController",
@@ -11544,6 +11544,75 @@
       "owningService": "gateway",
       "controller": "UtilityController",
       "source": "backend/gateway/src/utility.controller.ts:503"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/client-errors"
+      ],
+      "handler": "clientError",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "UtilityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "clientErrorReportRequestSchema",
+          "direction": "request",
+          "shared": true,
+          "input": "body",
+          "fields": [
+            "buildId",
+            "message",
+            "route",
+            "userAgent"
+          ]
+        }
+      ],
+      "responseSchemas": [
+        {
+          "name": "apiOkResponseSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{ ok: true }",
+          "fields": [
+            "ok"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [
+        {
+          "expression": "this.limiter.consume(\"client-error\", rateLimitKey, {\n      limit: 10,\n      windowMs: 60_000,\n    })"
+        }
+      ],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "gateway",
+      "controller": "UtilityController",
+      "source": "backend/gateway/src/utility.controller.ts:531"
     },
     {
       "method": "GET",

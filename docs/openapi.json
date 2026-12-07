@@ -6014,6 +6014,63 @@
         "x-rate-limit": "No route-local limiter detected."
       }
     },
+    "/v1/client-errors": {
+      "post": {
+        "description": "No session cookie required.",
+        "operationId": "Utility_clientError",
+        "parameters": [
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/clientErrorReportRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiOkResponseSchema"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [],
+        "summary": "Client Error",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": [
+          "this.limiter.consume(\"client-error\", rateLimitKey, {\n      limit: 10,\n      windowMs: 60_000,\n    })"
+        ]
+      }
+    },
     "/v1/communities": {
       "post": {
         "description": "Requires an authenticated cookie session.",
