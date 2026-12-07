@@ -1091,6 +1091,297 @@
       },
       "additionalProperties": false
     },
+    "communityMembersSchema": {
+      "type": "object",
+      "properties": {
+        "moderators": {
+          "type": "default",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "avatar": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "optional",
+                        "inner": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "id": {
+                  "type": "string"
+                },
+                "presence": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "enum",
+                    "values": [
+                      "offline",
+                      "online"
+                    ]
+                  }
+                },
+                "rank": {
+                  "type": "default",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "role": {
+                  "type": "enum",
+                  "values": [
+                    "member",
+                    "moderator",
+                    "owner"
+                  ]
+                },
+                "schoolName": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "username": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "offline": {
+          "type": "default",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "avatar": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "optional",
+                        "inner": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "id": {
+                  "type": "string"
+                },
+                "presence": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "enum",
+                    "values": [
+                      "offline",
+                      "online"
+                    ]
+                  }
+                },
+                "rank": {
+                  "type": "default",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "role": {
+                  "type": "enum",
+                  "values": [
+                    "member",
+                    "moderator",
+                    "owner"
+                  ]
+                },
+                "schoolName": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "username": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "online": {
+          "type": "default",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "avatar": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "optional",
+                        "inner": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "id": {
+                  "type": "string"
+                },
+                "presence": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "enum",
+                    "values": [
+                      "offline",
+                      "online"
+                    ]
+                  }
+                },
+                "rank": {
+                  "type": "default",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "role": {
+                  "type": "enum",
+                  "values": [
+                    "member",
+                    "moderator",
+                    "owner"
+                  ]
+                },
+                "schoolName": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "username": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "owners": {
+          "type": "default",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "avatar": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "optional",
+                        "inner": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "id": {
+                  "type": "string"
+                },
+                "presence": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "enum",
+                    "values": [
+                      "offline",
+                      "online"
+                    ]
+                  }
+                },
+                "rank": {
+                  "type": "default",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "role": {
+                  "type": "enum",
+                  "values": [
+                    "member",
+                    "moderator",
+                    "owner"
+                  ]
+                },
+                "schoolName": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "username": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "page": {
+          "type": "optional",
+          "inner": {
+            "type": "object",
+            "properties": {
+              "next": {
+                "type": "nullable",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "prev": {
+                "type": "nullable",
+                "inner": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "communitySchema": {
       "type": "object",
       "properties": {
@@ -1361,6 +1652,51 @@
               ]
             }
           }
+        }
+      },
+      "additionalProperties": false
+    },
+    "updateAssetPermissionsRequestSchema": {
+      "type": "object",
+      "properties": {
+        "permissions": {
+          "type": "object",
+          "properties": {
+            "canPin": {
+              "type": "array",
+              "items": {
+                "type": "enum",
+                "values": [
+                  "member",
+                  "moderator",
+                  "owner"
+                ]
+              }
+            },
+            "canPost": {
+              "type": "array",
+              "items": {
+                "type": "enum",
+                "values": [
+                  "member",
+                  "moderator",
+                  "owner"
+                ]
+              }
+            },
+            "canRead": {
+              "type": "array",
+              "items": {
+                "type": "enum",
+                "values": [
+                  "member",
+                  "moderator",
+                  "owner"
+                ]
+              }
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -7056,7 +7392,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:87"
+      "source": "backend/gateway/src/platform.controller.ts:77"
     },
     {
       "method": "POST",
@@ -7125,7 +7461,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:93"
+      "source": "backend/gateway/src/platform.controller.ts:83"
     },
     {
       "method": "GET",
@@ -7178,7 +7514,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:207"
+      "source": "backend/gateway/src/platform.controller.ts:197"
     },
     {
       "method": "POST",
@@ -7248,7 +7584,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:224"
+      "source": "backend/gateway/src/platform.controller.ts:215"
     },
     {
       "method": "PATCH",
@@ -7292,11 +7628,10 @@
           ]
         }
       ],
-      "requestSchemas": [],
-      "responseSchemas": [
+      "requestSchemas": [
         {
           "name": "updateCommunitySchema",
-          "direction": "response",
+          "direction": "request",
           "shared": false,
           "input": "body",
           "fields": [
@@ -7310,7 +7645,9 @@
             "name",
             "schoolName"
           ]
-        },
+        }
+      ],
+      "responseSchemas": [
         {
           "name": "communityDetailSchema",
           "direction": "response",
@@ -7328,7 +7665,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:330"
+      "source": "backend/gateway/src/platform.controller.ts:321"
     },
     {
       "method": "GET",
@@ -7384,7 +7721,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:384"
+      "source": "backend/gateway/src/platform.controller.ts:375"
     },
     {
       "method": "POST",
@@ -7427,7 +7764,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:451"
+      "source": "backend/gateway/src/platform.controller.ts:442"
     },
     {
       "method": "DELETE",
@@ -7470,7 +7807,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:493"
+      "source": "backend/gateway/src/platform.controller.ts:484"
     },
     {
       "method": "DELETE",
@@ -7513,7 +7850,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:519"
+      "source": "backend/gateway/src/platform.controller.ts:510"
     },
     {
       "method": "GET",
@@ -7555,7 +7892,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:533"
+      "source": "backend/gateway/src/platform.controller.ts:524"
     },
     {
       "method": "POST",
@@ -7627,7 +7964,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:559"
+      "source": "backend/gateway/src/platform.controller.ts:550"
     },
     {
       "method": "GET",
@@ -7669,7 +8006,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:622"
+      "source": "backend/gateway/src/platform.controller.ts:613"
     },
     {
       "method": "POST",
@@ -7732,7 +8069,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:648"
+      "source": "backend/gateway/src/platform.controller.ts:639"
     },
     {
       "method": "DELETE",
@@ -7785,7 +8122,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:682"
+      "source": "backend/gateway/src/platform.controller.ts:673"
     },
     {
       "method": "GET",
@@ -7827,7 +8164,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:714"
+      "source": "backend/gateway/src/platform.controller.ts:705"
     },
     {
       "method": "POST",
@@ -7870,7 +8207,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:744"
+      "source": "backend/gateway/src/platform.controller.ts:735"
     },
     {
       "method": "GET",
@@ -7932,7 +8269,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:793"
+      "source": "backend/gateway/src/platform.controller.ts:784"
     },
     {
       "method": "GET",
@@ -7996,14 +8333,28 @@
           ]
         }
       ],
-      "requestSchemas": [],
-      "responseSchemas": [
+      "requestSchemas": [
         {
           "name": "communityRoleSchema",
-          "direction": "response",
+          "direction": "request",
           "shared": true,
           "input": "role",
           "fields": []
+        }
+      ],
+      "responseSchemas": [
+        {
+          "name": "communityMembersSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{\n      owners: visiblePeople.filter(member => member.role === \"owner\"),\n      moderators: visiblePeople.filter(member => member.role === \"moderator\"),\n      online: visiblePeople.filter(member => member.role === \"member\" && member.presence === \"online\"),\n      offline: visiblePeople.filter(member => member.role === \"member\" && member.presence === \"offline\"),\n      page: { next: members.rows.length > 100 ? members.rows[99].username : null, prev: null },\n    }",
+          "fields": [
+            "moderators",
+            "offline",
+            "online",
+            "owners",
+            "page"
+          ]
         }
       ],
       "eventSchemas": [],
@@ -8012,7 +8363,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:822"
+      "source": "backend/gateway/src/platform.controller.ts:813"
     },
     {
       "method": "PATCH",
@@ -8084,7 +8435,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:880"
+      "source": "backend/gateway/src/platform.controller.ts:871"
     },
     {
       "method": "DELETE",
@@ -8137,7 +8488,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:905"
+      "source": "backend/gateway/src/platform.controller.ts:896"
     },
     {
       "method": "GET",
@@ -8179,7 +8530,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:945"
+      "source": "backend/gateway/src/platform.controller.ts:936"
     },
     {
       "method": "PUT",
@@ -8241,7 +8592,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:971"
+      "source": "backend/gateway/src/platform.controller.ts:962"
     },
     {
       "method": "PATCH",
@@ -8285,17 +8636,41 @@
           ]
         }
       ],
-      "requestSchemas": [],
-      "responseSchemas": [
+      "requestSchemas": [
         {
-          "name": "assetPermissionsSchema",
-          "direction": "response",
+          "name": "updateAssetPermissionsRequestSchema",
+          "direction": "request",
           "shared": true,
           "input": "body",
           "fields": [
-            "canPin",
-            "canPost",
-            "canRead"
+            "permissions"
+          ]
+        }
+      ],
+      "responseSchemas": [
+        {
+          "name": "assetSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{\n      id: row.id,\n      communityId: row.community_id,\n      name: row.name,\n      slug: row.slug,\n      description: row.description ?? undefined,\n      kind: row.kind,\n      category: row.category,\n      permissions: {\n        canRead: row.can_read_roles,\n        canPost: row.can_post_roles,\n        canPin: row.can_pin_roles,\n      },\n      isDefault: row.is_default,\n      catalogKey: row.catalog_key,\n      order: row.sort_order,\n      hiddenFromMembers: row.hidden_from_members,\n    }",
+          "fields": [
+            "catalogKey",
+            "category",
+            "communityId",
+            "description",
+            "hiddenFromMembers",
+            "id",
+            "isDefault",
+            "kind",
+            "lastReadPostId",
+            "locked",
+            "mentions",
+            "name",
+            "order",
+            "permissions",
+            "slug",
+            "template",
+            "unreadCount"
           ]
         }
       ],
@@ -8305,7 +8680,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1009"
+      "source": "backend/gateway/src/platform.controller.ts:1000"
     },
     {
       "method": "POST",
@@ -8357,7 +8732,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1050"
+      "source": "backend/gateway/src/platform.controller.ts:1041"
     },
     {
       "method": "GET",
@@ -8409,7 +8784,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1077"
+      "source": "backend/gateway/src/platform.controller.ts:1068"
     },
     {
       "method": "DELETE",
@@ -8452,7 +8827,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1095"
+      "source": "backend/gateway/src/platform.controller.ts:1086"
     },
     {
       "method": "GET",

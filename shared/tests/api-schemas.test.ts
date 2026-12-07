@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   authVerifyCodeResponseSchema,
   authGoogleCallbackQuerySchema,
+  communityMembersSchema,
   clientVersionSchema,
   mentionSeenRequestSchema,
   mentionableQuerySchema,
   reactionStreamEventSchema,
   unreadSummarySchema,
+  updateAssetPermissionsRequestSchema,
   userSchema,
 } from '../src/schemas';
 import { ASSET_CATALOG, DEFAULT_ASSETS } from '../src/assetCatalog';
@@ -130,5 +132,24 @@ describe('shared API contract schemas', () => {
         assets: [],
       }).success
     ).toBe(false);
+  });
+
+  it('defaults community member groups and validates permission updates', () => {
+    expect(communityMembersSchema.parse({})).toEqual({
+      owners: [],
+      moderators: [],
+      online: [],
+      offline: [],
+    });
+
+    const permissions = {
+      canRead: ['owner', 'member'],
+      canPost: ['owner', 'member'],
+      canPin: ['owner'],
+    };
+    expect(updateAssetPermissionsRequestSchema.parse({ permissions })).toEqual({ permissions });
+    expect(updateAssetPermissionsRequestSchema.safeParse({
+      permissions: { ...permissions, canPin: ['moderator'] },
+    }).success).toBe(false);
   });
 });

@@ -97,6 +97,16 @@ export const communityMemberSchema = z.object({
   role: communityRoleSchema,
   presence: z.enum(['online', 'offline']).optional(),
 }).strict();
+export const communityMembersSchema = z.object({
+  owners: z.array(communityMemberSchema).default([]),
+  moderators: z.array(communityMemberSchema).default([]),
+  online: z.array(communityMemberSchema).default([]),
+  offline: z.array(communityMemberSchema).default([]),
+  page: z.object({
+    next: z.string().nullable(),
+    prev: z.string().nullable(),
+  }).strict().optional(),
+}).strict();
 export const communitySchema = z.object({
   id: idSchema,
   name: z.string().min(1).max(60),
@@ -126,6 +136,22 @@ export const assetPermissionsSchema = z.object({
   canRead: z.array(communityRoleSchema).default([]),
   canPost: z.array(communityRoleSchema).default([]),
   canPin: z.array(communityRoleSchema).default([]),
+}).strict();
+const editableAssetPermissionsSchema = z.object({
+  canRead: z.array(communityRoleSchema).min(1).max(3),
+  canPost: z.array(communityRoleSchema).min(1).max(3),
+  canPin: z.array(communityRoleSchema).min(1).max(3),
+}).strict().refine(permissions =>
+  permissions.canRead.includes('owner') &&
+  permissions.canPost.includes('owner') &&
+  permissions.canPin.includes('owner') &&
+  new Set(permissions.canRead).size === permissions.canRead.length &&
+  new Set(permissions.canPost).size === permissions.canPost.length &&
+  new Set(permissions.canPin).size === permissions.canPin.length,
+  'Permission lists must be unique and keep owner access',
+);
+export const updateAssetPermissionsRequestSchema = z.object({
+  permissions: editableAssetPermissionsSchema,
 }).strict();
 export const assetSchema = z.object({
   id: idSchema,

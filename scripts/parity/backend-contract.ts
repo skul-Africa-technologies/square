@@ -117,9 +117,14 @@ function schemaUses(node: any, source: any, sharedNames: Set<string>) {
       }
       findSchemaNames(current.expression.expression);
       for (const name of schemaIdentifiers) {
+        const argumentText = current.arguments[0]?.getText(source) ?? '';
+        const isRequestInput =
+          current.expression.name.text === 'safeParse' &&
+          /\b(body|role|query|params|input|data)\b/.test(argumentText);
         const direction = /EventSchema$/.test(name)
           ? 'event'
-          : /(Request|Query|Body|Path|Params|Scope|Start|Verify|Update)Schema$/.test(name)
+          : isRequestInput ||
+              /(Request|Query|Body|Path|Params|Scope|Start|Verify|Update)Schema$/.test(name)
             ? 'request'
             : 'response';
         results.push({

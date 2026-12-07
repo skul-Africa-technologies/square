@@ -14,7 +14,7 @@
       "field": "string|null|optional"
     }
   },
-  "apiMethodCount": 81,
+  "apiMethodCount": 82,
   "internalOperations": [
     {
       "transport": "http",
@@ -35,6 +35,159 @@
           "values": [
             true
           ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "assetSchema": {
+      "type": "object",
+      "properties": {
+        "catalogKey": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "category": {
+          "type": "enum",
+          "values": [
+            "Build",
+            "Community",
+            "Information",
+            "Resources"
+          ]
+        },
+        "communityId": {
+          "type": "string"
+        },
+        "description": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "hiddenFromMembers": {
+          "type": "default",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "isDefault": {
+          "type": "default",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "kind": {
+          "type": "enum",
+          "values": [
+            "board",
+            "campaigns",
+            "chat",
+            "events",
+            "feed",
+            "list",
+            "rules"
+          ]
+        },
+        "lastReadPostId": {
+          "type": "optional",
+          "inner": {
+            "type": "nullable",
+            "inner": {
+              "type": "string"
+            }
+          }
+        },
+        "locked": {
+          "type": "default",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "mentions": {
+          "type": "default",
+          "inner": {
+            "type": "number"
+          }
+        },
+        "name": {
+          "type": "string"
+        },
+        "order": {
+          "type": "default",
+          "inner": {
+            "type": "number"
+          }
+        },
+        "permissions": {
+          "type": "default",
+          "inner": {
+            "type": "object",
+            "properties": {
+              "canPin": {
+                "type": "default",
+                "inner": {
+                  "type": "array",
+                  "items": {
+                    "type": "enum",
+                    "values": [
+                      "member",
+                      "moderator",
+                      "owner"
+                    ]
+                  }
+                }
+              },
+              "canPost": {
+                "type": "default",
+                "inner": {
+                  "type": "array",
+                  "items": {
+                    "type": "enum",
+                    "values": [
+                      "member",
+                      "moderator",
+                      "owner"
+                    ]
+                  }
+                }
+              },
+              "canRead": {
+                "type": "default",
+                "inner": {
+                  "type": "array",
+                  "items": {
+                    "type": "enum",
+                    "values": [
+                      "member",
+                      "moderator",
+                      "owner"
+                    ]
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "slug": {
+          "type": "string"
+        },
+        "template": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "unreadCount": {
+          "type": "default",
+          "inner": {
+            "type": "number"
+          }
         }
       },
       "additionalProperties": false
@@ -623,6 +776,705 @@
       },
       "additionalProperties": false
     },
+    "communityDetailSchema": {
+      "type": "object",
+      "properties": {
+        "assets": {
+          "type": "default",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "catalogKey": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "category": {
+                  "type": "enum",
+                  "values": [
+                    "Build",
+                    "Community",
+                    "Information",
+                    "Resources"
+                  ]
+                },
+                "communityId": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "hiddenFromMembers": {
+                  "type": "default",
+                  "inner": {
+                    "type": "boolean"
+                  }
+                },
+                "id": {
+                  "type": "string"
+                },
+                "isDefault": {
+                  "type": "default",
+                  "inner": {
+                    "type": "boolean"
+                  }
+                },
+                "kind": {
+                  "type": "enum",
+                  "values": [
+                    "board",
+                    "campaigns",
+                    "chat",
+                    "events",
+                    "feed",
+                    "list",
+                    "rules"
+                  ]
+                },
+                "lastReadPostId": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "nullable",
+                    "inner": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "locked": {
+                  "type": "default",
+                  "inner": {
+                    "type": "boolean"
+                  }
+                },
+                "mentions": {
+                  "type": "default",
+                  "inner": {
+                    "type": "number"
+                  }
+                },
+                "name": {
+                  "type": "string"
+                },
+                "order": {
+                  "type": "default",
+                  "inner": {
+                    "type": "number"
+                  }
+                },
+                "permissions": {
+                  "type": "default",
+                  "inner": {
+                    "type": "object",
+                    "properties": {
+                      "canPin": {
+                        "type": "default",
+                        "inner": {
+                          "type": "array",
+                          "items": {
+                            "type": "enum",
+                            "values": [
+                              "member",
+                              "moderator",
+                              "owner"
+                            ]
+                          }
+                        }
+                      },
+                      "canPost": {
+                        "type": "default",
+                        "inner": {
+                          "type": "array",
+                          "items": {
+                            "type": "enum",
+                            "values": [
+                              "member",
+                              "moderator",
+                              "owner"
+                            ]
+                          }
+                        }
+                      },
+                      "canRead": {
+                        "type": "default",
+                        "inner": {
+                          "type": "array",
+                          "items": {
+                            "type": "enum",
+                            "values": [
+                              "member",
+                              "moderator",
+                              "owner"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "template": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "unreadCount": {
+                  "type": "default",
+                  "inner": {
+                    "type": "number"
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "community": {
+          "type": "object",
+          "properties": {
+            "avatar": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "bannerUrl": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "blurb": {
+              "type": "default",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "categories": {
+              "type": "default",
+              "inner": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "category": {
+              "type": "default",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "iconThumbUrl": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "iconUrl": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "id": {
+              "type": "string"
+            },
+            "isPublic": {
+              "type": "default",
+              "inner": {
+                "type": "boolean"
+              }
+            },
+            "joined": {
+              "type": "default",
+              "inner": {
+                "type": "boolean"
+              }
+            },
+            "memberCount": {
+              "type": "default",
+              "inner": {
+                "type": "number"
+              }
+            },
+            "members": {
+              "type": "default",
+              "inner": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "avatar": {
+                      "type": "optional",
+                      "inner": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "optional",
+                            "inner": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "presence": {
+                      "type": "optional",
+                      "inner": {
+                        "type": "enum",
+                        "values": [
+                          "offline",
+                          "online"
+                        ]
+                      }
+                    },
+                    "rank": {
+                      "type": "default",
+                      "inner": {
+                        "type": "string"
+                      }
+                    },
+                    "role": {
+                      "type": "enum",
+                      "values": [
+                        "member",
+                        "moderator",
+                        "owner"
+                      ]
+                    },
+                    "schoolName": {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string"
+                      }
+                    },
+                    "username": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "mentions": {
+              "type": "default",
+              "inner": {
+                "type": "number"
+              }
+            },
+            "name": {
+              "type": "string"
+            },
+            "onlineCount": {
+              "type": "default",
+              "inner": {
+                "type": "number"
+              }
+            },
+            "role": {
+              "type": "optional",
+              "inner": {
+                "type": "nullable",
+                "inner": {
+                  "type": "enum",
+                  "values": [
+                    "member",
+                    "moderator",
+                    "owner"
+                  ]
+                }
+              }
+            },
+            "roles": {
+              "type": "default",
+              "inner": {
+                "type": "array",
+                "items": {
+                  "type": "enum",
+                  "values": [
+                    "member",
+                    "moderator",
+                    "owner"
+                  ]
+                }
+              }
+            },
+            "schoolName": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "slug": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "default",
+              "inner": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "unreadCount": {
+              "type": "default",
+              "inner": {
+                "type": "number"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "communityImageResponseSchema": {
+      "type": "union",
+      "options": [
+        {
+          "type": "object",
+          "properties": {
+            "iconThumbUrl": {
+              "type": "string"
+            },
+            "iconUrl": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "literal",
+              "values": [
+                "icon"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "bannerUrl": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "literal",
+              "values": [
+                "banner"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "communityMembersSchema": {
+      "type": "object",
+      "properties": {
+        "moderators": {
+          "type": "default",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "avatar": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "optional",
+                        "inner": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "id": {
+                  "type": "string"
+                },
+                "presence": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "enum",
+                    "values": [
+                      "offline",
+                      "online"
+                    ]
+                  }
+                },
+                "rank": {
+                  "type": "default",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "role": {
+                  "type": "enum",
+                  "values": [
+                    "member",
+                    "moderator",
+                    "owner"
+                  ]
+                },
+                "schoolName": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "username": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "offline": {
+          "type": "default",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "avatar": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "optional",
+                        "inner": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "id": {
+                  "type": "string"
+                },
+                "presence": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "enum",
+                    "values": [
+                      "offline",
+                      "online"
+                    ]
+                  }
+                },
+                "rank": {
+                  "type": "default",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "role": {
+                  "type": "enum",
+                  "values": [
+                    "member",
+                    "moderator",
+                    "owner"
+                  ]
+                },
+                "schoolName": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "username": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "online": {
+          "type": "default",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "avatar": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "optional",
+                        "inner": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "id": {
+                  "type": "string"
+                },
+                "presence": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "enum",
+                    "values": [
+                      "offline",
+                      "online"
+                    ]
+                  }
+                },
+                "rank": {
+                  "type": "default",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "role": {
+                  "type": "enum",
+                  "values": [
+                    "member",
+                    "moderator",
+                    "owner"
+                  ]
+                },
+                "schoolName": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "username": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "owners": {
+          "type": "default",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "avatar": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "optional",
+                        "inner": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "id": {
+                  "type": "string"
+                },
+                "presence": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "enum",
+                    "values": [
+                      "offline",
+                      "online"
+                    ]
+                  }
+                },
+                "rank": {
+                  "type": "default",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "role": {
+                  "type": "enum",
+                  "values": [
+                    "member",
+                    "moderator",
+                    "owner"
+                  ]
+                },
+                "schoolName": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "username": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "page": {
+          "type": "optional",
+          "inner": {
+            "type": "object",
+            "properties": {
+              "next": {
+                "type": "nullable",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "prev": {
+                "type": "nullable",
+                "inner": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "communityNotificationSchema": {
       "type": "enum",
       "values": [
@@ -630,6 +1482,261 @@
         "mentions",
         "muted"
       ]
+    },
+    "communitySchema": {
+      "type": "object",
+      "properties": {
+        "avatar": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "bannerUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "blurb": {
+          "type": "default",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "categories": {
+          "type": "default",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "category": {
+          "type": "default",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "iconThumbUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "iconUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "isPublic": {
+          "type": "default",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "joined": {
+          "type": "default",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "memberCount": {
+          "type": "default",
+          "inner": {
+            "type": "number"
+          }
+        },
+        "members": {
+          "type": "default",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "avatar": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "optional",
+                        "inner": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "id": {
+                  "type": "string"
+                },
+                "presence": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "enum",
+                    "values": [
+                      "offline",
+                      "online"
+                    ]
+                  }
+                },
+                "rank": {
+                  "type": "default",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "role": {
+                  "type": "enum",
+                  "values": [
+                    "member",
+                    "moderator",
+                    "owner"
+                  ]
+                },
+                "schoolName": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "string"
+                  }
+                },
+                "username": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "mentions": {
+          "type": "default",
+          "inner": {
+            "type": "number"
+          }
+        },
+        "name": {
+          "type": "string"
+        },
+        "onlineCount": {
+          "type": "default",
+          "inner": {
+            "type": "number"
+          }
+        },
+        "role": {
+          "type": "optional",
+          "inner": {
+            "type": "nullable",
+            "inner": {
+              "type": "enum",
+              "values": [
+                "member",
+                "moderator",
+                "owner"
+              ]
+            }
+          }
+        },
+        "roles": {
+          "type": "default",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "enum",
+              "values": [
+                "member",
+                "moderator",
+                "owner"
+              ]
+            }
+          }
+        },
+        "schoolName": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "slug": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "default",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "unreadCount": {
+          "type": "default",
+          "inner": {
+            "type": "number"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "createCommunityRequestSchema": {
+      "type": "object",
+      "properties": {
+        "blurb": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "category": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "description": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "isPublic": {
+          "type": "optional",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "joinPolicy": {
+          "type": "optional",
+          "inner": {
+            "type": "enum",
+            "values": [
+              "invite-only",
+              "open",
+              "request"
+            ]
+          }
+        },
+        "name": {
+          "type": "string"
+        },
+        "schoolName": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
     },
     "discoverResponseSchema": {
       "type": "object",
@@ -2385,6 +3492,51 @@
       },
       "additionalProperties": false
     },
+    "updateAssetPermissionsRequestSchema": {
+      "type": "object",
+      "properties": {
+        "permissions": {
+          "type": "object",
+          "properties": {
+            "canPin": {
+              "type": "array",
+              "items": {
+                "type": "enum",
+                "values": [
+                  "member",
+                  "moderator",
+                  "owner"
+                ]
+              }
+            },
+            "canPost": {
+              "type": "array",
+              "items": {
+                "type": "enum",
+                "values": [
+                  "member",
+                  "moderator",
+                  "owner"
+                ]
+              }
+            },
+            "canRead": {
+              "type": "array",
+              "items": {
+                "type": "enum",
+                "values": [
+                  "member",
+                  "moderator",
+                  "owner"
+                ]
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
     "uploadSignRequestSchema": {
       "type": "object",
       "properties": {
@@ -2917,8 +4069,8 @@
     }
   },
   "schemaCoverage": {
-    "methodsWithRequestSchemas": 25,
-    "methodsWithResponseSchemas": 37,
+    "methodsWithRequestSchemas": 27,
+    "methodsWithResponseSchemas": 43,
     "methodsWithEventSchemas": 1,
     "methodsWithoutResponseSchemas": [
       "googleStart",
@@ -2927,19 +4079,14 @@
       "logout",
       "logoutAll",
       "deleteAccount",
-      "createCommunity",
-      "getCommunity",
       "joinCommunity",
       "leaveCommunity",
-      "listCommunityMembers",
-      "myCommunities",
       "exploreCommunities",
       "getAssetCatalog",
       "listCommunityAssets",
       "addAsset",
       "reorderCommunityAssets",
       "deleteAsset",
-      "updateAssetPermissions",
       "markAssetRead",
       "listPosts",
       "createPost",
@@ -3760,11 +4907,11 @@
       "request": [
         {
           "name": "data",
-          "type": "Partial<Community>",
+          "type": "CreateCommunityRequest",
           "optional": false
         }
       ],
-      "response": "Promise<Community>",
+      "response": "Promise<CommunityDetail>",
       "operations": [
         {
           "transport": "http",
@@ -3776,12 +4923,73 @@
           "queryParameters": []
         }
       ],
-      "sharedSchemas": [],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "createCommunityRequestSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "communityDetailSchema"
+          ],
+          "direction": "response"
+        }
+      ],
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
       "proposed": true,
       "mockBehaviors": [
         "mutates-mock-state"
       ]
+    },
+    {
+      "method": "uploadCommunityImage",
+      "request": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "kind",
+          "type": "'icon' | 'banner'",
+          "optional": false
+        },
+        {
+          "name": "file",
+          "type": "File",
+          "optional": false
+        },
+        {
+          "name": "onProgress",
+          "type": "(percent: number) => void",
+          "optional": true
+        }
+      ],
+      "response": "Promise<CommunityImageResponse>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/communities/:id/media/:kind"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "communityImageResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
     },
     {
       "method": "getCommunity",
@@ -3804,7 +5012,14 @@
           "queryParameters": []
         }
       ],
-      "sharedSchemas": [],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "communityDetailSchema"
+          ],
+          "direction": "response"
+        }
+      ],
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
       "proposed": true,
       "mockBehaviors": []
@@ -3882,7 +5097,14 @@
           "queryParameters": []
         }
       ],
-      "sharedSchemas": [],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "communityMembersSchema"
+          ],
+          "direction": "response"
+        }
+      ],
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
       "proposed": true,
       "mockBehaviors": [
@@ -3904,7 +5126,14 @@
           "queryParameters": []
         }
       ],
-      "sharedSchemas": [],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "communitySchema"
+          ],
+          "direction": "response"
+        }
+      ],
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
       "proposed": true,
       "mockBehaviors": []
@@ -4106,7 +5335,20 @@
           "queryParameters": []
         }
       ],
-      "sharedSchemas": [],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "updateAssetPermissionsRequestSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "assetSchema"
+          ],
+          "direction": "response"
+        }
+      ],
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
       "proposed": true,
       "mockBehaviors": []

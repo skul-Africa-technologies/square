@@ -149,6 +149,11 @@ for (const method of frontendMethods) {
         }
 
         for (const direction of ["request", "response"] as const) {
+          if (
+            direction === "request" &&
+            operation.hasBody !== true &&
+            (operation.queryParameters ?? []).length === 0
+          ) continue;
           const clientRefs = schemas(method, direction);
           const backendRefs = backendSchemas(route, direction);
           const schemaExpected = direction === "request"

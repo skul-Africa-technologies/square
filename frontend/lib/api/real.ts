@@ -57,10 +57,14 @@ import {
   newSchoolQuerySchema,
   feedbackRequestSchema,
   communityNotificationSchema,
+  communityMembersSchema,
   discoverResponseSchema,
+  assetSchema,
+  createCommunityRequestSchema,
   setAvatarRequestSchema,
   setAvatarResponseSchema,
   communityImageResponseSchema,
+  updateAssetPermissionsRequestSchema,
 } from '@square/shared';
 import {
   normalizeCommunityDetail,
@@ -485,7 +489,8 @@ export const realApi: ApiClient = {
 
   // PROPOSED: not in backend doc
   createCommunity: async (data) => {
-    const response: unknown = await req('/communities', { method: 'POST', body: JSON.stringify(data) });
+    const body = createCommunityRequestSchema.parse(data);
+    const response: unknown = await req('/communities', { method: 'POST', body: JSON.stringify(body) });
     return normalizeCommunityDetail(response);
   },
   uploadCommunityImage: (id, kind, file, onProgress) =>
@@ -561,7 +566,8 @@ export const realApi: ApiClient = {
   leaveCommunity: (id) =>
     req(`/communities/${encodeURIComponent(id)}/membership`, { method: 'DELETE' }),
   // PROPOSED: not in backend doc
-  listCommunityMembers: (id) => req(`/communities/${id}/members`),
+  listCommunityMembers: async (id) =>
+    communityMembersSchema.parse(await req(`/communities/${id}/members`)),
   // PROPOSED: not in backend doc
   myCommunities: async () => {
     const response: unknown = await req(`/me/communities`);
@@ -599,11 +605,14 @@ export const realApi: ApiClient = {
   // PROPOSED: not in backend doc
   deleteAsset: (assetId) => req(`/assets/${assetId}`, { method: 'DELETE' }),
   // PROPOSED: not in backend doc
-  updateAssetPermissions: (assetId, permissions) =>
-    req(`/assets/${assetId}/permissions`, {
+  updateAssetPermissions: async (assetId, permissions) => {
+    const body = updateAssetPermissionsRequestSchema.parse({ permissions });
+    const response: unknown = await req(`/assets/${assetId}/permissions`, {
       method: 'PATCH',
-      body: JSON.stringify({ permissions }),
-    }),
+      body: JSON.stringify(body),
+    });
+    return assetSchema.parse(response);
+  },
   // PROPOSED: not in backend doc
   markAssetRead: (assetId) => req(`/assets/${assetId}/read`, { method: 'POST' }),
 

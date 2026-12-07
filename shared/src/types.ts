@@ -13,11 +13,13 @@ import type {
   communityDetailSchema,
   communityImageResponseSchema,
   communityMemberSchema,
+  communityMembersSchema,
   communityRoleSchema,
   communitySchema,
   createCommunityRequestSchema,
   setAvatarRequestSchema,
   setAvatarResponseSchema,
+  updateAssetPermissionsRequestSchema,
   authVerifyCodeResponseSchema,
   dmConversationsResponseSchema,
   dmStartRequestSchema,
@@ -97,12 +99,9 @@ export interface AssetCategoryGroup {
 export type CommunityMember = z.infer<typeof communityMemberSchema>;
 
 // PROPOSED: not in backend doc
-export interface CommunityMembers {
-  owners: CommunityMember[];
-  moderators: CommunityMember[];
-  online: CommunityMember[];
-  offline: CommunityMember[];
-}
+export type CommunityMembers = z.infer<typeof communityMembersSchema>;
+
+export type UpdateAssetPermissionsRequest = z.infer<typeof updateAssetPermissionsRequestSchema>;
 
 // PROPOSED: not in backend doc
 export type CommunityDetail = z.infer<typeof communityDetailSchema>;

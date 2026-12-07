@@ -9,8 +9,12 @@ import {
   ASSET_CATEGORY_ORDER,
   communityDetailSchema,
   communityImageResponseSchema,
+  communityMembersSchema,
+  communityRoleSchema,
   communitySchema,
   createCommunityRequestSchema,
+  assetSchema,
+  updateAssetPermissionsRequestSchema,
 } from "@square/shared";
 import { z } from "zod";
 import { PublicRankCacheService } from "./public-rank-cache.service";
@@ -31,22 +35,8 @@ const updateCommunitySchema = z.object({
   isPublic: z.boolean().optional(),
   joinPolicy: z.enum(["open", "request", "invite-only"]).optional(),
 }).strict().refine(input => Object.keys(input).length > 0, "Provide at least one field to update");
-const communityRoleSchema = z.enum(["owner", "moderator", "member"]);
 const memberRoleSchema = z.enum(["moderator", "member"]);
 const joinRequestDecisionSchema = z.object({ approve: z.boolean() }).strict();
-const assetPermissionsSchema = z.object({
-  canRead: z.array(communityRoleSchema).min(1).max(3),
-  canPost: z.array(communityRoleSchema).min(1).max(3),
-  canPin: z.array(communityRoleSchema).min(1).max(3),
-}).strict().refine(permissions =>
-  permissions.canRead.includes("owner") &&
-  permissions.canPost.includes("owner") &&
-  permissions.canPin.includes("owner") &&
-  new Set(permissions.canRead).size === permissions.canRead.length &&
-  new Set(permissions.canPost).size === permissions.canPost.length &&
-  new Set(permissions.canPin).size === permissions.canPin.length,
-  "Permission lists must be unique and keep owner access",
-);
 const memberRoleRequestSchema = z.object({ role: memberRoleSchema }).strict();
 const assetOrderSchema = z.object({ assetIds: z.array(z.string().min(1).max(128)).min(1).max(100) }).strict();
 const exploreQuerySchema = z.object({
@@ -869,13 +859,13 @@ export class PlatformController {
     const visiblePeople = this.presence
       ? people.filter(member => member.role !== "member" || effectivePresence?.[member.id] !== undefined)
       : people;
-    return {
+    return communityMembersSchema.parse({
       owners: visiblePeople.filter(member => member.role === "owner"),
       moderators: visiblePeople.filter(member => member.role === "moderator"),
       online: visiblePeople.filter(member => member.role === "member" && member.presence === "online"),
       offline: visiblePeople.filter(member => member.role === "member" && member.presence === "offline"),
       page: { next: members.rows.length > 100 ? members.rows[99].username : null, prev: null },
-    };
+    });
   }
 
   @Patch("communities/:slug/members/:userId")
@@ -1009,7 +999,7 @@ export class PlatformController {
 
   @Patch("assets/:id/permissions")
   async updateAssetPermissions(@Param("id") id: string, @Req() request: PlatformRequest, @Body() body: unknown) {
-    const input = z.object({ permissions: assetPermissionsSchema }).strict().safeParse(body);
+    const input = updateAssetPermissionsRequestSchema.safeParse(body);
     if (!input.success) {
       const issue = input.error.issues[0];
       throw new ApiException(400, "validation_failed", issue?.message ?? "Invalid permissions", issue?.path.join(".") || null);
@@ -1028,7 +1018,7 @@ export class PlatformController {
     );
     if (!result.rows[0]) throw new ApiException(404, "not_found", "Asset not found or you cannot manage its permissions");
     const row = result.rows[0];
-    return {
+    return assetSchema.parse({
       id: row.id,
       communityId: row.community_id,
       name: row.name,
@@ -1045,7 +1035,7 @@ export class PlatformController {
       catalogKey: row.catalog_key,
       order: row.sort_order,
       hiddenFromMembers: row.hidden_from_members,
-    };
+    });
   }
 
   @Post("communities/:slug/assets")

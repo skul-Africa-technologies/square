@@ -3,11 +3,11 @@
 Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-gateway.onrender.com/docs/openapi.json (Swagger UI: https://square-gateway.onrender.com/docs).
 
 - OpenAPI version: 3.1.0
-- Published paths / operations: 103 / 128
-- Typed client methods / HTTP or SSE operations: 81 / 81
-- Client operations with a matching route and method: 81 / 81
-- Client operations that send JSON bodies / with a documented request body: 29 / 14
-- Operations with a documented response schema: 128 / 128
+- Published paths / operations: 104 / 129
+- Typed client methods / HTTP or SSE operations: 82 / 82
+- Client operations with a matching route and method: 82 / 82
+- Client operations that send JSON bodies / with a documented request body: 30 / 17
+- Operations with a documented response schema: 129 / 129
 
 ## Typed client operations
 
@@ -36,19 +36,20 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `sendFeedback` | `POST /v1/feedback` | OK | `feedbackRequestSchema` | OK | `apiOkResponseSchema` |
 | `deleteAccount` | `DELETE /v1/me` | MISSING IN SPEC | — | OK | — |
 | `setCommunityNotification` | `PATCH /v1/me/communities/:communityId/notification` | MISSING IN SPEC | — | OK | `apiOkResponseSchema` |
-| `createCommunity` | `POST /v1/communities` | MISSING IN SPEC | — | OK | — |
-| `getCommunity` | `GET /v1/communities/:id` | OK | — | OK | — |
+| `createCommunity` | `POST /v1/communities` | OK | `createCommunityRequestSchema` | OK | `communityDetailSchema` |
+| `uploadCommunityImage` | `POST /v1/communities/:id/media/:kind` | OK | — | OK | `communityImageResponseSchema` |
+| `getCommunity` | `GET /v1/communities/:id` | OK | — | OK | `communityDetailSchema` |
 | `joinCommunity` | `POST /v1/communities/:id/join` | OK | — | OK | — |
 | `leaveCommunity` | `DELETE /v1/communities/:id/membership` | OK | — | OK | — |
-| `listCommunityMembers` | `GET /v1/communities/:id/members` | FIELD MISMATCH | — | OK | — |
-| `myCommunities` | `GET /v1/me/communities` | OK | — | OK | — |
+| `listCommunityMembers` | `GET /v1/communities/:id/members` | FIELD MISMATCH | — | OK | `communityMembersSchema` |
+| `myCommunities` | `GET /v1/me/communities` | OK | — | OK | `communitySchema` |
 | `exploreCommunities` | `GET /v1/explore/communities` | FIELD MISMATCH | — | OK | — |
 | `getAssetCatalog` | `GET /v1/asset-catalog` | OK | — | OK | — |
 | `listCommunityAssets` | `GET /v1/communities/:slug/assets` | OK | — | OK | — |
 | `addAsset` | `POST /v1/communities/:communitySlug/assets` | MISSING IN SPEC | — | OK | — |
 | `reorderCommunityAssets` | `PUT /v1/communities/:slug/assets/order` | MISSING IN SPEC | — | OK | — |
 | `deleteAsset` | `DELETE /v1/assets/:assetId` | OK | — | OK | — |
-| `updateAssetPermissions` | `PATCH /v1/assets/:assetId/permissions` | MISSING IN SPEC | — | OK | — |
+| `updateAssetPermissions` | `PATCH /v1/assets/:assetId/permissions` | OK | `updateAssetPermissionsRequestSchema` | OK | `assetSchema` |
 | `markAssetRead` | `POST /v1/assets/:assetId/read` | OK | — | OK | — |
 | `listPosts` | `GET /v1/assets/:assetId/posts` | OK | — | OK | — |
 | `createPost` | `POST /v1/assets/:assetId/posts` | MISSING IN SPEC | — | OK | — |
@@ -145,6 +146,6 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 ## Backend contract gaps
 
 - The live document publishes no component schemas and no response-content schemas. All typed-client response shapes therefore remain unverified against Swagger; the shared Zod schema names above are client-side evidence, not a substitute for published response schemas.
-- The typed client sends JSON bodies for 29 operations; 15 have no documented request-body schema.
+- The typed client sends JSON bodies for 30 operations; 13 have no documented request-body schema.
 - The single-use cross-site stream ticket endpoint is missing. Per the integration requirements, use unread polling every 30 seconds until that endpoint is published.
 - Do not enable a real-API feature until its request and response contract is published and validated.

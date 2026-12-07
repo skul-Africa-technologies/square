@@ -145,6 +145,12 @@
       ]
     },
     {
+      "clientMethod": "uploadCommunityImage",
+      "endpoints": [
+        "POST /v1/communities/:id/media/:kind"
+      ]
+    },
+    {
       "clientMethod": "getCommunity",
       "endpoints": [
         "GET /v1/communities/:slug"
@@ -498,62 +504,62 @@
     {
       "endpoint": "PATCH /v1/communities/:slug",
       "handler": "updateCommunity",
-      "source": "backend/gateway/src/platform.controller.ts:154"
+      "source": "backend/gateway/src/platform.controller.ts:321"
     },
     {
       "endpoint": "DELETE /v1/communities/:slug/join-request",
       "handler": "cancelJoinRequest",
-      "source": "backend/gateway/src/platform.controller.ts:338"
+      "source": "backend/gateway/src/platform.controller.ts:510"
     },
     {
       "endpoint": "GET /v1/communities/:slug/join-requests",
       "handler": "listJoinRequests",
-      "source": "backend/gateway/src/platform.controller.ts:352"
+      "source": "backend/gateway/src/platform.controller.ts:524"
     },
     {
       "endpoint": "POST /v1/communities/:slug/join-requests/:id/decision",
       "handler": "decideJoinRequest",
-      "source": "backend/gateway/src/platform.controller.ts:378"
+      "source": "backend/gateway/src/platform.controller.ts:550"
     },
     {
       "endpoint": "GET /v1/communities/:slug/invites",
       "handler": "listInvites",
-      "source": "backend/gateway/src/platform.controller.ts:441"
+      "source": "backend/gateway/src/platform.controller.ts:613"
     },
     {
       "endpoint": "POST /v1/communities/:slug/invites",
       "handler": "createInvite",
-      "source": "backend/gateway/src/platform.controller.ts:467"
+      "source": "backend/gateway/src/platform.controller.ts:639"
     },
     {
       "endpoint": "DELETE /v1/communities/:slug/invites/:code",
       "handler": "revokeInvite",
-      "source": "backend/gateway/src/platform.controller.ts:501"
+      "source": "backend/gateway/src/platform.controller.ts:673"
     },
     {
       "endpoint": "GET /v1/invites/:code",
       "handler": "previewInvite",
-      "source": "backend/gateway/src/platform.controller.ts:533"
+      "source": "backend/gateway/src/platform.controller.ts:705"
     },
     {
       "endpoint": "POST /v1/invites/:code/accept",
       "handler": "acceptInvite",
-      "source": "backend/gateway/src/platform.controller.ts:563"
+      "source": "backend/gateway/src/platform.controller.ts:735"
     },
     {
       "endpoint": "PATCH /v1/communities/:slug/members/:userId",
       "handler": "updateCommunityMember",
-      "source": "backend/gateway/src/platform.controller.ts:683"
+      "source": "backend/gateway/src/platform.controller.ts:871"
     },
     {
       "endpoint": "DELETE /v1/communities/:slug/members/:userId",
       "handler": "removeCommunityMember",
-      "source": "backend/gateway/src/platform.controller.ts:708"
+      "source": "backend/gateway/src/platform.controller.ts:896"
     },
     {
       "endpoint": "GET /v1/communities/:slug/assets/:key",
       "handler": "resolveAsset",
-      "source": "backend/gateway/src/platform.controller.ts:880"
+      "source": "backend/gateway/src/platform.controller.ts:1068"
     },
     {
       "endpoint": "GET /v1/assets/:id/messages",
@@ -683,22 +689,22 @@
     {
       "endpoint": "POST /v1/client-errors",
       "handler": "clientError",
-      "source": "backend/gateway/src/utility.controller.ts:531"
+      "source": "backend/gateway/src/utility.controller.ts:542"
     },
     {
       "endpoint": "GET /v1/stream",
       "handler": "stream",
-      "source": "backend/gateway/src/utility.controller.ts:555"
+      "source": "backend/gateway/src/utility.controller.ts:569"
     },
     {
       "endpoint": "PUT /v1/stream/rooms",
       "handler": "subscribeRoom",
-      "source": "backend/gateway/src/utility.controller.ts:580"
+      "source": "backend/gateway/src/utility.controller.ts:594"
     },
     {
       "endpoint": "DELETE /v1/stream/rooms",
       "handler": "unsubscribeRoom",
-      "source": "backend/gateway/src/utility.controller.ts:588"
+      "source": "backend/gateway/src/utility.controller.ts:602"
     }
   ],
   "pathMethodMismatch": [],
@@ -726,21 +732,9 @@
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
     },
     {
-      "clientMethod": "createCommunity",
+      "clientMethod": "uploadCommunityImage",
       "direction": "request",
-      "endpoint": "POST /communities",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "createCommunity",
-      "direction": "response",
-      "endpoint": "POST /communities",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "getCommunity",
-      "direction": "response",
-      "endpoint": "GET /communities/:id",
+      "endpoint": "POST /communities/:id/media/:kind",
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
     },
     {
@@ -753,18 +747,6 @@
       "clientMethod": "leaveCommunity",
       "direction": "response",
       "endpoint": "DELETE /communities/:id/membership",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "listCommunityMembers",
-      "direction": "response",
-      "endpoint": "GET /communities/:id/members",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "myCommunities",
-      "direction": "response",
-      "endpoint": "GET /me/communities",
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
     },
     {
@@ -819,18 +801,6 @@
       "clientMethod": "deleteAsset",
       "direction": "response",
       "endpoint": "DELETE /assets/:assetId",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "updateAssetPermissions",
-      "direction": "request",
-      "endpoint": "PATCH /assets/:assetId/permissions",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "updateAssetPermissions",
-      "direction": "response",
-      "endpoint": "PATCH /assets/:assetId/permissions",
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
     },
     {

@@ -215,10 +215,19 @@ function implementationDetails(initializer, source) {
   const variables = collectLocalVariables(initializer);
   const operations = [];
   const zodUses = [];
+  const normalizerSchemas = {
+    normalizeCommunityDetail: ["communityDetailSchema"],
+    normalizeCommunityList: ["communitySchema"],
+  };
   function visit(node) {
     if (ts.isCallExpression(node)) {
       const callee = node.expression;
-      if (ts.isIdentifier(callee) && ["req", "performRequest"].includes(callee.text)) {
+      if (ts.isIdentifier(callee) && normalizerSchemas[callee.text]) {
+        zodUses.push({
+          schemas: normalizerSchemas[callee.text],
+          direction: "response",
+        });
+      } else if (ts.isIdentifier(callee) && ["req", "performRequest"].includes(callee.text)) {
         const paths = expressionVariants(node.arguments[0], variables);
         operations.push({
           transport: "http",
@@ -227,10 +236,40 @@ function implementationDetails(initializer, source) {
           paths,
           queryParameters: queryParameters(initializer, source, paths),
         });
+      } else if (
+        ts.isPropertyAccessExpression(callee) &&
+        callee.name.text === "open" &&
+        ts.isIdentifier(callee.expression) &&
+        ts.isNewExpression(variables.get(callee.expression.text)) &&
+        variables.get(callee.expression.text).expression.getText(source) === "XMLHttpRequest"
+      ) {
+        const paths = expressionVariants(node.arguments[1], variables)
+          .map((path) => path.replace(/^:apiUrl/, ""));
+        const hasBody = [];
+        function findSend(current) {
+          if (
+            ts.isCallExpression(current) &&
+            ts.isPropertyAccessExpression(current.expression) &&
+            current.expression.name.text === "send" &&
+            ts.isIdentifier(current.expression.expression) &&
+            current.expression.expression.text === callee.expression.text &&
+            current.arguments.length > 0
+          ) hasBody.push(true);
+          ts.forEachChild(current, findSend);
+        }
+        findSend(initializer);
+        operations.push({
+          transport: "http",
+          method: expressionVariants(node.arguments[0], variables).join("").toUpperCase(),
+          hasBody: hasBody.length > 0,
+          paths,
+          queryParameters: queryParameters(initializer, source, paths),
+        });
       } else if (ts.isPropertyAccessExpression(callee) && callee.name.text === "parse") {
         const names = schemaNames(callee.expression);
         if (names.length) {
           const inputSchema = names.some((name) => /(Request|Query|Body|Path|Scope|Start|Verify|Update)Schema$/.test(name));
+          const responseSchema = names.some((name) => /ResponseSchema$/.test(name));
           const eventSchema = names.some((name) => /EventSchema$/.test(name));
           zodUses.push({
             schemas: names,
@@ -238,7 +277,7 @@ function implementationDetails(initializer, source) {
               ? "event"
               : inputSchema
                 ? "request"
-                : containsRequest(node.arguments[0], variables)
+                : responseSchema || containsRequest(node.arguments[0], variables)
                   ? "response"
                   : "unknown",
           });

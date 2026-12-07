@@ -2577,6 +2577,80 @@ export interface components {
             schoolName?: string;
             username: string;
         };
+        communityMembersSchema: {
+            /** @default [] */
+            moderators: {
+                avatar?: {
+                    id: string;
+                    /** Format: uri */
+                    url?: string;
+                };
+                id: string;
+                /** @enum {string} */
+                presence?: "online" | "offline";
+                /** @default nobis */
+                rank: string;
+                /** @enum {string} */
+                role: "owner" | "moderator" | "member";
+                schoolName?: string;
+                username: string;
+            }[];
+            /** @default [] */
+            offline: {
+                avatar?: {
+                    id: string;
+                    /** Format: uri */
+                    url?: string;
+                };
+                id: string;
+                /** @enum {string} */
+                presence?: "online" | "offline";
+                /** @default nobis */
+                rank: string;
+                /** @enum {string} */
+                role: "owner" | "moderator" | "member";
+                schoolName?: string;
+                username: string;
+            }[];
+            /** @default [] */
+            online: {
+                avatar?: {
+                    id: string;
+                    /** Format: uri */
+                    url?: string;
+                };
+                id: string;
+                /** @enum {string} */
+                presence?: "online" | "offline";
+                /** @default nobis */
+                rank: string;
+                /** @enum {string} */
+                role: "owner" | "moderator" | "member";
+                schoolName?: string;
+                username: string;
+            }[];
+            /** @default [] */
+            owners: {
+                avatar?: {
+                    id: string;
+                    /** Format: uri */
+                    url?: string;
+                };
+                id: string;
+                /** @enum {string} */
+                presence?: "online" | "offline";
+                /** @default nobis */
+                rank: string;
+                /** @enum {string} */
+                role: "owner" | "moderator" | "member";
+                schoolName?: string;
+                username: string;
+            }[];
+            page?: {
+                next: string | null;
+                prev: string | null;
+            };
+        };
         /** @enum {string} */
         communityNotificationSchema: "all" | "mentions" | "muted";
         /** @enum {string} */
@@ -3309,6 +3383,13 @@ export interface components {
             /** @default 3 */
             limit: number;
         };
+        updateAssetPermissionsRequestSchema: {
+            permissions: {
+                canPin: ("owner" | "moderator" | "member")[];
+                canPost: ("owner" | "moderator" | "member")[];
+                canRead: ("owner" | "moderator" | "member")[];
+            };
+        };
         uploadSignRequestSchema: {
             /** @enum {string} */
             kind: "banner" | "post-media";
@@ -3952,7 +4033,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["updateAssetPermissionsRequestSchema"];
+            };
+        };
         responses: {
             /** @description Successful response */
             200: {
@@ -3960,7 +4045,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["assetPermissionsSchema"];
+                    "application/json": components["schemas"]["assetSchema"];
                 };
             };
             /** @description Error response */
@@ -5160,7 +5245,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["communityRoleSchema"];
+                    "application/json": components["schemas"]["communityMembersSchema"];
                 };
             };
             /** @description Error response */
