@@ -19,5 +19,7 @@ test-results/
 
 # design source (large)
 docs/design/
+# Large seasonal source artwork is local-only; generated WebPs are committed.
+/christmas/
 "Square – UI Design.html"
 Square – UI Design.html

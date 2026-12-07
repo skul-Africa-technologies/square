@@ -13,6 +13,7 @@ describe("brand season", () => {
   it("supports a season override", () => {
     expect(resolveBrandSeason(new Date(2026, 6, 1), "christmas")).toBe("christmas");
     expect(resolveBrandSeason(new Date(2026, 11, 1), "normal")).toBe("normal");
+    expect(resolveBrandSeason(new Date(2026, 11, 1), "off")).toBe("normal");
   });
 
   it("keeps install identity stable while versioning seasonal icon URLs", () => {

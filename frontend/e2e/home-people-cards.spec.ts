@@ -37,11 +37,7 @@ test("people cards fit their text at mobile widths and remain unchanged on deskt
     await cards.nth(0).locator(".username .rank-username").evaluate((element) => {
       element.textContent = "#abcdefghijklmnopqrstuvwxy";
     });
-    await cards.nth(0).locator(".school").evaluate((element) => {
-      element.textContent = "University of Lagos with an intentionally very long campus name";
-    });
-    await cards.nth(1).locator(".school").evaluate((element) => element.remove());
-    await cards.nth(1).locator(".shared").evaluate((element) => element.remove());
+    await expect(cards.first().locator(".school, .shared, .chips")).toHaveCount(0);
 
     const cardMetrics = await cards.evaluateAll((elements) => {
       const rect = (element: Element) => element.getBoundingClientRect();
@@ -51,7 +47,7 @@ test("people cards fit their text at mobile widths and remain unchanged on deskt
       return elements.map((card) => {
         const button = card.querySelector(".message-btn")!;
         const buttonRect = rect(button);
-        const text = [...card.querySelectorAll(".username, .school, .shared, .chips")];
+        const text = [...card.querySelectorAll(".username")];
         const dismiss = card.querySelector(".dismiss")!;
         const avatar = card.querySelector(".avatar-wrap img, .avatar-wrap .avatar-initials") ?? card.querySelector(".avatar-wrap")!;
         return {
@@ -74,6 +70,7 @@ test("people cards fit their text at mobile widths and remain unchanged on deskt
 
     await page.screenshot({ path: screenshotPath });
     expect(new Set(cardMetrics.map((card) => card.height)).size).toBe(1);
+    expect(cardMetrics.every((card) => card.height < 220)).toBeTruthy();
     expect(cardMetrics.every((card) => !card.buttonOverlap)).toBeTruthy();
     expect(cardMetrics.every((card) => !card.dismissOverlapsAvatar && !card.dismissOverlapsText), JSON.stringify(cardMetrics)).toBeTruthy();
     expect(cardMetrics.every((card) => !card.cardOverflow)).toBeTruthy();
@@ -81,13 +78,9 @@ test("people cards fit their text at mobile widths and remain unchanged on deskt
       text.textOverflow === "ellipsis" && text.whiteSpace === "nowrap" && text.overflowX === "hidden",
     )).toBeTruthy();
     const longUsername = cards.nth(0).locator(".username");
-    const longSchool = cards.nth(0).locator(".school");
     await expect(longUsername).toHaveCSS("text-overflow", "ellipsis");
-    await expect(longSchool).toHaveCSS("text-overflow", "ellipsis");
     await expect(longUsername.locator(".rank-username")).toHaveCSS("text-overflow", "ellipsis");
     expect(await longUsername.locator(".rank-username").evaluate((element) => element.scrollWidth > element.clientWidth)).toBeTruthy();
-    expect(await longSchool.evaluate((element) => element.scrollWidth > element.clientWidth)).toBeTruthy();
-    await expect(cards.nth(1).locator(".school")).toHaveCount(0);
-    await expect(cards.nth(1).locator(".shared")).toHaveCount(0);
+    await expect(cards.nth(1).locator(".school, .shared, .chips")).toHaveCount(0);
   }
 });

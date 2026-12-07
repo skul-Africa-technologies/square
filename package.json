@@ -16,6 +16,7 @@
     "dev:backend": "pnpm --filter @square/gateway dev",
     "icons:build": "node scripts/logos-build.mjs",
     "logos:build": "node scripts/logos-build.mjs",
+    "seasonal:build": "node scripts/seasonal-build.mjs",
     "start:backend": "pnpm --filter @square/gateway start",
     "start:worker": "pnpm --filter @square/gateway start:worker",
     "avatars:build": "backend/gateway/node_modules/.bin/tsx scripts/avatars/build.ts",

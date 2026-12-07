@@ -18,6 +18,7 @@ export function Logo({
   priority = false,
   alt = "Square",
   className,
+  santaHat = false,
 }: {
   size?: number;
   variant?: BrandSeason | "auto";
@@ -25,6 +26,7 @@ export function Logo({
   priority?: boolean;
   alt?: string;
   className?: string;
+  santaHat?: boolean;
 }) {
   const [season, setSeason] = useState<BrandSeason>(() =>
     typeof window === "undefined"
@@ -58,7 +60,7 @@ export function Logo({
 
   return (
     <span
-      className={`inline-block shrink-0 overflow-visible ${className || ""}`}
+      className={`relative inline-block shrink-0 overflow-visible ${className || ""}`}
       style={{ width: size, height: size }}
     >
       <span className="relative block h-full w-full overflow-visible">
@@ -80,6 +82,20 @@ export function Logo({
           }}
         />
       </span>
+      {santaHat && selectedSeason === "christmas" && (
+        <svg
+          aria-hidden="true"
+          focusable="false"
+          viewBox="0 0 36 30"
+          className="pointer-events-none absolute -right-[4px] -top-[5px] z-10 h-[62%] w-[62%] drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]"
+        >
+          <g transform="rotate(-13 18 15)">
+            <path d="M5 19C8 8 17 2 27 5l5 14Z" fill="#d92d3b" stroke="#791824" strokeWidth="1.4" />
+            <path d="M4 17c8-2 19-2 29 0l1 5c-10-2-22-2-30 1Z" fill="#fff" stroke="#d9e0dc" strokeWidth="1.2" />
+            <circle cx="28" cy="5" r="4" fill="#fff" stroke="#d9e0dc" strokeWidth="1.2" />
+          </g>
+        </svg>
+      )}
     </span>
   );
 }

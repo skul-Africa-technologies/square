@@ -1,4 +1,5 @@
 import brandAssets from "./brand-assets.generated.json";
+import { resolveSeasonId, SEASONS } from "./seasons";
 export { brandAssets };
 
 export type BrandSeason = "normal" | "christmas";
@@ -8,10 +9,7 @@ export function resolveBrandSeason(
   date: Date = new Date(),
   override: string | undefined = process.env.NEXT_PUBLIC_SEASON_OVERRIDE,
 ): BrandSeason {
-  if (override === "normal" || override === "christmas") return override;
-  const month = date.getMonth();
-  const day = date.getDate();
-  return month === 11 || (month === 0 && day <= 5) ? "christmas" : "normal";
+  return resolveSeasonId(date, override) === "christmas" ? "christmas" : "normal";
 }
 
 export function brandForSeason(season: BrandSeason) {
@@ -30,11 +28,12 @@ export function seasonIconNotificationsEnabled(
 
 export function seasonBootstrapScript() {
   const override = JSON.stringify(process.env.NEXT_PUBLIC_SEASON_OVERRIDE || "");
+  const seasons = JSON.stringify(SEASONS.map(({ id, start, end }) => ({ id, start, end })));
   const versions = JSON.stringify({
     normal: brandAssets.normal.hash,
     christmas: brandAssets.christmas.hash,
   });
-  return `(()=>{const o=${override};const v=${versions};const d=new Date();const s=o==="normal"||o==="christmas"?o:(d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=5)?"christmas":"normal");const b=${JSON.stringify(brandAssets)}[s];window.__squareSeason=s;const set=(q,h)=>document.querySelectorAll(q).forEach(e=>e.href=h);set("#square-favicon",b.icons.favicon);set("#square-favicon-32",b.icons.icon32);set("#square-apple-touch-icon",b.icons.appleTouch);set("#square-manifest","/manifest.webmanifest?season="+s);document.querySelectorAll("[data-square-splash]").forEach((e)=>{const i=Number(e.dataset.squareSplash);if(b.splash[i])e.href=b.splash[i]});window.__squareIconVersions=v;})();`;
+  return `(()=>{const o=${override};const rules=${seasons};const v=${versions};const d=new Date();const key=(x)=>String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");const active=(x,a,b)=>a<=b?x>=a&&x<=b:x>=a||x<=b;const id=o==="off"||o==="normal"?null:o&&o!=="auto"?(rules.some(r=>r.id===o)?o:null):(rules.find(r=>active(key(d),r.start,r.end))||{}).id||null;const s=id==="christmas"?"christmas":"normal";const b=${JSON.stringify(brandAssets)}[s];window.__squareSeason=s;document.documentElement.dataset.squareSeason=id||"normal";const set=(q,h)=>document.querySelectorAll(q).forEach(e=>e.href=h);set("#square-favicon",b.icons.favicon);set("#square-favicon-32",b.icons.icon32);set("#square-apple-touch-icon",b.icons.appleTouch);set("#square-manifest","/manifest.webmanifest?season="+s);document.querySelectorAll("[data-square-splash]").forEach((e)=>{const i=Number(e.dataset.squareSplash);if(b.splash[i])e.href=b.splash[i]});window.__squareIconVersions=v;})();`;
 }
 
 export function syncBrandHeadLinks(season: BrandSeason) {
@@ -53,6 +52,7 @@ export function syncBrandHeadLinks(season: BrandSeason) {
     if (brand.splash[index]) element.href = brand.splash[index];
   });
   window.__squareSeason = season;
+  document.documentElement.dataset.squareSeason = season;
   window.dispatchEvent(new CustomEvent("square:season-change", { detail: season }));
 }
 

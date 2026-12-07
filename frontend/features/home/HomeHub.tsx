@@ -13,6 +13,7 @@ import { HomeFamily } from "./HomeFamily";
 import { Username } from "@/components/ui/Username";
 import { useStartConversation } from "@/features/dm/useStartConversation";
 import { appConfig } from "@/lib/config";
+import { SeasonalGreetingHero, useSeasonId } from "./SeasonalGreetingHero";
 
 // ─── localStorage key ────────────────────────────────────────────────────────
 const DISMISSED_KEY = "square:dismissedPeople";
@@ -290,15 +291,18 @@ export function HomeHub() {
 // ─── Hero card ───────────────────────────────────────────────────────────────
 function HeroCard({ me, now }: { me?: { username: string; skills?: string[] } | null; now: number }) {
   const mounted = useMounted();
+  const seasonId = useSeasonId();
   const hour = new Date(now).getHours();
   const greeting = !mounted ? "" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const [imageFailed, setImageFailed] = useState(false);
   const dateStr = mounted ? new Date(now).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) : "";
 
+  if (seasonId) return <SeasonalGreetingHero user={me} seasonId={seasonId} desktop />;
+
   return (
     <div
       role="banner"
-      className="relative rounded-[20px] border border-border overflow-hidden min-h-[220px] md:min-h-[220px] mb-5 md:mb-0 bg-[var(--bg-2)]"
+      className="home-hero-default relative rounded-[20px] border border-border overflow-hidden min-h-[220px] md:min-h-[220px] mb-5 md:mb-0 bg-[var(--bg-2)]"
     >
       {/* Mascot background image */}
       {!imageFailed && (

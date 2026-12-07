@@ -18,6 +18,7 @@ import { HomeFamily } from "./HomeFamily";
 import { usePresence } from "@/lib/usePresence";
 import { useStartConversation } from "@/features/dm/useStartConversation";
 import { appConfig } from "@/lib/config";
+import { SeasonalGreetingHero, useSeasonId } from "./SeasonalGreetingHero";
 
 export const MOBILE_HOME_DEFAULT = "discover" as const;
 
@@ -268,7 +269,7 @@ function MobileDiscoverView({
   isLoading: boolean;
   isError?: boolean;
   onRetry?: () => void;
-  user?: { username: string; displayName?: string; id: string; joinedCommunitySlugs?: string[] } | null;
+  user?: { username: string; rank?: string | null; displayName?: string; id: string; joinedCommunitySlugs?: string[] } | null;
   now: number;
   events: EventItem[];
   newStudents: StudentItem[];
@@ -330,14 +331,17 @@ function MobileDiscoverView({
   );
 }
 
-function MobileGreetingRow({ user, now }: { user?: { username: string; rank?: string; displayName?: string } | null; now: number }) {
+function MobileGreetingRow({ user, now }: { user?: { username: string; rank?: string | null; displayName?: string } | null; now: number }) {
+  const seasonId = useSeasonId();
+  if (seasonId) return <SeasonalGreetingHero user={user} seasonId={seasonId} />;
+
   const date = new Date(now);
   const hour = date.getHours();
   const timeOfDay = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
   const name = user?.displayName || user?.username || "there";
   const dateStr = date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
   return (
-    <div className="flex items-center gap-3 px-1">
+    <div className="home-hero-default flex items-center gap-3 px-1">
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-lime-tint text-lime font-semibold text-sm" aria-hidden="true">
         {timeOfDay[0].toUpperCase()}
       </div>
@@ -464,15 +468,6 @@ function MobilePersonCard({ person, onDismiss }: { person: PersonItem; onDismiss
   const startConversation = useStartConversation();
   const initials = getInitials(person.username);
 
-  const sharedText = person.sharedCommunities > 0
-    ? plural(person.sharedCommunities, "community", "communities") + " in common"
-    : person.sharedInterests.length > 0
-      ? plural(person.sharedInterests.length, "shared interest")
-      : null;
-
-  const visibleChips = person.interests.slice(0, 2);
-  const extraChips = person.interests.length - visibleChips.length;
-
   function openProfile(e: React.MouseEvent) {
     const target = e.target as HTMLElement;
     if (target.closest(".dismiss") || target.closest(".message-btn")) return;
@@ -505,15 +500,6 @@ function MobilePersonCard({ person, onDismiss }: { person: PersonItem; onDismiss
       </div>
 
       <div className="username"><Username username={person.username} rank={person.rank} size={14} /></div>
-      {person.schoolName && <div className="school">{person.schoolName}</div>}
-      {sharedText && <div className="shared">{sharedText}</div>}
-
-      {visibleChips.length > 0 && (
-        <div className="chips">
-          {visibleChips.map(i => <span key={i} className="chip">{i}</span>)}
-          {extraChips > 0 && <span className="chip">+{extraChips}</span>}
-        </div>
-      )}
 
       <button
         type="button"

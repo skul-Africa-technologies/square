@@ -1,4 +1,4 @@
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { access, readFile, readdir, writeFile } from "node:fs/promises";
 import { relative, resolve, sep } from "node:path";
 import { resolveBuildCommit } from "./build-version.mjs";
 
@@ -36,6 +36,15 @@ async function collectAvatars(directory) {
   }
 }
 await collectAvatars(avatarDirectory);
+for (const image of ["hero-desktop.webp", "hero-mobile.webp"]) {
+  const imagePath = resolve(frontend, "public/seasonal/christmas", image);
+  try {
+    await access(imagePath);
+    assets.push(`/seasonal/christmas/${image}`);
+  } catch (error) {
+    if (error?.code !== "ENOENT") throw error;
+  }
+}
 assets.sort();
 await writeFile(resolve(frontend, "public/pwa-precache.json"), `${JSON.stringify(assets, null, 2)}\n`);
 await writeFile(

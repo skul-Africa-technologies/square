@@ -121,6 +121,7 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
             fitToBounds
             priority
             alt=""
+            santaHat
             className="strip-home-logo absolute left-1/2 top-1/2 block -translate-x-1/2 -translate-y-1/2 transition-[filter] group-hover:brightness-110 sm:hidden"
           />
           <Logo
@@ -128,6 +129,7 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
             fitToBounds
             priority
             alt=""
+            santaHat
             className="strip-home-logo absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 transition-[filter] group-hover:brightness-110 sm:block"
           />
         </Link>

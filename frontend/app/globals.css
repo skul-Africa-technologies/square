@@ -982,9 +982,13 @@ body { @apply bg-bg text-text font-body antialiased; }
 .community-photo-card .join-btn.joined:hover { background: var(--lime); color: var(--bg); }
 
 /* ── Person card - plain vertical flex column, NO absolute content except dismiss X ── */
+.seasonal-hero {
+  border: 1px solid rgba(182, 255, 59, 0.5);
+  box-shadow: 0 0 16px rgba(182, 255, 59, 0.18), inset 0 0 0 1px rgba(182, 255, 59, 0.08);
+}
 .person-card {
   width: 176px;
-  min-height: 220px;
+  min-height: 190px;
   border-radius: 12px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -995,6 +999,14 @@ body { @apply bg-bg text-text font-body antialiased; }
   position: relative;
   flex-shrink: 0;
   align-self: stretch;
+}
+html[data-square-season="christmas"] .home-hero-default {
+  visibility: hidden;
+}
+@media (max-width: 767px) {
+  html[data-square-season="christmas"] .home-hero-default {
+    min-height: 180px;
+  }
 }
 .person-card .dismiss {
   position: static;
@@ -1039,6 +1051,13 @@ body { @apply bg-bg text-text font-body antialiased; }
 .person-card .username > .rank-username {
   display: block;
   min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seasonal-hero-username .rank-username {
+  display: block;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
