@@ -6,6 +6,7 @@ import { Check, Copy, Ellipsis, LockKeyhole, Volume2, VolumeX } from "lucide-rea
 import { ADD_ASSET_ROLES, type Asset, type AssetPermissions, type Role } from "@square/shared";
 import { api } from "@/lib/api";
 import clsx from "clsx";
+import { Menu } from "@/components/ui/dropdown";
 
 const mutedStorageKey = "square:muted-assets";
 
@@ -38,6 +39,8 @@ export function AssetRowActions({ asset, communitySlug, role, className, childre
   const [copied, setCopied] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [permissions, setPermissions] = useState<AssetPermissions>(asset.permissions);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const anchorRef = useRef<HTMLElement | null>(null);
   const touchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPress = useRef(false);
   const removable = canManage(role) && !asset.isDefault;
@@ -51,15 +54,6 @@ export function AssetRowActions({ asset, communitySlug, role, className, childre
   useEffect(() => () => {
     if (touchTimer.current) clearTimeout(touchTimer.current);
   }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [open]);
 
   const remove = useMutation({
     mutationFn: () => api.deleteAsset(asset.id),
@@ -87,8 +81,10 @@ export function AssetRowActions({ asset, communitySlug, role, className, childre
       else next.add(asset.id);
       localStorage.setItem(mutedStorageKey, JSON.stringify([...next]));
       setMuted(next.has(asset.id));
+      return true;
     } catch {
       setActionError("Could not save this asset's mute setting.");
+      return false;
     }
   };
 
@@ -96,8 +92,10 @@ export function AssetRowActions({ asset, communitySlug, role, className, childre
     try {
       await navigator.clipboard.writeText(`${window.location.origin}/c/${communitySlug}/${asset.slug}`);
       setCopied(true);
+      return true;
     } catch {
       setActionError("Could not copy the asset link.");
+      return false;
     }
   };
 
@@ -116,13 +114,14 @@ export function AssetRowActions({ asset, communitySlug, role, className, childre
 
   return (
     <div
+      ref={rootRef}
       className={clsx("group relative", className)}
-      onContextMenu={(event) => { if (canManageAsset) { event.preventDefault(); setOpen(true); } }}
+      onContextMenu={(event) => { if (canManageAsset) { event.preventDefault(); anchorRef.current = rootRef.current; setOpen(true); } }}
       onTouchStart={() => {
         if (!canManageAsset) return;
         if (touchTimer.current) clearTimeout(touchTimer.current);
         longPress.current = false;
-        touchTimer.current = setTimeout(() => { longPress.current = true; setOpen(true); }, 500);
+        touchTimer.current = setTimeout(() => { longPress.current = true; anchorRef.current = rootRef.current; setOpen(true); }, 500);
       }}
       onTouchEnd={(event) => {
         if (touchTimer.current) clearTimeout(touchTimer.current);
@@ -147,39 +146,58 @@ export function AssetRowActions({ asset, communitySlug, role, className, childre
     >
       {children}
       {canManageAsset && (
-        <button
-          type="button"
-          aria-label={`Asset options # ${asset.name}`}
-          aria-expanded={open}
-          onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen((value) => !value); }}
-          className="absolute right-1 top-1/2 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted hover:bg-surface-hi hover:text-text focus-visible:opacity-100 md:flex md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+        <Menu
+          ariaLabel={`Asset actions for # ${asset.name}`}
+          open={open}
+          onOpenChange={setOpen}
+          anchorRef={anchorRef}
+          align="end"
+          minWidth={176}
+          trigger={(triggerProps) => (
+            <button
+              type="button"
+              aria-label={`Asset options # ${asset.name}`}
+              aria-haspopup={triggerProps.hasPopup}
+              aria-expanded={triggerProps.open}
+              aria-controls={triggerProps.open ? triggerProps.controls : undefined}
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                anchorRef.current = event.currentTarget;
+                triggerProps.onClick();
+              }}
+              onKeyDown={triggerProps.onKeyDown}
+              className="absolute right-1 top-1/2 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted hover:bg-surface-hi hover:text-text focus-visible:opacity-100 md:flex md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+            >
+              <Ellipsis className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
         >
-          <Ellipsis className="h-4 w-4" aria-hidden="true" />
-        </button>
-      )}
-      {open && (
-        <div role="menu" aria-label={`Asset actions for # ${asset.name}`} className="absolute right-0 top-full z-30 min-w-44 rounded-lg border border-border bg-bg-2 p-1 shadow-xl">
-          <button type="button" role="menuitem" onClick={toggleMute} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-muted hover:bg-surface hover:text-text">
-            {muted ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-            {muted ? "Unmute" : "Mute"}
-          </button>
-          <button type="button" role="menuitem" onClick={() => void copyLink()} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-muted hover:bg-surface hover:text-text">
-            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied ? "Link copied" : "Copy link"}
-          </button>
-          {canEditPermissions && (
-            <button type="button" role="menuitem" onClick={() => { setPermissions(asset.permissions); setEditing(true); setOpen(false); }} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-muted hover:bg-surface hover:text-text">
-              <LockKeyhole className="h-3.5 w-3.5" />
-              Edit permissions
-            </button>
+          {(closeMenu) => (
+            <>
+              <button type="button" role="menuitem" onClick={() => { if (toggleMute()) closeMenu(); }} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-muted hover:bg-surface hover:text-text md:min-h-10">
+                {muted ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                {muted ? "Unmute" : "Mute"}
+              </button>
+              <button type="button" role="menuitem" onClick={() => { void copyLink().then((success) => { if (success) closeMenu(); }); }} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-muted hover:bg-surface hover:text-text md:min-h-10">
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                {copied ? "Link copied" : "Copy link"}
+              </button>
+              {canEditPermissions && (
+                <button type="button" role="menuitem" onClick={() => { setPermissions(asset.permissions); setEditing(true); closeMenu(); }} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-muted hover:bg-surface hover:text-text md:min-h-10">
+                  <LockKeyhole className="h-4 w-4" />
+                  Edit permissions
+                </button>
+              )}
+              {removable && (
+                <button type="button" role="menuitem" onClick={() => { setConfirming(true); closeMenu(); }} className="flex min-h-11 w-full items-center rounded-lg px-2 text-left text-sm text-red-300 hover:bg-red-400/10 md:min-h-10">
+                  Remove asset
+                </button>
+              )}
+              {actionError && <p role="alert" className="px-2 py-1 text-[11px] text-red-300">{actionError}</p>}
+            </>
           )}
-          {removable && (
-            <button type="button" role="menuitem" onClick={() => setConfirming(true)} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-red-300 hover:bg-red-400/10">
-              Remove asset
-            </button>
-          )}
-          {actionError && <p role="alert" className="px-2 py-1 text-[11px] text-red-300">{actionError}</p>}
-        </div>
+        </Menu>
       )}
       {confirming && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirming(false); }}>

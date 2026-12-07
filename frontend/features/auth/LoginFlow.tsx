@@ -18,6 +18,7 @@ import { AuthBackdrop } from './AuthBackdrop';
 import authStyles from './AuthBackdrop.module.css';
 import { InstallButton } from '@/components/pwa/InstallProvider';
 import { Logo } from '@/components/brand/Logo';
+import { Select } from '@/components/ui/dropdown';
 
 type Mode = 'login' | 'signup';
 type Step = 'email' | 'no-account' | 'setup';
@@ -376,7 +377,6 @@ function SetupStep({
   const [schoolQuery, setSchoolQuery] = useState(suggestedSchoolName || '');
   const [schools, setSchools] = useState<School[]>([]);
   const [schoolsLoading, setSchoolsLoading] = useState(false);
-  const [showSchools, setShowSchools] = useState(false);
   const [educationStatus, setEducationStatus] = useState<'student' | 'alumni'>('student');
   const [dob, setDob] = useState('');
   const [availability, setAvailability] = useState<
@@ -551,61 +551,33 @@ function SetupStep({
         <label htmlFor="auth-school" className="mb-1 block text-sm">
           School or institution
         </label>
-        <Input
+        <Select
           id="auth-school"
-          value={schoolQuery}
-          onChange={(event) => {
-            setSchoolQuery(event.target.value);
-            setSchoolId('');
-            setShowSchools(true);
-          }}
-          onFocus={() => setShowSchools(true)}
+          aria-label="School or institution"
+          value={schoolId}
+          selectedLabel={suggestedSchoolName}
           placeholder="Type to search institutions"
-          autoComplete="organization"
-          role="combobox"
-          aria-expanded={showSchools}
-          aria-controls="school-options"
+          options={schools.map((school) => ({
+            value: school.id,
+            label: school.name,
+            description: `${school.ownership} · ${school.institutionType.replaceAll('_', ' ')}`,
+          }))}
+          searchable
+          searchValue={schoolId ? '' : schoolQuery}
+          onSearchChange={(query) => {
+            setSchoolQuery(query);
+            setSchoolId('');
+          }}
+          loading={schoolsLoading}
+          loadingMessage="Searching institutions…"
+          emptyMessage={schoolQuery.trim().length >= 2 ? "No matching institutions found." : "Type at least two characters to search."}
+          onChange={(id) => {
+            const school = schools.find((option) => option.id === id);
+            if (!school) return;
+            setSchoolId(school.id);
+            setSchoolQuery(school.name);
+          }}
         />
-        {showSchools && schools.length > 0 && (
-          <div
-            id="school-options"
-            role="listbox"
-            className="bg-surface absolute z-10 mt-1 max-h-48 w-full overflow-auto rounded-lg border"
-          >
-            {schools.map((school) => (
-              <button
-                type="button"
-                role="option"
-                aria-selected={school.id === schoolId}
-                key={school.id}
-                className="hover:bg-surface-hi min-h-11 w-full px-3 py-2 text-left text-sm"
-                onClick={() => {
-                  setSchoolId(school.id);
-                  setSchoolQuery(school.name);
-                  setShowSchools(false);
-                }}
-              >
-                <span className="block">{school.name}</span>
-                <span className="text-muted block text-xs capitalize">
-                  {school.ownership} · {school.institutionType.replaceAll('_', ' ')}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-        {showSchools &&
-          schoolQuery.trim().length >= 2 &&
-          !schoolsLoading &&
-          schools.length === 0 && (
-            <p className="text-muted mt-1 text-xs" role="status">
-              No matching institutions found.
-            </p>
-          )}
-        {schoolsLoading && (
-          <p className="text-muted mt-1 text-xs" role="status">
-            Searching institutions…
-          </p>
-        )}
       </div>
       <fieldset className="space-y-2">
         <legend className="mb-1 text-sm">Education status</legend>

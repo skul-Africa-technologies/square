@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -15,6 +15,7 @@ import { QueryError } from "@/components/ui/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import clsx from "clsx";
 import { usePresence } from "@/lib/usePresence";
+import { Menu } from "@/components/ui/dropdown";
 
 export function MessagesPanel() {
   const pathname = usePathname();
@@ -22,7 +23,6 @@ export function MessagesPanel() {
   const qc = useQueryClient();
   const now = useNow();
   const [menuFor, setMenuFor] = useState<string | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["conversations"],
     queryFn: () => api.listConversations(),
@@ -32,12 +32,6 @@ export function MessagesPanel() {
   const items = data || [];
   const presence = usePresence(items.map((conversation) => conversation.participant.id));
   const selectedId = pathname.startsWith("/dm/") ? pathname.split("/")[2] : undefined;
-
-  useEffect(() => {
-    const onDoc = (e: MouseEvent) => { if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuFor(null); };
-    document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
-  }, []);
 
   async function markRead(id: string) {
     setMenuFor(null);
@@ -109,16 +103,36 @@ export function MessagesPanel() {
                     </span>
                   </span>
                 </Link>
-                <button type="button" onClick={e => { e.preventDefault(); setMenuFor(m => m === c.id ? null : c.id); }} aria-label={`Options for ${c.participant.username}`} className={clsx("absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded text-muted hover:bg-surface-hi hover:text-text", menuFor === c.id ? "opacity-100" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100")}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
-                </button>
-                {menuFor === c.id && (
-                  <div ref={menuRef} role="menu" className="absolute right-1 top-8 z-30 w-44 rounded-xl border bg-surface p-1 shadow-xl">
-                    <button type="button" role="menuitem" onClick={() => markRead(c.id)} className="block w-full rounded-lg px-2 py-2 text-left text-sm hover:bg-surface-hi">Mark as read</button>
-                    <button type="button" role="menuitem" onClick={() => mute(c.id, !c.muted)} className="block w-full rounded-lg px-2 py-2 text-left text-sm hover:bg-surface-hi">{c.muted ? "Unmute" : "Mute"}</button>
-                    <button type="button" role="menuitem" onClick={() => close(c.id)} className="block w-full rounded-lg px-2 py-2 text-left text-sm text-red-400 hover:bg-surface-hi">Close</button>
-                  </div>
-                )}
+                <Menu
+                  ariaLabel={`Options for ${c.participant.username}`}
+                  open={menuFor === c.id}
+                  onOpenChange={(next) => setMenuFor(next ? c.id : null)}
+                  align="end"
+                  minWidth={176}
+                  trigger={(triggerProps) => (
+                    <button
+                      ref={triggerProps.ref}
+                      type="button"
+                      onClick={(event) => { event.preventDefault(); triggerProps.onClick(); }}
+                      onKeyDown={triggerProps.onKeyDown}
+                      aria-label={`Options for ${c.participant.username}`}
+                      aria-haspopup={triggerProps.hasPopup}
+                      aria-expanded={triggerProps.open}
+                      aria-controls={triggerProps.open ? triggerProps.controls : undefined}
+                      className={clsx("absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded text-muted hover:bg-surface-hi hover:text-text", menuFor === c.id ? "opacity-100" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100")}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
+                    </button>
+                  )}
+                >
+                  {(closeMenu) => (
+                    <>
+                      <button type="button" role="menuitem" onClick={() => { closeMenu(); void markRead(c.id); }} className="flex min-h-11 w-full items-center rounded-lg px-2 text-left text-sm hover:bg-surface-hi md:min-h-10">Mark as read</button>
+                      <button type="button" role="menuitem" onClick={() => { closeMenu(); void mute(c.id, !c.muted); }} className="flex min-h-11 w-full items-center rounded-lg px-2 text-left text-sm hover:bg-surface-hi md:min-h-10">{c.muted ? "Unmute" : "Mute"}</button>
+                      <button type="button" role="menuitem" onClick={() => { closeMenu(); void close(c.id); }} className="flex min-h-11 w-full items-center rounded-lg px-2 text-left text-sm text-red-400 hover:bg-surface-hi md:min-h-10">Close</button>
+                    </>
+                  )}
+                </Menu>
               </div>
             );
           })}

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { formatUsername, getInitials } from '@square/shared';
@@ -14,6 +14,7 @@ import { BackButton } from '@/components/ui/back-button';
 import { showErrorToast, showInfoToast, friendlyErrorMessage } from '@/lib/errors';
 import { AvatarPicker } from '@/components/avatar/AvatarPicker';
 import { usePwa } from '@/components/pwa/PwaManager';
+import { Select } from '@/components/ui/dropdown';
 
 const RED = '#F87171';
 
@@ -822,17 +823,19 @@ export function CommunitiesPage() {
               </span>
             </div>
             <div className="flex items-center gap-2 px-3 pb-3">
-              <select
+              <Select
+                aria-label={`Notifications for ${c.name}`}
                 defaultValue="all"
-                onChange={(e) =>
-                  notify.mutate({ id: c.id, value: e.target.value as 'all' | 'mentions' | 'muted' })
+                options={[
+                  { value: 'all', label: 'All activity' },
+                  { value: 'mentions', label: 'Mentions only' },
+                  { value: 'muted', label: 'Muted' },
+                ]}
+                onChange={(value) =>
+                  notify.mutate({ id: c.id, value: value as 'all' | 'mentions' | 'muted' })
                 }
-                className="h-9 rounded-lg border border-[#222c27] bg-[#0b0f0d] px-2 text-[13px]"
-              >
-                <option value="all">All activity</option>
-                <option value="mentions">Mentions only</option>
-                <option value="muted">Muted</option>
-              </select>
+                className="h-9 min-h-9 w-auto text-[13px]"
+              />
               <button
                 type="button"
                 disabled={c.role === 'owner'}
@@ -1108,20 +1111,32 @@ export function AppearancePage() {
     <SettingsSubPage title="Appearance">
       <Group label="Motion">
         <Field label="Reduce motion">
-          <select className={inputCls} value={reduce} onChange={(e) => apply(e.target.value, text)}>
-            <option value="system">System</option>
-            <option value="on">On</option>
-            <option value="off">Off</option>
-          </select>
+          <Select
+            aria-label="Reduce motion"
+            value={reduce}
+            options={[
+              { value: 'system', label: 'System' },
+              { value: 'on', label: 'On' },
+              { value: 'off', label: 'Off' },
+            ]}
+            onChange={(value) => apply(value, text)}
+            className={inputCls}
+          />
         </Field>
       </Group>
       <Group label="Text size">
         <Field label="Text size">
-          <select className={inputCls} value={text} onChange={(e) => apply(reduce, e.target.value)}>
-            <option value="small">Small</option>
-            <option value="default">Default</option>
-            <option value="large">Large</option>
-          </select>
+          <Select
+            aria-label="Text size"
+            value={text}
+            options={[
+              { value: 'small', label: 'Small' },
+              { value: 'default', label: 'Default' },
+              { value: 'large', label: 'Large' },
+            ]}
+            onChange={(value) => apply(reduce, value)}
+            className={inputCls}
+          />
         </Field>
       </Group>
     </SettingsSubPage>
@@ -1196,10 +1211,10 @@ export function SecurityPage() {
 
 export function HelpPage() {
   const { appVersion, updateDeferred, updateError, checking, checkForUpdates } = usePwa();
-  const { register, handleSubmit, reset } = useForm<{
+  const { register, handleSubmit, reset, control } = useForm<{
     category: 'bug' | 'idea' | 'other';
     message: string;
-  }>();
+  }>({ defaultValues: { category: 'bug' } });
   const send = useMutation({
     mutationFn: (v: { category: 'bug' | 'idea' | 'other'; message: string }) => api.sendFeedback(v),
     onSuccess: () => {
@@ -1212,11 +1227,25 @@ export function HelpPage() {
       <form onSubmit={handleSubmit((v) => send.mutate(v))}>
         <Group label="Report a problem">
           <Field label="Category">
-            <select {...register('category')} className={inputCls}>
-              <option value="bug">Bug</option>
-              <option value="idea">Idea</option>
-              <option value="other">Other</option>
-            </select>
+            <Controller
+              name="category"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  aria-label="Feedback category"
+                  name={field.name}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  options={[
+                    { value: 'bug', label: 'Bug' },
+                    { value: 'idea', label: 'Idea' },
+                    { value: 'other', label: 'Other' },
+                  ]}
+                  className={inputCls}
+                />
+              )}
+            />
           </Field>
           <div className="border-t border-[#222c27]">
             <Field label="Message">

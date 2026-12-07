@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-const composer = (page: Page) => page.getByRole("textbox", { name: "Message" }).locator("xpath=ancestor::div[contains(@class,'border-t')][1]");
+const composer = (page: Page) => page.getByRole("combobox", { name: "Message" }).locator("xpath=ancestor::div[contains(@class,'border-t')][1]");
 const composerPanel = (page: Page) => page.locator("[data-route-screen] .border-t.bg-bg-2").last();
 const list = (page: Page) => page.locator("[data-route-screen] .overflow-auto").first();
 
@@ -48,7 +48,7 @@ for (const [label, viewport] of [
       test(`${route} keyboard keeps composer above the fold`, async ({ page }) => {
         await open(page, route);
         await page.setViewportSize({ width: viewport.width, height: Math.round(viewport.height * 0.55) });
-        await page.getByRole("textbox", { name: "Message" }).focus();
+        await page.getByRole("combobox", { name: "Message" }).focus();
         await page.waitForTimeout(300);
         const box = await composer(page).boundingBox();
         const h = viewport.height * 0.55;
@@ -107,7 +107,7 @@ for (const [label, viewport] of [
         for (const route of ["/c/ai-circle/announcements", "/c/ai-circle/guidelines"]) {
           test(`${route} read-only content fills above its footer`, async ({ page }) => {
             await open(page, route);
-            await expect(page.getByRole("textbox", { name: "Message" })).toHaveCount(0);
+            await expect(page.getByRole("combobox", { name: "Message" })).toHaveCount(0);
             const footer = composerPanel(page);
             await expect(footer).toBeVisible();
             const footerBox = await footer.boundingBox();
@@ -123,7 +123,7 @@ for (const [label, viewport] of [
 
     test("/c/ai-circle/announcements read-only fills to bottom", async ({ page }) => {
       await open(page, "/c/ai-circle/announcements");
-      await expect(page.getByRole("textbox", { name: "Message" })).toHaveCount(0);
+      await expect(page.getByRole("combobox", { name: "Message" })).toHaveCount(0);
       const headers = page.locator("header:visible");
       await expect(headers).toHaveCount(1);
       const hb = await headers.first().boundingBox();

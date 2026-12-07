@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { ButtonHTMLAttributes, ReactNode, useEffect, useRef, useState } from "react";
 import { UserRound } from "lucide-react";
 import { Badge } from "./badge";
+import { Select } from "./dropdown";
 import { getAvatar, type AvatarReference } from "@square/shared";
 
 export const HEX_POINTS = "26,3 49,16 49,42 26,55 3,42 3,16";
@@ -254,54 +255,15 @@ export function FilterMenu({
   options: string[];
   onChange: (value: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const closeOutside = (event: MouseEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const closeEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", closeOutside);
-    document.addEventListener("keydown", closeEscape);
-    return () => {
-      document.removeEventListener("mousedown", closeOutside);
-      document.removeEventListener("keydown", closeEscape);
-    };
-  }, []);
-
   return (
-    <div ref={root} className="relative">
-      <button
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen(v => !v)}
-        className="flex min-h-10 items-center gap-2 rounded-[12px] border px-3 text-xs text-[var(--text)]"
-      >
-        <RobotGlyph id="filter" size={20} />
-        <span>{value}</span>
-        <span aria-hidden="true" className="text-[10px] text-[var(--muted)]">⌄</span>
-      </button>
-      {open && (
-        <div role="menu" className="absolute left-0 top-[calc(100%+6px)] z-40 w-48 rounded-[12px] border bg-[var(--panel)] p-1">
-          {options.map(option => (
-            <button
-              key={option}
-              type="button"
-              role="menuitem"
-              onClick={() => { onChange(option); setOpen(false); }}
-              className={clsx("flex min-h-10 w-full items-center rounded-[8px] px-3 text-left text-sm", option === value ? "text-[var(--blue)]" : "text-[var(--text)] hover:bg-[var(--raised)]")}
-            >
-              <span className="flex-1">{option}</span>
-              {option === value && <span aria-hidden="true">✓</span>}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <Select
+      aria-label="Community category"
+      value={value}
+      options={options.map((option) => ({ value: option, label: option }))}
+      onChange={onChange}
+      leadingIcon={<RobotGlyph id="filter" size={20} />}
+      className="w-auto rounded-[12px] px-3 text-xs"
+    />
   );
 }
 

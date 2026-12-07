@@ -67,7 +67,7 @@ for (const viewport of [
 
     test("mention autocomplete uses rank usernames while message mentions stay blue chips", async ({ page }) => {
       await page.goto("/c/web3-club/general");
-      const composer = page.getByRole("textbox", { name: "Message" });
+      const composer = page.getByRole("combobox", { name: "Message" });
       await composer.fill("@");
       const options = page.getByRole("listbox", { name: "Mention members" }).locator(".rank-username");
       await expect(options.first()).toBeVisible();

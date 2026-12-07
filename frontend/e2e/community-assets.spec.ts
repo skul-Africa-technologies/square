@@ -10,7 +10,7 @@ const scenarios = [
 ];
 
 test.beforeEach(async ({ page }) => {
-  const response = await page.request.post("/api/session");
+  const response = await page.request.post("/api/session", { data: { userId: "u1" } });
   expect(response.ok()).toBeTruthy();
 });
 

@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { getInitials, type MentionScope, type MentionableMember } from "@square/shared";
 import { api } from "@/lib/api";
 import clsx from "clsx";
 import { Username } from "@/components/ui/Username";
+import { Menu } from "@/components/ui/dropdown";
 
 const USERNAME_CHARS = String.raw`[\p{L}\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F]+(?:-[\p{L}\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F]+)*`;
 const QUERY_CHARS = String.raw`[\p{L}\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F-]*`;
@@ -45,6 +46,7 @@ export function MentionInput({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const listId = `mention-options-${useId().replaceAll(":", "")}`;
   const [caret, setCaret] = useState(0);
   const [open, setOpen] = useState(false);
   const [members, setMembers] = useState<MentionableMember[]>([]);
@@ -166,17 +168,26 @@ export function MentionInput({
 
   return (
     <div className="relative min-w-0 flex-1">
-      {active && (
+      <Menu
+        ariaLabel="Mention members"
+        surfaceRole="listbox"
+        surfaceId={listId}
+        open={isActive}
+        onOpenChange={(next) => { if (!next) setOpen(false); }}
+        trigger={() => null}
+        anchorRef={inputRef}
+        placement="top"
+        focusOnOpen={false}
+        surfaceClassName="mb-2 p-1"
+      >
         <div
           ref={listRef}
-          role="listbox"
-          aria-label="Mention members"
           onScroll={event => {
             const element = event.currentTarget;
             setScrollTop(element.scrollTop);
             if (cursor && !loading && element.scrollTop + element.clientHeight >= element.scrollHeight - 24) void loadPage(cursor);
           }}
-          className="absolute bottom-full left-0 z-50 mb-2 max-h-[280px] w-full overflow-y-auto rounded-xl border border-border bg-bg-2 p-1 shadow-xl md:w-80"
+          className="max-h-[280px] w-full overflow-y-auto"
         >
           <div className="relative" style={{ height: members.length * 44 }}>
             {members.slice(visibleStart, visibleEnd).map((member, offset) => {
@@ -210,7 +221,7 @@ export function MentionInput({
           {loadError && <div className="px-3 py-3 text-center text-sm text-muted">Could not load members. Try again.</div>}
           {!loading && !loadError && members.length === 0 && <div className="px-3 py-4 text-center text-sm text-muted">No members found</div>}
         </div>
-      )}
+      </Menu>
       <input
         ref={inputRef}
         autoFocus={autoFocus}
@@ -234,12 +245,14 @@ export function MentionInput({
           }
         }}
         onKeyDown={onKeyDown}
+        role="combobox"
+        aria-expanded={isActive}
+        aria-controls={isActive ? listId : undefined}
         placeholder={placeholder}
         disabled={disabled}
         className={className}
         aria-label="Message"
         aria-autocomplete="list"
-        aria-expanded={!!active}
       />
     </div>
   );

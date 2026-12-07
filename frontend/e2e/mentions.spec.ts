@@ -53,7 +53,7 @@ test("asset chat jumps to an off-screen mention and opens a paginated picker at 
   await expect(page.getByTestId("mention-jump")).toHaveCount(0);
   await expect(page.locator("#msg-p-long-21")).not.toHaveClass(/outline/, { timeout: 2500 });
 
-  const composer = page.getByRole("textbox", { name: "Message", exact: true });
+  const composer = page.getByRole("combobox", { name: "Message", exact: true });
   await composer.fill("@");
   const picker = page.getByRole("listbox", { name: "Mention members" });
   await expect(picker.getByRole("option")).toHaveCount(8);

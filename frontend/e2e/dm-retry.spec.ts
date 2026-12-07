@@ -58,7 +58,7 @@ test.describe("DM failed-message retry", () => {
       });
 
       await page.goto("/dm/dm1");
-      await page.getByRole("textbox", { name: "Message" }).fill("retry this message");
+      await page.getByRole("combobox", { name: "Message" }).fill("retry this message");
       await page.getByRole("button", { name: "Send message" }).click();
       await firstPostStarted;
       await expect(page.getByText("Sending…")).toBeVisible();

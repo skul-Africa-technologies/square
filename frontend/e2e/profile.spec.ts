@@ -101,7 +101,7 @@ test.describe("profile redesign — mobile 360x740", () => {
     await page.getByRole("button", { name: /Message/ }).first().click();
     await expect(page).toHaveURL(/\/dm\/dm1\?focus=1$/);
     await expect(page.getByText("#tunde-ade").first()).toBeVisible();
-    await expect(page.getByRole("textbox", { name: "Message" })).toBeFocused();
+    await expect(page.getByRole("combobox", { name: "Message" })).toBeFocused();
   });
 
   test("a community member-list Message action starts the selected member's DM", async ({ page }) => {

@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { validateUpload } from "@/lib/upload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/dropdown";
 
 const CATEGORIES = ["Web3", "Web2", "Design", "AI", "Robotics", "Writing", "Other"];
 
@@ -77,9 +78,13 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
             <label className="block text-[11px] font-medium text-muted uppercase tracking-wider mb-1">
               Interest category
             </label>
-            <select value={category} onChange={e => setCategory(e.target.value)} className="mt-1 w-full rounded-lg border bg-bg-2 px-3.5 py-3 text-sm text-text focus:border-blue-strong focus:outline-none appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22currentColor%22 stroke-width=%222%22><path d=%22M19 9l-5 5-5-5%22/></svg>')] bg-no-repeat bg-right-[10px] bg-center-y">
-              {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
+            <Select
+              aria-label="Interest category"
+              value={category}
+              options={CATEGORIES.map(c => ({ value: c, label: c }))}
+              onChange={setCategory}
+              className="mt-1 min-h-[46px] py-3"
+            />
             <label className="block text-[11px] font-medium text-muted uppercase tracking-wider mb-1">
               Banner <span className="text-muted/60 font-normal ml-1">(optional, 5 MB max)</span>
             </label>
@@ -120,9 +125,13 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
             </label>
             <label className="block text-xs text-muted">
               Interest category
-              <select value={category} onChange={e => setCategory(e.target.value)} className="mt-1 w-full rounded-lg border bg-bg-2 px-3 py-2.5 text-sm text-text focus:border-blue-strong focus:outline-none">
-                {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
+              <Select
+                aria-label="Interest category"
+                value={category}
+                options={CATEGORIES.map(c => ({ value: c, label: c }))}
+                onChange={setCategory}
+                className="mt-1"
+              />
             </label>
             <label className="block text-xs text-muted">
               Banner <span className="text-muted/70">(optional, 5 MB max)</span>
