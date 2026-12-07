@@ -2347,6 +2347,12 @@ export interface components {
             /** Format: uri */
             url?: string;
         };
+        clientErrorReportRequestSchema: {
+            buildId: string;
+            message: string;
+            route: string;
+            userAgent: string;
+        };
         clientVersionSchema: {
             latestVersion: string;
             minClientVersion: string;
@@ -2356,6 +2362,63 @@ export interface components {
         communityNotificationSchema: "all" | "mentions" | "muted";
         deleteAccountSchema: {
             username: string;
+        };
+        discoverPersonSchema: {
+            avatar?: {
+                id: string;
+                /** Format: uri */
+                url?: string;
+            };
+            /** @default false */
+            canMessage: boolean;
+            displayName?: string;
+            id: string;
+            /** @default [] */
+            interests: string[];
+            rank?: string;
+            schoolName?: string;
+            /** @default 0 */
+            sharedCommunities: number;
+            /** @default [] */
+            sharedInterests: string[];
+            username: string;
+        } & {
+            [key: string]: unknown;
+        };
+        discoverResponseSchema: {
+            sections: (({
+                /** @constant */
+                id: "peopleYouMayKnow";
+                items: ({
+                    avatar?: {
+                        id: string;
+                        /** Format: uri */
+                        url?: string;
+                    };
+                    /** @default false */
+                    canMessage: boolean;
+                    displayName?: string;
+                    id: string;
+                    /** @default [] */
+                    interests: string[];
+                    rank?: string;
+                    schoolName?: string;
+                    /** @default 0 */
+                    sharedCommunities: number;
+                    /** @default [] */
+                    sharedInterests: string[];
+                    username: string;
+                } & {
+                    [key: string]: unknown;
+                })[];
+            } & {
+                [key: string]: unknown;
+            }) | ({
+                id: string;
+                items: unknown[];
+            } & {
+                [key: string]: unknown;
+            }))[];
         };
         dmConversationSchema: {
             id: string;
@@ -5003,7 +5066,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["discoverResponseSchema"];
+                };
             };
             /** @description Error response */
             default: {

@@ -833,6 +833,37 @@
         ],
         "type": "object"
       },
+      "clientErrorReportRequestSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "buildId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "route": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "userAgent": {
+            "maxLength": 512,
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "route",
+          "buildId",
+          "userAgent"
+        ],
+        "type": "object"
+      },
       "clientVersionSchema": {
         "additionalProperties": false,
         "properties": {
@@ -872,6 +903,216 @@
         },
         "required": [
           "username"
+        ],
+        "type": "object"
+      },
+      "discoverPersonSchema": {
+        "additionalProperties": {},
+        "properties": {
+          "avatar": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "url": {
+                "format": "uri",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "type": "object"
+          },
+          "canMessage": {
+            "default": false,
+            "type": "boolean"
+          },
+          "displayName": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "interests": {
+            "default": [],
+            "items": {
+              "maxLength": 64,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "rank": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "schoolName": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "sharedCommunities": {
+            "default": 0,
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sharedInterests": {
+            "default": [],
+            "items": {
+              "maxLength": 64,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "username": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "sharedCommunities",
+          "sharedInterests",
+          "interests",
+          "canMessage"
+        ],
+        "type": "object"
+      },
+      "discoverResponseSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "sections": {
+            "items": {
+              "anyOf": [
+                {
+                  "additionalProperties": {},
+                  "properties": {
+                    "id": {
+                      "const": "peopleYouMayKnow",
+                      "type": "string"
+                    },
+                    "items": {
+                      "items": {
+                        "additionalProperties": {},
+                        "properties": {
+                          "avatar": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "maxLength": 128,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "url": {
+                                "format": "uri",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ],
+                            "type": "object"
+                          },
+                          "canMessage": {
+                            "default": false,
+                            "type": "boolean"
+                          },
+                          "displayName": {
+                            "maxLength": 100,
+                            "type": "string"
+                          },
+                          "id": {
+                            "maxLength": 128,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "interests": {
+                            "default": [],
+                            "items": {
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "rank": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "schoolName": {
+                            "maxLength": 200,
+                            "type": "string"
+                          },
+                          "sharedCommunities": {
+                            "default": 0,
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "sharedInterests": {
+                            "default": [],
+                            "items": {
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "username": {
+                            "maxLength": 64,
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "username",
+                          "sharedCommunities",
+                          "sharedInterests",
+                          "interests",
+                          "canMessage"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "items"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": {},
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "items": {},
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "sections"
         ],
         "type": "object"
       },
@@ -7106,6 +7347,13 @@
         "parameters": [],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/discoverResponseSchema"
+                }
+              }
+            },
             "description": "Successful response"
           },
           "default": {

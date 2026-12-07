@@ -425,6 +425,35 @@ export const newSchoolPageSchema = z.object({
   nextCursor: cursorSchema.nullable(),
   hasMore: z.boolean(),
 }).strict();
+export const discoverPersonSchema = z.object({
+  id: idSchema,
+  username: z.string().min(1).max(64),
+  rank: z.string().min(1).optional(),
+  displayName: z.string().max(100).optional(),
+  avatar: avatarReferenceSchema.optional(),
+  schoolName: z.string().max(200).optional(),
+  sharedCommunities: z.number().int().nonnegative().default(0),
+  sharedInterests: z.array(z.string().max(64)).default([]),
+  interests: z.array(z.string().max(64)).default([]),
+  canMessage: z.boolean().default(false),
+}).passthrough();
+const discoverPeopleSectionSchema = z.object({
+  id: z.literal("peopleYouMayKnow"),
+  items: z.array(discoverPersonSchema),
+}).passthrough();
+const discoverGenericSectionSchema = z.object({
+  id: z.string(),
+  items: z.array(z.unknown()),
+}).passthrough();
+export const discoverResponseSchema = z.object({
+  sections: z.array(z.union([discoverPeopleSectionSchema, discoverGenericSectionSchema])),
+}).strict();
+export const clientErrorReportRequestSchema = z.object({
+  message: z.string().trim().min(1).max(1_000),
+  route: z.string().trim().min(1).max(256),
+  buildId: z.string().trim().min(1).max(128),
+  userAgent: z.string().max(512),
+}).strict();
 export const dmMessagesPageSchema = z
   .object({
     items: z.array(dmMessageSchema),

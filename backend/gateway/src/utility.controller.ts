@@ -1,12 +1,14 @@
-import { createHmac, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { Body, Controller, Delete, Get, Inject, Optional, Param, Patch, Post, Put, Query, Req, Res } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import type { FastifyReply } from "fastify";
 import type { AuthenticatedUser, BackendConfig } from "@square/kernel";
-import { ApiException, DatabaseService, RedisRateLimiter, RedisService } from "@square/kernel";
+import { ApiException, DatabaseService, Public, RedisRateLimiter, RedisService } from "@square/kernel";
 import { z } from "zod";
 import {
   apiOkResponseSchema,
+  clientErrorReportRequestSchema,
+  discoverResponseSchema,
   feedbackRequestSchema,
   mentionRecordSchema,
   mentionSeenRequestSchema,
@@ -63,6 +65,31 @@ function boundedLimit(value: string | undefined, defaultValue: number): number {
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return defaultValue;
   return Math.max(1, Math.min(20, Math.floor(parsed)));
+}
+
+function sanitizeClientErrorMessage(value: string): string {
+  return value
+    .replace(/https?:\/\/\S+/gi, "[url]")
+    .replace(/\b[\w.%+-]+@[\w.-]+\.[A-Z]{2,}\b/gi, "[email]")
+    .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/gi, "[id]")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .trim()
+    .slice(0, 1_000);
+}
+
+function sanitizeClientErrorRoute(value: string): string {
+  const segments = value.split(/[?#]/, 1)[0].split("/").filter(Boolean);
+  if (segments.length === 0) return "/";
+  const staticTopLevel = new Set([
+    "home", "login", "signup", "messages", "inbox", "explore", "search",
+    "settings", "dm", "c", "u", "install",
+  ]);
+  return `/${segments.map((segment, index) => {
+    if (index === 0 && staticTopLevel.has(segment)) return segment;
+    if (segments[0] === "settings" && index === 1 &&
+      ["profile", "account", "notifications"].includes(segment)) return segment;
+    return ":id";
+  }).join("/")}`;
 }
 
 @Controller()
@@ -490,7 +517,7 @@ export class UtilityController {
     );
     const ranks = await this.ranks.load(birthdays.rows.map((row) => String(row.id)));
     const people = await this.suggestedPeople(request.user!.id, 5);
-    return {
+    return discoverResponseSchema.parse({
       sections: [
         {
           id: "birthdays",
@@ -498,7 +525,31 @@ export class UtilityController {
         },
         { id: "peopleYouMayKnow", items: people.map((person) => ({ ...person, canMessage: true })) },
       ],
-    };
+    });
+  }
+
+  @Post("client-errors")
+  @Public()
+  async clientError(@Req() request: UtilityRequest, @Body() body: unknown) {
+    const input = clientErrorReportRequestSchema.parse(body);
+    const rateLimitKey = createHash("sha256").update(request.ip || "unknown").digest("hex");
+    const limited = await this.limiter.consume("client-error", rateLimitKey, {
+      limit: 10,
+      windowMs: 60_000,
+    });
+    if (!limited.allowed) {
+      throw new ApiException(429, "rate_limited", "Too many client error reports.", null, Math.ceil(limited.retryAfterMs / 1000));
+    }
+
+    if (Math.random() < 0.25) {
+      console.warn("client.error", JSON.stringify({
+        message: sanitizeClientErrorMessage(input.message),
+        route: sanitizeClientErrorRoute(input.route),
+        buildId: input.buildId,
+        userAgent: input.userAgent.replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 512),
+      }));
+    }
+    return apiOkResponseSchema.parse({ ok: true });
   }
 
   @Get("stream")

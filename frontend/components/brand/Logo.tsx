@@ -14,12 +14,14 @@ function nearestAssetSize(size: number) {
 export function Logo({
   size = 32,
   variant = "auto",
+  fitToBounds = false,
   priority = false,
   alt = "Square",
   className,
 }: {
   size?: number;
   variant?: BrandSeason | "auto";
+  fitToBounds?: boolean;
   priority?: boolean;
   alt?: string;
   className?: string;
@@ -46,7 +48,7 @@ export function Logo({
   const source = `${brand.directory}/logo-${sourceSize}-3x.webp`;
   const { width, height } = brand.logoSize;
   const { left, top, width: sWidth, height: sHeight } = brand.sBounds;
-  const scale = size / sHeight;
+  const scale = size / (fitToBounds ? Math.max(width, height) : sHeight);
   const imageWidth = width * scale;
   const imageHeight = height * scale;
   const imageLeft = size / 2 - (left + sWidth / 2) * scale;

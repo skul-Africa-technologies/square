@@ -202,4 +202,60 @@ describe("UtilityController privacy filters", () => {
     expect(query.mock.calls[0]?.[0]).toContain("users.blocks");
     expect(query.mock.calls[0]?.[1]).toEqual(["viewer-1", 3]);
   });
+
+  it("normalizes omitted discover interest arrays before returning people", async () => {
+    const { controller, query } = utilityController([], { presence: false });
+    query
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 })
+      .mockResolvedValueOnce({
+        rows: [{ id: "member-2", username: "member-two", avatar_id: null, school_name: null }],
+        rowCount: 1,
+      });
+
+    const result = await controller.discover({ user: { id: "viewer-1" } } as never);
+
+    expect(result.sections[1]).toMatchObject({
+      id: "peopleYouMayKnow",
+      items: [{
+        id: "member-2",
+        sharedCommunities: 0,
+        sharedInterests: [],
+        interests: [],
+        canMessage: true,
+      }],
+    });
+  });
+
+  it("samples and sanitizes client error reports without logging identifiers", async () => {
+    const { controller, limiter } = utilityController([]);
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    try {
+      await expect(controller.clientError({
+        ip: "203.0.113.5",
+      } as never, {
+        message: "Failed for person@example.com at https://example.test/a?token=secret",
+        route: "/dm/private-conversation?token=secret",
+        buildId: "1.0.0+build",
+        userAgent: "Test browser",
+      })).resolves.toEqual({ ok: true });
+
+      expect(vi.mocked(limiter.consume)).toHaveBeenCalledWith(
+        "client-error",
+        expect.any(String),
+        { limit: 10, windowMs: 60_000 },
+      );
+      const logged = JSON.parse(String(warning.mock.calls[0]?.[1])) as Record<string, string>;
+      expect(logged).toMatchObject({
+        message: "Failed for [email] at [url]",
+        route: "/dm/:id",
+        buildId: "1.0.0+build",
+        userAgent: "Test browser",
+      });
+      expect(JSON.stringify(logged)).not.toContain("secret");
+    } finally {
+      warning.mockRestore();
+      random.mockRestore();
+    }
+  });
 });

@@ -10,7 +10,8 @@ export function GET(request: NextRequest) {
     requested === "normal" || requested === "christmas"
       ? requested
       : resolveBrandSeason();
-  return NextResponse.json(createBrandManifest(season), {
+  const manifestUrl = new URL("/manifest.webmanifest", request.nextUrl.origin).toString();
+  return NextResponse.json(createBrandManifest(season, manifestUrl), {
     headers: {
       "Cache-Control": "no-cache, no-store, must-revalidate",
       "Content-Type": "application/manifest+json; charset=utf-8",

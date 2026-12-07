@@ -1,6 +1,6 @@
 import { brandForSeason, type BrandSeason } from "./brand-season";
 
-export function createBrandManifest(season: BrandSeason) {
+export function createBrandManifest(season: BrandSeason, manifestUrl?: string) {
   const { icons } = brandForSeason(season);
   return {
     id: "/",
@@ -11,6 +11,12 @@ export function createBrandManifest(season: BrandSeason) {
     scope: "/",
     display: "standalone",
     display_override: ["standalone", "minimal-ui"],
+    ...(manifestUrl
+      ? {
+          related_applications: [{ platform: "webapp", url: manifestUrl }],
+          prefer_related_applications: false,
+        }
+      : {}),
     orientation: "portrait",
     theme_color: "#0B0D0B",
     background_color: "#0B0D0B",

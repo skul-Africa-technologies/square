@@ -114,17 +114,22 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
           aria-label="Home"
           aria-current={isHub ? "page" : undefined}
           data-testid="strip-icon"
-          className="relative flex h-11 w-11 items-center justify-center"
+          className="group relative flex h-11 w-11 items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
         >
-          <span className="relative inline-flex">
-            <HexBadge label="Square home" active={isHub} unread={0} size={ICON_SIZE} />
-            <Logo
-              size={28}
-              priority
-              alt=""
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-            />
-          </span>
+          <Logo
+            size={44}
+            fitToBounds
+            priority
+            alt=""
+            className="strip-home-logo absolute left-1/2 top-1/2 block -translate-x-1/2 -translate-y-1/2 transition-[filter] group-hover:brightness-110 sm:hidden"
+          />
+          <Logo
+            size={48}
+            fitToBounds
+            priority
+            alt=""
+            className="strip-home-logo absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 transition-[filter] group-hover:brightness-110 sm:block"
+          />
         </Link>
 
         <div className="my-2 h-px w-6 shrink-0 bg-border" aria-hidden="true" />

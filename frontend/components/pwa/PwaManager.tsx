@@ -22,11 +22,14 @@ import {
 } from "@/lib/brand-season";
 import brandAssets from "@/lib/brand-assets.generated.json";
 import { reconcileIconVersion, type IconVersionState } from "@/lib/icon-version";
+import { RecoveryErrorScreen } from "@/components/pwa/RecoveryErrorScreen";
+import { reportClientError } from "@/lib/client-error-reporting";
+import { attemptAutomaticRecovery, isRecoverableClientError } from "@/lib/pwa-recovery";
 
 const VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "1.0.0";
 const DEFERRED_KEY = "square:pwa-update-deferred";
 const UPDATED_KEY = "square:pwa-updated-version";
-type IconNoticePlatform = "android" | "ios" | "desktop";
+type IconNoticePlatform = "android" | "desktop";
 
 type PwaContextValue = {
   appVersion: string;
@@ -63,8 +66,6 @@ function isInstalledApp() {
 
 function iconNoticePlatform(): IconNoticePlatform {
   const userAgent = navigator.userAgent;
-  if (/iPad|iPhone|iPod/.test(userAgent) ||
-      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "ios";
   if (/Android/i.test(userAgent) && /Chrome/i.test(userAgent)) return "android";
   return "desktop";
 }
@@ -96,6 +97,7 @@ export function PwaManager({ children }: { children: ReactNode }) {
   const [checking, setChecking] = useState(false);
   const [success, setSuccess] = useState("");
   const [iconNotice, setIconNotice] = useState<IconNoticePlatform | null>(null);
+  const [runtimeError, setRuntimeError] = useState<Error | null>(null);
   const [latestVersion, setLatestVersion] = useState(VERSION.split("+")[0]);
   const [closingCard, setClosingCard] = useState(false);
 
@@ -250,21 +252,42 @@ export function PwaManager({ children }: { children: ReactNode }) {
       }
     };
     const handleRequired = () => setForced(true);
-    const handleChunkError = (event: ErrorEvent | PromiseRejectionEvent) => {
-      const reason = "reason" in event ? event.reason : event.message;
-      const message = reason instanceof Error ? reason.message : String(reason || "");
-      if (/ChunkLoadError|Loading chunk [\d]+ failed|CSS_CHUNK_LOAD_FAILED/i.test(message)) {
-        setWaiting(true);
-        setUpdateError("A newer version is available. Update Square to continue.");
+    const handleClientFailure = (event: ErrorEvent | PromiseRejectionEvent) => {
+      let reason: unknown;
+      if (event.type === "unhandledrejection") {
+        reason = (event as PromiseRejectionEvent).reason;
+      } else {
+        const errorEvent = event as ErrorEvent;
+        if (errorEvent.error) reason = errorEvent.error;
+        else if (/ChunkLoadError|Loading (?:CSS )?chunk .+ failed|CSS_CHUNK_LOAD_FAILED/i.test(errorEvent.message)) {
+          reason = errorEvent.message;
+        } else {
+          return;
+        }
       }
+
+      const error = reason instanceof Error
+        ? reason
+        : new Error(typeof reason === "string" ? reason : "Unhandled client error");
+      reportClientError(error);
+      if (!isRecoverableClientError(error)) {
+        setRuntimeError(error);
+        return;
+      }
+      void attemptAutomaticRecovery(error).then((outcome) => {
+        if (outcome !== "reloading" && outcome !== "in-progress") setRuntimeError(error);
+      }).catch((recoveryError: unknown) => {
+        reportClientError(recoveryError);
+        setRuntimeError(error);
+      });
     };
 
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
     document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("square:client-upgrade-required", handleRequired);
-    window.addEventListener("error", handleChunkError);
-    window.addEventListener("unhandledrejection", handleChunkError);
+    window.addEventListener("error", handleClientFailure);
+    window.addEventListener("unhandledrejection", handleClientFailure);
 
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
       void registerForSeason(activeSeason);
@@ -282,8 +305,8 @@ export function PwaManager({ children }: { children: ReactNode }) {
       window.removeEventListener("offline", handleOffline);
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("square:client-upgrade-required", handleRequired);
-      window.removeEventListener("error", handleChunkError);
-      window.removeEventListener("unhandledrejection", handleChunkError);
+      window.removeEventListener("error", handleClientFailure);
+      window.removeEventListener("unhandledrejection", handleClientFailure);
     };
   }, [readClientVersion]);
 
@@ -368,26 +391,8 @@ export function PwaManager({ children }: { children: ReactNode }) {
             <p className="mt-3 text-sm text-muted">
               {iconNotice === "android"
                 ? "Square has a new app icon. It will refresh on your home screen within a day or two. Want it now? Remove Square from your home screen and install it again."
-                : iconNotice === "ios"
-                  ? "Square has a new app icon. To see it, remove Square from your home screen and add it again (Share, then Add to Home Screen)."
-                  : "Square has a new app icon. It will update automatically soon."}
+                : "Square has a new app icon. It will update automatically soon."}
             </p>
-            {iconNotice === "ios" && (
-              <ol className="mt-4 space-y-3">
-                <li className="flex items-center gap-3 text-sm text-muted">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-blue">1</span>
-                  <span>Open Square in Safari.</span>
-                </li>
-                <li className="flex items-center gap-3 text-sm text-muted">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-blue">2</span>
-                  <span>Tap <strong>Share</strong> in Safari.</span>
-                </li>
-                <li className="flex items-center gap-3 text-sm text-muted">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-blue">3</span>
-                  <span>Tap <strong>Add to Home Screen</strong>, then confirm <strong>Add</strong>.</span>
-                </li>
-              </ol>
-            )}
             <button
               type="button"
               onClick={() => setIconNotice(null)}
@@ -401,6 +406,7 @@ export function PwaManager({ children }: { children: ReactNode }) {
       {success && !offline && (
         <div className="pwa-success-toast" role="status" aria-live="polite">{success}</div>
       )}
+      {runtimeError && <RecoveryErrorScreen error={runtimeError} />}
       {checking && !waiting && !forced && (
         <span className="sr-only" role="status">
           <RefreshCw aria-hidden="true" /> Checking for updates

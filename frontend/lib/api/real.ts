@@ -57,6 +57,7 @@ import {
   newSchoolQuerySchema,
   feedbackRequestSchema,
   communityNotificationSchema,
+  discoverResponseSchema,
   setAvatarRequestSchema,
   setAvatarResponseSchema,
 } from '@square/shared';
@@ -790,7 +791,7 @@ export const realApi: ApiClient = {
     req(`/dm/conversations/${conversationId}`, { method: 'DELETE' }),
 
   // PROPOSED: not in backend doc
-  discover: () => req('/discover'),
+  discover: async () => discoverResponseSchema.parse(await req<unknown>('/discover')),
   // PROPOSED: not in backend doc
   dismissPerson: async (id) =>
     apiOkResponseSchema.parse(

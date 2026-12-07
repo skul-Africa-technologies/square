@@ -9,134 +9,242 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Download, Plus, Share, X } from "lucide-react";
-
-const DISMISSED_KEY = "square:pwa-install-dismissed-until";
-const DISMISS_DURATION = 7 * 24 * 60 * 60 * 1000;
-
-type BeforeInstallPromptEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
-};
-
-type InstallWindow = Window & {
-  __squareInstallPrompt?: BeforeInstallPromptEvent | null;
-};
+import { Download, X } from "lucide-react";
+import {
+  clearPendingInstallPrompt,
+  getPendingInstallPrompt,
+} from "@/lib/install-prompt";
+import {
+  resolveInstallButtonState,
+  userAgentFamily,
+  type InstallButtonState,
+} from "@/lib/install-state";
 
 type InstallContextValue = {
-  canInstall: boolean;
-  isInstalled: boolean;
-  isIos: boolean;
+  buttonState: InstallButtonState;
   promptInstall: () => Promise<void>;
   dismissInstructions: () => void;
 };
 
+type InstalledRelatedAppsNavigator = Navigator & {
+  getInstalledRelatedApps?: () => Promise<unknown[]>;
+};
+
+type PwaDebugInfo = {
+  userAgentFamily: string;
+  standalone: boolean;
+  eventCaptured: boolean;
+  installedRelatedApps: "yes" | "no" | "unavailable" | "error";
+  manifestUrl: string;
+  manifestFetched: string;
+  firstInstallabilityProblem: string;
+};
+
 const InstallContext = createContext<InstallContextValue | null>(null);
 
-function isStandalone() {
-  return window.matchMedia("(display-mode: standalone)").matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
-    document.referrer.startsWith("android-app://");
+function isStandalone(): boolean {
+  return window.matchMedia?.("(display-mode: standalone)").matches ?? false;
 }
 
-function rememberDismissal() {
+async function findInstalledRelatedApp(): Promise<{
+  result: PwaDebugInfo["installedRelatedApps"];
+  error?: string;
+}> {
+  const lookup = (navigator as InstalledRelatedAppsNavigator).getInstalledRelatedApps;
+  if (typeof lookup !== "function") return { result: "unavailable" };
   try {
-    localStorage.setItem(DISMISSED_KEY, String(Date.now() + DISMISS_DURATION));
-  } catch {
-    // Keep the dismissal for the current page lifetime if storage is unavailable.
+    const apps = await lookup.call(navigator);
+    return { result: apps.length > 0 ? "yes" : "no" };
+  } catch (error) {
+    return {
+      result: "error",
+      error: error instanceof Error ? error.message : "The installed-app query failed.",
+    };
   }
 }
 
+async function inspectInstallability(
+  installedRelatedApps: PwaDebugInfo["installedRelatedApps"],
+  relatedAppsError?: string,
+): Promise<PwaDebugInfo> {
+  const uaFamily = userAgentFamily(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
+  const standalone = isStandalone();
+  const eventCaptured = Boolean(getPendingInstallPrompt());
+  const manifestLink = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+  const manifestUrl = manifestLink?.href || "Not linked";
+  let manifestFetched = "No";
+  let firstInstallabilityProblem = relatedAppsError
+    ? `Installed-app lookup failed: ${relatedAppsError}`
+    : "";
+
+  if (manifestLink) {
+    try {
+      const response = await fetch(manifestUrl, { cache: "no-store", redirect: "manual" });
+      manifestFetched = response.ok && !response.redirected
+        ? `Yes (HTTP ${response.status})`
+        : `No (HTTP ${response.status}${response.type === "opaqueredirect" ? ", redirect" : ""})`;
+      if (!response.ok || response.redirected) {
+        firstInstallabilityProblem ||= "The web app manifest did not load directly.";
+      } else {
+        const manifest = await response.json() as {
+          display?: string;
+          id?: string;
+          scope?: string;
+          start_url?: string;
+          icons?: Array<{ sizes?: string; type?: string; purpose?: string }>;
+        };
+        const icons = manifest.icons ?? [];
+        if (manifest.display !== "standalone") {
+          firstInstallabilityProblem ||= "Manifest display is not standalone.";
+        } else if (!manifest.id || !manifest.start_url || !manifest.scope) {
+          firstInstallabilityProblem ||= "The manifest is missing app identity or launch URLs.";
+        } else if (
+          !icons.some((icon) => icon.sizes === "192x192" && icon.type === "image/png" && icon.purpose?.includes("any")) ||
+          !icons.some((icon) => icon.sizes === "512x512" && icon.type === "image/png" && icon.purpose?.includes("any")) ||
+          !icons.some((icon) => icon.sizes === "512x512" && icon.type === "image/png" && icon.purpose?.includes("maskable"))
+        ) {
+          firstInstallabilityProblem ||= "The manifest is missing a required PNG app icon.";
+        }
+      }
+    } catch (error) {
+      manifestFetched = "No (request failed)";
+      firstInstallabilityProblem ||= error instanceof Error
+        ? `The manifest request failed: ${error.message}`
+        : "The manifest request failed.";
+    }
+  } else {
+    firstInstallabilityProblem ||= "No web app manifest link is present.";
+  }
+
+  if (!firstInstallabilityProblem) {
+    const registration = await navigator.serviceWorker?.getRegistration().catch(() => undefined);
+    if (!registration?.active) {
+      firstInstallabilityProblem = "No active service worker is registered.";
+    } else {
+      try {
+        const response = await fetch(registration.active.scriptURL, {
+          cache: "no-store",
+          redirect: "manual",
+        });
+        if (!response.ok || response.redirected) {
+          firstInstallabilityProblem = "The service worker script did not load directly.";
+        } else if (!/\baddEventListener\s*\(\s*["']fetch["']/.test(await response.text())) {
+          firstInstallabilityProblem = "The active service worker has no fetch handler.";
+        }
+      } catch {
+        firstInstallabilityProblem = "The service worker script could not be inspected.";
+      }
+    }
+  }
+
+  return {
+    userAgentFamily: uaFamily,
+    standalone,
+    eventCaptured,
+    installedRelatedApps,
+    manifestUrl,
+    manifestFetched,
+    firstInstallabilityProblem: firstInstallabilityProblem || "The browser has not reported an installability problem.",
+  };
+}
+
 export function InstallProvider({ children }: { children: ReactNode }) {
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState(false);
-  const [isIos, setIsIos] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [userAgent, setUserAgent] = useState("");
+  const [platform, setPlatform] = useState("");
+  const [maxTouchPoints, setMaxTouchPoints] = useState(0);
+  const [standalone, setStandalone] = useState(false);
+  const [installedRelatedApp, setInstalledRelatedApp] = useState(false);
+  const [installedByEvent, setInstalledByEvent] = useState(false);
+  const [promptAvailable, setPromptAvailable] = useState(false);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
   const [installError, setInstallError] = useState("");
+  const [debugEnabled, setDebugEnabled] = useState(false);
+  const [debugInfo, setDebugInfo] = useState<PwaDebugInfo | null>(null);
+
+  const isInstalled = standalone || installedRelatedApp || installedByEvent;
+  const buttonState = ready
+    ? resolveInstallButtonState({
+        userAgent,
+        platform,
+        maxTouchPoints,
+        standalone,
+        installed: isInstalled,
+        promptAvailable,
+      })
+    : "hidden";
 
   useEffect(() => {
-    const ua = navigator.userAgent;
-    const ios = /iPad|iPhone|iPod/.test(ua) ||
-      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    setIsIos(ios);
-    setIsInstalled(isStandalone());
+    const showDebug = new URLSearchParams(window.location.search).get("pwa-debug") === "1";
+    const appleMobileUa = navigator.userAgent;
+    setUserAgent(appleMobileUa);
+    setPlatform(navigator.platform);
+    setMaxTouchPoints(navigator.maxTouchPoints);
+    setStandalone(isStandalone());
+    setPromptAvailable(Boolean(getPendingInstallPrompt()));
+    setDebugEnabled(showDebug);
 
-    try {
-      const dismissedUntil = Number(localStorage.getItem(DISMISSED_KEY) || 0);
-      setDismissed(dismissedUntil > Date.now());
-    } catch {
-      setDismissed(false);
-    }
+    let active = true;
+    void findInstalledRelatedApp().then(({ result, error }) => {
+      if (!active) return;
+      setInstalledRelatedApp(result === "yes");
+      setReady(true);
+      window.__squareInstallProviderReady = true;
+      if (showDebug) {
+        void inspectInstallability(result, error).then((info) => {
+          if (active) setDebugInfo(info);
+        });
+      }
+    });
 
-    const syncPrompt = () => {
-      const event = (window as InstallWindow).__squareInstallPrompt;
-      if (event) setInstallPrompt(event);
+    const updatePrompt = () => setPromptAvailable(Boolean(getPendingInstallPrompt()));
+    const handleAppInstalled = () => {
+      setInstalledByEvent(true);
+      setPromptAvailable(false);
     };
-    const capturePrompt = (event: Event) => {
-      event.preventDefault();
-      const promptEvent = event as BeforeInstallPromptEvent;
-      (window as InstallWindow).__squareInstallPrompt = promptEvent;
-      setInstallPrompt(promptEvent);
-    };
-    const handleInstalled = () => {
-      (window as InstallWindow).__squareInstallPrompt = null;
-      setInstallPrompt(null);
-      setIsInstalled(true);
-    };
-
-    syncPrompt();
-    window.addEventListener("beforeinstallprompt", capturePrompt);
-    window.addEventListener("square:install-prompt-available", syncPrompt);
-    window.addEventListener("appinstalled", handleInstalled);
     const displayMode = window.matchMedia("(display-mode: standalone)");
-    const handleDisplayModeChange = () => {
-      const installed = isStandalone();
-      setIsInstalled(installed);
-      if (installed) setInstallPrompt(null);
-    };
-    displayMode.addEventListener?.("change", handleDisplayModeChange);
+    const updateStandalone = () => setStandalone(isStandalone());
+    window.addEventListener("square:install-prompt-state-change", updatePrompt);
+    window.addEventListener("square:install-prompt-available", updatePrompt);
+    window.addEventListener("appinstalled", handleAppInstalled);
+    displayMode.addEventListener?.("change", updateStandalone);
 
     return () => {
-      window.removeEventListener("beforeinstallprompt", capturePrompt);
-      window.removeEventListener("square:install-prompt-available", syncPrompt);
-      window.removeEventListener("appinstalled", handleInstalled);
-      displayMode.removeEventListener?.("change", handleDisplayModeChange);
+      active = false;
+      window.removeEventListener("square:install-prompt-state-change", updatePrompt);
+      window.removeEventListener("square:install-prompt-available", updatePrompt);
+      window.removeEventListener("appinstalled", handleAppInstalled);
+      displayMode.removeEventListener?.("change", updateStandalone);
     };
   }, []);
 
   const dismissInstructions = useCallback(() => {
-    rememberDismissal();
-    setDismissed(true);
     setInstructionsOpen(false);
   }, []);
 
   const promptInstall = useCallback(async () => {
     setInstallError("");
-    if (installPrompt) {
-      try {
-        await installPrompt.prompt();
-        const choice = await installPrompt.userChoice;
-        (window as InstallWindow).__squareInstallPrompt = null;
-        setInstallPrompt(null);
-        if (choice.outcome === "accepted") {
-          setIsInstalled(true);
-        } else {
-          rememberDismissal();
-          setDismissed(true);
-        }
-      } catch {
-        setInstallError("Square could not open the install prompt. Please try again.");
-      }
+    const prompt = getPendingInstallPrompt();
+    if (!prompt) {
+      setInstructionsOpen(true);
       return;
     }
-    if (!isInstalled) setInstructionsOpen(true);
-  }, [installPrompt, isInstalled, isIos]);
+    try {
+      await prompt.prompt();
+      const choice = await prompt.userChoice;
+      clearPendingInstallPrompt();
+      setPromptAvailable(false);
+      if (choice.outcome === "accepted") setInstalledByEvent(true);
+    } catch (error) {
+      setInstallError(error instanceof Error
+        ? error.message
+        : "Square could not open the browser install prompt.");
+    }
+  }, []);
 
-  const canInstall = !isInstalled;
   const value = useMemo(
-    () => ({ canInstall, isInstalled, isIos, promptInstall, dismissInstructions }),
-    [canInstall, isInstalled, isIos, promptInstall, dismissInstructions],
+    () => ({ buttonState, promptInstall, dismissInstructions }),
+    [buttonState, promptInstall, dismissInstructions],
   );
 
   return (
@@ -166,21 +274,9 @@ export function InstallProvider({ children }: { children: ReactNode }) {
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-            <p className="mb-4 text-sm text-muted">Open this page in Safari to add Square to your Home Screen.</p>
-            <ol className="space-y-3">
-              <li className="flex items-center gap-3 text-sm text-muted">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-blue">
-                  <Share className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span>Tap <strong>Share</strong> in Safari.</span>
-              </li>
-              <li className="flex items-center gap-3 text-sm text-muted">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-blue">
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span>Tap <strong>Add to Home Screen</strong>, then confirm <strong>Add</strong>.</span>
-              </li>
-            </ol>
+            <p className="text-sm text-muted">
+              Open the browser menu (three dots) and tap Install app or Add to Home screen.
+            </p>
             <button
               type="button"
               onClick={dismissInstructions}
@@ -199,6 +295,20 @@ export function InstallProvider({ children }: { children: ReactNode }) {
           {installError}
         </div>
       )}
+      {debugEnabled && (
+        <aside className="fixed left-2 top-2 z-[200] max-h-[45vh] max-w-[min(94vw,560px)] overflow-auto rounded-lg border border-border bg-bg-2 p-3 font-mono text-xs text-text shadow-xl">
+          <strong>PWA debug</strong>
+          <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1">
+            <dt>User agent</dt><dd>{debugInfo?.userAgentFamily ?? "Checking..."}</dd>
+            <dt>Standalone</dt><dd>{standalone ? "yes" : "no"}</dd>
+            <dt>Event captured</dt><dd>{promptAvailable ? "yes" : "no"}</dd>
+            <dt>Installed (related apps)</dt><dd>{debugInfo?.installedRelatedApps ?? "Checking..."}</dd>
+            <dt>Manifest URL</dt><dd className="break-all">{debugInfo?.manifestUrl ?? "Checking..."}</dd>
+            <dt>Manifest fetched</dt><dd>{debugInfo?.manifestFetched ?? "Checking..."}</dd>
+            <dt>First installability problem</dt><dd>{debugInfo?.firstInstallabilityProblem ?? "Checking..."}</dd>
+          </dl>
+        </aside>
+      )}
     </InstallContext.Provider>
   );
 }
@@ -216,8 +326,9 @@ export function InstallButton({
   variant?: "login" | "menu";
   onActivate?: () => void;
 }) {
-  const { canInstall, isIos, promptInstall } = useInstall();
-  if (!canInstall) return null;
+  const { buttonState, promptInstall } = useInstall();
+  // iOS install instructions are intentionally disabled for now so they can be added back later.
+  if (buttonState === "hidden") return null;
 
   const buttonClass = variant === "login"
     ? "install-square-button flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg border border-[#303A2D] bg-[#101410] px-4 text-sm font-medium text-[#F5F7F2] hover:bg-[#1a1f17]"
@@ -227,7 +338,6 @@ export function InstallButton({
     <button
       type="button"
       role={variant === "menu" ? "menuitem" : undefined}
-      aria-haspopup={isIos ? "dialog" : undefined}
       onClick={() => {
         void promptInstall();
         onActivate?.();

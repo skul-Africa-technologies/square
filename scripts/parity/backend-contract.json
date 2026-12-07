@@ -3287,6 +3287,224 @@
       },
       "additionalProperties": false
     },
+    "discoverPersonSchema": {
+      "type": "object",
+      "properties": {
+        "avatar": {
+          "type": "optional",
+          "inner": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "url": {
+                "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "canMessage": {
+          "type": "default",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "displayName": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "interests": {
+          "type": "default",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "rank": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "schoolName": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "sharedCommunities": {
+          "type": "default",
+          "inner": {
+            "type": "number"
+          }
+        },
+        "sharedInterests": {
+          "type": "default",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "discoverResponseSchema": {
+      "type": "object",
+      "properties": {
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "union",
+            "options": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "literal",
+                    "values": [
+                      "peopleYouMayKnow"
+                    ]
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "avatar": {
+                          "type": "optional",
+                          "inner": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "optional",
+                                "inner": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        },
+                        "canMessage": {
+                          "type": "default",
+                          "inner": {
+                            "type": "boolean"
+                          }
+                        },
+                        "displayName": {
+                          "type": "optional",
+                          "inner": {
+                            "type": "string"
+                          }
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "interests": {
+                          "type": "default",
+                          "inner": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "rank": {
+                          "type": "optional",
+                          "inner": {
+                            "type": "string"
+                          }
+                        },
+                        "schoolName": {
+                          "type": "optional",
+                          "inner": {
+                            "type": "string"
+                          }
+                        },
+                        "sharedCommunities": {
+                          "type": "default",
+                          "inner": {
+                            "type": "number"
+                          }
+                        },
+                        "sharedInterests": {
+                          "type": "default",
+                          "inner": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "username": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": true
+                    }
+                  }
+                },
+                "additionalProperties": true
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "unknown"
+                    }
+                  }
+                },
+                "additionalProperties": true
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "clientErrorReportRequestSchema": {
+      "type": "object",
+      "properties": {
+        "buildId": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "route": {
+          "type": "string"
+        },
+        "userAgent": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
     "dmMessagesPageSchema": {
       "type": "object",
       "properties": {
@@ -10587,7 +10805,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:117"
+      "source": "backend/gateway/src/utility.controller.ts:144"
     },
     {
       "method": "PATCH",
@@ -10658,7 +10876,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:128"
+      "source": "backend/gateway/src/utility.controller.ts:155"
     },
     {
       "method": "POST",
@@ -10725,7 +10943,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:141"
+      "source": "backend/gateway/src/utility.controller.ts:168"
     },
     {
       "method": "GET",
@@ -10767,7 +10985,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:163"
+      "source": "backend/gateway/src/utility.controller.ts:190"
     },
     {
       "method": "POST",
@@ -10830,7 +11048,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:180"
+      "source": "backend/gateway/src/utility.controller.ts:207"
     },
     {
       "method": "PATCH",
@@ -10882,7 +11100,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:191"
+      "source": "backend/gateway/src/utility.controller.ts:218"
     },
     {
       "method": "GET",
@@ -10936,7 +11154,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:202"
+      "source": "backend/gateway/src/utility.controller.ts:229"
     },
     {
       "method": "POST",
@@ -11006,7 +11224,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:224"
+      "source": "backend/gateway/src/utility.controller.ts:251"
     },
     {
       "method": "GET",
@@ -11103,7 +11321,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:242"
+      "source": "backend/gateway/src/utility.controller.ts:269"
     },
     {
       "method": "GET",
@@ -11146,7 +11364,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:338"
+      "source": "backend/gateway/src/utility.controller.ts:365"
     },
     {
       "method": "GET",
@@ -11221,7 +11439,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:347"
+      "source": "backend/gateway/src/utility.controller.ts:374"
     },
     {
       "method": "GET",
@@ -11283,7 +11501,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:439"
+      "source": "backend/gateway/src/utility.controller.ts:466"
     },
     {
       "method": "GET",
@@ -11308,14 +11526,24 @@
         }
       ],
       "requestSchemas": [],
-      "responseSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "discoverResponseSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{\n      sections: [\n        {\n          id: \"birthdays\",\n          items: birthdays.rows.map((row) => ({ id: row.id, username: row.username, rank: ranks.get(String(row.id)) ?? \"nobis\", displayName: row.display_name, avatar: avatarReferenceForId(row.avatar_id) })),\n        },\n        { id: \"peopleYouMayKnow\", items: people.map((person) => ({ ...person, canMessage: true })) },\n      ],\n    }",
+          "fields": [
+            "sections"
+          ]
+        }
+      ],
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
       "inlineAuthorizationPresent": true,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:476"
+      "source": "backend/gateway/src/utility.controller.ts:503"
     },
     {
       "method": "GET",
@@ -11356,7 +11584,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:504"
+      "source": "backend/gateway/src/utility.controller.ts:555"
     },
     {
       "method": "PUT",
@@ -11408,7 +11636,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:529"
+      "source": "backend/gateway/src/utility.controller.ts:580"
     },
     {
       "method": "DELETE",
@@ -11460,7 +11688,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:537"
+      "source": "backend/gateway/src/utility.controller.ts:588"
     },
     {
       "method": "POST",
@@ -11503,7 +11731,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:544"
+      "source": "backend/gateway/src/utility.controller.ts:595"
     }
   ]
 }

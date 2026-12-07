@@ -30,6 +30,7 @@ test("the linked manifest and declared icons are served", async ({ page }) => {
     start_url: string;
     scope: string;
     display: string;
+    related_applications: Array<{ platform: string; url: string }>;
     icons: Array<{ src: string; sizes: string; type: string; purpose: string }>;
   };
   expect(manifest).toMatchObject({
@@ -39,6 +40,10 @@ test("the linked manifest and declared icons are served", async ({ page }) => {
     start_url: "/home",
     scope: "/",
     display: "standalone",
+    related_applications: [{
+      platform: "webapp",
+      url: `${new URL(page.url()).origin}/manifest.webmanifest`,
+    }],
   });
   expect(manifest.icons.map(({ purpose }) => purpose)).toEqual(["any", "any", "maskable", "monochrome"]);
   expect(manifest.icons.map(({ sizes }) => sizes)).toEqual(["192x192", "512x512", "512x512", "512x512"]);
@@ -57,12 +62,18 @@ test("the linked manifest and declared icons are served", async ({ page }) => {
   const christmas = await christmasResponse.json() as typeof manifest;
   expect(christmasResponse.ok()).toBe(true);
   expect(christmas).toMatchObject({ id: manifest.id, start_url: manifest.start_url, scope: manifest.scope });
+  expect(christmas.related_applications).toEqual(manifest.related_applications);
   expect(christmas.icons.map(({ src }) => src)).not.toEqual(manifest.icons.map(({ src }) => src));
   for (const icon of christmas.icons) {
     const iconResponse = await page.request.get(icon.src);
     expect(iconResponse.status()).toBe(200);
     expect(iconResponse.headers()["content-type"]).toContain(icon.type);
   }
+
+  const serviceWorker = await page.request.get("/sw.js", { maxRedirects: 0 });
+  expect(serviceWorker.status()).toBe(200);
+  expect(serviceWorker.headers()["content-type"]).toContain("application/javascript");
+  expect(await serviceWorker.text()).toContain('addEventListener("fetch"');
 });
 
 test("an installed user sees a changed icon notice once", async ({ page }) => {
@@ -94,7 +105,7 @@ test("an installed user sees a changed icon notice once", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "Square has a new app icon" })).toHaveCount(0);
 });
 
-test("iOS icon notice includes the three install steps", async ({ page }) => {
+test("the icon notice has no Apple-specific install instructions", async ({ page }) => {
   await page.context().addInitScript(() => {
     localStorage.setItem("square:icon-version", JSON.stringify({
       season: "normal",
@@ -103,16 +114,14 @@ test("iOS icon notice includes the three install steps", async ({ page }) => {
     }));
     Object.defineProperty(navigator, "userAgent", {
       configurable: true,
-      get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1",
+      get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)",
     });
     Object.defineProperty(navigator, "standalone", { configurable: true, value: true });
   });
   await page.goto("/login");
   const notice = page.getByRole("dialog", { name: "Square has a new app icon" });
-  await expect(notice).toContainText("remove Square from your home screen and add it again");
-  await expect(notice.locator("ol li")).toHaveCount(3);
-  await expect(notice).toContainText("Share");
-  await expect(notice).toContainText("Add to Home Screen");
+  await expect(notice).toContainText("It will update automatically soon.");
+  await expect(notice).not.toContainText(/Safari|Share|Add to Home Screen/i);
 });
 
 test("browser tabs do not receive installed-icon notices", async ({ page }) => {
@@ -127,48 +136,23 @@ test("browser tabs do not receive installed-icon notices", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "Square has a new app icon" })).toHaveCount(0);
 });
 
-test("login and signup expose an install button that invokes the browser prompt", async ({ page }) => {
-  for (const route of ["/login", "/signup"]) {
-    await page.goto(route);
-    await page.evaluate(() => {
-      localStorage.removeItem("square:pwa-installed");
-      localStorage.removeItem("square:pwa-install-dismissed-until");
-    });
-    await page.reload();
-    await page.evaluate(() => {
-      const event = new Event("beforeinstallprompt", { cancelable: true }) as Event & {
-        prompt: () => Promise<void>;
-        userChoice: Promise<{ outcome: "accepted"; platform: string }>;
-      };
-      event.prompt = async () => {};
-      event.userChoice = Promise.resolve({ outcome: "accepted", platform: "web" });
-      window.dispatchEvent(event);
-    });
-    const installButton = page.getByRole("button", { name: "Install Square" });
-    await expect(installButton).toBeVisible();
-    await installButton.click();
-    await expect(installButton).toBeHidden();
-  }
-});
-
-test("iOS login opens the Safari home-screen instructions", async ({ page }) => {
+test("the install button is hidden for iPhone, iPad, and touch-enabled iPadOS", async ({ page }) => {
   await page.context().addInitScript(() => {
     Object.defineProperty(navigator, "userAgent", {
       configurable: true,
-      get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1",
+      get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)",
     });
     Object.defineProperty(navigator, "platform", { configurable: true, get: () => "iPhone" });
   });
-  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/login");
-  await page.getByRole("button", { name: "Install Square" }).click();
-  const dialog = page.getByRole("dialog", { name: "Install Square" });
-  await expect(dialog).toContainText("Open this page in Safari");
-  await expect(dialog).toContainText("Add to Home Screen");
-  await expect(dialog).toContainText("Tap Add");
+  await page.waitForFunction(() =>
+    (window as Window & { __squareInstallProviderReady?: boolean }).__squareInstallProviderReady
+  );
+  await expect(page.getByRole("button", { name: "Install Square" })).toHaveCount(0);
+  await expect(page.getByText(/Safari|Add to Home Screen/i)).toHaveCount(0);
 });
 
-test("Android login invokes the native install prompt", async ({ page }) => {
+test("a captured install event invokes the native prompt without opening a sheet", async ({ page }) => {
   await page.context().addInitScript(() => {
     Object.defineProperty(navigator, "userAgent", {
       configurable: true,
@@ -185,12 +169,16 @@ test("Android login invokes the native install prompt", async ({ page }) => {
       prompt: () => Promise<void>;
       userChoice: Promise<{ outcome: "accepted"; platform: string }>;
     };
+    (window as Window & { installPromptCalled?: boolean }).installPromptCalled = false;
     event.prompt = async () => {
       (window as Window & { installPromptCalled?: boolean }).installPromptCalled = true;
     };
     event.userChoice = Promise.resolve({ outcome: "accepted", platform: "web" });
     window.dispatchEvent(event);
   });
+  await page.waitForFunction(() =>
+    (window as Window & { __squareInstallProviderReady?: boolean }).__squareInstallProviderReady
+  );
   await expect.poll(() => page.evaluate(() =>
     Boolean((window as Window & { __squareInstallPrompt?: unknown }).__squareInstallPrompt)
   )).toBe(true);
@@ -202,6 +190,27 @@ test("Android login invokes the native install prompt", async ({ page }) => {
     (window as Window & { installPromptCalled?: boolean }).installPromptCalled
   )).toBe(true);
   await expect(installButton).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Install Square" })).toHaveCount(0);
+});
+
+test("Android without an install event gets the one-line browser-menu guidance", async ({ page }) => {
+  await page.context().addInitScript(() => {
+    Object.defineProperty(navigator, "userAgent", {
+      configurable: true,
+      get: () => "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile",
+    });
+  });
+  await page.goto("/login");
+  await page.waitForFunction(() =>
+    (window as Window & { __squareInstallProviderReady?: boolean }).__squareInstallProviderReady
+  );
+  await page.getByRole("button", { name: "Install Square" }).click();
+  const sheet = page.getByRole("dialog", { name: "Install Square" });
+  await expect(sheet.locator("p")).toHaveText(
+    "Open the browser menu (three dots) and tap Install app or Add to Home screen.",
+  );
+  await expect(sheet).not.toContainText(/Safari/i);
+  await expect(sheet.locator("p")).toHaveCount(1);
 });
 
 test("the mobile account menu includes the install action", async ({ page }) => {
@@ -233,7 +242,7 @@ test("the mobile account menu includes the install action", async ({ page }) => 
   await expect(page.getByRole("menuitem", { name: "Install Square" })).toBeVisible();
 });
 
-test("the install button is not offered in standalone mode", async ({ page }) => {
+test("the install button is hidden in standalone mode", async ({ page }) => {
   await page.context().addInitScript(() => {
     const matchMedia = window.matchMedia.bind(window);
     window.matchMedia = (query: string) => {
@@ -244,9 +253,35 @@ test("the install button is not offered in standalone mode", async ({ page }) =>
       return media;
     };
   });
-  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/login");
+  await page.waitForFunction(() =>
+    (window as Window & { __squareInstallProviderReady?: boolean }).__squareInstallProviderReady
+  );
   await expect(page.getByRole("button", { name: "Install Square" })).toHaveCount(0);
+});
+
+test("the install button is hidden when a related app is installed", async ({ page }) => {
+  await page.context().addInitScript(() => {
+    Object.defineProperty(navigator, "getInstalledRelatedApps", {
+      configurable: true,
+      value: async () => [{ platform: "webapp", url: "https://example.test/manifest.webmanifest" }],
+    });
+  });
+  await page.goto("/login");
+  await page.waitForFunction(() =>
+    (window as Window & { __squareInstallProviderReady?: boolean }).__squareInstallProviderReady
+  );
+  await expect(page.getByRole("button", { name: "Install Square" })).toHaveCount(0);
+});
+
+test("the PWA debug query shows install diagnostics", async ({ page }) => {
+  await page.goto("/login?pwa-debug=1");
+  const overlay = page.locator("aside").filter({ hasText: "PWA debug" });
+  await expect(overlay).toBeVisible();
+  await expect(overlay).toContainText("User agent");
+  await expect(overlay).toContainText("Event captured");
+  await expect(overlay).toContainText("/manifest.webmanifest");
+  await expect(overlay).toContainText("Manifest fetched");
 });
 
 test("a minimum-version response opens the non-dismissible required-update screen", async ({ page }) => {
@@ -260,7 +295,9 @@ test("a minimum-version response opens the non-dismissible required-update scree
 
 test("offline events show the retry screen", async ({ page }) => {
   await page.goto("/login");
-  await page.waitForTimeout(150);
+  await page.waitForFunction(() =>
+    (window as Window & { __squareInstallProviderReady?: boolean }).__squareInstallProviderReady
+  );
   await page.evaluate(() => window.dispatchEvent(new Event("offline")));
   await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
@@ -279,7 +316,7 @@ test("unread data does not render notification badges in the left strip", async 
   await expect(strip.locator('svg polygon[stroke="var(--blue)"]')).toHaveCount(0);
 });
 
-test("the strip logo keeps its S centered in the existing home button on mobile and desktop", async ({ page }) => {
+test("the strip logo has no hex container and keeps its center on mobile and desktop", async ({ page }) => {
   const sessionResponse = await page.request.post("/api/session", {
     data: { userId: "nobis" },
   });
@@ -288,7 +325,8 @@ test("the strip logo keeps its S centered in the existing home button on mobile 
     await page.setViewportSize(viewport);
     await page.goto("/home");
     const home = page.locator('.strip-fixed[data-testid="strip"] [aria-label="Home"]');
-    const image = home.locator("img").first();
+    const logo = home.locator(".strip-home-logo:visible");
+    const image = logo.locator("img");
     await expect(image).toBeVisible();
     await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
 
@@ -299,10 +337,37 @@ test("the strip logo keeps its S centered in the existing home button on mobile 
     }
     const brand = imageSrc.includes("/christmas/") ? brandAssets.christmas : brandAssets.normal;
     const imageBox = await image.boundingBox();
-    const hexBox = await home.locator("svg").first().boundingBox();
+    const homeBox = await home.boundingBox();
+    const stripBox = await page.locator('.strip-fixed[data-testid="strip"]').boundingBox();
+    const actualViewport = page.viewportSize()!;
+    expect(stripBox!.width).toBe(viewport.width < 768 ? 56 : 84);
+    expect(homeBox!.width).toBe(44);
+    expect(homeBox!.height).toBe(44);
     const sCenterX = imageBox!.x + imageBox!.width * (brand.sBounds.left + brand.sBounds.width / 2) / brand.logoSize.width;
     const sCenterY = imageBox!.y + imageBox!.height * (brand.sBounds.top + brand.sBounds.height / 2) / brand.logoSize.height;
-    expect(Math.abs(sCenterX - (hexBox!.x + hexBox!.width / 2))).toBeLessThan(1);
-    expect(Math.abs(sCenterY - (hexBox!.y + hexBox!.height / 2))).toBeLessThan(1);
+    expect(Math.abs(sCenterX - (homeBox!.x + homeBox!.width / 2))).toBeLessThan(1);
+    expect(Math.abs(sCenterY - (homeBox!.y + homeBox!.height / 2))).toBeLessThan(1);
+    expect(imageBox!.x).toBeGreaterThanOrEqual(stripBox!.x);
+    expect(imageBox!.x + imageBox!.width).toBeLessThanOrEqual(stripBox!.x + stripBox!.width);
+    expect(imageBox!.y).toBeGreaterThanOrEqual(0);
+    expect(imageBox!.y + imageBox!.height).toBeLessThanOrEqual(actualViewport!.height);
+    await expect(home.locator("svg")).toHaveCount(0);
+
+    const styles = await logo.evaluate((element) => {
+      const link = element.closest("a[aria-label='Home']");
+      const values: Array<{ backgroundColor: string; borderWidth: string }> = [];
+      let current: HTMLElement | null = element as HTMLElement;
+      while (current && link) {
+        const style = getComputedStyle(current);
+        values.push({ backgroundColor: style.backgroundColor, borderWidth: style.borderWidth });
+        if (current === link) break;
+        current = current.parentElement;
+      }
+      return values;
+    });
+    expect(styles.length).toBeGreaterThan(0);
+    expect(styles.every(({ backgroundColor, borderWidth }) =>
+      backgroundColor === "rgba(0, 0, 0, 0)" && Number.parseFloat(borderWidth) === 0
+    )).toBe(true);
   }
 });
