@@ -592,6 +592,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/communities/{id}/media/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Community Image
+         * @description Requires an authenticated cookie session.
+         */
+        post: operations["Platform_uploadCommunityImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/communities/{slug}": {
         parameters: {
             query?: never;
@@ -2183,6 +2203,59 @@ export interface components {
             /** @constant */
             ok: true;
         };
+        /** @enum {string} */
+        assetCategorySchema: "Information" | "Community" | "Resources" | "Build";
+        /** @enum {string} */
+        assetKindSchema: "chat" | "feed" | "rules" | "events" | "list" | "board" | "campaigns";
+        assetPermissionsSchema: {
+            /** @default [] */
+            canPin: ("owner" | "moderator" | "member")[];
+            /** @default [] */
+            canPost: ("owner" | "moderator" | "member")[];
+            /** @default [] */
+            canRead: ("owner" | "moderator" | "member")[];
+        };
+        assetSchema: {
+            catalogKey?: string;
+            /** @enum {string} */
+            category: "Information" | "Community" | "Resources" | "Build";
+            communityId: string;
+            description?: string;
+            /** @default false */
+            hiddenFromMembers: boolean;
+            id: string;
+            /** @default false */
+            isDefault: boolean;
+            /** @enum {string} */
+            kind: "chat" | "feed" | "rules" | "events" | "list" | "board" | "campaigns";
+            lastReadPostId?: string | null;
+            /** @default false */
+            locked: boolean;
+            /** @default 0 */
+            mentions: number;
+            name: string;
+            /** @default 0 */
+            order: number;
+            /**
+             * @default {
+             *       "canPin": [],
+             *       "canPost": [],
+             *       "canRead": []
+             *     }
+             */
+            permissions: {
+                /** @default [] */
+                canPin: ("owner" | "moderator" | "member")[];
+                /** @default [] */
+                canPost: ("owner" | "moderator" | "member")[];
+                /** @default [] */
+                canRead: ("owner" | "moderator" | "member")[];
+            };
+            slug: string;
+            template?: string;
+            /** @default 0 */
+            unreadCount: number;
+        };
         authGoogleCallbackQuerySchema: {
             authuser?: string;
             code?: string;
@@ -2371,6 +2444,7 @@ export interface components {
             buildId: string;
             message: string;
             route: string;
+            stack?: string;
             userAgent: string;
         };
         clientVersionSchema: {
@@ -2378,8 +2452,197 @@ export interface components {
             minClientVersion: string;
         };
         codeSchema: string;
+        communityDetailSchema: {
+            /** @default [] */
+            assets: {
+                catalogKey?: string;
+                /** @enum {string} */
+                category: "Information" | "Community" | "Resources" | "Build";
+                communityId: string;
+                description?: string;
+                /** @default false */
+                hiddenFromMembers: boolean;
+                id: string;
+                /** @default false */
+                isDefault: boolean;
+                /** @enum {string} */
+                kind: "chat" | "feed" | "rules" | "events" | "list" | "board" | "campaigns";
+                lastReadPostId?: string | null;
+                /** @default false */
+                locked: boolean;
+                /** @default 0 */
+                mentions: number;
+                name: string;
+                /** @default 0 */
+                order: number;
+                /**
+                 * @default {
+                 *       "canPin": [],
+                 *       "canPost": [],
+                 *       "canRead": []
+                 *     }
+                 */
+                permissions: {
+                    /** @default [] */
+                    canPin: ("owner" | "moderator" | "member")[];
+                    /** @default [] */
+                    canPost: ("owner" | "moderator" | "member")[];
+                    /** @default [] */
+                    canRead: ("owner" | "moderator" | "member")[];
+                };
+                slug: string;
+                template?: string;
+                /** @default 0 */
+                unreadCount: number;
+            }[];
+            community: {
+                avatar?: string;
+                bannerUrl?: string;
+                /** @default  */
+                blurb: string;
+                /** @default [] */
+                categories: string[];
+                /** @default Community */
+                category: string;
+                /** Format: uri */
+                iconThumbUrl?: string;
+                /** Format: uri */
+                iconUrl?: string;
+                id: string;
+                /** @default true */
+                isPublic: boolean;
+                /** @default false */
+                joined: boolean;
+                /** @default 0 */
+                memberCount: number;
+                /** @default [] */
+                members: {
+                    avatar?: {
+                        id: string;
+                        /** Format: uri */
+                        url?: string;
+                    };
+                    id: string;
+                    /** @enum {string} */
+                    presence?: "online" | "offline";
+                    /** @default nobis */
+                    rank: string;
+                    /** @enum {string} */
+                    role: "owner" | "moderator" | "member";
+                    schoolName?: string;
+                    username: string;
+                }[];
+                /** @default 0 */
+                mentions: number;
+                name: string;
+                /** @default 0 */
+                onlineCount: number;
+                role?: ("owner" | "moderator" | "member") | null;
+                /** @default [] */
+                roles: ("owner" | "moderator" | "member")[];
+                schoolName?: string;
+                slug: string;
+                /** @default [] */
+                tags: string[];
+                /** @default 0 */
+                unreadCount: number;
+            };
+        };
+        communityImageResponseSchema: {
+            /** Format: uri */
+            iconThumbUrl: string;
+            /** Format: uri */
+            iconUrl: string;
+            /** @constant */
+            kind: "icon";
+        } | {
+            /** Format: uri */
+            bannerUrl: string;
+            /** @constant */
+            kind: "banner";
+        };
+        communityMemberSchema: {
+            avatar?: {
+                id: string;
+                /** Format: uri */
+                url?: string;
+            };
+            id: string;
+            /** @enum {string} */
+            presence?: "online" | "offline";
+            /** @default nobis */
+            rank: string;
+            /** @enum {string} */
+            role: "owner" | "moderator" | "member";
+            schoolName?: string;
+            username: string;
+        };
         /** @enum {string} */
         communityNotificationSchema: "all" | "mentions" | "muted";
+        /** @enum {string} */
+        communityRoleSchema: "owner" | "moderator" | "member";
+        communitySchema: {
+            avatar?: string;
+            bannerUrl?: string;
+            /** @default  */
+            blurb: string;
+            /** @default [] */
+            categories: string[];
+            /** @default Community */
+            category: string;
+            /** Format: uri */
+            iconThumbUrl?: string;
+            /** Format: uri */
+            iconUrl?: string;
+            id: string;
+            /** @default true */
+            isPublic: boolean;
+            /** @default false */
+            joined: boolean;
+            /** @default 0 */
+            memberCount: number;
+            /** @default [] */
+            members: {
+                avatar?: {
+                    id: string;
+                    /** Format: uri */
+                    url?: string;
+                };
+                id: string;
+                /** @enum {string} */
+                presence?: "online" | "offline";
+                /** @default nobis */
+                rank: string;
+                /** @enum {string} */
+                role: "owner" | "moderator" | "member";
+                schoolName?: string;
+                username: string;
+            }[];
+            /** @default 0 */
+            mentions: number;
+            name: string;
+            /** @default 0 */
+            onlineCount: number;
+            role?: ("owner" | "moderator" | "member") | null;
+            /** @default [] */
+            roles: ("owner" | "moderator" | "member")[];
+            schoolName?: string;
+            slug: string;
+            /** @default [] */
+            tags: string[];
+            /** @default 0 */
+            unreadCount: number;
+        };
+        createCommunityRequestSchema: {
+            blurb?: string;
+            category?: string;
+            description?: string;
+            isPublic?: boolean;
+            /** @enum {string} */
+            joinPolicy?: "open" | "request" | "invite-only";
+            name: string;
+            schoolName?: string;
+        };
         deleteAccountSchema: {
             username: string;
         };
@@ -3696,7 +3959,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["assetPermissionsSchema"];
+                };
             };
             /** @description Error response */
             default: {
@@ -4274,14 +4539,61 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["createCommunityRequestSchema"];
+            };
+        };
         responses: {
             /** @description Successful response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["communityDetailSchema"];
+                };
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
+    Platform_uploadCommunityImage: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Double-submit CSRF token for writes using the session cookie. */
+                "X-Square-CSRF"?: string;
+            };
+            path: {
+                id: string;
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["communityImageResponseSchema"];
+                };
             };
             /** @description Error response */
             default: {
@@ -4310,7 +4622,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["communityDetailSchema"];
+                };
             };
             /** @description Error response */
             default: {
@@ -4342,7 +4656,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["communityDetailSchema"];
+                };
             };
             /** @description Error response */
             default: {
@@ -4843,7 +5159,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["communityRoleSchema"];
+                };
             };
             /** @description Error response */
             default: {
@@ -6162,7 +6480,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["communitySchema"];
+                };
             };
             /** @description Error response */
             default: {

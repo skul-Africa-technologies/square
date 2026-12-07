@@ -15,6 +15,8 @@ import type {
   Campaign,
   Community,
   CommunityDetail,
+  CommunityImageResponse,
+  CreateCommunityRequest,
   CommunityMembers,
   Conversation,
   DirectMessage,
@@ -117,7 +119,13 @@ export interface ApiClient {
   ): Promise<{ ok: true }>;
 
   // PROPOSED: not in backend doc
-  createCommunity(data: Partial<Community>): Promise<Community>;
+  createCommunity(data: CreateCommunityRequest): Promise<CommunityDetail>;
+  uploadCommunityImage(
+    id: string,
+    kind: 'icon' | 'banner',
+    file: File,
+    onProgress?: (percent: number) => void
+  ): Promise<CommunityImageResponse>;
   // PROPOSED: not in backend doc
   getCommunity(id: string): Promise<CommunityDetail>;
   // PROPOSED: not in backend doc

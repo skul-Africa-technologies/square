@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { UserPanel } from "./UserPanel";
+import { HexBadge } from "@/components/ui/redesign";
 import { UnreadBadge } from "@/components/messages/UnreadBadge";
 import { AddAssetDialog } from "@/features/assets/AddAssetDialog";
 import { AssetRowActions } from "@/features/assets/AssetRowActions";
@@ -67,6 +68,7 @@ export function AppSidebar() {
           <div className="left-panel-header group flex items-start justify-between gap-2 border-b p-4">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
+                <HexBadge label={communityDetail.community.name} initials={communityDetail.community.avatar} imageSrc={communityDetail.community.iconThumbUrl || communityDetail.community.iconUrl} size={28} />
                 <span className="font-heading text-sm font-semibold">{communityDetail.community.name}</span>
                 <button type="button" aria-label="Community menu" title="Community menu" className="rounded p-0.5 text-muted hover:bg-surface hover:text-text">
                   <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />

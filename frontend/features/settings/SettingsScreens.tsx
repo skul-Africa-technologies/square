@@ -816,7 +816,7 @@ export function CommunitiesPage() {
         {(communities || []).map((c, i) => (
           <div key={c.id} className={i ? 'border-t border-[#222c27]' : ''}>
             <div className="flex items-center gap-3 p-3">
-              <HexBadge label={c.name} initials={c.avatar || getInitials(c.name)} size={40} />
+              <HexBadge label={c.name} initials={c.avatar || getInitials(c.name)} imageSrc={c.iconThumbUrl || c.iconUrl} size={40} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-medium">{c.name}</span>
                 <span className="text-muted block text-[13px]">{c.role || 'member'}</span>

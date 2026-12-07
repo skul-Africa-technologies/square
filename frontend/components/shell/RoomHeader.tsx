@@ -26,7 +26,7 @@ export function RoomHeader({
           aria-label="Open communities"
           className="relative flex h-8 w-8 items-center justify-center rounded-full"
         >
-          <HexBadge label={shell.switcherLabel} initials={shell.switcherInitials} unread={0} size={30} />
+          <HexBadge label={shell.switcherLabel} initials={shell.switcherInitials} imageSrc={shell.switcherImageSrc} unread={0} size={30} />
         </button>
       )}
       {shell && (

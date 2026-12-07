@@ -4,8 +4,18 @@ import type {
   authSessionSchema,
   authSignupRequestSchema,
   authSignupResponseSchema,
+  assetCategorySchema,
+  assetKindSchema,
+  assetPermissionsSchema,
+  assetSchema,
   authUserSchema,
   avatarReferenceSchema,
+  communityDetailSchema,
+  communityImageResponseSchema,
+  communityMemberSchema,
+  communityRoleSchema,
+  communitySchema,
+  createCommunityRequestSchema,
   setAvatarRequestSchema,
   setAvatarResponseSchema,
   authVerifyCodeResponseSchema,
@@ -37,9 +47,9 @@ import type {
   uploadSignResponseSchema,
 } from "./schemas";
 
-export type Role = "owner" | "moderator" | "member";
-export type AssetKind = "chat" | "feed" | "rules" | "events" | "list" | "board" | "campaigns";
-export type AssetCategory = "Information" | "Community" | "Resources" | "Build";
+export type Role = z.infer<typeof communityRoleSchema>;
+export type AssetKind = z.infer<typeof assetKindSchema>;
+export type AssetCategory = z.infer<typeof assetCategorySchema>;
 export type PresenceStatus = "online" | "offline";
 
 export type School = z.infer<typeof schoolSchema>;
@@ -59,57 +69,11 @@ export interface PublicUserSummary {
   avatar?: AvatarReference;
 }
 
-export interface Community {
-  id: string;
-  name: string;
-  slug: string;
-  blurb: string;
-  memberCount: number;
-  category: string;
-  schoolName?: string;
-  avatar?: string;
-  bannerUrl?: string;
-  categories?: string[];
-  onlineCount?: number;
-  joined?: boolean;
-  isPublic?: boolean;
-  // PROPOSED: not in backend doc
-  role?: Role | null;
-  unreadCount?: number;
-  // PROPOSED: not in backend doc
-  mentions?: number;
-}
-
-export interface AssetPermissions {
-  canRead: Role[];
-  canPost: Role[];
-  canPin: Role[];
-}
-
-export interface Asset {
-  id: string;
-  communityId: string;
-  name: string;
-  slug: string;
-  description?: string;
-  kind: AssetKind;
-  category: AssetCategory;
-  template?: string;
-  permissions: AssetPermissions;
-  isDefault?: boolean;
-  catalogKey?: string;
-  order: number;
-  // PROPOSED: not in backend doc
-  hiddenFromMembers?: boolean;
-  // PROPOSED: not in backend doc
-  locked?: boolean;
-  // PROPOSED: not in backend doc
-  unreadCount?: number;
-  // PROPOSED: not in backend doc
-  mentions?: number;
-  // PROPOSED: not in backend doc
-  lastReadPostId?: string | null;
-}
+export type Community = z.infer<typeof communitySchema>;
+export type AssetPermissions = z.infer<typeof assetPermissionsSchema>;
+export type Asset = z.infer<typeof assetSchema>;
+export type CommunityImageResponse = z.infer<typeof communityImageResponseSchema>;
+export type CreateCommunityRequest = z.infer<typeof createCommunityRequestSchema>;
 
 // PROPOSED: not in backend doc
 export interface AssetCatalogEntry {
@@ -130,15 +94,7 @@ export interface AssetCategoryGroup {
 }
 
 // PROPOSED: not in backend doc
-export interface CommunityMember {
-  id: string;
-  username: string;
-  rank: string;
-  avatar?: AvatarReference;
-  schoolName?: string;
-  role: Role;
-  presence?: PresenceStatus;
-}
+export type CommunityMember = z.infer<typeof communityMemberSchema>;
 
 // PROPOSED: not in backend doc
 export interface CommunityMembers {
@@ -149,10 +105,7 @@ export interface CommunityMembers {
 }
 
 // PROPOSED: not in backend doc
-export interface CommunityDetail {
-  community: Community;
-  assets: Asset[];
-}
+export type CommunityDetail = z.infer<typeof communityDetailSchema>;
 
 // PROPOSED: not in backend doc
 export interface ReplyPreview {

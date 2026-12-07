@@ -195,6 +195,17 @@ function makeOperation(
       };
     }
   }
+  if (route.method === 'POST' && path === '/v1/communities/{id}/media/{kind}') {
+    operation.requestBody = {
+      required: true,
+      content: Object.fromEntries(
+        ['image/png', 'image/jpeg', 'image/webp'].map((mediaType) => [
+          mediaType,
+          { schema: { type: 'string', format: 'binary' } },
+        ]),
+      ),
+    };
+  }
   if (path === '/v1/stream') {
     operation['x-sse-events'] = route.eventSchemas
       .filter(({ shared }) => shared)

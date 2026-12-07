@@ -226,17 +226,18 @@ describe("UtilityController privacy filters", () => {
     });
   });
 
-  it("samples and sanitizes client error reports without logging identifiers", async () => {
+  it("logs sanitized client error reports with route, stack, and build ID", async () => {
     const { controller, limiter } = utilityController([]);
     const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const random = vi.spyOn(Math, "random").mockReturnValue(0);
     try {
       await expect(controller.clientError({
         ip: "203.0.113.5",
+        id: "request-1",
       } as never, {
         message: "Failed for person@example.com at https://example.test/a?token=secret",
         route: "/dm/private-conversation?token=secret",
         buildId: "1.0.0+build",
+        stack: "Error: person@example.com\n at https://example.test/a?token=secret",
         userAgent: "Test browser",
       })).resolves.toEqual({ ok: true });
 
@@ -250,12 +251,24 @@ describe("UtilityController privacy filters", () => {
         message: "Failed for [email] at [url]",
         route: "/dm/:id",
         buildId: "1.0.0+build",
+        stack: "Error: [email]\n at [url]",
         userAgent: "Test browser",
+        requestId: "request-1",
       });
       expect(JSON.stringify(logged)).not.toContain("secret");
     } finally {
       warning.mockRestore();
-      random.mockRestore();
     }
+  });
+
+  it("rejects client error reports larger than 8 KB", async () => {
+    const { controller } = utilityController([]);
+    await expect(controller.clientError({ ip: "203.0.113.5" } as never, {
+      message: "Error",
+      route: "/home",
+      buildId: "1.0.0",
+      stack: "\u0800".repeat(8_000),
+      userAgent: "Test browser",
+    })).rejects.toMatchObject({ status: 413, code: "request_too_large" });
   });
 });

@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { HexBadge } from "@/components/ui/redesign";
 import { RoomHeader } from "@/components/shell/RoomHeader";
 import { QueryError } from "@/components/ui/query-error";
+import { Empty } from "@/components/ui/empty";
 import clsx from "clsx";
 import { ClientApiError } from "@/lib/api/errors";
 
@@ -50,6 +51,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     data: communityDetail,
     isLoading: commLoading,
     isError: commError,
+    error: communityError,
     refetch: refetchCommunity,
   } = useQuery({
     queryKey: ["community", community],
@@ -239,6 +241,9 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   }
 
   if (commLoading) return <div className="flex h-full items-center justify-center"><Skeleton className="h-8 w-32" /></div>;
+  if (commError && communityError instanceof ClientApiError && (communityError.status === 404 || communityError.code.toLowerCase() === "not_found")) {
+    return <Empty title="Community not found" hint="This community may have been removed or is no longer available." />;
+  }
   if (commError) return <div className="p-4"><QueryError message="Could not load this community." onRetry={() => { void refetchCommunity(); }} /></div>;
   if (!currentAsset) return <div className="flex h-full items-center justify-center p-8 text-center text-muted">Asset not found</div>;
   if (!canRead) return <div className="flex h-full items-center justify-center p-8 text-center text-muted">You don't have permission to view this asset.</div>;
@@ -252,7 +257,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     <div className="flex flex-col h-full min-h-0">
       <div className="md:hidden">
         <RoomHeader
-          avatar={<HexBadge label={communityDetail?.community?.name || community} initials={communityDetail?.community?.avatar || getInitials(communityDetail?.community?.name || community)} size={32} />}
+          avatar={<HexBadge label={communityDetail?.community?.name || community} initials={communityDetail?.community?.avatar || getInitials(communityDetail?.community?.name || community)} imageSrc={communityDetail?.community?.iconThumbUrl || communityDetail?.community?.iconUrl} size={32} />}
           title={`# ${peer}`}
           subtitle={assetDesc || "Online"}
           actions={

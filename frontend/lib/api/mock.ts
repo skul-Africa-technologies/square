@@ -523,8 +523,10 @@ function assetFromCatalog(communityId: string, entry: AssetCatalogEntry, order: 
     isDefault: !!entry.isDefault,
     catalogKey: entry.key,
     order,
-    hiddenFromMembers: entry.hiddenFromMembers,
+    hiddenFromMembers: entry.hiddenFromMembers ?? false,
+    locked: false,
     unreadCount: 0,
+    mentions: 0,
     lastReadPostId: null,
   };
 }
@@ -545,7 +547,7 @@ function allCommunityAssets(communityId: string): Asset[] {
       isDefault: true,
       catalogKey: entry.key,
       order,
-      hiddenFromMembers: entry.hiddenFromMembers,
+      hiddenFromMembers: entry.hiddenFromMembers ?? false,
     };
   });
   const optional = communityAssets
@@ -1210,7 +1212,11 @@ export const mockApi: ApiClient = withTimeout({
       categories: [data.category || 'Web2'],
       schoolName: data.schoolName || currentUser.schoolName || 'FUT Minna',
       avatar: (data.name || 'NC').slice(0, 2).toUpperCase(),
-      bannerUrl: data.bannerUrl,
+      tags: [],
+      roles: [],
+      members: [],
+      unreadCount: 0,
+      mentions: 0,
       joined: true,
       role: 'owner',
       isPublic: true,
@@ -1219,7 +1225,22 @@ export const mockApi: ApiClient = withTimeout({
     communitiesState.push(c);
     memberships[id] = [{ userId: currentUser.id, role: 'owner' }];
     DEFAULT_ASSETS.forEach((entry, i) => assets.push(assetFromCatalog(id, entry, i)));
-    return c;
+    return { community: withCommunityState(c), assets: visibleAssets(id) };
+  },
+  async uploadCommunityImage(id, kind, file) {
+    await delay(120);
+    const community = communityById(id);
+    if (!community) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Community not found' });
+    const url = typeof URL.createObjectURL === 'function'
+      ? URL.createObjectURL(file)
+      : '/mock/community-image.webp';
+    if (kind === 'icon') {
+      community.iconUrl = url;
+      community.iconThumbUrl = url;
+      return { kind, iconUrl: url, iconThumbUrl: url };
+    }
+    community.bannerUrl = url;
+    return { kind, bannerUrl: url };
   },
   // PROPOSED: not in backend doc
   async getCommunity(id) {

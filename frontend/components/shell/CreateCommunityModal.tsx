@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { validateUpload } from "@/lib/upload";
+import type { CommunityDetail } from "@square/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/dropdown";
@@ -17,9 +18,13 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
   const [name, setName] = useState("");
   const [blurb, setBlurb] = useState("");
   const [category, setCategory] = useState(CATEGORIES[0]);
+  const [icon, setIcon] = useState<File | null>(null);
   const [banner, setBanner] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState<{ kind: "icon" | "banner"; percent: number } | null>(null);
+  const createdCommunity = useRef<CommunityDetail | null>(null);
+  const uploadedImages = useRef(new Set<"icon" | "banner">());
   const first = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -35,23 +40,87 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) { setError("Give your community a name."); return; }
-    if (banner) {
-      const bad = validateUpload("banner", banner);
+    for (const [kind, file] of [["icon", icon], ["banner", banner]] as const) {
+      if (!file) continue;
+      const bad = validateUpload(kind, file);
       if (bad) { setError(bad); return; }
-      await api.signUpload({ kind: "banner" }); // PROPOSED
     }
     setSaving(true);
     try {
-      const c = await api.createCommunity({ name: name.trim(), blurb: blurb.trim(), category });
+      const detail = createdCommunity.current ?? await api.createCommunity({
+        name: name.trim(),
+        blurb: blurb.trim(),
+        category,
+      });
+      createdCommunity.current = detail;
+      for (const [kind, file] of [["icon", icon], ["banner", banner]] as const) {
+        if (!file || uploadedImages.current.has(kind)) continue;
+        setUploadStatus({ kind, percent: 0 });
+        await api.uploadCommunityImage(detail.community.id, kind, file, (percent) => {
+          setUploadStatus({ kind, percent });
+        });
+        uploadedImages.current.add(kind);
+      }
       await qc.invalidateQueries({ queryKey: ["my-communities"] });
+      router.push(`/c/${detail.community.slug}`);
+      createdCommunity.current = null;
+      uploadedImages.current.clear();
+      setName("");
+      setBlurb("");
+      setCategory(CATEGORIES[0]);
+      setIcon(null);
+      setBanner(null);
       onClose();
-      router.push(`/c/${c.slug}`);
     } catch {
-      setError("Could not create the community. Try again.");
+      setError(createdCommunity.current
+        ? "The community was created, but its image could not be uploaded. Try again to finish the upload."
+        : "Could not create the community. Try again.");
     } finally {
       setSaving(false);
+      setUploadStatus(null);
     }
   }
+
+  const imageInputs = (compact: boolean) => (
+    <>
+      <label className={compact
+        ? "block text-[11px] font-medium text-muted uppercase tracking-wider mb-1"
+        : "block text-xs text-muted"}
+      >
+        Icon <span className="text-muted/70">(optional, 2 MB max)</span>
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          onChange={e => {
+            setIcon(e.target.files?.[0] ?? null);
+            uploadedImages.current.delete("icon");
+            setError(null);
+          }}
+          className={compact
+            ? "mt-1 block w-full text-xs text-muted file:mr-2 file:rounded-lg file:border file:bg-surface file:px-2.5 file:py-1.5 file:text-xs file:text-text"
+            : "mt-1 block w-full text-xs text-muted file:mr-3 file:rounded-lg file:border file:bg-surface file:px-3 file:py-1.5 file:text-xs file:text-text"}
+        />
+      </label>
+      <label className={compact
+        ? "block text-[11px] font-medium text-muted uppercase tracking-wider mb-1"
+        : "block text-xs text-muted"}
+      >
+        Banner <span className="text-muted/70">(optional, 4 MB max)</span>
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          onChange={e => {
+            setBanner(e.target.files?.[0] ?? null);
+            uploadedImages.current.delete("banner");
+            setError(null);
+          }}
+          className={compact
+            ? "mt-1 block w-full text-xs text-muted file:mr-2 file:rounded-lg file:border file:bg-surface file:px-2.5 file:py-1.5 file:text-xs file:text-text"
+            : "mt-1 block w-full text-xs text-muted file:mr-3 file:rounded-lg file:border file:bg-surface file:px-3 file:py-1.5 file:text-xs file:text-text"}
+        />
+      </label>
+    </>
+  );
 
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="create-community-title" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
@@ -85,15 +154,13 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
               onChange={setCategory}
               className="mt-1 min-h-[46px] py-3"
             />
-            <label className="block text-[11px] font-medium text-muted uppercase tracking-wider mb-1">
-              Banner <span className="text-muted/60 font-normal ml-1">(optional, 5 MB max)</span>
-            </label>
-            <input type="file" accept="image/*" onChange={e => setBanner(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-xs text-muted file:mr-2 file:rounded-lg file:border file:bg-surface file:px-2.5 file:py-1.5 file:text-xs file:text-text" />
+            {imageInputs(true)}
+            {uploadStatus && <p className="text-[11px] text-muted" role="status" aria-live="polite">Uploading {uploadStatus.kind}… {uploadStatus.percent}%</p>}
             {error && <p className="text-[11px] text-red-400" role="alert">{error}</p>}
           </div>
           <div className="mt-7 flex flex-col gap-3">
             <button type="submit" disabled={saving} className="w-full h-11 rounded-lg bg-lime text-bg font-semibold text-sm flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-blue-strong focus:ring-offset-1 disabled:opacity-60">
-              {saving ? "Creating…" : "Create community"}
+              {saving ? uploadStatus ? `Uploading ${uploadStatus.kind}… ${uploadStatus.percent}%` : "Creating…" : "Create community"}
             </button>
             <button type="button" onClick={onClose} className="w-full h-10 rounded-lg border border-border/60 bg-transparent text-text font-medium text-sm hover:bg-surface-hi focus:outline-none focus:ring-2 focus:ring-blue-strong focus:ring-offset-1">
               Cancel
@@ -133,15 +200,13 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
                 className="mt-1"
               />
             </label>
-            <label className="block text-xs text-muted">
-              Banner <span className="text-muted/70">(optional, 5 MB max)</span>
-              <input type="file" accept="image/*" onChange={e => setBanner(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-xs text-muted file:mr-3 file:rounded-lg file:border file:bg-surface file:px-3 file:py-1.5 file:text-xs file:text-text" />
-            </label>
+            {imageInputs(false)}
+            {uploadStatus && <p className="text-xs text-muted" role="status" aria-live="polite">Uploading {uploadStatus.kind}… {uploadStatus.percent}%</p>}
             {error && <p className="text-xs text-red-400" role="alert">{error}</p>}
           </div>
           <div className="mt-6 flex justify-end gap-3">
             <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={saving}>{saving ? "Creating…" : "Create community"}</Button>
+            <Button type="submit" disabled={saving}>{saving ? uploadStatus ? `Uploading ${uploadStatus.kind}… ${uploadStatus.percent}%` : "Creating…" : "Create community"}</Button>
           </div>
         </form>
       </div>

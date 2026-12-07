@@ -34,6 +34,8 @@ interface CommunityItem {
   category: string;
   bannerUrl?: string;
   avatar?: string;
+  iconUrl?: string;
+  iconThumbUrl?: string;
   isPublic: boolean;
 }
 
@@ -389,7 +391,7 @@ function MobileCommunityCardRow({ communities, excludeSlugs = [] }: { communitie
             padding: 10,
           }}
         >
-          <HexBadge label={c.name} initials={c.avatar || getInitials(c.name)} size={34} unread={0} />
+          <HexBadge label={c.name} initials={c.avatar || getInitials(c.name)} imageSrc={c.iconThumbUrl || c.iconUrl} size={34} unread={0} />
           <button
             type="button"
             onClick={() => router.push(`/c/${c.slug}`)}

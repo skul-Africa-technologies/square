@@ -24,6 +24,7 @@ type RoomShellValue = {
   back: () => void;
   switcherInitials: string;
   switcherLabel: string;
+  switcherImageSrc?: string;
 };
 
 export const RoomShellContext = createContext<RoomShellValue | null>(null);
@@ -176,6 +177,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
   const current = (myCommunities || []).find((c) => c.slug === communitySlug);
   const switcherInitials = current ? current.avatar || getInitials(current.name) : "S";
   const switcherLabel = current ? current.name : "Square";
+  const switcherImageSrc = current?.iconThumbUrl || current?.iconUrl;
 
   return (
     <div
@@ -230,7 +232,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
             : undefined
         }
       >
-        <RoomShellContext.Provider value={{ openStrip, back, switcherInitials, switcherLabel }}>
+        <RoomShellContext.Provider value={{ openStrip, back, switcherInitials, switcherLabel, switcherImageSrc }}>
           <div
             className="mobile-sheet-content min-h-0 flex-1 overflow-y-auto"
             data-mobile-dashboard={isMobileDashboard ? "true" : undefined}

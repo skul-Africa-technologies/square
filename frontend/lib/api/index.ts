@@ -28,6 +28,7 @@ const featureByMethod: Record<string, keyof typeof appConfig.mockFeatureFlags> =
   verifyEmailChange: 'settings',
   deleteAccount: 'settings',
   createCommunity: 'communities',
+  uploadCommunityImage: 'communities',
   getCommunity: 'communities',
   joinCommunity: 'communities',
   leaveCommunity: 'communities',

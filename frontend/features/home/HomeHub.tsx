@@ -23,7 +23,7 @@ const BIRTHDAY_KEY  = "square:birthdayBannerDate";
 interface CommunityItem {
   id: string; name: string; slug: string; blurb: string;
   memberCount: number; onlineCount?: number; category: string;
-  bannerUrl?: string; avatar?: string; isPublic: boolean;
+  bannerUrl?: string; avatar?: string; iconUrl?: string; iconThumbUrl?: string; isPublic: boolean;
 }
 interface PersonItem {
   id: string; username: string; rank?: string; displayName?: string; avatar?: { id: string; url?: string };
@@ -556,7 +556,7 @@ function CommunityCard({ community, joined, onJoin }: {
         (e.currentTarget as HTMLElement).style.borderColor = "var(--line)";
       }}
     >
-      <HexBadge label={community.name} initials={initials} size={34} unread={0} />
+      <HexBadge label={community.name} initials={initials} imageSrc={community.iconThumbUrl || community.iconUrl} size={34} unread={0} />
       <button
         type="button"
         onClick={() => router.push(href)}
@@ -873,7 +873,7 @@ function InterestGrid({ communities, joinedSlugs, onJoin }: {
             onMouseEnter={e => (e.currentTarget as HTMLElement).style.borderColor = "var(--blue)"}
             onMouseLeave={e => (e.currentTarget as HTMLElement).style.borderColor = "var(--line)"}
           >
-            <HexBadge label={c.name} initials={initials} size={40} unread={0} />
+            <HexBadge label={c.name} initials={initials} imageSrc={c.iconThumbUrl || c.iconUrl} size={40} unread={0} />
 
             {/* Text */}
             <div style={{ minWidth: 0 }}>

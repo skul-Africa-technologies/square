@@ -155,6 +155,7 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
               <HexBadge
                 label={c.name}
                 initials={c.avatar || getInitials(c.name)}
+                imageSrc={c.iconThumbUrl || c.iconUrl}
                 active={active}
                 unread={0}
                 size={ICON_SIZE}

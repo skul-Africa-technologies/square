@@ -87,6 +87,89 @@ export const userUpdateSchema = userSchema
   .partial()
   .strict();
 export const authUserSchema = userSchema.extend({ profileComplete: z.boolean() }).strict();
+export const communityRoleSchema = z.enum(['owner', 'moderator', 'member']);
+export const communityMemberSchema = z.object({
+  id: idSchema,
+  username: z.string().min(1).max(64),
+  rank: z.string().min(1).default('nobis'),
+  avatar: avatarReferenceSchema.optional(),
+  schoolName: z.string().max(200).optional(),
+  role: communityRoleSchema,
+  presence: z.enum(['online', 'offline']).optional(),
+}).strict();
+export const communitySchema = z.object({
+  id: idSchema,
+  name: z.string().min(1).max(60),
+  slug: z.string().min(1).max(100),
+  blurb: z.string().max(200).default(''),
+  memberCount: z.number().int().nonnegative().default(0),
+  category: z.string().max(60).default('Community'),
+  schoolName: z.string().max(200).optional(),
+  avatar: z.string().optional(),
+  iconUrl: z.string().url().optional(),
+  iconThumbUrl: z.string().url().optional(),
+  bannerUrl: z.string().max(2048).optional(),
+  categories: z.array(z.string().max(60)).default([]),
+  tags: z.array(z.string().max(64)).default([]),
+  roles: z.array(communityRoleSchema).default([]),
+  members: z.array(communityMemberSchema).default([]),
+  onlineCount: z.number().int().nonnegative().default(0),
+  joined: z.boolean().default(false),
+  isPublic: z.boolean().default(true),
+  role: communityRoleSchema.nullable().optional(),
+  unreadCount: z.number().int().nonnegative().default(0),
+  mentions: z.number().int().nonnegative().default(0),
+}).strict();
+export const assetKindSchema = z.enum(['chat', 'feed', 'rules', 'events', 'list', 'board', 'campaigns']);
+export const assetCategorySchema = z.enum(['Information', 'Community', 'Resources', 'Build']);
+export const assetPermissionsSchema = z.object({
+  canRead: z.array(communityRoleSchema).default([]),
+  canPost: z.array(communityRoleSchema).default([]),
+  canPin: z.array(communityRoleSchema).default([]),
+}).strict();
+export const assetSchema = z.object({
+  id: idSchema,
+  communityId: idSchema,
+  name: z.string().min(1).max(100),
+  slug: z.string().min(1).max(100),
+  description: z.string().max(2000).optional(),
+  kind: assetKindSchema,
+  category: assetCategorySchema,
+  template: z.string().max(100).optional(),
+  permissions: assetPermissionsSchema.default({ canRead: [], canPost: [], canPin: [] }),
+  isDefault: z.boolean().default(false),
+  catalogKey: z.string().max(100).optional(),
+  order: z.number().int().nonnegative().default(0),
+  hiddenFromMembers: z.boolean().default(false),
+  locked: z.boolean().default(false),
+  unreadCount: z.number().int().nonnegative().default(0),
+  mentions: z.number().int().nonnegative().default(0),
+  lastReadPostId: z.string().nullable().optional(),
+}).strict();
+export const communityDetailSchema = z.object({
+  community: communitySchema,
+  assets: z.array(assetSchema).default([]),
+}).strict();
+export const createCommunityRequestSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  blurb: z.string().max(200).optional(),
+  description: z.string().max(2000).optional(),
+  category: z.string().trim().min(1).max(60).optional(),
+  schoolName: z.string().max(200).optional(),
+  isPublic: z.boolean().optional(),
+  joinPolicy: z.enum(['open', 'request', 'invite-only']).optional(),
+}).strict();
+export const communityImageResponseSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('icon'),
+    iconUrl: z.string().url(),
+    iconThumbUrl: z.string().url(),
+  }).strict(),
+  z.object({
+    kind: z.literal('banner'),
+    bannerUrl: z.string().url(),
+  }).strict(),
+]);
 export const authRequestCodeRequestSchema = z.object({ email: emailSchema }).strict();
 export const authGoogleStartQuerySchema = z
   .object({
@@ -452,6 +535,7 @@ export const clientErrorReportRequestSchema = z.object({
   message: z.string().trim().min(1).max(1_000),
   route: z.string().trim().min(1).max(256),
   buildId: z.string().trim().min(1).max(128),
+  stack: z.string().max(8_000).optional(),
   userAgent: z.string().max(512),
 }).strict();
 export const dmMessagesPageSchema = z

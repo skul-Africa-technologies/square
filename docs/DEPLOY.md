@@ -214,6 +214,12 @@ expected schema versions and pending/unknown migrations. It returns 503 when
 Postgres or Redis is unavailable, or when the database migration set differs
 from the image.
 
+Migration `0027_community_images.sql` adds the community `icon_url` and
+`icon_thumb_url` columns. The gateway's community image route also requires
+`UPLOADS_ENABLED=true` and the existing `CLOUDINARY_CLOUD_NAME`,
+`CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` settings. The documented
+Render Docker startup applies migration 0027 before the gateway becomes ready.
+
 ### 7. Build the image
 ```sh
 docker build -f backend/gateway/Dockerfile -t square-gateway .

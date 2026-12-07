@@ -60,7 +60,14 @@ import {
   discoverResponseSchema,
   setAvatarRequestSchema,
   setAvatarResponseSchema,
+  communityImageResponseSchema,
 } from '@square/shared';
+import {
+  normalizeCommunity,
+  normalizeCommunityDetail,
+  normalizeCommunityList,
+  normalizeExploreCommunityPage,
+} from './community-normalizer';
 
 let refreshInFlight: Promise<boolean> | undefined;
 
@@ -478,9 +485,77 @@ export const realApi: ApiClient = {
   },
 
   // PROPOSED: not in backend doc
-  createCommunity: (data) => req('/communities', { method: 'POST', body: JSON.stringify(data) }),
+  createCommunity: async (data) => {
+    const response: unknown = await req('/communities', { method: 'POST', body: JSON.stringify(data) });
+    return normalizeCommunityDetail(response);
+  },
+  uploadCommunityImage: (id, kind, file, onProgress) =>
+    new Promise((resolve, reject) => {
+      const { headers } = requestHeaders({
+        method: 'POST',
+        headers: { 'Content-Type': file.type },
+      });
+      const xhr = new XMLHttpRequest();
+      xhr.open(
+        'POST',
+        `${appConfig.apiUrl}/communities/${encodeURIComponent(id)}/media/${kind}`
+      );
+      xhr.withCredentials = true;
+      headers.forEach((value, name) => xhr.setRequestHeader(name, value));
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          onProgress?.(Math.round((event.loaded / event.total) * 100));
+        }
+      };
+      xhr.onerror = () => reject(new ClientApiError({
+        code: 'community_image_upload_failed',
+        message: 'Could not upload the community image. Try again.',
+      }));
+      xhr.onabort = () => reject(new ClientApiError({
+        code: 'community_image_upload_aborted',
+        message: 'Community image upload was cancelled.',
+      }));
+      xhr.onload = () => {
+        let body: unknown;
+        try {
+          body = JSON.parse(xhr.responseText);
+        } catch {
+          reject(new ClientApiError({
+            code: 'invalid_response',
+            message: 'The image upload returned an invalid response.',
+          }, xhr.status));
+          return;
+        }
+        if (xhr.status < 200 || xhr.status >= 300) {
+          const error = body && typeof body === 'object' && 'error' in body
+            ? body.error
+            : undefined;
+          reject(new ClientApiError({
+            code: error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+              ? error.code
+              : 'community_image_upload_failed',
+            message: error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
+              ? error.message
+              : 'Could not upload the community image. Try again.',
+          }, xhr.status));
+          return;
+        }
+        try {
+          resolve(communityImageResponseSchema.parse(body));
+        } catch {
+          reject(new ClientApiError({
+            code: 'invalid_response',
+            message: 'The image upload returned an invalid response.',
+          }, xhr.status));
+        }
+      };
+      xhr.send(file);
+    }),
   // PROPOSED: not in backend doc
-  getCommunity: (id) => req(`/communities/${id}`),
+  getCommunity: async (id) => {
+    const response: unknown = await req(`/communities/${encodeURIComponent(id)}`);
+    return normalizeCommunityDetail(response);
+  },
   // PROPOSED: not in backend doc
   joinCommunity: (id) => req(`/communities/${id}/join`, { method: 'POST' }),
   // PROPOSED: not in backend doc
@@ -489,9 +564,12 @@ export const realApi: ApiClient = {
   // PROPOSED: not in backend doc
   listCommunityMembers: (id) => req(`/communities/${id}/members`),
   // PROPOSED: not in backend doc
-  myCommunities: () => req(`/me/communities`),
+  myCommunities: async () => {
+    const response: unknown = await req(`/me/communities`);
+    return normalizeCommunityList(response);
+  },
   // PROPOSED: not in backend doc
-  exploreCommunities: (params) => {
+  exploreCommunities: async (params) => {
     const qs = new URLSearchParams();
     if (params?.q) qs.set('q', params.q);
     if (params?.category) qs.set('category', params.category);
@@ -499,7 +577,8 @@ export const realApi: ApiClient = {
     if (params?.school) qs.set('school', params.school);
     if (params?.cursor) qs.set('cursor', params.cursor);
     const q = qs.toString();
-    return req(`/explore/communities${q ? `?${q}` : ''}`);
+    const response: unknown = await req(`/explore/communities${q ? `?${q}` : ''}`);
+    return normalizeExploreCommunityPage(response);
   },
 
   // PROPOSED: not in backend doc

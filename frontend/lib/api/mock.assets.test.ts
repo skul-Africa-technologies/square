@@ -40,7 +40,7 @@ describe("mock community assets", () => {
 
   it("creates every new community with the ordered default assets", async () => {
     const community = await mockApi.createCommunity({ name: "Test community" });
-    const detail = await mockApi.getCommunity(community.slug);
+    const detail = await mockApi.getCommunity(community.community.slug);
     expect(detail.assets.filter((asset) => asset.isDefault).map((asset) => asset.catalogKey))
       .toEqual(DEFAULT_ASSETS.map((asset) => asset.key));
   });

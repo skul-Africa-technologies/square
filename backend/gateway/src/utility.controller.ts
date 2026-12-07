@@ -77,6 +77,17 @@ function sanitizeClientErrorMessage(value: string): string {
     .slice(0, 1_000);
 }
 
+function sanitizeClientErrorStack(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  return value
+    .replace(/https?:\/\/\S+/gi, "[url]")
+    .replace(/\b[\w.%+-]+@[\w.-]+\.[A-Z]{2,}\b/gi, "[email]")
+    .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/gi, "[id]")
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ")
+    .trim()
+    .slice(0, 6_000);
+}
+
 function sanitizeClientErrorRoute(value: string): string {
   const segments = value.split(/[?#]/, 1)[0].split("/").filter(Boolean);
   if (segments.length === 0) return "/";
@@ -532,6 +543,9 @@ export class UtilityController {
   @Public()
   async clientError(@Req() request: UtilityRequest, @Body() body: unknown) {
     const input = clientErrorReportRequestSchema.parse(body);
+    if (Buffer.byteLength(JSON.stringify(input), "utf8") > 8 * 1024) {
+      throw new ApiException(413, "request_too_large", "Client error reports must be 8 KB or smaller");
+    }
     const rateLimitKey = createHash("sha256").update(request.ip || "unknown").digest("hex");
     const limited = await this.limiter.consume("client-error", rateLimitKey, {
       limit: 10,
@@ -541,14 +555,14 @@ export class UtilityController {
       throw new ApiException(429, "rate_limited", "Too many client error reports.", null, Math.ceil(limited.retryAfterMs / 1000));
     }
 
-    if (Math.random() < 0.25) {
-      console.warn("client.error", JSON.stringify({
-        message: sanitizeClientErrorMessage(input.message),
-        route: sanitizeClientErrorRoute(input.route),
-        buildId: input.buildId,
-        userAgent: input.userAgent.replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 512),
-      }));
-    }
+    console.warn("client.error", JSON.stringify({
+      route: sanitizeClientErrorRoute(input.route),
+      message: sanitizeClientErrorMessage(input.message),
+      stack: sanitizeClientErrorStack(input.stack),
+      buildId: input.buildId,
+      userAgent: input.userAgent.replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 512),
+      requestId: request.id,
+    }));
     return apiOkResponseSchema.parse({ ok: true });
   }
 

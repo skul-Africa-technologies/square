@@ -66,6 +66,11 @@ async function bootstrap(): Promise<void> {
     { bufferLogs: true },
   );
   const fastify = app.getHttpAdapter().getInstance();
+  fastify.addContentTypeParser(
+    ["image/png", "image/jpeg", "image/webp"],
+    { parseAs: "buffer", bodyLimit: 4 * 1024 * 1024 },
+    (_request, body, done) => done(null, body),
+  );
   const requestStartedAt = new WeakMap<object, number>();
   const requestCounter = new Counter({
     name: "square_http_requests_total",
@@ -96,6 +101,25 @@ async function bootstrap(): Promise<void> {
   fastify.addHook("onRequest", async (request, reply) => {
     requestStartedAt.set(request, performance.now());
     reply.header("X-Request-Id", request.id);
+  });
+  fastify.addHook("onRequest", async (request, reply) => {
+    const path = new URL(request.url, "http://localhost").pathname;
+    const contentLength = Number(request.headers["content-length"]);
+    if (
+      request.method === "POST" &&
+      path === "/v1/client-errors" &&
+      Number.isFinite(contentLength) &&
+      contentLength > 8 * 1024
+    ) {
+      reply.code(413).send({
+        error: {
+          code: "request_too_large",
+          message: "Client error reports must be 8 KB or smaller",
+          field: null,
+          requestId: request.id,
+        },
+      });
+    }
   });
   fastify.addHook("onRequest", async (request, reply) => {
     const path = new URL(request.url, "http://localhost").pathname;
@@ -148,8 +172,20 @@ async function bootstrap(): Promise<void> {
         request.headers["transfer-encoding"] !== undefined;
       if (!hasBody) return;
       const contentType = request.headers["content-type"]?.split(";")[0]?.trim().toLowerCase();
+      const path = new URL(request.url, "http://localhost").pathname;
+      const isCommunityImageUpload =
+        request.method === "POST" &&
+        /^\/v1\/communities\/[^/]+\/media\/(icon|banner)$/.test(path) &&
+        ["image/png", "image/jpeg", "image/webp"].includes(contentType ?? "");
+      if (isCommunityImageUpload) return;
       if (contentType !== "application/json") {
         throw new ApiException(415, "unsupported_media_type", "Requests must use application/json");
+      }
+      if (path === "/v1/client-errors") {
+        const bodySize = Buffer.byteLength(JSON.stringify(request.body ?? null), "utf8");
+        if (bodySize > 8 * 1024) {
+          throw new ApiException(413, "request_too_large", "Client error reports must be 8 KB or smaller");
+        }
       }
     }
   });

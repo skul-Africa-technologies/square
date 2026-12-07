@@ -6,7 +6,15 @@ const request = {
   user: { id: "owner-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },
 } as never;
 
-function makeController(joinLimitAllowed = true) {
+function makeController(
+  joinLimitAllowed = true,
+  config = {
+    UPLOADS_ENABLED: false,
+    CLOUDINARY_CLOUD_NAME: "",
+    CLOUDINARY_API_KEY: "",
+    CLOUDINARY_API_SECRET: "",
+  },
+) {
   const query = vi.fn(async (..._args: unknown[]) => ({
     rows: [] as Record<string, unknown>[],
     rowCount: 0,
@@ -27,7 +35,11 @@ function makeController(joinLimitAllowed = true) {
       retryAfterMs: joinLimitAllowed ? 0 : 30_000,
     })),
   } as unknown as RedisRateLimiter;
-  return { controller: new PlatformController(database, { load: vi.fn() } as never, limiter), query, transactionQuery };
+  return {
+    controller: new PlatformController(database, { load: vi.fn() } as never, config as never, limiter),
+    query,
+    transactionQuery,
+  };
 }
 
 describe("PlatformController", () => {
@@ -74,6 +86,101 @@ describe("PlatformController", () => {
         nextCursor: null,
       });
     expect(query.mock.calls[0][1]).toEqual(["club", null, null, "new", "previous", "owner-1", 31]);
+  });
+
+  it("returns the full community contract with the four seeded assets", async () => {
+    const { controller, query, transactionQuery } = makeController();
+    query
+      .mockResolvedValueOnce({
+        rows: [{
+          id: "community-1",
+          slug: "club",
+          name: "Club",
+          blurb: "",
+          category: "Community",
+          school_name: null,
+          avatar: "CL",
+          icon_url: null,
+          icon_thumb_url: null,
+          banner_url: null,
+          is_public: true,
+          member_count: "1",
+          online_count: "0",
+          role: "owner",
+        }],
+        rowCount: 1,
+      })
+      .mockResolvedValueOnce({
+        rows: ["announcements", "guidelines", "events", "general"].map((key, order) => ({
+          id: `asset-${key}`,
+          community_id: "community-1",
+          name: key,
+          slug: key,
+          kind: "chat",
+          category: "Community",
+          description: "",
+          catalog_key: key,
+          is_default: true,
+          sort_order: order,
+          hidden_from_members: false,
+          can_read_roles: ["owner", "moderator", "member"],
+          can_post_roles: ["owner", "moderator", "member"],
+          can_pin_roles: ["owner", "moderator"],
+          unread_count: 0,
+        })),
+        rowCount: 4,
+      });
+
+    const result = await controller.createCommunity(request, { name: "Club" });
+
+    expect(result.community).toMatchObject({ id: "community-1", role: "owner", memberCount: 1 });
+    expect(result.assets.map((asset) => asset.catalogKey))
+      .toEqual(["announcements", "guidelines", "events", "general"]);
+    expect(transactionQuery).toHaveBeenCalledTimes(6);
+  });
+
+  it("validates community image bytes and returns optimized Cloudinary URLs", async () => {
+    const { controller, query } = makeController(true, {
+      UPLOADS_ENABLED: true,
+      CLOUDINARY_CLOUD_NAME: "demo",
+      CLOUDINARY_API_KEY: "key",
+      CLOUDINARY_API_SECRET: "secret",
+    });
+    query.mockResolvedValueOnce({ rows: [{ id: "community-1" }], rowCount: 1 });
+    const cloudinaryFetch = vi.fn(async () => new Response(JSON.stringify({
+      secure_url: "https://res.cloudinary.com/demo/image/upload/v123/square/communities/community-1/icon.png",
+    }), { status: 200 }));
+    vi.stubGlobal("fetch", cloudinaryFetch);
+    const image = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+
+    try {
+      await expect(controller.uploadCommunityImage("club", "icon", image, {
+        headers: { "content-type": "image/png" },
+        user: request.user,
+      } as never)).resolves.toEqual({
+        kind: "icon",
+        iconUrl: "https://res.cloudinary.com/demo/image/upload/c_fill,g_auto,w_256,h_256,f_webp,q_auto/v123/square/communities/community-1/icon.png",
+        iconThumbUrl: "https://res.cloudinary.com/demo/image/upload/c_fill,g_auto,w_64,h_64,f_webp,q_auto/v123/square/communities/community-1/icon.png",
+      });
+      expect(query).toHaveBeenCalledTimes(2);
+      expect(query.mock.calls[1][0]).toContain("icon_thumb_url");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("rejects community image content whose magic bytes do not match its MIME type", async () => {
+    const { controller, query } = makeController(true, {
+      UPLOADS_ENABLED: true,
+      CLOUDINARY_CLOUD_NAME: "demo",
+      CLOUDINARY_API_KEY: "key",
+      CLOUDINARY_API_SECRET: "secret",
+    });
+    await expect(controller.uploadCommunityImage("club", "icon", Buffer.from("not a PNG"), {
+      headers: { "content-type": "image/png" },
+      user: request.user,
+    } as never)).rejects.toMatchObject({ status: 400, code: "validation_failed" });
+    expect(query).not.toHaveBeenCalled();
   });
 
   it("creates opaque, expiring community invite codes", async () => {

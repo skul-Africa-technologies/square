@@ -1,53 +1,60 @@
 import { clientErrorReportRequestSchema } from "@square/shared";
 
 const BUILD_ID = process.env.NEXT_PUBLIC_APP_VERSION || "unknown";
-const reported = new Set<string>();
+const reported = new Map<string, number>();
 
-function safeMessage(error: unknown): string {
-  const message = error instanceof Error
-    ? error.message || error.name
-    : typeof error === "string"
-      ? error
-      : "Unhandled client error";
-  return message
+function safeText(value: string, limit: number): string {
+  return value
     .replace(/https?:\/\/\S+/gi, "[url]")
     .replace(/\b[\w.%+-]+@[\w.-]+\.[A-Z]{2,}\b/gi, "[email]")
     .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/gi, "[id]")
     .replace(/[\u0000-\u001f\u007f]/g, " ")
     .trim()
-    .slice(0, 1_000);
+    .slice(0, limit);
 }
 
 export function reportClientError(error: unknown): void {
   if (typeof window === "undefined") return;
-  const parsed = clientErrorReportRequestSchema.safeParse({
-    message: safeMessage(error),
-    route: window.location.pathname,
-    buildId: BUILD_ID,
-    userAgent: navigator.userAgent.slice(0, 512),
-  });
-  if (!parsed.success) {
-    console.warn("Client error report was invalid and was not sent.");
-    return;
-  }
-
-  const signature = `${parsed.data.buildId}:${parsed.data.route}:${parsed.data.message}`;
-  if (reported.has(signature)) return;
-  if (reported.size >= 100) reported.clear();
-  reported.add(signature);
-
-  void fetch("/api/client-errors", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(parsed.data),
-    credentials: "same-origin",
-    cache: "no-store",
-    keepalive: true,
-  }).then((response) => {
-    if (!response.ok && response.status !== 429) {
-      console.warn(`Client error report was rejected (${response.status}).`);
+  try {
+    const rawMessage = error instanceof Error
+      ? error.message || error.name
+      : typeof error === "string"
+        ? error
+        : "Unhandled client error";
+    const rawStack = error instanceof Error ? error.stack : undefined;
+    const message = safeText(rawMessage, 1_000);
+    const stack = rawStack ? safeText(rawStack, 6_000) : undefined;
+    const now = Date.now();
+    const signature = `${message}\0${stack ?? ""}`;
+    const lastReported = reported.get(signature);
+    if (lastReported !== undefined && now - lastReported < 60_000) return;
+    for (const [key, timestamp] of reported) {
+      if (now - timestamp >= 60_000) reported.delete(key);
     }
-  }).catch(() => {
-    console.warn("Could not send the first-party client error report.");
-  });
+    if (reported.size >= 100) {
+      const oldest = reported.keys().next().value;
+      if (oldest !== undefined) reported.delete(oldest);
+    }
+    reported.set(signature, now);
+
+    const parsed = clientErrorReportRequestSchema.safeParse({
+      message,
+      route: window.location.pathname,
+      buildId: BUILD_ID,
+      ...(stack ? { stack } : {}),
+      userAgent: navigator.userAgent.slice(0, 512),
+    });
+    if (!parsed.success) return;
+
+    void fetch("/api/client-errors", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(parsed.data),
+      credentials: "same-origin",
+      cache: "no-store",
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Error reporting must never become another application error.
+  }
 }

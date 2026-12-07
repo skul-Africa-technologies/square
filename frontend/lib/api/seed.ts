@@ -1,5 +1,5 @@
 import type { Asset, AssetItem, Activity, Badge, BlockedUser, Campaign, Community, Conversation, DirectMessage, Post, Project, Role, School, User } from "@square/shared";
-import { DEFAULT_ASSETS, ASSET_CATALOG, RANKS, AVATARS } from "@square/shared";
+import { DEFAULT_ASSETS, ASSET_CATALOG, RANKS, AVATARS, communitySchema } from "@square/shared";
 
 export const schools: School[] = [
   { id: "fut-minna", name: "FUT Minna", institutionType: "university", ownership: "federal" },
@@ -48,7 +48,7 @@ export const users: User[] = userSeeds.map(({ dob, ...user }, index) => ({
   birthdayToday: !!user.showBirthday && dob?.slice(5) === todayMonthDay,
 }));
 
-export const communities: Community[] = [
+const communitySeeds = [
   { id: "wc", slug: "web3-club", name: "Web3 Club", blurb: "Onchain builders and learners on campus.", memberCount: 4120, category: "Web3", categories: ["Web3", "Code"], schoolName: "FUT Minna", avatar: "WC", joined: true, role: "member", onlineCount: 34, bannerUrl: grad("#1d2a10", "#0b0d0b") },
   { id: "dl", slug: "design-lab", name: "Design Lab", blurb: "UI, UX, and product design critiques and collabs.", memberCount: 1880, category: "Design", categories: ["Design", "Critique"], schoolName: "FUT Minna", avatar: "DL", joined: true, role: "member", onlineCount: 12, bannerUrl: grad("#152219", "#0b0d0b") },
   { id: "cb", slug: "campus-builders", name: "Campus Builders", blurb: "Students building useful things for campus.", memberCount: 5300, category: "Web2", categories: ["Web2", "Product"], schoolName: "FUT Minna", avatar: "CB", joined: false, role: null, onlineCount: 41, bannerUrl: grad("#12251b", "#0b0d0b") },
@@ -61,6 +61,7 @@ export const communities: Community[] = [
   { id: "mc", slug: "music-circle", name: "Music Circle", blurb: "Production, theory, and jam sessions.", memberCount: 1340, category: "Arts", categories: ["Music", "Production"], schoolName: "FUT Minna", avatar: "MC", joined: false, role: null, onlineCount: 18 },
   { id: "big", slug: "big-community", name: "Big Community", blurb: "A very large community for testing member count truncation.", memberCount: 12345, category: "Web2", categories: ["Web2", "Product"], schoolName: "FUT Minna", avatar: "BC", joined: false, role: null, onlineCount: 120 },
 ];
+export const communities: Community[] = communitySeeds.map((community) => communitySchema.parse(community));
 
 const templates: Record<string, string> = { announcements: "announcements", guidelines: "guidelines", events: "events", opportunities: "opportunities", resources: "resources", projects: "projects", campaigns: "campaigns", hackathons: "hackathons", tournaments: "tournaments", "game-dev": "game-dev", lfg: "lfg", productions: "productions", theory: "theory", collabs: "collabs" };
 
@@ -80,8 +81,10 @@ function buildAsset(communityId: string, entryKey: string, order: number): Asset
     isDefault: !!entry.isDefault,
     catalogKey: entry.key,
     order,
-    hiddenFromMembers: entry.hiddenFromMembers,
+    hiddenFromMembers: entry.hiddenFromMembers ?? false,
+    locked: false,
     unreadCount: 0,
+    mentions: 0,
     lastReadPostId: null,
   };
 }

@@ -16,7 +16,9 @@ export interface AuthenticatedUser {
 
 type AuthenticatedRequest = FastifyRequest & { user?: AuthenticatedUser };
 export const PUBLIC_ROUTE = "square:public";
+export const OPTIONAL_AUTH_ROUTE = "square:optional-auth";
 export const Public = () => SetMetadata(PUBLIC_ROUTE, true);
+export const OptionalAuth = () => SetMetadata(OPTIONAL_AUTH_ROUTE, true);
 
 export function cookieValue(cookieHeader: string | undefined, name: string): string | undefined {
   if (!cookieHeader) return undefined;
@@ -70,10 +72,15 @@ export class JwtAuthGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
-    if (isPublic) return true;
+    const optionalAuth = this.reflector.getAllAndOverride<boolean>(OPTIONAL_AUTH_ROUTE, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (isPublic && !optionalAuth) return true;
 
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const token = cookieValue(request.headers.cookie, authCookieNames(this.config).access);
+    if (optionalAuth && !token) return true;
     if (this.config.AUTH_DEV_BYPASS && this.config.NODE_ENV !== "production" && token?.startsWith("dev_")) {
       const id = token.slice(4);
       if (/^[A-Za-z0-9_-]{1,128}$/.test(id)) {
@@ -81,6 +88,7 @@ export class JwtAuthGuard implements CanActivate {
         return true;
       }
     }
+    if (optionalAuth && !this.config.JWT_PUBLIC_KEY) return true;
     if (!token || !this.config.JWT_PUBLIC_KEY) {
       throw new ApiException(401, "unauthenticated", "Sign in to continue");
     }
@@ -94,6 +102,7 @@ export class JwtAuthGuard implements CanActivate {
         audience: this.config.JWT_AUDIENCE,
       })).payload;
     } catch (error) {
+      if (optionalAuth) return true;
       if (error instanceof joseErrors.JWTExpired) {
         throw new ApiException(401, "TOKEN_EXPIRED", "Access token expired");
       }
@@ -106,15 +115,18 @@ export class JwtAuthGuard implements CanActivate {
       typeof claims.tl !== "number" ||
       typeof claims.v !== "number"
     ) {
+      if (optionalAuth) return true;
       throw new ApiException(401, "unauthenticated", "Sign in to continue");
     }
 
     try {
       if (await this.redis.client.get(`sid:deny:${claims.sid}`)) {
+        if (optionalAuth) return true;
         throw new ApiException(401, "SESSION_REVOKED", "Sign in to continue");
       }
     } catch (error) {
       if (error instanceof ApiException) throw error;
+      if (optionalAuth) return true;
       throw new ApiException(503, "service_unavailable", "Authentication is temporarily unavailable");
     }
 
@@ -154,11 +166,13 @@ export class CsrfGuard implements CanActivate {
       cookieValue(request.headers.cookie, this.cookieNames.access) !== undefined ||
       cookieValue(request.headers.cookie, this.cookieNames.refresh) !== undefined;
     const sameOrigin = typeof origin === "string" && this.allowedOrigins.has(origin);
+    const path = new URL(request.url, "http://localhost").pathname;
+    const clientErrorReport = request.method === "POST" && path === "/v1/client-errors";
 
     if (!sameOrigin) {
       throw new ApiException(403, "csrf_failed", "Request origin or CSRF token is invalid");
     }
-    if (!hasSession) return true;
+    if (!hasSession || clientErrorReport) return true;
 
     if (
       typeof token !== "string" ||

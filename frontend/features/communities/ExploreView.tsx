@@ -166,7 +166,7 @@ function CommunityCard({ c, onJoin, joining }: { c: ExploreCommunity; onJoin: ()
   return (
     <article className="flex min-h-[64px] items-center gap-3 rounded-[12px] border px-3 py-2">
       <Link href={href} prefetch={false} className="flex min-w-0 flex-1 items-center gap-3" aria-label={`Open ${c.name}`}>
-        <HexBadge label={c.name} initials={c.avatar || getInitials(c.name)} size={34} unread={0} />
+        <HexBadge label={c.name} initials={c.avatar || getInitials(c.name)} imageSrc={c.iconThumbUrl || c.iconUrl} size={34} unread={0} />
         <div className="min-w-0">
           <h3 className="truncate text-sm font-semibold">{c.name}</h3>
           <p className="truncate text-[11px] text-[var(--muted)]">

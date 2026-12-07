@@ -108,6 +108,23 @@ describe(`API parity (${target ?? "unset"})`, () => {
     await api.updateSettings({ discoverable: initial.discoverable });
   });
 
+  it("creates and reads a complete community contract", async () => {
+    await signIn(target === "real" ? "community@example.com" : "amaka@example.com");
+    const detail = await api.createCommunity({ name: `Parity community ${Date.now()}` });
+
+    expect(detail.community.slug).toBeTruthy();
+    expect(detail.assets.map((asset) => asset.catalogKey)).toEqual([
+      "announcements",
+      "guidelines",
+      "events",
+      "general",
+    ]);
+    await expect(api.getCommunity(detail.community.slug)).resolves.toMatchObject({
+      community: { id: detail.community.id, role: "owner", memberCount: 1 },
+      assets: detail.assets,
+    });
+  });
+
   it("uses the same validation helpers during profile setup", async () => {
     await expect(api.usernameAvailable("parity-signup")).resolves.toEqual({ available: true });
     await expect(api.listSchools("FUTMINNA")).resolves.toContainEqual(
