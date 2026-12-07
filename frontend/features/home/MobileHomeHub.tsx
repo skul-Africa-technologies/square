@@ -464,10 +464,11 @@ function MobilePersonCard({ person, onDismiss }: { person: PersonItem; onDismiss
   const startConversation = useStartConversation();
   const initials = getInitials(person.username);
 
-  const sharedText =
-    person.sharedCommunities > 0
-      ? plural(person.sharedCommunities, "community", "communities") + " in common"
-      : plural(person.sharedInterests.length, "shared interest");
+  const sharedText = person.sharedCommunities > 0
+    ? plural(person.sharedCommunities, "community", "communities") + " in common"
+    : person.sharedInterests.length > 0
+      ? plural(person.sharedInterests.length, "shared interest")
+      : null;
 
   const visibleChips = person.interests.slice(0, 2);
   const extraChips = person.interests.length - visibleChips.length;
@@ -505,7 +506,7 @@ function MobilePersonCard({ person, onDismiss }: { person: PersonItem; onDismiss
 
       <div className="username"><Username username={person.username} rank={person.rank} size={14} /></div>
       {person.schoolName && <div className="school">{person.schoolName}</div>}
-      <div className="shared">{sharedText}</div>
+      {sharedText && <div className="shared">{sharedText}</div>}
 
       {visibleChips.length > 0 && (
         <div className="chips">

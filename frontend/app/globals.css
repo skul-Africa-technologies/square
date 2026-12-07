@@ -984,7 +984,7 @@ body { @apply bg-bg text-text font-body antialiased; }
 /* ── Person card - plain vertical flex column, NO absolute content except dismiss X ── */
 .person-card {
   width: 176px;
-  height: 220px;
+  min-height: 220px;
   border-radius: 12px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -994,10 +994,12 @@ body { @apply bg-bg text-text font-body antialiased; }
   gap: 8px;
   position: relative;
   flex-shrink: 0;
+  align-self: stretch;
 }
 .person-card .dismiss {
-  position: absolute;
-  top: 8px; right: 8px;
+  position: static;
+  align-self: flex-end;
+  flex-shrink: 0;
   width: 28px; height: 28px;
   border-radius: 8px;
   display: flex; align-items: center; justify-content: center;
@@ -1031,7 +1033,16 @@ body { @apply bg-bg text-text font-body antialiased; }
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
-  padding-right: 36px;
+  width: 100%;
+  max-width: 100%;
+}
+.person-card .username > .rank-username {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .person-card .school {
   font: 12px var(--font-inter);
@@ -1041,6 +1052,8 @@ body { @apply bg-bg text-text font-body antialiased; }
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
+  width: 100%;
+  max-width: 100%;
 }
 .person-card .shared {
   font: 12px var(--font-inter);
@@ -1050,6 +1063,8 @@ body { @apply bg-bg text-text font-body antialiased; }
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
+  width: 100%;
+  max-width: 100%;
 }
 .person-card .chips {
   display: flex;
