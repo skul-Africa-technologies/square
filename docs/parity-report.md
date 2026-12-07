@@ -10,20 +10,23 @@ this report. Endpoint rows retain the Phase 1 baseline and compare it with the c
 Inventory outputs: `scripts/parity/frontend-contract.json`, `scripts/parity/backend-contract.json`,
 and `scripts/parity/diff-report.json`. Rebuild the gateway before regenerating the backend inventory.
 
+`POST /v1/client-errors` is intentionally outside `ApiClient`: the fire-and-forget reporter validates
+its payload with `clientErrorReportRequestSchema` and sends it through the first-party API proxy.
+
 ## Current inventory summary
 
 | Measure | Result |
 |---|---:|
 | Typed API methods | 81 |
 | Internal transport operations | 1 |
-| Gateway routes | 130 |
+| Gateway routes | 131 |
 | Non-gateway service packages scanned | 18 |
 | Exact typed-client methods with route matches | 80 |
 | Client operations missing a backend route | 0 |
-| Backend routes with no typed-client call | 40 |
+| Backend routes with no typed-client call | 41 |
 | Path/method mismatches | 0 |
 | Shared-schema gaps or mismatches | 0 |
-| Matched operation shapes not verifiable from shared schemas | 57 |
+| Matched operation shapes not verifiable from shared schemas | 56 |
 | Auth mismatches detected | 0 |
 | Pagination mismatches detected | 0 |
 | Error-envelope mismatches detected | 0 |
@@ -45,14 +48,14 @@ is authoritative for UI-facing fields; backend authorization and privacy rules r
 | Campaigns | 1 | 1 | 1 | 3 | 2 |
 | Communities | 10 | 10 | 10 | 8 | 4 |
 | DMs and presence | 14 | 14 | 8 | 12 | 0 |
-| Discover, Home and birthdays | 3 | 3 | 1 | 3 | 0 |
+| Discover, Home and birthdays | 3 | 3 | 0 | 3 | 0 |
 | Events | 1 | 1 | 0 | 4 | 3 |
 | Health and readiness | 0 | 0 | 0 | 3 | 0 |
 | Lists | 3 | 3 | 3 | 0 | 0 |
 | Mentions | 8 | 8 | 0 | 6 | 0 |
 | Messages | 4 | 4 | 4 | 6 | 4 |
 | Notifications | 1 | 1 | 1 | 1 | 0 |
-| Other | 1 | 1 | 0 | 17 | 13 |
+| Other | 1 | 1 | 0 | 18 | 14 |
 | Projects | 2 | 2 | 2 | 2 | 0 |
 | Ranks | 3 | 3 | 3 | 3 | 0 |
 | Reactions | 9 | 8 | 0 | 9 | 3 |
@@ -177,7 +180,7 @@ both sides, not that runtime JSON was proven incompatible.
 | Client method | Endpoint | Request | Response | Shared schemas (request / response) | Mock behaviors | Flag | PROPOSED | Backend handler | Before (Phase 1) | After (current) | Recommended owner/action |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | sendFeedback | HTTP POST /feedback | data: { category: 'bug' \| 'idea' \| 'other'; message: string; screenshotUrl?: string; } | Promise<{ ok: true }> | req: feedbackRequestSchema; res: apiOkResponseSchema | — | NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi) | no | feedback | missing backend | OK | No route-level change indicated by this inventory. |
-| discover | HTTP GET /discover | — | Promise<DiscoverResponse> | req: —; res: — | — | NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi) | yes | discover | missing backend | shape mismatch (schemas unverified) | Add shared request/response schemas on both sides before enabling real data. |
+| discover | HTTP GET /discover | — | Promise<DiscoverResponse> | req: —; res: discoverResponseSchema | — | NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi) | yes | discover | missing backend | OK | No route-level change indicated by this inventory. |
 | dismissPerson | HTTP POST /discover/people/:id/dismiss | id: string | Promise<{ ok: true }> | req: —; res: apiOkResponseSchema | — | NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi) | yes | dismissPerson | missing backend | OK | No route-level change indicated by this inventory. |
 
 ### Events
@@ -328,8 +331,8 @@ All reflected gateway routes are included, including backend-only routes and ope
 | POST /v1/auth/logout-all | logoutAll | auth/users/settings | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | logoutAll | shape mismatch (schemas unverified) | OK | backend/gateway/src/identity.controller.ts:1225 |
 | GET /v1/schools | schools | auth/users/settings | public | JwtAuthGuard (global) | — | schoolSearchQuerySchema (shared) | schoolSchema (shared) | No direct route-handler limiter detected | listSchools | OK | OK | backend/gateway/src/identity.controller.ts:1255 |
 | POST /v1/auth/logout | logout | auth/users/settings | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | logout | shape mismatch (schemas unverified) | OK | backend/gateway/src/identity.controller.ts:1498 |
-| POST /v1/uploads/sign | signUpload | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | uploadSignRequestSchema (shared) | uploadSignResponseSchema (shared) | No direct route-handler limiter detected | signUpload | Not present | OK | backend/gateway/src/utility.controller.ts:141 |
-| GET /v1/discover/new-students | newFromSchool | gateway | authenticated cookie session | JwtAuthGuard (global) | — | newSchoolQuerySchema (shared) | newSchoolPageSchema (shared) | No direct route-handler limiter detected | newFromSchool | Not present | OK | backend/gateway/src/utility.controller.ts:347 |
+| POST /v1/uploads/sign | signUpload | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | uploadSignRequestSchema (shared) | uploadSignResponseSchema (shared) | No direct route-handler limiter detected | signUpload | Not present | OK | backend/gateway/src/utility.controller.ts:168 |
+| GET /v1/discover/new-students | newFromSchool | gateway | authenticated cookie session | JwtAuthGuard (global) | — | newSchoolQuerySchema (shared) | newSchoolPageSchema (shared) | No direct route-handler limiter detected | newFromSchool | Not present | OK | backend/gateway/src/utility.controller.ts:374 |
 
 ### Blocking, reports and moderation
 
@@ -390,17 +393,17 @@ All reflected gateway routes are included, including backend-only routes and ope
 | PATCH /v1/dm/conversations/:id | muteDm | chat/dm/mentions/unread | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | setConversationMuted | Not present | shape mismatch (schemas unverified) | backend/gateway/src/conversation.controller.ts:811 |
 | DELETE /v1/dm/conversations/:id | hideDm | chat/dm/mentions/unread | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | hideConversation | Not present | shape mismatch (schemas unverified) | backend/gateway/src/conversation.controller.ts:823 |
 | POST /v1/dm/conversations/:id/read | readDm | chat/dm/mentions/unread | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | readCursorSchema (local) | No direct route-handler limiter detected | markRead | path mismatch | shape mismatch (schemas unverified) | backend/gateway/src/conversation.controller.ts:837 |
-| GET /v1/presence | presence | gateway | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | getPresence | Not present | shape mismatch (schemas unverified) | backend/gateway/src/utility.controller.ts:163 |
-| POST /v1/me/presence/heartbeat | presenceHeartbeat | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | presenceHeartbeatRequestSchema (shared) | apiOkResponseSchema (shared) | No direct route-handler limiter detected | heartbeatPresence | Not present | OK | backend/gateway/src/utility.controller.ts:180 |
-| PATCH /v1/me/presence | setPresence | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | presenceSchema (local) | No direct route-handler limiter detected | setPresence | Not present | shape mismatch (schemas unverified) | backend/gateway/src/utility.controller.ts:191 |
+| GET /v1/presence | presence | gateway | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | getPresence | Not present | shape mismatch (schemas unverified) | backend/gateway/src/utility.controller.ts:190 |
+| POST /v1/me/presence/heartbeat | presenceHeartbeat | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | presenceHeartbeatRequestSchema (shared) | apiOkResponseSchema (shared) | No direct route-handler limiter detected | heartbeatPresence | Not present | OK | backend/gateway/src/utility.controller.ts:207 |
+| PATCH /v1/me/presence | setPresence | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | presenceSchema (local) | No direct route-handler limiter detected | setPresence | Not present | shape mismatch (schemas unverified) | backend/gateway/src/utility.controller.ts:218 |
 
 ### Discover, Home and birthdays
 
 | Endpoint | Handler | Owning service | Auth | Guards | Roles | Request Zod schemas | Response Zod schemas | Rate-limit evidence | Typed client callers | Before (Phase 1) | After (current) | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| POST /v1/feedback | feedback | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | feedbackRequestSchema (shared) | apiOkResponseSchema (shared) | No direct route-handler limiter detected | sendFeedback | Not present | OK | backend/gateway/src/utility.controller.ts:117 |
-| GET /v1/discover | discover | gateway | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | discover | Not present | shape mismatch (schemas unverified) | backend/gateway/src/utility.controller.ts:476 |
-| POST /v1/discover/people/:id/dismiss | dismissPerson | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | apiOkResponseSchema (shared) | No direct route-handler limiter detected | dismissPerson | Not present | OK | backend/gateway/src/utility.controller.ts:544 |
+| POST /v1/feedback | feedback | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | feedbackRequestSchema (shared) | apiOkResponseSchema (shared) | No direct route-handler limiter detected | sendFeedback | Not present | OK | backend/gateway/src/utility.controller.ts:144 |
+| GET /v1/discover | discover | gateway | authenticated cookie session | JwtAuthGuard (global) | — | — | discoverResponseSchema (shared) | No direct route-handler limiter detected | discover | Not present | OK | backend/gateway/src/utility.controller.ts:503 |
+| POST /v1/discover/people/:id/dismiss | dismissPerson | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | apiOkResponseSchema (shared) | No direct route-handler limiter detected | dismissPerson | Not present | OK | backend/gateway/src/utility.controller.ts:595 |
 
 ### Events
 
@@ -409,7 +412,7 @@ All reflected gateway routes are included, including backend-only routes and ope
 | GET /v1/assets/:id/events | listEvents | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/content.controller.ts:209 |
 | POST /v1/assets/:id/events | createEvent | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/content.controller.ts:219 |
 | PUT /v1/events/:id/rsvp | rsvp | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/content.controller.ts:235 |
-| GET /v1/events/upcoming | upcomingEvents | gateway | authenticated cookie session | JwtAuthGuard (global) | — | upcomingEventsQuerySchema (shared) | upcomingEventsPageSchema (shared) | No direct route-handler limiter detected | upcomingEvents | Not present | OK | backend/gateway/src/utility.controller.ts:439 |
+| GET /v1/events/upcoming | upcomingEvents | gateway | authenticated cookie session | JwtAuthGuard (global) | — | upcomingEventsQuerySchema (shared) | upcomingEventsPageSchema (shared) | No direct route-handler limiter detected | upcomingEvents | Not present | OK | backend/gateway/src/utility.controller.ts:466 |
 
 ### Health and readiness
 
@@ -427,8 +430,8 @@ All reflected gateway routes are included, including backend-only routes and ope
 | POST /v1/assets/:id/mentions/seen | seenChatMentions | chat/dm/mentions/unread | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | mentionSeenRequestSchema (shared) | apiOkResponseSchema (shared) | No direct route-handler limiter detected | markMentionsSeen | shape mismatch | OK | backend/gateway/src/conversation.controller.ts:368 |
 | GET /v1/assets/:id/mentionable | assetMentionable | chat/dm/mentions/unread | authenticated cookie session | JwtAuthGuard (global) | — | mentionableQuerySchema (shared) | mentionableMembersPageSchema (shared) | No direct route-handler limiter detected | mentionableMembers | Not present | OK | backend/gateway/src/conversation.controller.ts:397 |
 | GET /v1/dm/conversations/:id/mentionable | dmMentionable | chat/dm/mentions/unread | authenticated cookie session | JwtAuthGuard (global) | — | mentionableQuerySchema (shared) | mentionableMembersPageSchema (shared) | No direct route-handler limiter detected | mentionableMembers | Not present | OK | backend/gateway/src/conversation.controller.ts:437 |
-| GET /v1/dm/conversations/:roomId/mentions | dmMentions | gateway | authenticated cookie session | JwtAuthGuard (global) | — | — | mentionRecordSchema (shared) | No direct route-handler limiter detected | listMentions | Not present | OK | backend/gateway/src/utility.controller.ts:202 |
-| POST /v1/dm/conversations/:roomId/mentions/seen | markDmMentionsSeen | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | mentionSeenRequestSchema (shared) | apiOkResponseSchema (shared) | No direct route-handler limiter detected | markMentionsSeen | Not present | OK | backend/gateway/src/utility.controller.ts:224 |
+| GET /v1/dm/conversations/:roomId/mentions | dmMentions | gateway | authenticated cookie session | JwtAuthGuard (global) | — | — | mentionRecordSchema (shared) | No direct route-handler limiter detected | listMentions | Not present | OK | backend/gateway/src/utility.controller.ts:229 |
+| POST /v1/dm/conversations/:roomId/mentions/seen | markDmMentionsSeen | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | mentionSeenRequestSchema (shared) | apiOkResponseSchema (shared) | No direct route-handler limiter detected | markMentionsSeen | Not present | OK | backend/gateway/src/utility.controller.ts:251 |
 
 ### Messages
 
@@ -445,7 +448,7 @@ All reflected gateway routes are included, including backend-only routes and ope
 
 | Endpoint | Handler | Owning service | Auth | Guards | Roles | Request Zod schemas | Response Zod schemas | Rate-limit evidence | Typed client callers | Before (Phase 1) | After (current) | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| PATCH /v1/me/communities/:communityId/notification | communityNotification | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | notificationSchema (local), apiOkResponseSchema (shared) | No direct route-handler limiter detected | setCommunityNotification | Not present | shape mismatch (schemas unverified) | backend/gateway/src/utility.controller.ts:128 |
+| PATCH /v1/me/communities/:communityId/notification | communityNotification | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | notificationSchema (local), apiOkResponseSchema (shared) | No direct route-handler limiter detected | setCommunityNotification | Not present | shape mismatch (schemas unverified) | backend/gateway/src/utility.controller.ts:155 |
 
 ### Other
 
@@ -465,9 +468,10 @@ All reflected gateway routes are included, including backend-only routes and ope
 | POST /v1/invites/:code/accept | acceptInvite | communities/assets | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/platform.controller.ts:563 |
 | PUT /v1/entries/:id/save | saveEntry | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/content.controller.ts:277 |
 | POST /v1/tasks/:id/complete | completeTask | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | shape mismatch (schemas unverified) | missing frontend | backend/gateway/src/content.controller.ts:423 |
-| GET /v1/stream | stream | gateway | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | No typed client operation | Not present | missing frontend | backend/gateway/src/utility.controller.ts:504 |
-| PUT /v1/stream/rooms | subscribeRoom | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | apiOkResponseSchema (shared) | No direct route-handler limiter detected | No typed client operation | Not present | missing frontend | backend/gateway/src/utility.controller.ts:529 |
-| DELETE /v1/stream/rooms | unsubscribeRoom | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | apiOkResponseSchema (shared) | No direct route-handler limiter detected | No typed client operation | Not present | missing frontend | backend/gateway/src/utility.controller.ts:537 |
+| POST /v1/client-errors | clientError | gateway | public | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | clientErrorReportRequestSchema (shared) | apiOkResponseSchema (shared) | this.limiter.consume("client-error", rateLimitKey, { limit: 10, windowMs: 60_000, }) | No typed client operation | Not present | missing frontend | backend/gateway/src/utility.controller.ts:531 |
+| GET /v1/stream | stream | gateway | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | No typed client operation | Not present | missing frontend | backend/gateway/src/utility.controller.ts:555 |
+| PUT /v1/stream/rooms | subscribeRoom | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | apiOkResponseSchema (shared) | No direct route-handler limiter detected | No typed client operation | Not present | missing frontend | backend/gateway/src/utility.controller.ts:580 |
+| DELETE /v1/stream/rooms | unsubscribeRoom | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | apiOkResponseSchema (shared) | No direct route-handler limiter detected | No typed client operation | Not present | missing frontend | backend/gateway/src/utility.controller.ts:588 |
 
 ### Projects
 
@@ -502,8 +506,8 @@ All reflected gateway routes are included, including backend-only routes and ope
 
 | Endpoint | Handler | Owning service | Auth | Guards | Roles | Request Zod schemas | Response Zod schemas | Rate-limit evidence | Typed client callers | Before (Phase 1) | After (current) | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| GET /v1/search | search | gateway | authenticated cookie session | JwtAuthGuard (global) | — | searchQuerySchema (shared) | searchPageSchema (shared) | No direct route-handler limiter detected | search | Not present | OK | backend/gateway/src/utility.controller.ts:242 |
-| GET /v1/search/suggested | searchSuggested | gateway | authenticated cookie session | JwtAuthGuard (global) | — | — | searchSuggestedSchema (shared) | No direct route-handler limiter detected | searchSuggested | Not present | OK | backend/gateway/src/utility.controller.ts:338 |
+| GET /v1/search | search | gateway | authenticated cookie session | JwtAuthGuard (global) | — | searchQuerySchema (shared) | searchPageSchema (shared) | No direct route-handler limiter detected | search | Not present | OK | backend/gateway/src/utility.controller.ts:269 |
+| GET /v1/search/suggested | searchSuggested | gateway | authenticated cookie session | JwtAuthGuard (global) | — | — | searchSuggestedSchema (shared) | No direct route-handler limiter detected | searchSuggested | Not present | OK | backend/gateway/src/utility.controller.ts:365 |
 
 ### Unread and sequence counters
 

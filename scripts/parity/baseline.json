@@ -33,6 +33,7 @@
       "{endpoint:\"POST /v1/assets/:id/events\",handler:\"createEvent\"}",
       "{endpoint:\"POST /v1/assets/:id/messages\",handler:\"sendChat\"}",
       "{endpoint:\"POST /v1/campaigns/:id/join\",handler:\"joinCampaign\"}",
+      "{endpoint:\"POST /v1/client-errors\",handler:\"clientError\"}",
       "{endpoint:\"POST /v1/communities/:slug/bans\",handler:\"createBan\"}",
       "{endpoint:\"POST /v1/communities/:slug/invites\",handler:\"createInvite\"}",
       "{endpoint:\"POST /v1/communities/:slug/join-requests/:id/decision\",handler:\"decideJoinRequest\"}",

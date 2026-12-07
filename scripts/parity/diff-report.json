@@ -681,19 +681,24 @@
       "source": "backend/gateway/src/reactions.controller.ts:163"
     },
     {
+      "endpoint": "POST /v1/client-errors",
+      "handler": "clientError",
+      "source": "backend/gateway/src/utility.controller.ts:531"
+    },
+    {
       "endpoint": "GET /v1/stream",
       "handler": "stream",
-      "source": "backend/gateway/src/utility.controller.ts:504"
+      "source": "backend/gateway/src/utility.controller.ts:555"
     },
     {
       "endpoint": "PUT /v1/stream/rooms",
       "handler": "subscribeRoom",
-      "source": "backend/gateway/src/utility.controller.ts:529"
+      "source": "backend/gateway/src/utility.controller.ts:580"
     },
     {
       "endpoint": "DELETE /v1/stream/rooms",
       "handler": "unsubscribeRoom",
-      "source": "backend/gateway/src/utility.controller.ts:537"
+      "source": "backend/gateway/src/utility.controller.ts:588"
     }
   ],
   "pathMethodMismatch": [],
@@ -1036,12 +1041,6 @@
       "clientMethod": "hideConversation",
       "direction": "response",
       "endpoint": "DELETE /dm/conversations/:conversationId",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "discover",
-      "direction": "response",
-      "endpoint": "GET /discover",
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
     }
   ],

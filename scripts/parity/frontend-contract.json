@@ -631,6 +631,128 @@
         "muted"
       ]
     },
+    "discoverResponseSchema": {
+      "type": "object",
+      "properties": {
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "union",
+            "options": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "literal",
+                    "values": [
+                      "peopleYouMayKnow"
+                    ]
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "avatar": {
+                          "type": "optional",
+                          "inner": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "optional",
+                                "inner": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        },
+                        "canMessage": {
+                          "type": "default",
+                          "inner": {
+                            "type": "boolean"
+                          }
+                        },
+                        "displayName": {
+                          "type": "optional",
+                          "inner": {
+                            "type": "string"
+                          }
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "interests": {
+                          "type": "default",
+                          "inner": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "rank": {
+                          "type": "optional",
+                          "inner": {
+                            "type": "string"
+                          }
+                        },
+                        "schoolName": {
+                          "type": "optional",
+                          "inner": {
+                            "type": "string"
+                          }
+                        },
+                        "sharedCommunities": {
+                          "type": "default",
+                          "inner": {
+                            "type": "number"
+                          }
+                        },
+                        "sharedInterests": {
+                          "type": "default",
+                          "inner": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "username": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": true
+                    }
+                  }
+                },
+                "additionalProperties": true
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "unknown"
+                    }
+                  }
+                },
+                "additionalProperties": true
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "dmConversationsResponseSchema": {
       "type": "object",
       "properties": {
@@ -2796,7 +2918,7 @@
   },
   "schemaCoverage": {
     "methodsWithRequestSchemas": 25,
-    "methodsWithResponseSchemas": 36,
+    "methodsWithResponseSchemas": 37,
     "methodsWithEventSchemas": 1,
     "methodsWithoutResponseSchemas": [
       "googleStart",
@@ -2841,8 +2963,7 @@
       "getPresence",
       "setPresence",
       "setConversationMuted",
-      "hideConversation",
-      "discover"
+      "hideConversation"
     ]
   },
   "methods": [
@@ -5565,7 +5686,14 @@
           "queryParameters": []
         }
       ],
-      "sharedSchemas": [],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "discoverResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
       "proposed": true,
       "mockBehaviors": []

@@ -3,11 +3,11 @@
 Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-gateway.onrender.com/docs/openapi.json (Swagger UI: https://square-gateway.onrender.com/docs).
 
 - OpenAPI version: 3.1.0
-- Published paths / operations: 102 / 127
+- Published paths / operations: 103 / 128
 - Typed client methods / HTTP or SSE operations: 81 / 81
 - Client operations with a matching route and method: 81 / 81
 - Client operations that send JSON bodies / with a documented request body: 29 / 14
-- Operations with a documented response schema: 127 / 127
+- Operations with a documented response schema: 128 / 128
 
 ## Typed client operations
 
@@ -92,7 +92,7 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `recentDms` | `GET /v1/dm/conversations` | OK | — | OK | `dmConversationsResponseSchema` |
 | `setConversationMuted` | `PATCH /v1/dm/conversations/:conversationId` | MISSING IN SPEC | — | OK | — |
 | `hideConversation` | `DELETE /v1/dm/conversations/:conversationId` | OK | — | OK | — |
-| `discover` | `GET /v1/discover` | OK | — | OK | — |
+| `discover` | `GET /v1/discover` | OK | — | OK | `discoverResponseSchema` |
 | `dismissPerson` | `POST /v1/discover/people/:id/dismiss` | OK | — | OK | `apiOkResponseSchema` |
 
 ## Published operations not used by the typed client
@@ -108,6 +108,7 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `POST /v1/assets/{id}/messages` | `Conversation_sendChat` |
 | `POST /v1/auth/refresh` | `Identity_refresh` |
 | `POST /v1/campaigns/{id}/join` | `Content_joinCampaign` |
+| `POST /v1/client-errors` | `Utility_clientError` |
 | `PATCH /v1/communities/{slug}` | `Platform_updateCommunity` |
 | `GET /v1/communities/{slug}/assets/{key}` | `Platform_resolveAsset` |
 | `GET /v1/communities/{slug}/audit-log` | `Moderation_communityAuditLog` |
