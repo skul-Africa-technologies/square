@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatUsername, type Asset, type Community, type CommunityMember } from "@square/shared";
 import { api } from "@/lib/api";
@@ -9,6 +10,7 @@ import { showErrorToast, showInfoToast, friendlyErrorMessage } from "@/lib/error
 import { CommunityPhotoPreview } from "@/components/communities/CommunityPhotoPreview";
 import { Username } from "@/components/ui/Username";
 import { HexBadge } from "@/components/ui/redesign";
+import { Select } from "@/components/ui/dropdown";
 
 type SettingsForm = {
   name: string;
@@ -30,6 +32,7 @@ export function CommunitySettingsModal({ community, onClose }: {
   const queryClient = useQueryClient();
   const dialogRef = useRef<HTMLDivElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
+  const [portalReady, setPortalReady] = useState(false);
   const [previewFile, setPreviewFile] = useState<File | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [nextOwnerId, setNextOwnerId] = useState("");
@@ -63,6 +66,8 @@ export function CommunitySettingsModal({ community, onClose }: {
     const data = membersQuery.data;
     return data ? [...data.owners, ...data.admins, ...data.online, ...data.offline] : [];
   }, [membersQuery.data]);
+
+  useEffect(() => setPortalReady(true), []);
 
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -209,7 +214,9 @@ export function CommunitySettingsModal({ community, onClose }: {
     setForm((current) => ({ ...current, [key]: value }));
   }
 
-  return (
+  if (!portalReady) return null;
+
+  return createPortal((
     <>
       <div
         className="fixed inset-0 z-[55] flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-6"
@@ -251,11 +258,21 @@ export function CommunitySettingsModal({ community, onClose }: {
                 Public community
               </label>
               <label className="text-xs text-muted">Join policy
-                <select className={fieldClass} value={form.joinPolicy} onChange={(event) => updateForm("joinPolicy", event.target.value as SettingsForm["joinPolicy"])}>
-                  <option value="open">Anyone can join</option>
-                  <option value="request">Request to join</option>
-                  <option value="invite-only">Invite only</option>
-                </select>
+                <Select
+                  aria-label="Join policy"
+                  value={form.joinPolicy}
+                  options={[
+                    { value: "open", label: "Anyone can join" },
+                    { value: "request", label: "Request to join" },
+                    { value: "invite-only", label: "Invite only" },
+                  ]}
+                  onChange={(value) => {
+                    if (value === "open" || value === "request" || value === "invite-only") {
+                      updateForm("joinPolicy", value);
+                    }
+                  }}
+                  className={fieldClass}
+                />
               </label>
             </div>
             <div className="mt-4 flex justify-end">
@@ -330,10 +347,16 @@ export function CommunitySettingsModal({ community, onClose }: {
             <section className="mt-4 rounded-xl border border-border p-4">
               <h3 className="text-sm font-semibold">Ownership and deletion</h3>
               <label className="mt-3 block text-xs text-muted">Transfer ownership to
-                <select className={fieldClass} value={nextOwnerId} onChange={(event) => setNextOwnerId(event.target.value)}>
-                  <option value="">Choose a community member</option>
-                  {members.filter((member) => member.role !== "owner").map((member) => <option key={member.id} value={member.id}>{formatUsername(member.username)}</option>)}
-                </select>
+                <Select
+                  aria-label="Transfer ownership to"
+                  value={nextOwnerId}
+                  placeholder="Choose a community member"
+                  options={members
+                    .filter((member) => member.role !== "owner")
+                    .map((member) => ({ value: member.id, label: formatUsername(member.username) }))}
+                  onChange={setNextOwnerId}
+                  className={fieldClass}
+                />
               </label>
               <div className="mt-3 flex flex-wrap justify-end gap-2">
                 <button type="button" onClick={() => transfer.mutate()} disabled={!nextOwnerId || transfer.isPending} className="rounded-lg border border-border px-3 py-2 text-xs text-text hover:bg-surface disabled:opacity-50">{transfer.isPending ? "Transferring…" : "Transfer ownership"}</button>
@@ -371,5 +394,5 @@ export function CommunitySettingsModal({ community, onClose }: {
         </div>
       )}
     </>
-  );
+  ), document.body);
 }

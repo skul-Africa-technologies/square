@@ -105,10 +105,17 @@ test("community settings are reachable from desktop and mobile community headers
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
     await page.goto(viewport.width >= 768 ? "/c/web3-club/general" : "/c/web3-club");
-    const settingsButton = page.getByRole("button", { name: "Community settings" });
+    const settingsButton = viewport.width >= 768
+      ? page.locator(".left-panel-fixed").getByRole("button", { name: "Community settings" })
+      : page.getByRole("button", { name: "Community settings" });
     await expect(settingsButton).toBeVisible();
     await settingsButton.click();
     await expect(page.getByRole("heading", { name: "Community settings" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Community settings" })).toBeVisible();
+    const joinPolicy = page.getByRole("button", { name: "Join policy" });
+    await joinPolicy.click();
+    await page.getByRole("option", { name: "Request to join" }).click();
+    await expect(joinPolicy).toContainText("Request to join");
     await page.getByRole("button", { name: "Close settings" }).click();
   }
 });
