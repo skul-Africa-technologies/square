@@ -9,14 +9,16 @@ ALTER TABLE communities.memberships
   ADD CONSTRAINT memberships_role_check
   CHECK (role IN ('owner', 'admin', 'member'));
 
+ALTER TABLE assets.assets
+  DROP CONSTRAINT IF EXISTS assets_can_read_roles_check,
+  DROP CONSTRAINT IF EXISTS assets_can_post_roles_check;
+
 UPDATE assets.assets
 SET can_read_roles = array_replace(can_read_roles, 'moderator', 'admin'),
     can_post_roles = array_replace(can_post_roles, 'moderator', 'admin'),
     can_pin_roles = array_replace(can_pin_roles, 'moderator', 'admin');
 
 ALTER TABLE assets.assets
-  DROP CONSTRAINT IF EXISTS assets_can_read_roles_check,
-  DROP CONSTRAINT IF EXISTS assets_can_post_roles_check,
   ADD CONSTRAINT assets_can_read_roles_check
     CHECK (can_read_roles <@ ARRAY['owner','admin','member']::text[]),
   ADD CONSTRAINT assets_can_post_roles_check
