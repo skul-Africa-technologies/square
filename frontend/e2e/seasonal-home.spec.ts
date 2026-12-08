@@ -30,7 +30,7 @@ async function saveScreenshot(page: Page, name: string, testInfo: TestInfo) {
   await page.screenshot({ path: join(screenshotDirectory, `${name}.png`) });
 }
 
-test("seasonal Home greeting follows local time and keeps the strip hat seasonal", async ({ page }, testInfo) => {
+test("seasonal Home greeting uses the single seasonal strip logo", async ({ page }, testInfo) => {
   await page.clock.install({ time: new Date(2026, 10, 30, 12) });
   for (const viewport of viewports) {
     await page.setViewportSize(viewport);
@@ -38,13 +38,16 @@ test("seasonal Home greeting follows local time and keeps the strip hat seasonal
     expect(session.ok()).toBeTruthy();
     await page.goto("/home");
     await expect(page.getByTestId("seasonal-hero")).toHaveCount(0);
-    await expect(page.locator(".strip-home-logo > svg")).toHaveCount(0);
+    await expect(page.locator(".strip-home-logo:visible svg")).toHaveCount(0);
     await saveScreenshot(page, `home-before-${viewport.width}x${viewport.height}`, testInfo);
 
     await page.clock.setFixedTime(new Date(2026, 11, 1, 5));
     await page.reload();
     await expect(page.getByTestId("seasonal-hero")).toBeVisible();
-    await expect(page.locator(".strip-home-logo > svg").first()).toBeAttached();
+    const stripLogo = page.locator(".strip-home-logo:visible");
+    await expect(stripLogo.locator("img")).toHaveCount(1);
+    await expect(stripLogo.locator("img")).toHaveAttribute("src", /christmas/);
+    await expect(stripLogo.locator("svg")).toHaveCount(0);
     await setHeroUsername(page, "abcdefghijklmnopqrstuvwxy");
     const username = page.getByTestId("seasonal-hero-username").locator(".rank-username");
     await expect(username).toHaveCSS("text-overflow", "ellipsis");
