@@ -178,15 +178,19 @@ function testEnvironment() {
 
 async function waitForReadiness() {
   const deadline = Date.now() + 120_000;
+  let lastResponse = "Gateway did not accept a connection";
   while (Date.now() < deadline) {
     try {
       const response = await fetch("http://127.0.0.1:4400/readyz");
       if (response.ok) return;
+      lastResponse = `${response.status} ${response.statusText}: ${(await response.text()).slice(0, 1000)}`;
     } catch {
-      // The gateway may still be starting.
+      lastResponse = "Gateway did not accept a connection";
     }
     await new Promise((resolvePromise) => setTimeout(resolvePromise, 1_000));
   }
+  process.stderr.write(`Last readiness response: ${lastResponse}\nParity container logs:\n`);
+  compose(["logs", "--no-color", "--tail=80", "gateway", "postgres", "redis"]);
   throw new Error("Gateway did not become ready at http://127.0.0.1:4400/readyz within 120 seconds");
 }
 

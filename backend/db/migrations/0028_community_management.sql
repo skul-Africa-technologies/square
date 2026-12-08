@@ -15,6 +15,14 @@ SET can_read_roles = array_replace(can_read_roles, 'moderator', 'admin'),
     can_pin_roles = array_replace(can_pin_roles, 'moderator', 'admin');
 
 ALTER TABLE assets.assets
+  DROP CONSTRAINT IF EXISTS assets_can_read_roles_check,
+  DROP CONSTRAINT IF EXISTS assets_can_post_roles_check,
+  ADD CONSTRAINT assets_can_read_roles_check
+    CHECK (can_read_roles <@ ARRAY['owner','admin','member']::text[]),
+  ADD CONSTRAINT assets_can_post_roles_check
+    CHECK (can_post_roles <@ ARRAY['owner','admin','member']::text[]);
+
+ALTER TABLE assets.assets
   ALTER COLUMN can_read_roles SET DEFAULT ARRAY['owner','admin','member'],
   ALTER COLUMN can_post_roles SET DEFAULT ARRAY['owner','admin','member'],
   ALTER COLUMN can_pin_roles SET DEFAULT ARRAY['owner','admin'];
@@ -43,8 +51,7 @@ WHERE community.deleted_at IS NULL
   AND NOT EXISTS (
     SELECT 1 FROM assets.assets asset
     WHERE asset.community_id=community.id AND asset.catalog_key='tickets' AND asset.deleted_at IS NULL
-  )
-ON CONFLICT (community_id,catalog_key) DO NOTHING;
+  );
 
 INSERT INTO assets.assets (
   id,community_id,catalog_key,name,slug,kind,category,description,is_default,
@@ -59,5 +66,4 @@ WHERE community.deleted_at IS NULL
   AND NOT EXISTS (
     SELECT 1 FROM assets.assets asset
     WHERE asset.community_id=community.id AND asset.catalog_key='support' AND asset.deleted_at IS NULL
-  )
-ON CONFLICT (community_id,catalog_key) DO NOTHING;
+  );
