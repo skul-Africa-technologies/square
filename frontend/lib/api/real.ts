@@ -58,6 +58,10 @@ import {
   feedbackRequestSchema,
   communityNotificationSchema,
   communityMembersSchema,
+  communityInviteListSchema,
+  communityInviteCreateResponseSchema,
+  communityInvitePreviewSchema,
+  deleteCommunityResponseSchema,
   discoverResponseSchema,
   assetSchema,
   createCommunityRequestSchema,
@@ -65,6 +69,12 @@ import {
   setAvatarResponseSchema,
   communityImageResponseSchema,
   updateAssetPermissionsRequestSchema,
+  updateCommunityRequestSchema,
+  updateCommunityMemberRequestSchema,
+  transferCommunityOwnershipRequestSchema,
+  createCommunityInviteRequestSchema,
+  createCommunityAssetRequestSchema,
+  updateCommunityAssetRequestSchema,
 } from '@square/shared';
 import {
   normalizeCommunityDetail,
@@ -560,6 +570,72 @@ export const realApi: ApiClient = {
     const response: unknown = await req(`/communities/${encodeURIComponent(id)}`);
     return normalizeCommunityDetail(response);
   },
+  updateCommunity: async (id, data) => {
+    const body = updateCommunityRequestSchema.parse(data);
+    const response: unknown = await req(`/communities/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+    return normalizeCommunityDetail(response);
+  },
+  updateCommunityMember: async (id, userId, data) => {
+    const body = updateCommunityMemberRequestSchema.parse(data);
+    const response: unknown = await req(
+      `/communities/${encodeURIComponent(id)}/members/${encodeURIComponent(userId)}`,
+      { method: 'PATCH', body: JSON.stringify(body) }
+    );
+    return apiOkResponseSchema.parse(response);
+  },
+  removeCommunityMember: async (id, userId) => {
+    const response: unknown = await req(
+      `/communities/${encodeURIComponent(id)}/members/${encodeURIComponent(userId)}`,
+      { method: 'DELETE' }
+    );
+    return apiOkResponseSchema.parse(response);
+  },
+  transferCommunityOwnership: async (id, userId) => {
+    const body = transferCommunityOwnershipRequestSchema.parse({ userId });
+    const response: unknown = await req(`/communities/${encodeURIComponent(id)}/transfer`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    return apiOkResponseSchema.parse(response);
+  },
+  deleteCommunity: async (id) => {
+    const response: unknown = await req(`/communities/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    return deleteCommunityResponseSchema.parse(response);
+  },
+  listCommunityInvites: async (id) => {
+    const response: unknown = await req(`/communities/${encodeURIComponent(id)}/invites`);
+    return communityInviteListSchema.parse(response);
+  },
+  createCommunityInvite: async (id, data) => {
+    const body = createCommunityInviteRequestSchema.parse(data ?? {});
+    const response: unknown = await req(`/communities/${encodeURIComponent(id)}/invites`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    return communityInviteCreateResponseSchema.parse(response);
+  },
+  revokeCommunityInvite: async (id, inviteId) => {
+    const response: unknown = await req(
+      `/communities/${encodeURIComponent(id)}/invites/${encodeURIComponent(inviteId)}`,
+      { method: 'DELETE' }
+    );
+    return apiOkResponseSchema.parse(response);
+  },
+  previewCommunityInvite: async (code) => {
+    const response: unknown = await req(`/invites/${encodeURIComponent(code)}`);
+    return communityInvitePreviewSchema.parse(response);
+  },
+  acceptCommunityInvite: async (code) => {
+    const response: unknown = await req(`/invites/${encodeURIComponent(code)}/accept`, {
+      method: 'POST',
+    });
+    return apiOkResponseSchema.parse(response);
+  },
   // PROPOSED: not in backend doc
   joinCommunity: (id) => req(`/communities/${id}/join`, { method: 'POST' }),
   // PROPOSED: not in backend doc
@@ -596,6 +672,22 @@ export const realApi: ApiClient = {
       method: 'POST',
       body: JSON.stringify({ catalogKey }),
     }),
+  createCommunityAsset: async (communitySlug, data) => {
+    const body = createCommunityAssetRequestSchema.parse(data);
+    const response: unknown = await req(`/communities/${encodeURIComponent(communitySlug)}/assets`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    return assetSchema.parse(response);
+  },
+  updateCommunityAsset: async (assetId, data) => {
+    const body = updateCommunityAssetRequestSchema.parse(data);
+    const response: unknown = await req(`/assets/${encodeURIComponent(assetId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+    return assetSchema.parse(response);
+  },
   // PROPOSED: not in backend doc
   reorderCommunityAssets: (slug, assetIds) =>
     req(`/communities/${encodeURIComponent(slug)}/assets/order`, {

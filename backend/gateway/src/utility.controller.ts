@@ -494,7 +494,7 @@ export class UtilityController {
          ON membership.community_id=community.id AND membership.user_id=$1
        WHERE event.cancelled_at IS NULL AND event.starts_at>now()
          AND membership.role=ANY(asset.can_read_roles)
-         AND (NOT asset.hidden_from_members OR membership.role IN ('owner','moderator'))
+         AND (NOT asset.hidden_from_members OR membership.role IN ('owner','admin'))
        ORDER BY event.starts_at,event.id
        LIMIT $2`,
       [request.user!.id, limit],

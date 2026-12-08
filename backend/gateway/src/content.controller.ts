@@ -100,7 +100,7 @@ export class ContentController {
   private async assetAccess(
     assetId: string,
     userId: string,
-    access: "read" | "post" | "member" | "moderator",
+    access: "read" | "post" | "member" | "admin",
   ) {
     const result = await this.database.pool.query<{
       role: string | null;
@@ -114,10 +114,10 @@ export class ContentController {
                 (membership.role IS NOT NULL AND membership.role=ANY(asset.can_read_roles))
                 OR (membership.role IS NULL AND community.is_public AND asset.is_public)
               ) AND (
-                NOT asset.hidden_from_members OR membership.role IN ('owner','moderator')
+                NOT asset.hidden_from_members OR membership.role IN ('owner','admin')
               ) AS can_read,
               (membership.role IS NOT NULL AND membership.role=ANY(asset.can_post_roles))
-                AND (NOT asset.hidden_from_members OR membership.role IN ('owner','moderator'))
+                AND (NOT asset.hidden_from_members OR membership.role IN ('owner','admin'))
                 AND NOT EXISTS (
                   SELECT 1 FROM communities.member_restrictions restriction
                   WHERE restriction.community_id=community.id AND restriction.user_id=membership.user_id
@@ -146,7 +146,7 @@ export class ContentController {
         ? row.can_post
         : access === "member"
           ? row.can_member
-          : row.role === "owner" || row.role === "moderator";
+          : row.role === "owner" || row.role === "admin";
     if (!allowed) {
       if (access === "read") throw new ApiException(404, "not_found", "Asset not found");
       throw new ApiException(403, "asset_forbidden", "You cannot access this asset");
@@ -186,7 +186,7 @@ export class ContentController {
     await this.limit(request.user!.id, "post-create", 20);
     const access = await this.assetAccess(assetId, request.user!.id, "post");
     if (input.pin && !access.can_pin) {
-      throw new ApiException(403, "asset_forbidden", "Only moderators can pin posts");
+      throw new ApiException(403, "asset_forbidden", "Only admins can pin posts");
     }
     const text = input.body ?? input.content!;
     const id = randomUUID();
@@ -325,7 +325,7 @@ export class ContentController {
     );
     if (!item.rows[0]) throw new ApiException(404, "not_found", "Board item not found");
     const access = await this.assetAccess(assetId, request.user!.id, "member");
-    if (item.rows[0].owner_id !== request.user!.id && access.role !== "owner" && access.role !== "moderator") {
+    if (item.rows[0].owner_id !== request.user!.id && access.role !== "owner" && access.role !== "admin") {
       throw new ApiException(403, "asset_forbidden", "You cannot delete this board item");
     }
     await this.database.pool.query(
@@ -376,8 +376,8 @@ export class ContentController {
   async createCampaign(@Param("id") assetId: string, @Req() request: ContentRequest, @Body() body: unknown) {
     const input = parseBody(campaignSchema, body);
     const access = await this.assetAccess(assetId, request.user!.id, "post");
-    if (access.role !== "owner" && access.role !== "moderator") {
-      throw new ApiException(403, "asset_forbidden", "Only moderators can create campaigns");
+    if (access.role !== "owner" && access.role !== "admin") {
+      throw new ApiException(403, "asset_forbidden", "Only admins can create campaigns");
     }
     const id = randomUUID();
     await this.database.transaction(async client => {

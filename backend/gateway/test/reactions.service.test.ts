@@ -40,8 +40,8 @@ function assetContext(deletedAt: Date | null = null) {
     community_id: "community-1",
     deleted_at: deletedAt,
     is_public: true,
-    can_read_roles: ["owner", "moderator", "member"],
-    can_post_roles: ["owner", "moderator", "member"],
+    can_read_roles: ["owner", "admin", "member"],
+    can_post_roles: ["owner", "admin", "member"],
     role: "member",
   };
 }

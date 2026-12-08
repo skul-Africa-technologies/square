@@ -41,7 +41,11 @@ export interface paths {
         delete: operations["Platform_deleteAsset"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update Community Asset
+         * @description Requires an authenticated cookie session.
+         */
+        patch: operations["Platform_updateCommunityAsset"];
         trace?: never;
     };
     "/v1/assets/{id}/campaigns": {
@@ -626,7 +630,11 @@ export interface paths {
         get: operations["Platform_community"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Community
+         * @description Requires an authenticated cookie session.
+         */
+        delete: operations["Platform_deleteCommunity"];
         options?: never;
         head?: never;
         /**
@@ -1011,6 +1019,26 @@ export interface paths {
          * @description Requires an authenticated cookie session.
          */
         delete: operations["Moderation_removeTimeout"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/communities/{slug}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transfer Community Ownership
+         * @description Requires an authenticated cookie session.
+         */
+        post: operations["Platform_transferCommunityOwnership"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2209,11 +2237,11 @@ export interface components {
         assetKindSchema: "chat" | "feed" | "rules" | "events" | "list" | "board" | "campaigns";
         assetPermissionsSchema: {
             /** @default [] */
-            canPin: ("owner" | "moderator" | "member")[];
+            canPin: ("owner" | "admin" | "member")[];
             /** @default [] */
-            canPost: ("owner" | "moderator" | "member")[];
+            canPost: ("owner" | "admin" | "member")[];
             /** @default [] */
-            canRead: ("owner" | "moderator" | "member")[];
+            canRead: ("owner" | "admin" | "member")[];
         };
         assetSchema: {
             catalogKey?: string;
@@ -2245,11 +2273,11 @@ export interface components {
              */
             permissions: {
                 /** @default [] */
-                canPin: ("owner" | "moderator" | "member")[];
+                canPin: ("owner" | "admin" | "member")[];
                 /** @default [] */
-                canPost: ("owner" | "moderator" | "member")[];
+                canPost: ("owner" | "admin" | "member")[];
                 /** @default [] */
-                canRead: ("owner" | "moderator" | "member")[];
+                canRead: ("owner" | "admin" | "member")[];
             };
             slug: string;
             template?: string;
@@ -2484,11 +2512,11 @@ export interface components {
                  */
                 permissions: {
                     /** @default [] */
-                    canPin: ("owner" | "moderator" | "member")[];
+                    canPin: ("owner" | "admin" | "member")[];
                     /** @default [] */
-                    canPost: ("owner" | "moderator" | "member")[];
+                    canPost: ("owner" | "admin" | "member")[];
                     /** @default [] */
-                    canRead: ("owner" | "moderator" | "member")[];
+                    canRead: ("owner" | "admin" | "member")[];
                 };
                 slug: string;
                 template?: string;
@@ -2504,15 +2532,21 @@ export interface components {
                 categories: string[];
                 /** @default Community */
                 category: string;
+                description?: string;
+                guidelines?: string;
                 /** Format: uri */
                 iconThumbUrl?: string;
                 /** Format: uri */
                 iconUrl?: string;
+                /** @default 1 */
+                iconVersion: number;
                 id: string;
                 /** @default true */
                 isPublic: boolean;
                 /** @default false */
                 joined: boolean;
+                /** @enum {string} */
+                joinPolicy?: "open" | "request" | "invite-only";
                 /** @default 0 */
                 memberCount: number;
                 /** @default [] */
@@ -2528,7 +2562,7 @@ export interface components {
                     /** @default nobis */
                     rank: string;
                     /** @enum {string} */
-                    role: "owner" | "moderator" | "member";
+                    role: "owner" | "admin" | "member";
                     schoolName?: string;
                     username: string;
                 }[];
@@ -2537,9 +2571,9 @@ export interface components {
                 name: string;
                 /** @default 0 */
                 onlineCount: number;
-                role?: ("owner" | "moderator" | "member") | null;
+                role?: ("owner" | "admin" | "member") | null;
                 /** @default [] */
-                roles: ("owner" | "moderator" | "member")[];
+                roles: ("owner" | "admin" | "member")[];
                 schoolName?: string;
                 slug: string;
                 /** @default [] */
@@ -2553,6 +2587,7 @@ export interface components {
             iconThumbUrl: string;
             /** Format: uri */
             iconUrl: string;
+            iconVersion: number;
             /** @constant */
             kind: "icon";
         } | {
@@ -2560,6 +2595,39 @@ export interface components {
             bannerUrl: string;
             /** @constant */
             kind: "banner";
+        };
+        communityInviteCreateResponseSchema: {
+            code: string;
+            expiresAt: string;
+            id: string;
+            maxUses: number | null;
+        };
+        communityInviteListSchema: {
+            items: {
+                createdAt: string;
+                expiresAt: string;
+                id: string;
+                maxUses: number | null;
+                uses: number;
+            }[];
+        };
+        communityInvitePreviewSchema: {
+            community: {
+                avatar?: string;
+                id: string;
+                memberCount: number;
+                name: string;
+                slug: string;
+            };
+            expiresAt: string;
+            id: string;
+        };
+        communityInviteSchema: {
+            createdAt: string;
+            expiresAt: string;
+            id: string;
+            maxUses: number | null;
+            uses: number;
         };
         communityMemberSchema: {
             avatar?: {
@@ -2573,13 +2641,13 @@ export interface components {
             /** @default nobis */
             rank: string;
             /** @enum {string} */
-            role: "owner" | "moderator" | "member";
+            role: "owner" | "admin" | "member";
             schoolName?: string;
             username: string;
         };
         communityMembersSchema: {
             /** @default [] */
-            moderators: {
+            admins: {
                 avatar?: {
                     id: string;
                     /** Format: uri */
@@ -2591,7 +2659,7 @@ export interface components {
                 /** @default nobis */
                 rank: string;
                 /** @enum {string} */
-                role: "owner" | "moderator" | "member";
+                role: "owner" | "admin" | "member";
                 schoolName?: string;
                 username: string;
             }[];
@@ -2608,7 +2676,7 @@ export interface components {
                 /** @default nobis */
                 rank: string;
                 /** @enum {string} */
-                role: "owner" | "moderator" | "member";
+                role: "owner" | "admin" | "member";
                 schoolName?: string;
                 username: string;
             }[];
@@ -2625,7 +2693,7 @@ export interface components {
                 /** @default nobis */
                 rank: string;
                 /** @enum {string} */
-                role: "owner" | "moderator" | "member";
+                role: "owner" | "admin" | "member";
                 schoolName?: string;
                 username: string;
             }[];
@@ -2642,7 +2710,7 @@ export interface components {
                 /** @default nobis */
                 rank: string;
                 /** @enum {string} */
-                role: "owner" | "moderator" | "member";
+                role: "owner" | "admin" | "member";
                 schoolName?: string;
                 username: string;
             }[];
@@ -2654,7 +2722,7 @@ export interface components {
         /** @enum {string} */
         communityNotificationSchema: "all" | "mentions" | "muted";
         /** @enum {string} */
-        communityRoleSchema: "owner" | "moderator" | "member";
+        communityRoleSchema: "owner" | "admin" | "member";
         communitySchema: {
             avatar?: string;
             bannerUrl?: string;
@@ -2664,15 +2732,21 @@ export interface components {
             categories: string[];
             /** @default Community */
             category: string;
+            description?: string;
+            guidelines?: string;
             /** Format: uri */
             iconThumbUrl?: string;
             /** Format: uri */
             iconUrl?: string;
+            /** @default 1 */
+            iconVersion: number;
             id: string;
             /** @default true */
             isPublic: boolean;
             /** @default false */
             joined: boolean;
+            /** @enum {string} */
+            joinPolicy?: "open" | "request" | "invite-only";
             /** @default 0 */
             memberCount: number;
             /** @default [] */
@@ -2688,7 +2762,7 @@ export interface components {
                 /** @default nobis */
                 rank: string;
                 /** @enum {string} */
-                role: "owner" | "moderator" | "member";
+                role: "owner" | "admin" | "member";
                 schoolName?: string;
                 username: string;
             }[];
@@ -2697,9 +2771,9 @@ export interface components {
             name: string;
             /** @default 0 */
             onlineCount: number;
-            role?: ("owner" | "moderator" | "member") | null;
+            role?: ("owner" | "admin" | "member") | null;
             /** @default [] */
-            roles: ("owner" | "moderator" | "member")[];
+            roles: ("owner" | "admin" | "member")[];
             schoolName?: string;
             slug: string;
             /** @default [] */
@@ -2707,10 +2781,46 @@ export interface components {
             /** @default 0 */
             unreadCount: number;
         };
+        createCommunityAssetRequestSchema: {
+            /** @enum {string} */
+            category: "Information" | "Community" | "Resources" | "Build";
+            /** @enum {string} */
+            kind: "chat" | "feed" | "rules" | "events" | "list" | "board" | "campaigns";
+            name: string;
+            /**
+             * @default {
+             *       "canPin": [
+             *         "owner",
+             *         "admin"
+             *       ],
+             *       "canPost": [
+             *         "owner",
+             *         "admin",
+             *         "member"
+             *       ],
+             *       "canRead": [
+             *         "owner",
+             *         "admin",
+             *         "member"
+             *       ]
+             *     }
+             */
+            permissions: {
+                canPin: ("owner" | "admin" | "member")[];
+                canPost: ("owner" | "admin" | "member")[];
+                canRead: ("owner" | "admin" | "member")[];
+            };
+        };
+        createCommunityInviteRequestSchema: {
+            /** @default 604800 */
+            expiresIn: number;
+            maxUses?: number;
+        };
         createCommunityRequestSchema: {
             blurb?: string;
             category?: string;
             description?: string;
+            guidelines?: string;
             isPublic?: boolean;
             /** @enum {string} */
             joinPolicy?: "open" | "request" | "invite-only";
@@ -2719,6 +2829,11 @@ export interface components {
         };
         deleteAccountSchema: {
             username: string;
+        };
+        deleteCommunityResponseSchema: {
+            /** @constant */
+            ok: true;
+            scheduledFor: string;
         };
         discoverPersonSchema: {
             avatar?: {
@@ -2935,6 +3050,11 @@ export interface components {
             conversationId: string;
         };
         dobSchema: string;
+        editableAssetPermissionsSchema: {
+            canPin: ("owner" | "admin" | "member")[];
+            canPost: ("owner" | "admin" | "member")[];
+            canRead: ("owner" | "admin" | "member")[];
+        };
         /** @enum {string} */
         educationStatusSchema: "student" | "alumni";
         emailChangeStartSchema: {
@@ -2976,7 +3096,7 @@ export interface components {
             /** @default nobis */
             rank: string;
             /** @enum {string} */
-            role?: "owner" | "moderator" | "member";
+            role?: "owner" | "admin" | "member";
             schoolName?: string;
             username: string;
         };
@@ -2993,7 +3113,7 @@ export interface components {
                 /** @default nobis */
                 rank: string;
                 /** @enum {string} */
-                role?: "owner" | "moderator" | "member";
+                role?: "owner" | "admin" | "member";
                 schoolName?: string;
                 username: string;
             }[];
@@ -3342,6 +3462,9 @@ export interface components {
                 url?: string;
             };
         };
+        transferCommunityOwnershipRequestSchema: {
+            userId: string;
+        };
         unreadCountsSchema: {
             mentions: number;
             unread: number;
@@ -3385,10 +3508,37 @@ export interface components {
         };
         updateAssetPermissionsRequestSchema: {
             permissions: {
-                canPin: ("owner" | "moderator" | "member")[];
-                canPost: ("owner" | "moderator" | "member")[];
-                canRead: ("owner" | "moderator" | "member")[];
+                canPin: ("owner" | "admin" | "member")[];
+                canPost: ("owner" | "admin" | "member")[];
+                canRead: ("owner" | "admin" | "member")[];
             };
+        };
+        updateCommunityAssetRequestSchema: {
+            name?: string;
+            permissions?: {
+                canPin: ("owner" | "admin" | "member")[];
+                canPost: ("owner" | "admin" | "member")[];
+                canRead: ("owner" | "admin" | "member")[];
+            };
+        };
+        updateCommunityMemberRequestSchema: {
+            /** @enum {string} */
+            role: "admin" | "member";
+        };
+        updateCommunityRequestSchema: {
+            /** Format: uri */
+            avatar?: string;
+            /** Format: uri */
+            bannerUrl?: string;
+            blurb?: string;
+            category?: string;
+            description?: string;
+            guidelines?: string;
+            isPublic?: boolean;
+            /** @enum {string} */
+            joinPolicy?: "open" | "request" | "invite-only";
+            name?: string;
+            schoolName?: string;
         };
         uploadSignRequestSchema: {
             /** @enum {string} */
@@ -3564,6 +3714,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
+    Platform_updateCommunityAsset: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Double-submit CSRF token for writes using the session cookie. */
+                "X-Square-CSRF"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["updateCommunityAssetRequestSchema"];
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["assetSchema"];
+                };
             };
             /** @description Error response */
             default: {
@@ -4722,7 +4910,7 @@ export interface operations {
             };
         };
     };
-    Platform_updateCommunity: {
+    Platform_deleteCommunity: {
         parameters: {
             query?: never;
             header?: {
@@ -4735,6 +4923,44 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["deleteCommunityResponseSchema"];
+                };
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
+    Platform_updateCommunity: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Double-submit CSRF token for writes using the session cookie. */
+                "X-Square-CSRF"?: string;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["updateCommunityRequestSchema"];
+            };
+        };
         responses: {
             /** @description Successful response */
             200: {
@@ -4797,14 +5023,20 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["createCommunityAssetRequestSchema"];
+            };
+        };
         responses: {
             /** @description Successful response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["assetSchema"];
+                };
             };
             /** @description Error response */
             default: {
@@ -5020,7 +5252,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["communityInviteListSchema"] | components["schemas"]["communityInviteSchema"];
+                };
             };
             /** @description Error response */
             default: {
@@ -5045,14 +5279,20 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["createCommunityInviteRequestSchema"];
+            };
+        };
         responses: {
             /** @description Successful response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["communityInviteCreateResponseSchema"];
+                };
             };
             /** @description Error response */
             default: {
@@ -5085,7 +5325,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["apiOkResponseSchema"];
+                };
             };
             /** @description Error response */
             default: {
@@ -5305,7 +5547,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["updateCommunityMemberRequestSchema"];
+            };
+        };
         responses: {
             /** @description Successful response */
             200: {
@@ -5472,6 +5718,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
+    Platform_transferCommunityOwnership: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Double-submit CSRF token for writes using the session cookie. */
+                "X-Square-CSRF"?: string;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["transferCommunityOwnershipRequestSchema"];
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiOkResponseSchema"];
+                };
             };
             /** @description Error response */
             default: {
@@ -6286,7 +6570,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["communityInvitePreviewSchema"];
+                };
             };
             /** @description Error response */
             default: {
@@ -6318,7 +6604,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["apiOkResponseSchema"];
+                };
             };
             /** @description Error response */
             default: {

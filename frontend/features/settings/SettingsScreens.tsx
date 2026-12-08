@@ -15,6 +15,7 @@ import { showErrorToast, showInfoToast, friendlyErrorMessage } from '@/lib/error
 import { AvatarPicker } from '@/components/avatar/AvatarPicker';
 import { usePwa } from '@/components/pwa/PwaManager';
 import { Select } from '@/components/ui/dropdown';
+import { CommunitySettingsModal } from '@/components/communities/CommunitySettingsModal';
 
 const RED = '#F87171';
 
@@ -794,6 +795,7 @@ export function CommunitiesPage() {
     queryFn: () => api.myCommunities(),
   });
   const [leave, setLeave] = useState<Community | null>(null);
+  const [manage, setManage] = useState<Community | null>(null);
   const mutate = useMutation({
     mutationFn: (id: string) => api.leaveCommunity(id),
     onSuccess: async () => {
@@ -823,6 +825,15 @@ export function CommunitiesPage() {
               </span>
             </div>
             <div className="flex items-center gap-2 px-3 pb-3">
+              {(c.role === 'owner' || c.role === 'admin') && (
+                <button
+                  type="button"
+                  onClick={() => setManage(c)}
+                  className="rounded-lg border border-[#222c27] px-3 py-1.5 text-[13px] text-text hover:bg-surface"
+                >
+                  Manage
+                </button>
+              )}
               <Select
                 aria-label={`Notifications for ${c.name}`}
                 defaultValue="all"
@@ -874,6 +885,7 @@ export function CommunitiesPage() {
           </div>
         </Dialog>
       )}
+      {manage && <CommunitySettingsModal community={manage} onClose={() => setManage(null)} />}
     </SettingsSubPage>
   );
 }

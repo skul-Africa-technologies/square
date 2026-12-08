@@ -30,6 +30,11 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
   const [optimisticKeys, setOptimisticKeys] = useState<Set<string>>(() => new Set());
   const [lastAdded, setLastAdded] = useState<Asset | null>(null);
   const [highlightedCategory, setHighlightedCategory] = useState<AssetCategory | undefined>(initialCategory);
+  const [creatingCustom, setCreatingCustom] = useState(false);
+  const [customName, setCustomName] = useState("");
+  const [customKind, setCustomKind] = useState<Asset["kind"]>("chat");
+  const [customCategory, setCustomCategory] = useState<AssetCategory>("Community");
+  const [membersCanPost, setMembersCanPost] = useState(false);
   const { data: catalog, isLoading, isError, refetch } = useQuery({
     queryKey: ["asset-catalog"],
     queryFn: () => api.getAssetCatalog(),
@@ -179,6 +184,29 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
     },
   });
 
+  const addCustom = useMutation({
+    mutationFn: () => api.createCommunityAsset(communitySlug, {
+      name: customName.trim(),
+      kind: customKind,
+      category: customCategory,
+      permissions: {
+        canRead: ["owner", "admin", "member"],
+        canPost: membersCanPost ? ["owner", "admin", "member"] : ["owner", "admin"],
+        canPin: ["owner", "admin"],
+      },
+    }),
+    onSuccess: async (asset) => {
+      setLastAdded(asset);
+      setCreatingCustom(false);
+      setCustomName("");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["community", communitySlug] }),
+        queryClient.invalidateQueries({ queryKey: ["community-assets", communitySlug] }),
+      ]);
+    },
+    onError: (cause) => setError(cause.message || "Could not create that asset."),
+  });
+
   const goToAsset = (asset: Asset) => {
     onCloseRef.current();
     router.push(`/c/${communitySlug}/${asset.slug}`);
@@ -197,7 +225,7 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
           <div className="flex items-start justify-between gap-3 border-b border-border p-4">
             <div>
               <h2 id="add-asset-title" className="font-heading text-lg font-semibold">Add an asset</h2>
-              <p className="mt-1 text-xs text-muted">Pick from the suggestions. Custom assets are not available yet.</p>
+              <p className="mt-1 text-xs text-muted">Pick a suggestion or create a custom asset.</p>
             </div>
             <button type="button" onClick={() => onCloseRef.current()} aria-label="Close" className="rounded-lg p-1.5 text-muted hover:bg-surface hover:text-text">×</button>
           </div>
@@ -214,6 +242,64 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
             />
           </div>
           <div className="max-h-[60dvh] overflow-y-auto p-3">
+            <section className="mb-3 rounded-xl border border-border bg-surface p-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-medium">Custom asset</h3>
+                  <p className="mt-1 text-xs text-muted">Up to 20 custom assets per community.</p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={existing.filter((asset) => !asset.isDefault).length >= 20}
+                  onClick={() => setCreatingCustom((value) => !value)}
+                >
+                  {creatingCustom ? "Cancel" : "Create"}
+                </Button>
+              </div>
+              {creatingCustom && (
+                <div className="mt-3 space-y-3">
+                  <label className="block text-xs text-muted">
+                    Asset name
+                    <input
+                      type="text"
+                      value={customName}
+                      onChange={(event) => setCustomName(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
+                      maxLength={24}
+                      placeholder="project-help"
+                      className="mt-1 h-10 w-full rounded-lg border border-border bg-bg-2 px-3 text-sm text-text outline-none focus:border-lime"
+                    />
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="block text-xs text-muted">
+                      Type
+                      <select value={customKind} onChange={(event) => setCustomKind(event.target.value as Asset["kind"])} className="mt-1 h-10 w-full rounded-lg border border-border bg-bg-2 px-2 text-sm text-text">
+                        {(["chat", "feed", "rules", "events", "list", "board", "campaigns"] as const).map((kind) => <option key={kind} value={kind}>{kind}</option>)}
+                      </select>
+                    </label>
+                    <label className="block text-xs text-muted">
+                      Category
+                      <select value={customCategory} onChange={(event) => setCustomCategory(event.target.value as AssetCategory)} className="mt-1 h-10 w-full rounded-lg border border-border bg-bg-2 px-2 text-sm text-text">
+                        {ASSET_CATEGORY_ORDER.map((category) => <option key={category} value={category}>{category}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                  <label className="flex items-center gap-2 text-xs text-muted">
+                    <input type="checkbox" checked={membersCanPost} onChange={(event) => setMembersCanPost(event.target.checked)} />
+                    Members can post
+                  </label>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={customName.trim().length < 2 || addCustom.isPending}
+                    onClick={() => addCustom.mutate()}
+                  >
+                    {addCustom.isPending ? "Creating…" : "Create asset"}
+                  </Button>
+                </div>
+              )}
+            </section>
             {isLoading && <div className="space-y-2 p-4"><Skeleton className="h-14" /><Skeleton className="h-14" /><Skeleton className="h-14" /></div>}
             {isError && <QueryError message="Could not load asset suggestions." onRetry={() => { void refetch(); }} />}
             {!isLoading && !isError && visibleByCategory.length === 0 && <p className="p-4 text-center text-sm text-muted">No suggestions match your search.</p>}

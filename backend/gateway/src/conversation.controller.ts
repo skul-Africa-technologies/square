@@ -132,7 +132,7 @@ export class ConversationController {
          LEFT JOIN chat.mentions mention ON mention.message_id=message.id AND mention.user_id=$1
          WHERE asset.deleted_at IS NULL AND community.deleted_at IS NULL
            AND membership.role=ANY(asset.can_read_roles)
-           AND (NOT asset.hidden_from_members OR membership.role IN ('owner','moderator'))
+           AND (NOT asset.hidden_from_members OR membership.role IN ('owner','admin'))
          GROUP BY asset.id,cursor.seq`,
         [userId],
       ),
@@ -188,7 +188,7 @@ export class ConversationController {
            (membership.role IS NOT NULL AND a.can_read_roles @> ARRAY[membership.role])
            OR (membership.role IS NULL AND community.is_public AND a.is_public)
          )
-         AND (NOT a.hidden_from_members OR membership.role IN ('owner','moderator'))
+         AND (NOT a.hidden_from_members OR membership.role IN ('owner','admin'))
          AND community.deleted_at IS NULL
        ORDER BY m.seq DESC,m.id DESC LIMIT $4`,
       [assetId, request.user?.id, before || null, limit],
@@ -226,7 +226,7 @@ export class ConversationController {
         !row ||
         !row.role ||
         !row.can_post_roles.includes(row.role) ||
-        (row.hidden_from_members && !["owner", "moderator"].includes(row.role))
+        (row.hidden_from_members && !["owner", "admin"].includes(row.role))
       ) {
         throw new ApiException(403, "asset_forbidden", "You cannot post here");
       }
@@ -327,7 +327,7 @@ export class ConversationController {
        WHERE asset.id=$1 AND membership.user_id=$2 AND asset.deleted_at IS NULL
          AND community.deleted_at IS NULL
          AND membership.role=ANY(asset.can_read_roles)
-         AND (NOT asset.hidden_from_members OR membership.role IN ('owner','moderator'))`,
+         AND (NOT asset.hidden_from_members OR membership.role IN ('owner','admin'))`,
       [assetId, request.user?.id],
     );
     const row = access.rows[0];
@@ -352,7 +352,7 @@ export class ConversationController {
        JOIN communities.memberships membership ON membership.community_id=asset.community_id
          WHERE mention.asset_id=$1 AND mention.user_id=$2 AND membership.user_id=$2
            AND membership.role=ANY(asset.can_read_roles)
-           AND (NOT asset.hidden_from_members OR membership.role IN ('owner','moderator'))
+           AND (NOT asset.hidden_from_members OR membership.role IN ('owner','admin'))
            AND asset.deleted_at IS NULL
          AND mention.seen_at IS NULL
        ORDER BY message.seq`,
@@ -408,7 +408,7 @@ export class ConversationController {
        JOIN users.profiles profile ON profile.id=membership.user_id
        WHERE asset.id=$1 AND asset.deleted_at IS NULL
          AND viewer.role=ANY(asset.can_read_roles)
-         AND (NOT asset.hidden_from_members OR viewer.role IN ('owner','moderator'))
+         AND (NOT asset.hidden_from_members OR viewer.role IN ('owner','admin'))
          AND profile.deleted_at IS NULL
          AND profile.id<>$2
          AND ($3='' OR lower(profile.username) LIKE $4)

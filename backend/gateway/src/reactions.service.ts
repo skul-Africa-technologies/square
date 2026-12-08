@@ -458,8 +458,8 @@ export class ReactionsService {
     if (access === "post" && (!row.role || !row.can_post_roles.includes(row.role))) {
       throw new ApiException(403, "asset_forbidden", "You cannot react in this asset");
     }
-    if (access === "moderate" && row.role !== "owner" && row.role !== "moderator") {
-      throw new ApiException(403, "asset_forbidden", "Only moderators can clear reactions");
+    if (access === "moderate" && row.role !== "owner" && row.role !== "admin") {
+      throw new ApiException(403, "asset_forbidden", "Only admins can clear reactions");
     }
     if (access === "post") {
       const restricted = await client.query(

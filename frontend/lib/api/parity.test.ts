@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appConfig } from "../config";
 import { api } from "./index";
+import { DEFAULT_ASSETS } from "@square/shared";
 
 const target = process.env.PARITY_TARGET;
 const storage = () => {
@@ -113,12 +114,8 @@ describe(`API parity (${target ?? "unset"})`, () => {
     const detail = await api.createCommunity({ name: `Parity community ${Date.now()}` });
 
     expect(detail.community.slug).toBeTruthy();
-    expect(detail.assets.map((asset) => asset.catalogKey)).toEqual([
-      "announcements",
-      "guidelines",
-      "events",
-      "general",
-    ]);
+    expect(detail.assets.filter((asset) => asset.isDefault).map((asset) => asset.catalogKey))
+      .toEqual(DEFAULT_ASSETS.map((asset) => asset.key));
     await expect(api.getCommunity(detail.community.slug)).resolves.toMatchObject({
       community: { id: detail.community.id, role: "owner", memberCount: 1 },
       assets: detail.assets,

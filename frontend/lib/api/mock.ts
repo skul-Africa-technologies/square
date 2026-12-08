@@ -139,6 +139,16 @@ const communitiesState: Community[] = JSON.parse(JSON.stringify(seedCommunities)
 const memberships: Record<string, { userId: string; role: Role }[]> = JSON.parse(
   JSON.stringify(seedMemberships)
 ) as typeof seedMemberships;
+const mockCommunityInvites = new Map<string, {
+  id: string;
+  code: string;
+  communityId: string;
+  expiresAt: string;
+  createdAt: string;
+  maxUses: number | null;
+  uses: number;
+  revoked: boolean;
+}>();
 let currentUser: User = { ...users[0] };
 let conversationsState: Conversation[] = JSON.parse(
   JSON.stringify(seedConversations)
@@ -1207,6 +1217,8 @@ export const mockApi: ApiClient = withTimeout({
       slug,
       name: data.name || 'New community',
       blurb: data.blurb || '',
+      description: data.description || undefined,
+      guidelines: data.guidelines || undefined,
       memberCount: 1,
       category: data.category || 'Web2',
       categories: [data.category || 'Web2'],
@@ -1220,6 +1232,8 @@ export const mockApi: ApiClient = withTimeout({
       joined: true,
       role: 'owner',
       isPublic: true,
+      joinPolicy: data.joinPolicy || 'open',
+      iconVersion: 1,
       onlineCount: 1,
     };
     communitiesState.push(c);
@@ -1237,7 +1251,8 @@ export const mockApi: ApiClient = withTimeout({
     if (kind === 'icon') {
       community.iconUrl = url;
       community.iconThumbUrl = url;
-      return { kind, iconUrl: url, iconThumbUrl: url };
+      community.iconVersion = (community.iconVersion ?? 1) + 1;
+      return { kind, iconUrl: url, iconThumbUrl: url, iconVersion: community.iconVersion };
     }
     community.bannerUrl = url;
     return { kind, bannerUrl: url };
@@ -1255,6 +1270,151 @@ export const mockApi: ApiClient = withTimeout({
       assets: visibleAssets(c.id),
     };
     return detail;
+  },
+  async updateCommunity(id, data) {
+    await delay(120);
+    const community = communityById(id);
+    if (!community || !['owner', 'admin'].includes(roleIn(community.id) || '')) {
+      throw new ClientApiError({ code: 'community_forbidden', message: 'You cannot manage this community' });
+    }
+    Object.assign(community, data);
+    return { community: withCommunityState(community), assets: visibleAssets(community.id) };
+  },
+  async updateCommunityMember(id, userId, data) {
+    await delay(100);
+    const community = communityById(id);
+    if (!community || roleIn(community.id) !== 'owner') {
+      throw new ClientApiError({ code: 'community_forbidden', message: 'Only the owner can change admin roles' });
+    }
+    const target = memberships[community.id]?.find(member => member.userId === userId);
+    if (!target || target.role === 'owner') {
+      throw new ClientApiError({ code: 'not_found', message: 'Member not found' });
+    }
+    target.role = data.role;
+    return { ok: true };
+  },
+  async removeCommunityMember(id, userId) {
+    await delay(100);
+    const community = communityById(id);
+    const actorRole = community ? roleIn(community.id) : null;
+    const target = memberships[id]?.find(member => member.userId === userId);
+    if (!community || !target || !['owner', 'admin'].includes(actorRole || '') ||
+      target.role === 'owner' || (actorRole === 'admin' && target.role !== 'member')) {
+      throw new ClientApiError({ code: 'community_forbidden', message: 'You cannot remove this member' });
+    }
+    memberships[id] = memberships[id].filter(member => member.userId !== userId);
+    community.memberCount = Math.max(0, community.memberCount - 1);
+    return { ok: true };
+  },
+  async transferCommunityOwnership(id, userId) {
+    await delay(100);
+    const community = communityById(id);
+    const members = community ? memberships[community.id] : undefined;
+    const currentOwner = members?.find(member => member.userId === currentUser.id && member.role === 'owner');
+    const nextOwner = members?.find(member => member.userId === userId);
+    if (!community || !currentOwner || !nextOwner || userId === currentUser.id) {
+      throw new ClientApiError({ code: 'community_forbidden', message: 'Ownership could not be transferred' });
+    }
+    currentOwner.role = 'member';
+    nextOwner.role = 'owner';
+    return { ok: true };
+  },
+  async deleteCommunity(id) {
+    await delay(100);
+    const community = communityById(id);
+    if (!community || roleIn(community.id) !== 'owner') {
+      throw new ClientApiError({ code: 'community_forbidden', message: 'Only the owner can delete this community' });
+    }
+    community.isPublic = false;
+    return { ok: true, scheduledFor: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() };
+  },
+  async listCommunityInvites(id) {
+    await delay(80);
+    const community = communityById(id);
+    if (!community || !['owner', 'admin'].includes(roleIn(community.id) || '')) {
+      throw new ClientApiError({ code: 'community_forbidden', message: 'You cannot manage invites' });
+    }
+    return {
+      items: [...mockCommunityInvites.values()]
+        .filter(invite => invite.communityId === community.id && !invite.revoked && Date.parse(invite.expiresAt) > Date.now())
+        .map(({ id: inviteId, maxUses, uses, expiresAt, createdAt }) => ({
+          id: inviteId,
+          maxUses,
+          uses,
+          expiresAt,
+          createdAt,
+        })),
+    };
+  },
+  async createCommunityInvite(id, data) {
+    await delay(80);
+    const community = communityById(id);
+    if (!community || !['owner', 'admin'].includes(roleIn(community.id) || '')) {
+      throw new ClientApiError({ code: 'community_forbidden', message: 'You cannot create invites' });
+    }
+    const now = new Date();
+    const invite = {
+      id: `mock-invite-${Date.now()}`,
+      code: typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID().replaceAll('-', '')
+        : `mock-${Date.now()}`,
+      communityId: community.id,
+      expiresAt: new Date(now.getTime() + (data?.expiresIn ?? 7 * 24 * 60 * 60) * 1000).toISOString(),
+      createdAt: now.toISOString(),
+      maxUses: data?.maxUses ?? null,
+      uses: 0,
+      revoked: false,
+    };
+    mockCommunityInvites.set(invite.id, invite);
+    return { id: invite.id, code: invite.code, expiresAt: invite.expiresAt, maxUses: invite.maxUses };
+  },
+  async revokeCommunityInvite(id, inviteId) {
+    await delay(80);
+    const community = communityById(id);
+    const invite = mockCommunityInvites.get(inviteId);
+    if (!community || !invite || invite.communityId !== community.id ||
+      !['owner', 'admin'].includes(roleIn(community.id) || '')) {
+      throw new ClientApiError({ code: 'not_found', message: 'Active invite not found' });
+    }
+    invite.revoked = true;
+    return { ok: true };
+  },
+  async previewCommunityInvite(code) {
+    await delay(80);
+    const invite = [...mockCommunityInvites.values()].find(item => item.code === code && !item.revoked);
+    const community = invite ? communityById(invite.communityId) : undefined;
+    if (!invite || !community || Date.parse(invite.expiresAt) <= Date.now()) {
+      throw new ClientApiError({ code: 'not_found', message: 'Invite not found or expired' });
+    }
+    return {
+      id: invite.id,
+      community: {
+        id: community.id,
+        slug: community.slug,
+        name: community.name,
+        avatar: community.avatar,
+        memberCount: community.memberCount,
+      },
+      expiresAt: invite.expiresAt,
+    };
+  },
+  async acceptCommunityInvite(code) {
+    await delay(100);
+    const invite = [...mockCommunityInvites.values()].find(item => item.code === code && !item.revoked);
+    const community = invite ? communityById(invite.communityId) : undefined;
+    if (!invite || !community || Date.parse(invite.expiresAt) <= Date.now()) {
+      throw new ClientApiError({ code: 'not_found', message: 'Invite not found or expired' });
+    }
+    if (invite.maxUses !== null && invite.uses >= invite.maxUses) {
+      throw new ClientApiError({ code: 'not_found', message: 'Invite has reached its use limit' });
+    }
+    requireMockSession();
+    if (!roleIn(community.id)) {
+      memberships[community.id] = [...(memberships[community.id] || []), { userId: currentUser.id, role: 'member' }];
+      community.memberCount += 1;
+    }
+    invite.uses += 1;
+    return { ok: true };
   },
   // PROPOSED: not in backend doc
   async joinCommunity(id) {
@@ -1304,11 +1464,11 @@ export const mockApi: ApiClient = withTimeout({
     });
     const byName = (a: CommunityMember, b: CommunityMember) => a.username.localeCompare(b.username);
     const owners = rows.filter((r) => r.role === 'owner').sort(byName);
-    const moderators = rows.filter((r) => r.role === 'moderator').sort(byName);
+    const admins = rows.filter((r) => r.role === 'admin').sort(byName);
     const rest = rows.filter((r) => r.role === 'member');
     return {
       owners,
-      moderators,
+      admins,
       online: rest.filter((r) => r.presence === 'online').sort(byName),
       offline: rest.filter((r) => r.presence !== 'online').sort(byName),
     } satisfies CommunityMembers;
@@ -1378,7 +1538,7 @@ export const mockApi: ApiClient = withTimeout({
     if (!canManageAssets(c.id))
       throw new ClientApiError({
         code: 'FORBIDDEN',
-        message: 'Only community owners and moderators can add assets',
+        message: 'Only community owners and admins can add assets',
       });
     const entry = [...DEFAULT_ASSETS, ...ASSET_CATALOG].find((a) => a.key === catalogKey);
     if (!entry || entry.isDefault)
@@ -1392,6 +1552,56 @@ export const mockApi: ApiClient = withTimeout({
     assets.push(a);
     return a;
   },
+  async createCommunityAsset(communityId, data) {
+    await delay(120);
+    const c = communityById(communityId);
+    if (!c || !canManageAssets(c.id)) {
+      throw new ClientApiError({ code: 'community_forbidden', message: 'Only owners and admins can add assets' });
+    }
+    const communityAssets = allCommunityAssets(c.id);
+    if (communityAssets.filter(asset => !asset.isDefault).length >= 20) {
+      throw new ClientApiError({ code: 'asset_limit_reached', message: 'A community can have at most 20 custom assets' });
+    }
+    if (communityAssets.some(asset => asset.slug === data.name)) {
+      throw new ClientApiError({ code: 'already_exists', message: 'An asset with that name already exists' });
+    }
+    const asset: Asset = {
+      id: `${c.id}-custom-${Date.now()}`,
+      communityId: c.id,
+      catalogKey: `custom:${data.name}`,
+      name: data.name,
+      slug: data.name,
+      kind: data.kind,
+      category: data.category,
+      permissions: data.permissions,
+      isDefault: false,
+      order: communityAssets.length,
+      hiddenFromMembers: false,
+      locked: !data.permissions.canPost.includes('member'),
+      unreadCount: 0,
+      mentions: 0,
+      lastReadPostId: null,
+    };
+    assets.push(asset);
+    return asset;
+  },
+  async updateCommunityAsset(assetId, data) {
+    await delay(100);
+    const asset = assetById(assetId);
+    if (!asset || !canManageAssets(asset.communityId)) {
+      throw new ClientApiError({ code: 'community_forbidden', message: 'You cannot manage this asset' });
+    }
+    if (asset.isDefault && data.name) {
+      throw new ClientApiError({ code: 'asset_protected', message: 'Default assets cannot be renamed' });
+    }
+    const updated = {
+      ...asset,
+      ...(data.name ? { name: data.name, slug: data.name } : {}),
+      ...(data.permissions ? { permissions: data.permissions } : {}),
+    };
+    assets = assets.map(item => item.id === assetId ? updated : item);
+    return updated;
+  },
   // PROPOSED: not in backend doc
   async reorderCommunityAssets(communitySlug, assetIds) {
     await delay(80);
@@ -1400,7 +1610,7 @@ export const mockApi: ApiClient = withTimeout({
     if (!canManageAssets(c.id))
       throw new ClientApiError({
         code: 'FORBIDDEN',
-        message: 'Only community owners and moderators can reorder assets',
+        message: 'Only community owners and admins can reorder assets',
       });
     const current = allCommunityAssets(c.id);
     const ids = new Set(assetIds);
@@ -1433,7 +1643,7 @@ export const mockApi: ApiClient = withTimeout({
     if (!canManageAssets(a.communityId))
       throw new ClientApiError({
         code: 'FORBIDDEN',
-        message: 'Only community owners and moderators can remove assets',
+        message: 'Only community owners and admins can remove assets',
       });
     assets = assets.filter((x) => x.id !== a.id);
     posts = posts.filter((p) => p.assetId !== a.id);
@@ -1447,10 +1657,10 @@ export const mockApi: ApiClient = withTimeout({
     await delay(120);
     const a = assetById(assetId);
     if (!a) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Asset not found' });
-    if (roleIn(a.communityId) !== 'owner')
+    if (!['owner', 'admin'].includes(roleIn(a.communityId) || ''))
       throw new ClientApiError({
         code: 'FORBIDDEN',
-        message: 'Only community owners can edit asset permissions',
+        message: 'Only community owners and admins can edit asset permissions',
       });
     assets = assets.map((asset) => (asset.id === assetId ? { ...asset, permissions } : asset));
     return { ...a, permissions };

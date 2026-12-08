@@ -2,10 +2,10 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
-const defaultNames = ["announcements", "guidelines", "events", "general"];
+const defaultNames = ["announcements", "guidelines", "events", "general", "tickets", "support"];
 const scenarios = [
   { slug: "design-lab", role: "owner", name: "Design Lab" },
-  { slug: "web3-club", role: "moderator", name: "Web3 Club" },
+  { slug: "web3-club", role: "admin", name: "Web3 Club" },
   { slug: "ai-circle", role: "member", name: "AI Circle" },
 ];
 
@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
   expect(response.ok()).toBeTruthy();
 });
 
-test("every mock community lists its four default assets", async ({ page }) => {
+test("every mock community lists its six default assets", async ({ page }) => {
   for (const slug of [
     "web3-club", "design-lab", "campus-builders", "ai-circle", "robotics",
     "founders-hub", "debate-society", "photography-club", "gaming-collective",
@@ -48,8 +48,7 @@ test("catalog categories, unread indicators, permissions, and add flow work", as
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("region", { name: "Community" })).toHaveClass(/ring-lime/);
   await expect(dialog.getByRole("searchbox", { name: "Search suggestions" })).toBeVisible();
-  await expect(dialog.getByRole("textbox", { name: "Custom asset name" })).toHaveCount(0);
-  await expect(dialog.getByText("Custom assets are not available yet.")).toBeVisible();
+  await expect(dialog.getByRole("textbox", { name: "Asset name" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Added" })).toHaveCount(2);
 
   const support = dialog.getByRole("listitem").filter({ hasText: "# support" });

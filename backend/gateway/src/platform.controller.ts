@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
+import sharp from "sharp";
 import { Body, Controller, Delete, Get, HttpCode, Inject, Optional, Param, Patch, Post, Put, Query, Req } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import type { AuthenticatedUser, BackendConfig } from "@square/kernel";
@@ -12,9 +13,21 @@ import {
   communityMembersSchema,
   communityRoleSchema,
   communitySchema,
+  communityInviteSchema,
+  communityInviteListSchema,
+  communityInviteCreateResponseSchema,
+  communityInvitePreviewSchema,
   createCommunityRequestSchema,
+  createCommunityInviteRequestSchema,
+  createCommunityAssetRequestSchema,
   assetSchema,
+  transferCommunityOwnershipRequestSchema,
+  updateCommunityMemberRequestSchema,
+  updateCommunityRequestSchema,
+  updateCommunityAssetRequestSchema,
   updateAssetPermissionsRequestSchema,
+  apiOkResponseSchema,
+  deleteCommunityResponseSchema,
 } from "@square/shared";
 import { z } from "zod";
 import { PublicRankCacheService } from "./public-rank-cache.service";
@@ -24,20 +37,7 @@ import { BACKEND_CONFIG } from "./tokens";
 
 type PlatformRequest = FastifyRequest & { user?: AuthenticatedUser };
 
-const updateCommunitySchema = z.object({
-  name: z.string().trim().min(1).max(60).optional(),
-  blurb: z.string().max(200).optional(),
-  description: z.string().max(2_000).optional(),
-  category: z.string().trim().min(1).max(60).optional(),
-  schoolName: z.string().max(200).optional(),
-  avatar: z.url().optional(),
-  bannerUrl: z.url().optional(),
-  isPublic: z.boolean().optional(),
-  joinPolicy: z.enum(["open", "request", "invite-only"]).optional(),
-}).strict().refine(input => Object.keys(input).length > 0, "Provide at least one field to update");
-const memberRoleSchema = z.enum(["moderator", "member"]);
 const joinRequestDecisionSchema = z.object({ approve: z.boolean() }).strict();
-const memberRoleRequestSchema = z.object({ role: memberRoleSchema }).strict();
 const assetOrderSchema = z.object({ assetIds: z.array(z.string().min(1).max(128)).min(1).max(100) }).strict();
 const exploreQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
@@ -47,11 +47,6 @@ const exploreQuerySchema = z.object({
   cursor: z.string().min(1).max(128).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(30),
 }).strict();
-const createInviteSchema = z.object({
-  maxUses: z.number().int().min(1).max(500).optional(),
-  expiresIn: z.number().int().min(60).max(90 * 24 * 60 * 60).default(7 * 24 * 60 * 60),
-}).strict().default({ expiresIn: 7 * 24 * 60 * 60 });
-
 function inviteCodeHash(code: string) {
   return createHash("sha256").update(code).digest("hex");
 }
@@ -67,8 +62,12 @@ export class PlatformController {
   ) {}
 
   private async limit(key: string, family: string, limit: number): Promise<void> {
+    await this.limitWindow(key, family, limit, 60_000);
+  }
+
+  private async limitWindow(key: string, family: string, limit: number, windowMs: number): Promise<void> {
     if (!this.limiter) throw new Error("RedisRateLimiter is required for community operations");
-    const result = await this.limiter.consume(family, key, { limit, windowMs: 60_000 });
+    const result = await this.limiter.consume(family, key, { limit, windowMs });
     if (!result.allowed) {
       throw new ApiException(429, "rate_limited", "Too many requests. Try again later.", null, Math.ceil(result.retryAfterMs / 1000));
     }
@@ -91,10 +90,10 @@ export class PlatformController {
     try {
       await this.database.transaction(async (client) => {
         await client.query(
-          `INSERT INTO communities.communities (id,slug,name,blurb,description,category,school_name,avatar,is_public,join_policy,member_count)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,1)`,
+          `INSERT INTO communities.communities (id,slug,name,blurb,description,guidelines,category,school_name,avatar,is_public,join_policy,member_count)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,1)`,
           [id, slug, name, input.blurb ?? "", input.description ?? "",
-            input.category ?? "Community", input.schoolName ?? "", name.slice(0, 2).toUpperCase(),
+            input.guidelines ?? "", input.category ?? "Community", input.schoolName ?? "", name.slice(0, 2).toUpperCase(),
             input.isPublic !== false, input.joinPolicy ?? "open"],
         );
         await client.query(
@@ -124,8 +123,8 @@ export class PlatformController {
 
   private async communityDetailById(id: string, userId: string) {
     const result = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT c.id,c.slug,c.name,c.blurb,c.category,c.school_name,c.avatar,
-              c.icon_url,c.icon_thumb_url,c.banner_url,c.is_public,c.member_count,
+      `SELECT c.id,c.slug,c.name,c.blurb,c.description,c.guidelines,c.category,c.school_name,c.avatar,
+              c.icon_url,c.icon_thumb_url,c.icon_version,c.banner_url,c.is_public,c.join_policy,c.member_count,
               c.online_count,m.role
        FROM communities.communities c
        LEFT JOIN communities.memberships m ON m.community_id=c.id AND m.user_id=$2
@@ -145,30 +144,41 @@ export class PlatformController {
        WHERE asset.community_id=$1 AND asset.deleted_at IS NULL
          AND (asset.is_public OR membership.role IS NOT NULL)
          AND (
+           (membership.role IS NOT NULL AND membership.role=ANY(asset.can_read_roles))
+           OR (membership.role IS NULL AND asset.is_public AND 'member'=ANY(asset.can_read_roles))
+         )
+         AND (
            asset.hidden_from_members=false OR
-           membership.role IN ('owner','moderator')
+           membership.role IN ('owner','admin')
          )
        ORDER BY asset.sort_order,asset.name`,
       [id, userId],
     );
-    const role = row.role === "owner" || row.role === "moderator" || row.role === "member"
+    const role = row.role === "owner" || row.role === "admin" || row.role === "member"
       ? row.role
       : null;
+    const iconVersion = Number(row.icon_version ?? 1);
+    const withIconVersion = (url: unknown) =>
+      typeof url === "string" ? `${url}${url.includes("?") ? "&" : "?"}v=${iconVersion}` : undefined;
     return communityDetailSchema.parse({
       community: communitySchema.parse({
         id: row.id,
         slug: row.slug,
         name: row.name,
         blurb: row.blurb,
+        description: row.description ?? undefined,
+        guidelines: row.guidelines ?? undefined,
         category: row.category ?? "Community",
         schoolName: row.school_name ?? undefined,
         avatar: row.avatar ?? undefined,
-        iconUrl: row.icon_url ?? undefined,
-        iconThumbUrl: row.icon_thumb_url ?? undefined,
+        iconUrl: withIconVersion(row.icon_url),
+        iconThumbUrl: withIconVersion(row.icon_thumb_url),
+        iconVersion,
         bannerUrl: row.banner_url ?? undefined,
         memberCount: Number(row.member_count ?? 0),
         onlineCount: Number(row.online_count ?? 0),
         isPublic: row.is_public !== false,
+        joinPolicy: row.join_policy,
         joined: role !== null,
         role,
       }),
@@ -248,23 +258,50 @@ export class PlatformController {
     if (!this.config.CLOUDINARY_CLOUD_NAME || !this.config.CLOUDINARY_API_KEY || !this.config.CLOUDINARY_API_SECRET) {
       throw new ApiException(503, "service_unavailable", "Community image storage is not configured");
     }
-    const community = await this.database.pool.query<{ id: string }>(
+    const community = await this.database.pool.query<{ id: string; role: string }>(
       `SELECT community.id FROM communities.communities community
        JOIN communities.memberships membership ON membership.community_id=community.id
        WHERE (community.id=$1 OR community.slug=$1) AND community.deleted_at IS NULL
-         AND membership.user_id=$2 AND membership.role='owner'`,
+         AND membership.user_id=$2 AND membership.role IN ('owner','admin')`,
       [id, request.user?.id],
     );
-    if (!community.rows[0]) throw new ApiException(404, "not_found", "Community not found or you cannot edit it");
+    const communityRow = community.rows[0];
+    if (!communityRow) throw new ApiException(404, "not_found", "Community not found or you cannot edit it");
+    if (kind === "icon") {
+      await this.limitWindow(`${communityRow.id}:${request.user!.id}`, "community-icon", 5, 60 * 60_000);
+      const metadata = await sharp(image, { animated: true, limitInputPixels: 2048 * 2048 })
+        .metadata()
+        .catch(() => {
+          throw new ApiException(400, "validation_failed", "The community icon is not a readable image", "file");
+        });
+      const expectedFormat = contentType === "image/jpeg" ? "jpeg" : contentType.slice(6);
+      if (metadata.format !== expectedFormat || (metadata.pages ?? 1) > 1) {
+        throw new ApiException(400, "validation_failed", "Use a non-animated PNG, JPG, or WebP image", "file");
+      }
+      const { width, height } = metadata;
+      if (!width || !height || width < 256 || height < 256 || width > 2048 || height > 2048) {
+        throw new ApiException(400, "validation_failed", "Community icons must be between 256 x 256 and 2048 x 2048 pixels", "file");
+      }
+      if (Math.abs(width - height) / Math.max(width, height) > 0.01) {
+        throw new ApiException(400, "validation_failed", `Community icons must be square; received ${width} x ${height}`, "file");
+      }
+    }
 
-    const folder = `square/communities/${community.rows[0].id}`;
+    const folder = `square/communities/${communityRow.id}`;
     const timestamp = Math.floor(Date.now() / 1000);
     const publicId = kind;
     const signature = createHmac("sha256", this.config.CLOUDINARY_API_SECRET)
       .update(`folder=${folder}&overwrite=true&public_id=${publicId}&timestamp=${timestamp}`)
       .digest("hex");
     const form = new FormData();
-    form.set("file", new Blob([new Uint8Array(image)], { type: contentType }), `${kind}.${contentType === "image/jpeg" ? "jpg" : contentType.slice(6)}`);
+    const uploadBuffer = kind === "icon"
+      ? await sharp(image, { animated: false })
+        .resize(512, 512, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+        .webp({ quality: 90 })
+        .toBuffer()
+      : image;
+    const uploadContentType = kind === "icon" ? "image/webp" : contentType;
+    form.set("file", new Blob([new Uint8Array(uploadBuffer)], { type: uploadContentType }), `${kind}.${kind === "icon" ? "webp" : contentType === "image/jpeg" ? "jpg" : contentType.slice(6)}`);
     form.set("api_key", this.config.CLOUDINARY_API_KEY);
     form.set("folder", folder);
     form.set("overwrite", "true");
@@ -304,16 +341,21 @@ export class PlatformController {
     if (kind === "icon") {
       const iconUrl = optimize(256, 256);
       const iconThumbUrl = optimize(64, 64);
-      await this.database.pool.query(
-        "UPDATE communities.communities SET icon_url=$1,icon_thumb_url=$2 WHERE id=$3",
-        [iconUrl, iconThumbUrl, community.rows[0].id],
+      const updated = await this.database.pool.query<{ icon_version: number }>(
+        "UPDATE communities.communities SET icon_url=$1,icon_thumb_url=$2,icon_version=icon_version+1 WHERE id=$3 RETURNING icon_version",
+        [iconUrl, iconThumbUrl, communityRow.id],
       );
-      return communityImageResponseSchema.parse({ kind, iconUrl, iconThumbUrl });
+      return communityImageResponseSchema.parse({
+        kind,
+        iconUrl,
+        iconThumbUrl,
+        iconVersion: Number(updated.rows[0]?.icon_version ?? 1),
+      });
     }
     const bannerUrl = optimize(1200);
     await this.database.pool.query(
       "UPDATE communities.communities SET banner_url=$1 WHERE id=$2",
-      [bannerUrl, community.rows[0].id],
+      [bannerUrl, communityRow.id],
     );
     return communityImageResponseSchema.parse({ kind, bannerUrl });
   }
@@ -324,7 +366,7 @@ export class PlatformController {
     @Req() request: PlatformRequest,
     @Body() body: unknown,
   ) {
-    const input = updateCommunitySchema.safeParse(body);
+    const input = updateCommunityRequestSchema.safeParse(body);
     if (!input.success) {
       const issue = input.error.issues[0];
       throw new ApiException(400, "validation_failed", issue?.message ?? "Invalid community", issue?.path.join(".") || null);
@@ -339,24 +381,25 @@ export class PlatformController {
            slug=COALESCE($2,community.slug),
            blurb=COALESCE($3,community.blurb),
            description=COALESCE($4,community.description),
-           category=COALESCE($5,community.category),
-           school_name=COALESCE($6,community.school_name),
-           avatar=COALESCE($7,community.avatar),
-           banner_url=COALESCE($8,community.banner_url),
-           is_public=COALESCE($9,community.is_public),
-           join_policy=COALESCE($10,community.join_policy)
-         WHERE (community.slug=$11 OR community.id=$11) AND community.deleted_at IS NULL
+           guidelines=COALESCE($5,community.guidelines),
+           category=COALESCE($6,community.category),
+           school_name=COALESCE($7,community.school_name),
+           avatar=COALESCE($8,community.avatar),
+           banner_url=COALESCE($9,community.banner_url),
+           is_public=COALESCE($10,community.is_public),
+           join_policy=COALESCE($11,community.join_policy)
+         WHERE (community.slug=$12 OR community.id=$12) AND community.deleted_at IS NULL
            AND EXISTS (
              SELECT 1 FROM communities.memberships membership
-             WHERE membership.community_id=community.id AND membership.user_id=$12 AND membership.role='owner'
+             WHERE membership.community_id=community.id AND membership.user_id=$13 AND membership.role IN ('owner','admin')
            )
          RETURNING community.id,community.slug,community.name,community.blurb,community.description,
                    community.category,community.school_name,community.avatar,community.banner_url,
                    community.is_public,community.join_policy,community.member_count,community.online_count`,
         [
-          name, nextSlug, input.data.blurb, input.data.description, input.data.category,
-          input.data.schoolName, input.data.avatar, input.data.bannerUrl, input.data.isPublic,
-          input.data.joinPolicy, slug, request.user?.id,
+          name, nextSlug, input.data.blurb, input.data.description, input.data.guidelines,
+          input.data.category, input.data.schoolName, input.data.avatar, input.data.bannerUrl,
+          input.data.isPublic, input.data.joinPolicy, slug, request.user?.id,
         ],
       );
       if (!result.rows[0]) throw new ApiException(404, "not_found", "Community not found or you cannot edit it");
@@ -372,12 +415,86 @@ export class PlatformController {
     }
   }
 
+  @Post("communities/:slug/transfer")
+  async transferCommunityOwnership(
+    @Param("slug") slug: string,
+    @Req() request: PlatformRequest,
+    @Body() body: unknown,
+  ) {
+    const { userId } = transferCommunityOwnershipRequestSchema.parse(body);
+    if (userId === request.user?.id) {
+      throw new ApiException(400, "validation_failed", "Choose another community member", "userId");
+    }
+    await this.database.transaction(async client => {
+      const community = await client.query<{ id: string }>(
+        `SELECT community.id FROM communities.communities community
+         JOIN communities.memberships actor ON actor.community_id=community.id
+         WHERE (community.slug=$1 OR community.id=$1) AND community.deleted_at IS NULL
+           AND actor.user_id=$2 AND actor.role='owner'
+         FOR UPDATE OF community`,
+        [slug, request.user?.id],
+      );
+      const communityId = community.rows[0]?.id;
+      if (!communityId) throw new ApiException(404, "not_found", "Community not found or you are not the owner");
+      const target = await client.query(
+        "SELECT 1 FROM communities.memberships WHERE community_id=$1 AND user_id=$2 FOR UPDATE",
+        [communityId, userId],
+      );
+      if (!target.rowCount) throw new ApiException(404, "not_found", "The new owner must already be a community member");
+      await client.query(
+        "UPDATE communities.memberships SET role='member' WHERE community_id=$1 AND user_id=$2",
+        [communityId, request.user?.id],
+      );
+      await client.query(
+        "UPDATE communities.memberships SET role='owner' WHERE community_id=$1 AND user_id=$2",
+        [communityId, userId],
+      );
+      await client.query(
+        `INSERT INTO moderation.community_audit_log
+           (id,community_id,actor_id,action,target_kind,target_id,target_user_id)
+         VALUES ($1,$2,$3,'ownership.transferred','user',$4,$4)`,
+        [randomUUID(), communityId, request.user?.id, userId],
+      );
+    });
+    return apiOkResponseSchema.parse({ ok: true });
+  }
+
+  @Delete("communities/:slug")
+  async deleteCommunity(@Param("slug") slug: string, @Req() request: PlatformRequest) {
+    await this.database.transaction(async client => {
+      const community = await client.query<{ id: string }>(
+        `UPDATE communities.communities community
+         SET deleted_at=now()
+         WHERE (community.slug=$1 OR community.id=$1) AND community.deleted_at IS NULL
+           AND EXISTS (
+             SELECT 1 FROM communities.memberships membership
+             WHERE membership.community_id=community.id AND membership.user_id=$2 AND membership.role='owner'
+           )
+         RETURNING community.id`,
+        [slug, request.user?.id],
+      );
+      const communityId = community.rows[0]?.id;
+      if (!communityId) throw new ApiException(404, "not_found", "Community not found or you are not the owner");
+      await client.query(
+        `INSERT INTO moderation.community_audit_log
+           (id,community_id,actor_id,action,target_kind,target_id)
+         VALUES ($1,$2,$3,'community.deletion_requested','community',$2)`,
+        [randomUUID(), communityId, request.user?.id],
+      );
+    });
+    return deleteCommunityResponseSchema.parse({
+      ok: true,
+      scheduledFor: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+    });
+  }
+
   @Get("explore/communities")
   @Public()
   async exploreCommunities(@Req() request: PlatformRequest, @Query() query: Record<string, string | undefined>) {
     const input = exploreQuerySchema.parse(query);
     const result = await this.database.pool.query<Record<string, unknown>>(
       `SELECT community.id,community.slug,community.name,community.blurb,
+              community.description,community.guidelines,community.icon_version,community.join_policy,
               community.member_count,community.category,community.school_name,
               community.avatar,community.icon_url,community.icon_thumb_url,
               community.banner_url,community.is_public,
@@ -420,21 +537,30 @@ export class PlatformController {
     );
     const rows = result.rows.slice(0, input.limit);
     return {
-      items: rows.map(row => ({
+      items: rows.map(row => {
+        const iconVersion = Number(row.icon_version ?? 1);
+        const withIconVersion = (url: unknown) =>
+          typeof url === "string" ? `${url}${url.includes("?") ? "&" : "?"}v=${iconVersion}` : undefined;
+        return {
         id: row.id,
         slug: row.slug,
         name: row.name,
         blurb: row.blurb,
+        description: row.description ?? undefined,
+        guidelines: row.guidelines ?? undefined,
         memberCount: Number(row.member_count),
         category: row.category ?? "Community",
         schoolName: row.school_name ?? undefined,
         avatar: row.avatar ?? undefined,
-        iconUrl: row.icon_url ?? undefined,
-        iconThumbUrl: row.icon_thumb_url ?? undefined,
+        iconUrl: withIconVersion(row.icon_url),
+        iconThumbUrl: withIconVersion(row.icon_thumb_url),
+        iconVersion,
         bannerUrl: row.banner_url ?? undefined,
         isPublic: row.is_public,
+        joinPolicy: row.join_policy,
         relation: row.role ? "member" : "none",
-      })),
+      };
+      }),
       nextCursor: result.rows.length > input.limit ? String(rows.at(-1)?.id) : null,
     };
   }
@@ -532,8 +658,8 @@ export class PlatformController {
       [slug, request.user?.id],
     );
     if (!community.rows[0]) throw new ApiException(404, "not_found", "Community not found");
-    if (!["owner", "moderator"].includes(community.rows[0].role)) {
-      throw new ApiException(403, "community_forbidden", "Moderator access is required");
+    if (!["owner", "admin"].includes(community.rows[0].role)) {
+      throw new ApiException(403, "community_forbidden", "Admin access is required");
     }
     const result = await this.database.pool.query<Record<string, unknown>>(
       `SELECT request.id,request.user_id,profile.username,profile.avatar_id,profile.school_name,request.created_at
@@ -567,8 +693,8 @@ export class PlatformController {
       );
       const row = community.rows[0];
       if (!row) throw new ApiException(404, "not_found", "Community not found");
-      if (!["owner", "moderator"].includes(row.role)) {
-        throw new ApiException(403, "community_forbidden", "Moderator access is required");
+      if (!["owner", "admin"].includes(row.role)) {
+        throw new ApiException(403, "community_forbidden", "Admin access is required");
       }
       const joinRequest = await client.query<{ user_id: string }>(
         `SELECT user_id FROM communities.join_requests
@@ -621,8 +747,8 @@ export class PlatformController {
       [slug, request.user?.id],
     );
     if (!community.rows[0]) throw new ApiException(404, "not_found", "Community not found");
-    if (!["owner", "moderator"].includes(community.rows[0].role)) {
-      throw new ApiException(403, "community_forbidden", "Moderator access is required");
+    if (!["owner", "admin"].includes(community.rows[0].role)) {
+      throw new ApiException(403, "community_forbidden", "Admin access is required");
     }
     const result = await this.database.pool.query<Record<string, unknown>>(
       `SELECT id,max_uses,uses,expires_at,created_at
@@ -633,12 +759,20 @@ export class PlatformController {
        LIMIT 100`,
       [community.rows[0].id],
     );
-    return { items: result.rows };
+    return communityInviteListSchema.parse({
+      items: result.rows.map(row => communityInviteSchema.parse({
+        id: row.id,
+        maxUses: row.max_uses === null ? null : Number(row.max_uses),
+        uses: Number(row.uses),
+        expiresAt: row.expires_at instanceof Date ? row.expires_at.toISOString() : String(row.expires_at),
+        createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
+      })),
+    });
   }
 
   @Post("communities/:slug/invites")
   async createInvite(@Param("slug") slug: string, @Req() request: PlatformRequest, @Body() body: unknown) {
-    const input = createInviteSchema.parse(body);
+    const input = createCommunityInviteRequestSchema.parse(body ?? {});
     const community = await this.database.pool.query<{ id: string; role: string }>(
       `SELECT community.id,membership.role
        FROM communities.communities community
@@ -648,13 +782,17 @@ export class PlatformController {
       [slug, request.user?.id],
     );
     if (!community.rows[0]) throw new ApiException(404, "not_found", "Community not found");
-    if (!["owner", "moderator"].includes(community.rows[0].role)) {
-      throw new ApiException(403, "community_forbidden", "Moderator access is required");
+    if (!["owner", "admin"].includes(community.rows[0].role)) {
+      throw new ApiException(403, "community_forbidden", "Admin access is required");
     }
     const code = randomBytes(32).toString("base64url");
     const id = randomUUID();
     const expiresAt = new Date(Date.now() + input.expiresIn * 1000).toISOString();
     await this.database.transaction(async client => {
+      await client.query(
+        "UPDATE communities.invites SET revoked_at=now() WHERE community_id=$1 AND revoked_at IS NULL",
+        [community.rows[0].id],
+      );
       await client.query(
         `INSERT INTO communities.invites (id,community_id,code_hash,created_by,max_uses,expires_at)
          VALUES ($1,$2,$3,$4,$5,$6)`,
@@ -667,7 +805,7 @@ export class PlatformController {
         [randomUUID(), community.rows[0].id, request.user?.id, id, JSON.stringify({ maxUses: input.maxUses ?? null, expiresAt })],
       );
     });
-    return { id, code, expiresAt, maxUses: input.maxUses ?? null };
+    return communityInviteCreateResponseSchema.parse({ id, code, expiresAt, maxUses: input.maxUses ?? null });
   }
 
   @Delete("communities/:slug/invites/:code")
@@ -681,8 +819,8 @@ export class PlatformController {
       [slug, request.user?.id],
     );
     if (!actor.rows[0]) throw new ApiException(404, "not_found", "Community not found");
-    if (!["owner", "moderator"].includes(actor.rows[0].role)) {
-      throw new ApiException(403, "community_forbidden", "Moderator access is required");
+    if (!["owner", "admin"].includes(actor.rows[0].role)) {
+      throw new ApiException(403, "community_forbidden", "Admin access is required");
     }
     await this.database.transaction(async client => {
       const revoked = await client.query<{ id: string }>(
@@ -699,7 +837,7 @@ export class PlatformController {
         [randomUUID(), actor.rows[0].id, request.user?.id, revoked.rows[0].id],
       );
     });
-    return { ok: true };
+    return apiOkResponseSchema.parse({ ok: true });
   }
 
   @Get("invites/:code")
@@ -719,17 +857,17 @@ export class PlatformController {
     );
     const invite = result.rows[0];
     if (!invite) throw new ApiException(404, "not_found", "Invite not found or expired");
-    return {
+    return communityInvitePreviewSchema.parse({
       id: invite.id,
       community: {
         id: invite.community_id,
         slug: invite.slug,
         name: invite.name,
         avatar: invite.avatar,
-        memberCount: invite.member_count,
+        memberCount: Number(invite.member_count),
       },
-      expiresAt: invite.expires_at,
-    };
+      expiresAt: invite.expires_at instanceof Date ? invite.expires_at.toISOString() : String(invite.expires_at),
+    });
   }
 
   @Post("invites/:code/accept")
@@ -778,36 +916,45 @@ export class PlatformController {
         );
       }
     });
-    return { ok: true };
+    return apiOkResponseSchema.parse({ ok: true });
   }
 
   @Get("me/communities")
   async myCommunities(@Req() request: PlatformRequest) {
     const result = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT c.id,c.slug,c.name,c.blurb,c.member_count,c.category,c.school_name,c.avatar,
-              c.icon_url,c.icon_thumb_url,c.banner_url,c.is_public,m.role
+      `SELECT c.id,c.slug,c.name,c.blurb,c.description,c.guidelines,c.member_count,c.category,c.school_name,c.avatar,
+              c.icon_url,c.icon_thumb_url,c.icon_version,c.banner_url,c.is_public,c.join_policy,m.role
        FROM communities.memberships m
        JOIN communities.communities c ON c.id=m.community_id
        WHERE m.user_id=$1 AND c.deleted_at IS NULL
        ORDER BY c.created_at`,
       [request.user?.id],
     );
-    return result.rows.map((row) => communitySchema.parse({
-      id: row.id,
-      slug: row.slug,
-      name: row.name,
-      blurb: row.blurb,
-      memberCount: Number(row.member_count ?? 0),
-      category: row.category ?? "Community",
-      schoolName: row.school_name ?? undefined,
-      avatar: row.avatar ?? undefined,
-      iconUrl: row.icon_url ?? undefined,
-      iconThumbUrl: row.icon_thumb_url ?? undefined,
-      bannerUrl: row.banner_url ?? undefined,
-      isPublic: row.is_public !== false,
-      role: row.role,
-      joined: true,
-    }));
+    return result.rows.map((row) => {
+      const iconVersion = Number(row.icon_version ?? 1);
+      const withIconVersion = (url: unknown) =>
+        typeof url === "string" ? `${url}${url.includes("?") ? "&" : "?"}v=${iconVersion}` : undefined;
+      return communitySchema.parse({
+        id: row.id,
+        slug: row.slug,
+        name: row.name,
+        blurb: row.blurb,
+        description: row.description ?? undefined,
+        guidelines: row.guidelines ?? undefined,
+        memberCount: Number(row.member_count ?? 0),
+        category: row.category ?? "Community",
+        schoolName: row.school_name ?? undefined,
+        avatar: row.avatar ?? undefined,
+        iconUrl: withIconVersion(row.icon_url),
+        iconThumbUrl: withIconVersion(row.icon_thumb_url),
+        iconVersion,
+        bannerUrl: row.banner_url ?? undefined,
+        isPublic: row.is_public !== false,
+        joinPolicy: row.join_policy,
+        role: row.role,
+        joined: true,
+      });
+    });
   }
 
   @Get("communities/:slug/members")
@@ -828,7 +975,7 @@ export class PlatformController {
     const requestedRole = role ? communityRoleSchema.safeParse(role) : undefined;
     if (requestedRole && !requestedRole.success) throw new ApiException(400, "validation_failed", "Invalid member role", "role");
     const members = await this.database.pool.query<{
-      id: string; username: string; avatar_id: string | null; school_name: string | null; role: "owner" | "moderator" | "member";
+      id: string; username: string; avatar_id: string | null; school_name: string | null; role: "owner" | "admin" | "member";
     }>(
       `SELECT profile.id,profile.username,profile.avatar_id,profile.school_name,membership.role
        FROM communities.memberships membership
@@ -861,7 +1008,7 @@ export class PlatformController {
       : people;
     return communityMembersSchema.parse({
       owners: visiblePeople.filter(member => member.role === "owner"),
-      moderators: visiblePeople.filter(member => member.role === "moderator"),
+      admins: visiblePeople.filter(member => member.role === "admin"),
       online: visiblePeople.filter(member => member.role === "member" && member.presence === "online"),
       offline: visiblePeople.filter(member => member.role === "member" && member.presence === "offline"),
       page: { next: members.rows.length > 100 ? members.rows[99].username : null, prev: null },
@@ -875,7 +1022,7 @@ export class PlatformController {
     @Req() request: PlatformRequest,
     @Body() body: unknown,
   ) {
-    const { role } = memberRoleRequestSchema.parse(body);
+    const { role } = updateCommunityMemberRequestSchema.parse(body);
     const result = await this.database.pool.query(
       `UPDATE communities.memberships target SET role=$1
        FROM communities.communities community
@@ -913,9 +1060,9 @@ export class PlatformController {
       const row = membership.rows[0];
       if (!row) throw new ApiException(404, "not_found", "Member not found");
       if (
-        (row.actor_role !== "owner" && row.actor_role !== "moderator") ||
+        (row.actor_role !== "owner" && row.actor_role !== "admin") ||
         row.target_role === "owner" ||
-        (row.actor_role === "moderator" && row.target_role !== "member")
+        (row.actor_role === "admin" && row.target_role !== "member")
       ) {
         throw new ApiException(403, "community_forbidden", "You cannot remove this member");
       }
@@ -944,13 +1091,17 @@ export class PlatformController {
        WHERE (community.slug=$1 OR community.id=$1) AND asset.deleted_at IS NULL
          AND (community.is_public OR membership.role IS NOT NULL)
          AND (asset.is_public OR membership.role IS NOT NULL)
+         AND (
+           (membership.role IS NOT NULL AND membership.role=ANY(asset.can_read_roles))
+           OR (membership.role IS NULL AND community.is_public AND asset.is_public AND 'member'=ANY(asset.can_read_roles))
+         )
        ORDER BY asset.sort_order,asset.name`,
       [slug, request.user?.id ?? ""],
     );
     const visible = result.rows.filter(row =>
       row.hidden_from_members !== true ||
       row.role === "owner" ||
-      row.role === "moderator",
+      row.role === "admin",
     );
     const groups = ASSET_CATEGORY_ORDER.map((category: string) => ({
       category,
@@ -967,12 +1118,12 @@ export class PlatformController {
         `SELECT community.id FROM communities.communities community
          JOIN communities.memberships membership ON membership.community_id=community.id
          WHERE (community.slug=$1 OR community.id=$1) AND community.deleted_at IS NULL
-           AND membership.user_id=$2 AND membership.role IN ('owner','moderator')
+           AND membership.user_id=$2 AND membership.role IN ('owner','admin')
          FOR UPDATE OF community`,
         [slug, request.user?.id],
       );
       const communityId = community.rows[0]?.id;
-      if (!communityId) throw new ApiException(403, "community_forbidden", "Only owners and moderators can reorder assets");
+      if (!communityId) throw new ApiException(403, "community_forbidden", "Only owners and admins can reorder assets");
       const current = await client.query<{ id: string; is_default: boolean; sort_order: number }>(
         "SELECT id,is_default,sort_order FROM assets.assets WHERE community_id=$1 AND deleted_at IS NULL ORDER BY sort_order,id",
         [communityId],
@@ -1011,7 +1162,7 @@ export class PlatformController {
          AND EXISTS (
            SELECT 1 FROM communities.memberships membership
            WHERE membership.community_id=asset.community_id
-             AND membership.user_id=$5 AND membership.role='owner'
+             AND membership.user_id=$5 AND membership.role IN ('owner','admin')
          )
        RETURNING asset.*`,
       [input.data.permissions.canRead, input.data.permissions.canPost, input.data.permissions.canPin, id, request.user?.id],
@@ -1038,31 +1189,153 @@ export class PlatformController {
     });
   }
 
+  @Patch("assets/:id")
+  async updateCommunityAsset(@Param("id") id: string, @Req() request: PlatformRequest, @Body() body: unknown) {
+    const input = updateCommunityAssetRequestSchema.safeParse(body);
+    if (!input.success) {
+      const issue = input.error.issues[0];
+      throw new ApiException(400, "validation_failed", issue?.message ?? "Invalid asset", issue?.path.join(".") || null);
+    }
+    const result = await this.database.transaction(async client => {
+      const current = await client.query<{ community_id: string; is_default: boolean }>(
+        `SELECT asset.community_id,asset.is_default
+         FROM assets.assets asset
+         JOIN communities.memberships membership
+           ON membership.community_id=asset.community_id AND membership.user_id=$2
+         WHERE asset.id=$1 AND asset.deleted_at IS NULL
+           AND membership.role IN ('owner','admin')
+         FOR UPDATE OF asset`,
+        [id, request.user?.id],
+      );
+      const row = current.rows[0];
+      if (!row) throw new ApiException(404, "not_found", "Asset not found or you cannot manage it");
+      if (row.is_default && input.data.name) {
+        throw new ApiException(409, "asset_protected", "Default assets cannot be renamed");
+      }
+      const updated = await client.query<Record<string, unknown>>(
+        `UPDATE assets.assets asset SET
+           name=COALESCE($1,asset.name),
+           slug=COALESCE($2,asset.slug),
+           can_read_roles=COALESCE($3,asset.can_read_roles),
+           can_post_roles=COALESCE($4,asset.can_post_roles),
+           can_pin_roles=COALESCE($5,asset.can_pin_roles)
+         WHERE asset.id=$6
+         RETURNING asset.*`,
+        [
+          input.data.name,
+          input.data.name,
+          input.data.permissions?.canRead,
+          input.data.permissions?.canPost,
+          input.data.permissions?.canPin,
+          id,
+        ],
+      );
+      return updated.rows[0];
+    });
+    const row = result;
+    return assetSchema.parse({
+      id: row.id,
+      communityId: row.community_id,
+      name: row.name,
+      slug: row.slug,
+      description: row.description ?? undefined,
+      kind: row.kind,
+      category: row.category,
+      permissions: {
+        canRead: row.can_read_roles,
+        canPost: row.can_post_roles,
+        canPin: row.can_pin_roles,
+      },
+      isDefault: row.is_default,
+      catalogKey: row.catalog_key,
+      order: row.sort_order,
+      hiddenFromMembers: row.hidden_from_members,
+    });
+  }
+
   @Post("communities/:slug/assets")
   async addAsset(@Param("slug") slug: string, @Req() request: PlatformRequest, @Body() body: unknown) {
     await this.limit(request.user!.id, "asset-create", 20);
-    const catalogKey = (body as Record<string, unknown>).catalogKey;
-    const entry = [...DEFAULT_ASSETS, ...ASSET_CATALOG].find(item => item.key === catalogKey);
-    if (!entry) throw new ApiException(400, "asset_not_in_catalog", "Asset is not in the fixed catalog");
-    if (entry.isDefault) throw new ApiException(409, "asset_protected", "Default assets already exist");
-    const community = await this.database.pool.query<{ id: string; role: string }>(
-      `SELECT c.id,m.role FROM communities.communities c
-       JOIN communities.memberships m ON m.community_id=c.id
-       WHERE (c.slug=$1 OR c.id=$1) AND m.user_id=$2`,
-      [slug, request.user?.id],
-    );
-    const row = community.rows[0];
-    if (!row || !["owner", "moderator"].includes(row.role)) throw new ApiException(403, "community_forbidden", "Only owners and moderators can add assets");
-    const id = randomUUID();
-    await this.database.pool.query(
-      `INSERT INTO assets.assets (
-        id,community_id,catalog_key,name,slug,kind,category,description,is_default,
-        hidden_from_members,can_read_roles,can_post_roles,can_pin_roles,is_public,sort_order
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,false,$9,$10,$11,$12,true,100)`,
-      [id, row.id, entry.key, entry.name, entry.key, entry.kind, entry.category, entry.description,
-        entry.hiddenFromMembers ?? false, entry.permissions.canRead, entry.permissions.canPost, entry.permissions.canPin],
-    );
-    return { id, catalogKey: entry.key, name: entry.name, slug: entry.key, kind: entry.kind, category: entry.category };
+    const catalogRequest = z.object({ catalogKey: z.string().min(1).max(100) }).strict().safeParse(body);
+    const customRequest = catalogRequest.success
+      ? null
+      : createCommunityAssetRequestSchema.safeParse(body);
+    if (!catalogRequest.success && !customRequest?.success) {
+      const issue = customRequest?.error.issues[0];
+      throw new ApiException(400, "validation_failed", issue?.message ?? "Invalid asset", issue?.path.join(".") || null);
+    }
+    const entry = catalogRequest.success
+      ? [...DEFAULT_ASSETS, ...ASSET_CATALOG].find(item => item.key === catalogRequest.data.catalogKey)
+      : undefined;
+    if (catalogRequest.success && !entry) {
+      throw new ApiException(400, "asset_not_in_catalog", "Asset is not in the fixed catalog");
+    }
+    if (entry?.isDefault) throw new ApiException(409, "asset_protected", "Default assets already exist");
+
+    return this.database.transaction(async client => {
+      const community = await client.query<{ id: string; role: string }>(
+        `SELECT community.id,membership.role FROM communities.communities community
+         JOIN communities.memberships membership ON membership.community_id=community.id
+         WHERE (community.slug=$1 OR community.id=$1) AND community.deleted_at IS NULL
+           AND membership.user_id=$2 AND membership.role IN ('owner','admin')
+         FOR UPDATE OF community`,
+        [slug, request.user?.id],
+      );
+      const communityId = community.rows[0]?.id;
+      if (!communityId) throw new ApiException(403, "community_forbidden", "Only owners and admins can add assets");
+      const custom = customRequest?.success ? customRequest.data : null;
+      if (custom) {
+        const count = await client.query<{ count: string }>(
+          "SELECT COUNT(*)::text AS count FROM assets.assets WHERE community_id=$1 AND is_default=false AND deleted_at IS NULL",
+          [communityId],
+        );
+        if (Number(count.rows[0]?.count ?? 0) >= 20) {
+          throw new ApiException(409, "asset_limit_reached", "A community can have at most 20 custom assets");
+        }
+      }
+      const id = randomUUID();
+      const name = custom?.name ?? entry!.name;
+      const slugKey = custom?.name ?? entry!.key;
+      const catalogKey = custom ? `custom:${custom.name}` : entry!.key;
+      const kind = custom?.kind ?? entry!.kind;
+      const category = custom?.category ?? entry!.category;
+      const permissions = custom?.permissions ?? entry!.permissions;
+      const maxOrder = await client.query<{ max_order: number | null }>(
+        "SELECT MAX(sort_order) AS max_order FROM assets.assets WHERE community_id=$1 AND deleted_at IS NULL",
+        [communityId],
+      );
+      const inserted = await client.query<Record<string, unknown>>(
+        `INSERT INTO assets.assets (
+          id,community_id,catalog_key,name,slug,kind,category,description,is_default,
+          hidden_from_members,can_read_roles,can_post_roles,can_pin_roles,is_public,sort_order
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,false,$9,$10,$11,$12,true,$13)
+        RETURNING *`,
+        [
+          id, communityId, catalogKey, name, slugKey, kind, category, entry?.description ?? null,
+          entry?.hiddenFromMembers ?? false, permissions.canRead, permissions.canPost,
+          permissions.canPin, Number(maxOrder.rows[0]?.max_order ?? -1) + 1,
+        ],
+      );
+      const row = inserted.rows[0];
+      return assetSchema.parse({
+        id: row.id,
+        communityId: row.community_id,
+        name: row.name,
+        slug: row.slug,
+        description: row.description ?? undefined,
+        kind: row.kind,
+        category: row.category,
+        permissions: {
+          canRead: row.can_read_roles,
+          canPost: row.can_post_roles,
+          canPin: row.can_pin_roles,
+        },
+        isDefault: row.is_default,
+        catalogKey: row.catalog_key,
+        order: row.sort_order,
+        hiddenFromMembers: row.hidden_from_members,
+      });
+    });
   }
 
   @Get("communities/:slug/assets/:key")
@@ -1074,12 +1347,16 @@ export class PlatformController {
        LEFT JOIN communities.memberships membership ON membership.community_id=community.id AND membership.user_id=$3
        WHERE (community.slug=$1 OR community.id=$1) AND asset.slug=$2 AND asset.deleted_at IS NULL
          AND (community.is_public OR membership.role IS NOT NULL)
-         AND (asset.is_public OR membership.role IS NOT NULL)`,
+         AND (asset.is_public OR membership.role IS NOT NULL)
+         AND (
+           (membership.role IS NOT NULL AND membership.role=ANY(asset.can_read_roles))
+           OR (membership.role IS NULL AND community.is_public AND asset.is_public AND 'member'=ANY(asset.can_read_roles))
+         )`,
       [slug, key, request.user?.id ?? ""],
     );
     if (!result.rows[0]) throw new ApiException(404, "not_found", "Asset not found");
     const row = result.rows[0];
-    if (row.hidden_from_members && row.role !== "owner" && row.role !== "moderator") throw new ApiException(404, "not_found", "Asset not found");
+    if (row.hidden_from_members && row.role !== "owner" && row.role !== "admin") throw new ApiException(404, "not_found", "Asset not found");
     return row;
   }
 
@@ -1095,7 +1372,7 @@ export class PlatformController {
     const row = asset.rows[0];
     if (!row) throw new ApiException(404, "not_found", "Asset not found");
     if (row.is_default) throw new ApiException(409, "asset_protected", "Default assets cannot be deleted");
-    if (!["owner", "moderator"].includes(row.role)) throw new ApiException(403, "community_forbidden", "Only owners and moderators can delete assets");
+    if (!["owner", "admin"].includes(row.role)) throw new ApiException(403, "community_forbidden", "Only owners and admins can delete assets");
     await this.database.pool.query("UPDATE assets.assets SET deleted_at=now() WHERE id=$1", [id]);
     return { ok: true };
   }

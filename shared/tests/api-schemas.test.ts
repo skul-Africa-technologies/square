@@ -20,6 +20,8 @@ describe('shared API contract schemas', () => {
       'guidelines',
       'events',
       'general',
+      'tickets',
+      'support',
     ]);
     expect(DEFAULT_ASSETS.every((asset) => asset.isDefault)).toBe(true);
     expect(ASSET_CATALOG.map((asset) => asset.key).sort()).toEqual(
@@ -33,7 +35,6 @@ describe('shared API contract schemas', () => {
         'projects',
         'resources',
         'showcase',
-        'support',
         'campaigns',
       ].sort()
     );
@@ -137,7 +138,7 @@ describe('shared API contract schemas', () => {
   it('defaults community member groups and validates permission updates', () => {
     expect(communityMembersSchema.parse({})).toEqual({
       owners: [],
-      moderators: [],
+      admins: [],
       online: [],
       offline: [],
     });
@@ -149,7 +150,7 @@ describe('shared API contract schemas', () => {
     };
     expect(updateAssetPermissionsRequestSchema.parse({ permissions })).toEqual({ permissions });
     expect(updateAssetPermissionsRequestSchema.safeParse({
-      permissions: { ...permissions, canPin: ['moderator'] },
+      permissions: { ...permissions, canPin: ['admin'] },
     }).success).toBe(false);
   });
 });

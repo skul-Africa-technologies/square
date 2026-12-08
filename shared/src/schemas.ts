@@ -87,7 +87,7 @@ export const userUpdateSchema = userSchema
   .partial()
   .strict();
 export const authUserSchema = userSchema.extend({ profileComplete: z.boolean() }).strict();
-export const communityRoleSchema = z.enum(['owner', 'moderator', 'member']);
+export const communityRoleSchema = z.enum(['owner', 'admin', 'member']);
 export const communityMemberSchema = z.object({
   id: idSchema,
   username: z.string().min(1).max(64),
@@ -99,7 +99,7 @@ export const communityMemberSchema = z.object({
 }).strict();
 export const communityMembersSchema = z.object({
   owners: z.array(communityMemberSchema).default([]),
-  moderators: z.array(communityMemberSchema).default([]),
+  admins: z.array(communityMemberSchema).default([]),
   online: z.array(communityMemberSchema).default([]),
   offline: z.array(communityMemberSchema).default([]),
   page: z.object({
@@ -112,12 +112,15 @@ export const communitySchema = z.object({
   name: z.string().min(1).max(60),
   slug: z.string().min(1).max(100),
   blurb: z.string().max(200).default(''),
+  description: z.string().max(300).optional(),
+  guidelines: z.string().max(2000).optional(),
   memberCount: z.number().int().nonnegative().default(0),
   category: z.string().max(60).default('Community'),
   schoolName: z.string().max(200).optional(),
   avatar: z.string().optional(),
   iconUrl: z.string().url().optional(),
   iconThumbUrl: z.string().url().optional(),
+  iconVersion: z.number().int().positive().default(1),
   bannerUrl: z.string().max(2048).optional(),
   categories: z.array(z.string().max(60)).default([]),
   tags: z.array(z.string().max(64)).default([]),
@@ -126,6 +129,7 @@ export const communitySchema = z.object({
   onlineCount: z.number().int().nonnegative().default(0),
   joined: z.boolean().default(false),
   isPublic: z.boolean().default(true),
+  joinPolicy: z.enum(['open', 'request', 'invite-only']).optional(),
   role: communityRoleSchema.nullable().optional(),
   unreadCount: z.number().int().nonnegative().default(0),
   mentions: z.number().int().nonnegative().default(0),
@@ -137,7 +141,7 @@ export const assetPermissionsSchema = z.object({
   canPost: z.array(communityRoleSchema).default([]),
   canPin: z.array(communityRoleSchema).default([]),
 }).strict();
-const editableAssetPermissionsSchema = z.object({
+export const editableAssetPermissionsSchema = z.object({
   canRead: z.array(communityRoleSchema).min(1).max(3),
   canPost: z.array(communityRoleSchema).min(1).max(3),
   canPin: z.array(communityRoleSchema).min(1).max(3),
@@ -153,6 +157,20 @@ const editableAssetPermissionsSchema = z.object({
 export const updateAssetPermissionsRequestSchema = z.object({
   permissions: editableAssetPermissionsSchema,
 }).strict();
+export const createCommunityAssetRequestSchema = z.object({
+  name: z.string().trim().min(2).max(24).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  kind: assetKindSchema,
+  category: assetCategorySchema,
+  permissions: editableAssetPermissionsSchema.default({
+    canRead: ['owner', 'admin', 'member'],
+    canPost: ['owner', 'admin', 'member'],
+    canPin: ['owner', 'admin'],
+  }),
+}).strict();
+export const updateCommunityAssetRequestSchema = z.object({
+  name: z.string().trim().min(2).max(24).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
+  permissions: editableAssetPermissionsSchema.optional(),
+}).strict().refine(input => Object.keys(input).length > 0, 'Provide at least one asset field to update');
 export const assetSchema = z.object({
   id: idSchema,
   communityId: idSchema,
@@ -179,17 +197,72 @@ export const communityDetailSchema = z.object({
 export const createCommunityRequestSchema = z.object({
   name: z.string().trim().min(1).max(60),
   blurb: z.string().max(200).optional(),
-  description: z.string().max(2000).optional(),
+  description: z.string().max(300).optional(),
+  guidelines: z.string().max(2000).optional(),
   category: z.string().trim().min(1).max(60).optional(),
   schoolName: z.string().max(200).optional(),
   isPublic: z.boolean().optional(),
   joinPolicy: z.enum(['open', 'request', 'invite-only']).optional(),
+}).strict();
+export const updateCommunityRequestSchema = z.object({
+  name: z.string().trim().min(1).max(60).optional(),
+  blurb: z.string().max(200).optional(),
+  description: z.string().max(300).optional(),
+  guidelines: z.string().max(2000).optional(),
+  category: z.string().trim().min(1).max(60).optional(),
+  schoolName: z.string().max(200).optional(),
+  avatar: z.url().optional(),
+  bannerUrl: z.url().optional(),
+  isPublic: z.boolean().optional(),
+  joinPolicy: z.enum(['open', 'request', 'invite-only']).optional(),
+}).strict().refine(input => Object.keys(input).length > 0, 'Provide at least one field to update');
+export const transferCommunityOwnershipRequestSchema = z.object({
+  userId: idSchema,
+}).strict();
+export const updateCommunityMemberRequestSchema = z.object({
+  role: z.enum(['admin', 'member']),
+}).strict();
+export const createCommunityInviteRequestSchema = z.object({
+  maxUses: z.number().int().min(1).max(500).optional(),
+  expiresIn: z.number().int().min(60).max(90 * 24 * 60 * 60).default(7 * 24 * 60 * 60),
+}).strict();
+export const communityInviteSchema = z.object({
+  id: idSchema,
+  maxUses: z.number().int().positive().nullable(),
+  uses: z.number().int().nonnegative(),
+  expiresAt: z.string().min(1),
+  createdAt: z.string().min(1),
+}).strict();
+export const communityInviteListSchema = z.object({
+  items: z.array(communityInviteSchema),
+}).strict();
+export const communityInviteCreateResponseSchema = z.object({
+  id: idSchema,
+  code: z.string().min(1),
+  expiresAt: z.string().min(1),
+  maxUses: z.number().int().positive().nullable(),
+}).strict();
+export const communityInvitePreviewSchema = z.object({
+  id: idSchema,
+  community: z.object({
+    id: idSchema,
+    slug: z.string().min(1).max(100),
+    name: z.string().min(1).max(60),
+    avatar: z.string().optional(),
+    memberCount: z.number().int().nonnegative(),
+  }).strict(),
+  expiresAt: z.string().min(1),
+}).strict();
+export const deleteCommunityResponseSchema = z.object({
+  ok: z.literal(true),
+  scheduledFor: z.string().min(1),
 }).strict();
 export const communityImageResponseSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('icon'),
     iconUrl: z.string().url(),
     iconThumbUrl: z.string().url(),
+    iconVersion: z.number().int().positive(),
   }).strict(),
   z.object({
     kind: z.literal('banner'),
@@ -398,7 +471,7 @@ export const mentionableMemberSchema = z
     rank: z.string().min(1).default('nobis'),
     avatar: avatarReferenceSchema.optional(),
     schoolName: z.string().max(200).optional(),
-    role: z.enum(['owner', 'moderator', 'member']).optional(),
+    role: z.enum(['owner', 'admin', 'member']).optional(),
     presence: z.enum(['online', 'offline']).optional(),
   })
   .strict();

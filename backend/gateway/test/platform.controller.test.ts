@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import sharp from "sharp";
 import type { DatabaseService, RedisRateLimiter } from "@square/kernel";
 import { PlatformController } from "../src/platform.controller";
 
@@ -110,7 +111,7 @@ describe("PlatformController", () => {
         rowCount: 1,
       })
       .mockResolvedValueOnce({
-        rows: ["announcements", "guidelines", "events", "general"].map((key, order) => ({
+        rows: ["announcements", "guidelines", "events", "general", "tickets", "support"].map((key, order) => ({
           id: `asset-${key}`,
           community_id: "community-1",
           name: key,
@@ -122,20 +123,20 @@ describe("PlatformController", () => {
           is_default: true,
           sort_order: order,
           hidden_from_members: false,
-          can_read_roles: ["owner", "moderator", "member"],
-          can_post_roles: ["owner", "moderator", "member"],
-          can_pin_roles: ["owner", "moderator"],
+          can_read_roles: ["owner", "admin", "member"],
+          can_post_roles: ["owner", "admin", "member"],
+          can_pin_roles: ["owner", "admin"],
           unread_count: 0,
         })),
-        rowCount: 4,
+        rowCount: 6,
       });
 
     const result = await controller.createCommunity(request, { name: "Club" });
 
     expect(result.community).toMatchObject({ id: "community-1", role: "owner", memberCount: 1 });
     expect(result.assets.map((asset) => asset.catalogKey))
-      .toEqual(["announcements", "guidelines", "events", "general"]);
-    expect(transactionQuery).toHaveBeenCalledTimes(6);
+      .toEqual(["announcements", "guidelines", "events", "general", "tickets", "support"]);
+    expect(transactionQuery).toHaveBeenCalledTimes(8);
   });
 
   it("validates community image bytes and returns optimized Cloudinary URLs", async () => {
@@ -145,12 +146,21 @@ describe("PlatformController", () => {
       CLOUDINARY_API_KEY: "key",
       CLOUDINARY_API_SECRET: "secret",
     });
-    query.mockResolvedValueOnce({ rows: [{ id: "community-1" }], rowCount: 1 });
+    query
+      .mockResolvedValueOnce({ rows: [{ id: "community-1" }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ icon_version: 2 }], rowCount: 1 });
     const cloudinaryFetch = vi.fn(async () => new Response(JSON.stringify({
       secure_url: "https://res.cloudinary.com/demo/image/upload/v123/square/communities/community-1/icon.png",
     }), { status: 200 }));
     vi.stubGlobal("fetch", cloudinaryFetch);
-    const image = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+    const image = await sharp({
+      create: {
+        width: 512,
+        height: 512,
+        channels: 4,
+        background: { r: 12, g: 34, b: 56, alpha: 1 },
+      },
+    }).png().toBuffer();
 
     try {
       await expect(controller.uploadCommunityImage("club", "icon", image, {
@@ -160,12 +170,37 @@ describe("PlatformController", () => {
         kind: "icon",
         iconUrl: "https://res.cloudinary.com/demo/image/upload/c_fill,g_auto,w_256,h_256,f_webp,q_auto/v123/square/communities/community-1/icon.png",
         iconThumbUrl: "https://res.cloudinary.com/demo/image/upload/c_fill,g_auto,w_64,h_64,f_webp,q_auto/v123/square/communities/community-1/icon.png",
+        iconVersion: 2,
       });
       expect(query).toHaveBeenCalledTimes(2);
       expect(query.mock.calls[1][0]).toContain("icon_thumb_url");
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("rejects non-square community icons before contacting image storage", async () => {
+    const { controller, query } = makeController(true, {
+      UPLOADS_ENABLED: true,
+      CLOUDINARY_CLOUD_NAME: "demo",
+      CLOUDINARY_API_KEY: "key",
+      CLOUDINARY_API_SECRET: "secret",
+    });
+    query.mockResolvedValueOnce({ rows: [{ id: "community-1" }], rowCount: 1 });
+    const image = await sharp({
+      create: {
+        width: 512,
+        height: 450,
+        channels: 4,
+        background: { r: 12, g: 34, b: 56, alpha: 1 },
+      },
+    }).png().toBuffer();
+
+    await expect(controller.uploadCommunityImage("club", "icon", image, {
+      headers: { "content-type": "image/png" },
+      user,
+    } as never)).rejects.toMatchObject({ status: 400, code: "validation_failed" });
+    expect(query).toHaveBeenCalledOnce();
   });
 
   it("rejects community image content whose magic bytes do not match its MIME type", async () => {
@@ -190,7 +225,7 @@ describe("PlatformController", () => {
 
     expect(invite.code).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(invite.expiresAt).toBeTruthy();
-    const inserted = transactionQuery.mock.calls[0][1] as unknown[];
+    const inserted = transactionQuery.mock.calls[1][1] as unknown[];
     expect(inserted[2]).not.toBe(invite.code);
     expect(String(inserted[2])).toMatch(/^[a-f0-9]{64}$/);
   });
@@ -199,7 +234,7 @@ describe("PlatformController", () => {
     const { controller, query } = makeController();
     await expect(controller.updateCommunity("club", request, { name: "Updated Club" }))
       .rejects.toMatchObject({ status: 404, code: "not_found" });
-    expect(query.mock.calls[0][0]).toContain("membership.role='owner'");
+    expect(query.mock.calls[0][0]).toContain("membership.role IN ('owner','admin')");
   });
 
   it("does not allow a member to change an owner's role", async () => {
@@ -236,7 +271,7 @@ describe("PlatformController", () => {
   it("approves a pending request and records the join in one transaction", async () => {
     const { controller, transactionQuery } = makeController();
     transactionQuery
-      .mockResolvedValueOnce({ rows: [{ id: "community-1", role: "moderator" }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ id: "community-1", role: "admin" }], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [{ user_id: "member-2" }], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [], rowCount: 0 })
       .mockResolvedValueOnce({ rows: [{ "?column?": 1 }], rowCount: 1 })

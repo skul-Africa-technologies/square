@@ -56,7 +56,7 @@ export class ModerationController {
     return userId;
   }
 
-  private async moderatorCommunity(slugOrId: string, userId: string) {
+  private async adminCommunity(slugOrId: string, userId: string) {
     const result = await this.database.pool.query<{ id: string; role: string }>(
       `SELECT community.id,membership.role
        FROM communities.communities community
@@ -67,8 +67,8 @@ export class ModerationController {
     );
     const row = result.rows[0];
     if (!row) throw new ApiException(404, "not_found", "Community not found or you are not a member");
-    if (row.role !== "owner" && row.role !== "moderator") {
-      throw new ApiException(403, "community_forbidden", "Moderator access is required");
+    if (row.role !== "owner" && row.role !== "admin") {
+      throw new ApiException(403, "community_forbidden", "Admin access is required");
     }
     return row.id;
   }
@@ -166,7 +166,7 @@ export class ModerationController {
     @Query("status") statusValue?: string,
     @Query("cursor") cursor?: string,
   ) {
-    const communityId = await this.moderatorCommunity(slug, this.requireUser(request));
+    const communityId = await this.adminCommunity(slug, this.requireUser(request));
     const parsedStatus = statusValue ? reportStatusSchema.safeParse(statusValue) : undefined;
     if (parsedStatus && !parsedStatus.success) throw new ApiException(400, "validation_failed", "Invalid report status", "status");
     const status = parsedStatus?.success ? parsedStatus.data : "pending";
@@ -208,12 +208,12 @@ export class ModerationController {
       );
       const report = reportResult.rows[0];
       if (!report?.community_id) throw new ApiException(404, "not_found", "Pending report not found");
-      const moderator = await client.query<{ role: string }>(
+      const admin = await client.query<{ role: string }>(
         "SELECT role FROM communities.memberships WHERE community_id=$1 AND user_id=$2 FOR UPDATE",
         [report.community_id, actorId],
       );
-      if (!moderator.rows[0] || !["owner", "moderator"].includes(moderator.rows[0].role)) {
-        throw new ApiException(403, "community_forbidden", "Moderator access is required");
+      if (!admin.rows[0] || !["owner", "admin"].includes(admin.rows[0].role)) {
+        throw new ApiException(403, "community_forbidden", "Admin access is required");
       }
 
       let nextStatus: "resolved" | "dismissed" = input.action === "dismiss" ? "dismissed" : "resolved";
@@ -228,7 +228,7 @@ export class ModerationController {
           input.action,
           input.note || report.reason,
           actorId,
-          moderator.rows[0].role,
+          admin.rows[0].role,
         );
       }
       await client.query(
@@ -247,7 +247,7 @@ export class ModerationController {
 
   @Get("communities/:slug/timeouts")
   async listTimeouts(@Param("slug") slug: string, @Req() request: ModerationRequest) {
-    const communityId = await this.moderatorCommunity(slug, this.requireUser(request));
+    const communityId = await this.adminCommunity(slug, this.requireUser(request));
     const result = await this.database.pool.query<Record<string, unknown>>(
       `SELECT restriction.user_id,profile.username,restriction.reason,restriction.created_at,
               restriction.expires_at,restriction.created_by
@@ -273,14 +273,14 @@ export class ModerationController {
     if (Date.parse(input.until) <= Date.now()) {
       throw new ApiException(400, "validation_failed", "Timeout expiry must be in the future", "until");
     }
-    const communityId = await this.moderatorCommunity(slug, actorId);
+    const communityId = await this.adminCommunity(slug, actorId);
     await this.database.transaction(async client => {
       const actor = await client.query<{ role: string }>(
         "SELECT role FROM communities.memberships WHERE community_id=$1 AND user_id=$2 FOR UPDATE",
         [communityId, actorId],
       );
-      if (!actor.rows[0] || !["owner", "moderator"].includes(actor.rows[0].role)) {
-        throw new ApiException(403, "community_forbidden", "Moderator access is required");
+      if (!actor.rows[0] || !["owner", "admin"].includes(actor.rows[0].role)) {
+        throw new ApiException(403, "community_forbidden", "Admin access is required");
       }
       const target = await client.query<{ role: string }>(
         "SELECT role FROM communities.memberships WHERE community_id=$1 AND user_id=$2 FOR UPDATE",
@@ -288,7 +288,7 @@ export class ModerationController {
       );
       if (!target.rows[0]) throw new ApiException(404, "not_found", "Community member not found");
       if (userId === actorId || target.rows[0].role === "owner" ||
-          (actor.rows[0]?.role === "moderator" && target.rows[0].role !== "member")) {
+          (actor.rows[0]?.role === "admin" && target.rows[0].role !== "member")) {
         throw new ApiException(403, "community_forbidden", "You cannot timeout this member");
       }
       await client.query(
@@ -310,14 +310,14 @@ export class ModerationController {
   @Delete("communities/:slug/timeouts/:userId")
   async removeTimeout(@Param("slug") slug: string, @Param("userId") userId: string, @Req() request: ModerationRequest) {
     const actorId = this.requireUser(request);
-    const communityId = await this.moderatorCommunity(slug, actorId);
+    const communityId = await this.adminCommunity(slug, actorId);
     await this.database.transaction(async client => {
       const actor = await client.query<{ role: string }>(
         "SELECT role FROM communities.memberships WHERE community_id=$1 AND user_id=$2 FOR UPDATE",
         [communityId, actorId],
       );
-      if (!actor.rows[0] || !["owner", "moderator"].includes(actor.rows[0].role)) {
-        throw new ApiException(403, "community_forbidden", "Moderator access is required");
+      if (!actor.rows[0] || !["owner", "admin"].includes(actor.rows[0].role)) {
+        throw new ApiException(403, "community_forbidden", "Admin access is required");
       }
       const removed = await client.query(
         `DELETE FROM communities.member_restrictions
@@ -333,7 +333,7 @@ export class ModerationController {
 
   @Get("communities/:slug/bans")
   async listBans(@Param("slug") slug: string, @Req() request: ModerationRequest) {
-    const communityId = await this.moderatorCommunity(slug, this.requireUser(request));
+    const communityId = await this.adminCommunity(slug, this.requireUser(request));
     const result = await this.database.pool.query<Record<string, unknown>>(
       `SELECT restriction.user_id,profile.username,restriction.reason,restriction.created_at,
               restriction.expires_at,restriction.created_by
@@ -362,14 +362,14 @@ export class ModerationController {
     if (input.until && Date.parse(input.until) <= Date.now()) {
       throw new ApiException(400, "validation_failed", "Ban expiry must be in the future", "until");
     }
-    const communityId = await this.moderatorCommunity(slug, actorId);
+    const communityId = await this.adminCommunity(slug, actorId);
     await this.database.transaction(async client => {
       const actor = await client.query<{ role: string }>(
         "SELECT role FROM communities.memberships WHERE community_id=$1 AND user_id=$2 FOR UPDATE",
         [communityId, actorId],
       );
-      if (!actor.rows[0] || !["owner", "moderator"].includes(actor.rows[0].role)) {
-        throw new ApiException(403, "community_forbidden", "Moderator access is required");
+      if (!actor.rows[0] || !["owner", "admin"].includes(actor.rows[0].role)) {
+        throw new ApiException(403, "community_forbidden", "Admin access is required");
       }
       const profile = await client.query<{ id: string }>(
         `SELECT profile.id
@@ -385,7 +385,7 @@ export class ModerationController {
       );
       const targetRole = target.rows[0]?.role ?? null;
       if (input.userId === actorId || targetRole === "owner" ||
-          (actor.rows[0]?.role === "moderator" && targetRole !== null && targetRole !== "member")) {
+          (actor.rows[0]?.role === "admin" && targetRole !== null && targetRole !== "member")) {
         throw new ApiException(403, "community_forbidden", "You cannot ban this user");
       }
       await client.query(
@@ -417,14 +417,14 @@ export class ModerationController {
   @Delete("communities/:slug/bans/:userId")
   async removeBan(@Param("slug") slug: string, @Param("userId") userId: string, @Req() request: ModerationRequest) {
     const actorId = this.requireUser(request);
-    const communityId = await this.moderatorCommunity(slug, actorId);
+    const communityId = await this.adminCommunity(slug, actorId);
     await this.database.transaction(async client => {
       const actor = await client.query<{ role: string }>(
         "SELECT role FROM communities.memberships WHERE community_id=$1 AND user_id=$2 FOR UPDATE",
         [communityId, actorId],
       );
-      if (!actor.rows[0] || !["owner", "moderator"].includes(actor.rows[0].role)) {
-        throw new ApiException(403, "community_forbidden", "Moderator access is required");
+      if (!actor.rows[0] || !["owner", "admin"].includes(actor.rows[0].role)) {
+        throw new ApiException(403, "community_forbidden", "Admin access is required");
       }
       const removed = await client.query(
         `DELETE FROM communities.member_restrictions
@@ -444,7 +444,7 @@ export class ModerationController {
     @Req() request: ModerationRequest,
     @Query("cursor") cursor?: string,
   ) {
-    const communityId = await this.moderatorCommunity(slug, this.requireUser(request));
+    const communityId = await this.adminCommunity(slug, this.requireUser(request));
     const result = await this.database.pool.query<Record<string, unknown>>(
       `SELECT log.id,log.action,log.target_kind,log.target_id,log.target_user_id,
               log.metadata,log.created_at,actor.username AS actor_username,
@@ -480,7 +480,7 @@ export class ModerationController {
     );
     const targetRole = target.rows[0]?.role ?? null;
     if (userId === actorId || targetRole === "owner" ||
-        (actorRole === "moderator" && targetRole !== "member")) {
+        (actorRole === "admin" && targetRole !== "member")) {
       throw new ApiException(403, "community_forbidden", "You cannot restrict this user");
     }
     const expiresAt = action === "timeout" ? new Date(Date.now() + 24 * 60 * 60_000).toISOString() : null;

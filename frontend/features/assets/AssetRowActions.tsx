@@ -221,7 +221,7 @@ export function AssetRowActions({ asset, communitySlug, role, className, childre
                 <fieldset key={field} className="rounded-lg border border-border p-3">
                   <legend className="px-1 text-xs font-semibold text-muted">{field === "canRead" ? "Can read" : field === "canPost" ? "Can post" : "Can pin"}</legend>
                   <div className="mt-1 flex flex-wrap gap-3">
-                    {(["owner", "moderator", "member"] as const).map((targetRole) => (
+                    {(["owner", "admin", "member"] as const).map((targetRole) => (
                       <label key={targetRole} className="flex items-center gap-1.5 text-xs capitalize text-muted">
                         <input
                           type="checkbox"

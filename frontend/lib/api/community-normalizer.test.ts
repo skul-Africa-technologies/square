@@ -51,9 +51,9 @@ describe("normalizeCommunityDetail", () => {
         catalog_key: "general",
         sort_order: "0",
         is_default: true,
-        can_read_roles: ["owner", "moderator", "member"],
-        can_post_roles: ["owner", "moderator", "member"],
-        can_pin_roles: ["owner", "moderator"],
+        can_read_roles: ["owner", "admin", "member"],
+        can_post_roles: ["owner", "admin", "member"],
+        can_pin_roles: ["owner", "admin"],
       }],
     });
 
@@ -62,9 +62,9 @@ describe("normalizeCommunityDetail", () => {
       catalogKey: "general",
       order: 0,
       permissions: {
-        canRead: ["owner", "moderator", "member"],
-        canPost: ["owner", "moderator", "member"],
-        canPin: ["owner", "moderator"],
+        canRead: ["owner", "admin", "member"],
+        canPost: ["owner", "admin", "member"],
+        canPin: ["owner", "admin"],
       },
     });
   });

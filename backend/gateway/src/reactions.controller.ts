@@ -96,7 +96,7 @@ export class ReactionsController {
 
   @Delete("messages/:id/reactions/:emoji")
   @HttpCode(204)
-  @ApiOperation({ summary: "Clear one reaction from an asset message (moderators)" })
+  @ApiOperation({ summary: "Clear one reaction from an asset message (admins)" })
   async clearAssetEmoji(
     @Param("id") messageId: string,
     @Param("emoji") emoji: string,
@@ -108,7 +108,7 @@ export class ReactionsController {
 
   @Delete("messages/:id/reactions")
   @HttpCode(204)
-  @ApiOperation({ summary: "Clear all reactions from an asset message (moderators)" })
+  @ApiOperation({ summary: "Clear all reactions from an asset message (admins)" })
   async clearAssetReactions(
     @Param("id") messageId: string,
     @Req() request: FastifyRequest,

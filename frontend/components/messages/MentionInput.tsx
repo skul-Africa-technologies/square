@@ -210,7 +210,7 @@ export function MentionInput({
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm"><Username username={member.username} rank={member.rank} size={14} /></span>
                   <span className="max-w-[120px] shrink-0 truncate rounded-full bg-surface px-2 py-0.5 text-[10px] text-muted">
-                    {member.role === "owner" ? "Owner" : member.role === "moderator" ? "Moderator" : member.schoolName || "Member"}
+                    {member.role === "owner" ? "Owner" : member.role === "admin" ? "Admin" : member.schoolName || "Member"}
                   </span>
                 </button>
               );

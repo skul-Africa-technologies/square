@@ -4,13 +4,13 @@
     "introspection": "Nest controller/method PATH_METADATA and METHOD_METADATA",
     "compiledModule": "backend/gateway/dist/app.module.js",
     "controllerCount": 10,
-    "routeCount": 132,
+    "routeCount": 135,
     "prefix": "/v1 except /healthz, /readyz, /metrics"
   },
   "services": [
     {
       "name": "gateway",
-      "routeCount": 132,
+      "routeCount": 135,
       "ownsControllers": [
         "HealthController",
         "GatewayController",
@@ -1026,8 +1026,8 @@
     "communityRoleSchema": {
       "type": "enum",
       "values": [
+        "admin",
         "member",
-        "moderator",
         "owner"
       ]
     },
@@ -1074,8 +1074,8 @@
         "role": {
           "type": "enum",
           "values": [
+            "admin",
             "member",
-            "moderator",
             "owner"
           ]
         },
@@ -1094,7 +1094,7 @@
     "communityMembersSchema": {
       "type": "object",
       "properties": {
-        "moderators": {
+        "admins": {
           "type": "default",
           "inner": {
             "type": "array",
@@ -1141,8 +1141,8 @@
                 "role": {
                   "type": "enum",
                   "values": [
+                    "admin",
                     "member",
-                    "moderator",
                     "owner"
                   ]
                 },
@@ -1207,8 +1207,8 @@
                 "role": {
                   "type": "enum",
                   "values": [
+                    "admin",
                     "member",
-                    "moderator",
                     "owner"
                   ]
                 },
@@ -1273,8 +1273,8 @@
                 "role": {
                   "type": "enum",
                   "values": [
+                    "admin",
                     "member",
-                    "moderator",
                     "owner"
                   ]
                 },
@@ -1339,8 +1339,8 @@
                 "role": {
                   "type": "enum",
                   "values": [
+                    "admin",
                     "member",
-                    "moderator",
                     "owner"
                   ]
                 },
@@ -1418,6 +1418,18 @@
             "type": "string"
           }
         },
+        "description": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "guidelines": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
         "iconThumbUrl": {
           "type": "optional",
           "inner": {
@@ -1430,6 +1442,12 @@
             "type": "string"
           }
         },
+        "iconVersion": {
+          "type": "default",
+          "inner": {
+            "type": "number"
+          }
+        },
         "id": {
           "type": "string"
         },
@@ -1437,6 +1455,17 @@
           "type": "default",
           "inner": {
             "type": "boolean"
+          }
+        },
+        "joinPolicy": {
+          "type": "optional",
+          "inner": {
+            "type": "enum",
+            "values": [
+              "invite-only",
+              "open",
+              "request"
+            ]
           }
         },
         "joined": {
@@ -1498,8 +1527,8 @@
                 "role": {
                   "type": "enum",
                   "values": [
+                    "admin",
                     "member",
-                    "moderator",
                     "owner"
                   ]
                 },
@@ -1539,8 +1568,8 @@
             "inner": {
               "type": "enum",
               "values": [
+                "admin",
                 "member",
-                "moderator",
                 "owner"
               ]
             }
@@ -1553,8 +1582,8 @@
             "items": {
               "type": "enum",
               "values": [
+                "admin",
                 "member",
-                "moderator",
                 "owner"
               ]
             }
@@ -1618,8 +1647,8 @@
             "items": {
               "type": "enum",
               "values": [
+                "admin",
                 "member",
-                "moderator",
                 "owner"
               ]
             }
@@ -1632,8 +1661,8 @@
             "items": {
               "type": "enum",
               "values": [
+                "admin",
                 "member",
-                "moderator",
                 "owner"
               ]
             }
@@ -1646,11 +1675,50 @@
             "items": {
               "type": "enum",
               "values": [
+                "admin",
                 "member",
-                "moderator",
                 "owner"
               ]
             }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "editableAssetPermissionsSchema": {
+      "type": "object",
+      "properties": {
+        "canPin": {
+          "type": "array",
+          "items": {
+            "type": "enum",
+            "values": [
+              "admin",
+              "member",
+              "owner"
+            ]
+          }
+        },
+        "canPost": {
+          "type": "array",
+          "items": {
+            "type": "enum",
+            "values": [
+              "admin",
+              "member",
+              "owner"
+            ]
+          }
+        },
+        "canRead": {
+          "type": "array",
+          "items": {
+            "type": "enum",
+            "values": [
+              "admin",
+              "member",
+              "owner"
+            ]
           }
         }
       },
@@ -1667,8 +1735,8 @@
               "items": {
                 "type": "enum",
                 "values": [
+                  "admin",
                   "member",
-                  "moderator",
                   "owner"
                 ]
               }
@@ -1678,8 +1746,8 @@
               "items": {
                 "type": "enum",
                 "values": [
+                  "admin",
                   "member",
-                  "moderator",
                   "owner"
                 ]
               }
@@ -1689,14 +1757,140 @@
               "items": {
                 "type": "enum",
                 "values": [
+                  "admin",
                   "member",
-                  "moderator",
                   "owner"
                 ]
               }
             }
           },
           "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "createCommunityAssetRequestSchema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "enum",
+          "values": [
+            "Build",
+            "Community",
+            "Information",
+            "Resources"
+          ]
+        },
+        "kind": {
+          "type": "enum",
+          "values": [
+            "board",
+            "campaigns",
+            "chat",
+            "events",
+            "feed",
+            "list",
+            "rules"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "permissions": {
+          "type": "default",
+          "inner": {
+            "type": "object",
+            "properties": {
+              "canPin": {
+                "type": "array",
+                "items": {
+                  "type": "enum",
+                  "values": [
+                    "admin",
+                    "member",
+                    "owner"
+                  ]
+                }
+              },
+              "canPost": {
+                "type": "array",
+                "items": {
+                  "type": "enum",
+                  "values": [
+                    "admin",
+                    "member",
+                    "owner"
+                  ]
+                }
+              },
+              "canRead": {
+                "type": "array",
+                "items": {
+                  "type": "enum",
+                  "values": [
+                    "admin",
+                    "member",
+                    "owner"
+                  ]
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "updateCommunityAssetRequestSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "permissions": {
+          "type": "optional",
+          "inner": {
+            "type": "object",
+            "properties": {
+              "canPin": {
+                "type": "array",
+                "items": {
+                  "type": "enum",
+                  "values": [
+                    "admin",
+                    "member",
+                    "owner"
+                  ]
+                }
+              },
+              "canPost": {
+                "type": "array",
+                "items": {
+                  "type": "enum",
+                  "values": [
+                    "admin",
+                    "member",
+                    "owner"
+                  ]
+                }
+              },
+              "canRead": {
+                "type": "array",
+                "items": {
+                  "type": "enum",
+                  "values": [
+                    "admin",
+                    "member",
+                    "owner"
+                  ]
+                }
+              }
+            },
+            "additionalProperties": false
+          }
         }
       },
       "additionalProperties": false
@@ -1797,8 +1991,8 @@
                   "items": {
                     "type": "enum",
                     "values": [
+                      "admin",
                       "member",
-                      "moderator",
                       "owner"
                     ]
                   }
@@ -1811,8 +2005,8 @@
                   "items": {
                     "type": "enum",
                     "values": [
+                      "admin",
                       "member",
-                      "moderator",
                       "owner"
                     ]
                   }
@@ -1825,8 +2019,8 @@
                   "items": {
                     "type": "enum",
                     "values": [
+                      "admin",
                       "member",
-                      "moderator",
                       "owner"
                     ]
                   }
@@ -1957,8 +2151,8 @@
                           "items": {
                             "type": "enum",
                             "values": [
+                              "admin",
                               "member",
-                              "moderator",
                               "owner"
                             ]
                           }
@@ -1971,8 +2165,8 @@
                           "items": {
                             "type": "enum",
                             "values": [
+                              "admin",
                               "member",
-                              "moderator",
                               "owner"
                             ]
                           }
@@ -1985,8 +2179,8 @@
                           "items": {
                             "type": "enum",
                             "values": [
+                              "admin",
                               "member",
-                              "moderator",
                               "owner"
                             ]
                           }
@@ -2052,6 +2246,18 @@
                 "type": "string"
               }
             },
+            "description": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "guidelines": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
             "iconThumbUrl": {
               "type": "optional",
               "inner": {
@@ -2064,6 +2270,12 @@
                 "type": "string"
               }
             },
+            "iconVersion": {
+              "type": "default",
+              "inner": {
+                "type": "number"
+              }
+            },
             "id": {
               "type": "string"
             },
@@ -2071,6 +2283,17 @@
               "type": "default",
               "inner": {
                 "type": "boolean"
+              }
+            },
+            "joinPolicy": {
+              "type": "optional",
+              "inner": {
+                "type": "enum",
+                "values": [
+                  "invite-only",
+                  "open",
+                  "request"
+                ]
               }
             },
             "joined": {
@@ -2132,8 +2355,8 @@
                     "role": {
                       "type": "enum",
                       "values": [
+                        "admin",
                         "member",
-                        "moderator",
                         "owner"
                       ]
                     },
@@ -2173,8 +2396,8 @@
                 "inner": {
                   "type": "enum",
                   "values": [
+                    "admin",
                     "member",
-                    "moderator",
                     "owner"
                   ]
                 }
@@ -2187,8 +2410,8 @@
                 "items": {
                   "type": "enum",
                   "values": [
+                    "admin",
                     "member",
-                    "moderator",
                     "owner"
                   ]
                 }
@@ -2245,6 +2468,12 @@
             "type": "string"
           }
         },
+        "guidelines": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
         "isPublic": {
           "type": "optional",
           "inner": {
@@ -2274,6 +2503,246 @@
       },
       "additionalProperties": false
     },
+    "updateCommunityRequestSchema": {
+      "type": "object",
+      "properties": {
+        "avatar": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "bannerUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "blurb": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "category": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "description": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "guidelines": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "isPublic": {
+          "type": "optional",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "joinPolicy": {
+          "type": "optional",
+          "inner": {
+            "type": "enum",
+            "values": [
+              "invite-only",
+              "open",
+              "request"
+            ]
+          }
+        },
+        "name": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "schoolName": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "transferCommunityOwnershipRequestSchema": {
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "updateCommunityMemberRequestSchema": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "enum",
+          "values": [
+            "admin",
+            "member"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "createCommunityInviteRequestSchema": {
+      "type": "object",
+      "properties": {
+        "expiresIn": {
+          "type": "default",
+          "inner": {
+            "type": "number"
+          }
+        },
+        "maxUses": {
+          "type": "optional",
+          "inner": {
+            "type": "number"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "communityInviteSchema": {
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "maxUses": {
+          "type": "nullable",
+          "inner": {
+            "type": "number"
+          }
+        },
+        "uses": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "communityInviteListSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "createdAt": {
+                "type": "string"
+              },
+              "expiresAt": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "maxUses": {
+                "type": "nullable",
+                "inner": {
+                  "type": "number"
+                }
+              },
+              "uses": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "communityInviteCreateResponseSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "maxUses": {
+          "type": "nullable",
+          "inner": {
+            "type": "number"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "communityInvitePreviewSchema": {
+      "type": "object",
+      "properties": {
+        "community": {
+          "type": "object",
+          "properties": {
+            "avatar": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "id": {
+              "type": "string"
+            },
+            "memberCount": {
+              "type": "number"
+            },
+            "name": {
+              "type": "string"
+            },
+            "slug": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "expiresAt": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "deleteCommunityResponseSchema": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "literal",
+          "values": [
+            true
+          ]
+        },
+        "scheduledFor": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
     "communityImageResponseSchema": {
       "type": "union",
       "options": [
@@ -2285,6 +2754,9 @@
             },
             "iconUrl": {
               "type": "string"
+            },
+            "iconVersion": {
+              "type": "number"
             },
             "kind": {
               "type": "literal",
@@ -3511,8 +3983,8 @@
           "inner": {
             "type": "enum",
             "values": [
+              "admin",
               "member",
-              "moderator",
               "owner"
             ]
           }
@@ -3632,8 +4104,8 @@
                 "inner": {
                   "type": "enum",
                   "values": [
+                    "admin",
                     "member",
-                    "moderator",
                     "owner"
                   ]
                 }
@@ -7392,7 +7864,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:77"
+      "source": "backend/gateway/src/platform.controller.ts:76"
     },
     {
       "method": "POST",
@@ -7436,6 +7908,7 @@
             "blurb",
             "category",
             "description",
+            "guidelines",
             "isPublic",
             "joinPolicy",
             "name",
@@ -7461,7 +7934,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:83"
+      "source": "backend/gateway/src/platform.controller.ts:82"
     },
     {
       "method": "GET",
@@ -7514,7 +7987,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:197"
+      "source": "backend/gateway/src/platform.controller.ts:207"
     },
     {
       "method": "POST",
@@ -7584,7 +8057,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:215"
+      "source": "backend/gateway/src/platform.controller.ts:225"
     },
     {
       "method": "PATCH",
@@ -7630,9 +8103,9 @@
       ],
       "requestSchemas": [
         {
-          "name": "updateCommunitySchema",
+          "name": "updateCommunityRequestSchema",
           "direction": "request",
-          "shared": false,
+          "shared": true,
           "input": "body",
           "fields": [
             "avatar",
@@ -7640,6 +8113,7 @@
             "blurb",
             "category",
             "description",
+            "guidelines",
             "isPublic",
             "joinPolicy",
             "name",
@@ -7665,7 +8139,133 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:321"
+      "source": "backend/gateway/src/platform.controller.ts:363"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/communities/:slug/transfer"
+      ],
+      "handler": "transferCommunityOwnership",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "transferCommunityOwnershipRequestSchema",
+          "direction": "request",
+          "shared": true,
+          "input": "body",
+          "fields": [
+            "userId"
+          ]
+        }
+      ],
+      "responseSchemas": [
+        {
+          "name": "apiOkResponseSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{ ok: true }",
+          "fields": [
+            "ok"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:418"
+    },
+    {
+      "method": "DELETE",
+      "paths": [
+        "/v1/communities/:slug"
+      ],
+      "handler": "deleteCommunity",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "deleteCommunityResponseSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{\n      ok: true,\n      scheduledFor: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),\n    }",
+          "fields": [
+            "ok",
+            "scheduledFor"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:462"
     },
     {
       "method": "GET",
@@ -7721,7 +8321,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:375"
+      "source": "backend/gateway/src/platform.controller.ts:491"
     },
     {
       "method": "POST",
@@ -7764,7 +8364,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:442"
+      "source": "backend/gateway/src/platform.controller.ts:568"
     },
     {
       "method": "DELETE",
@@ -7807,7 +8407,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:484"
+      "source": "backend/gateway/src/platform.controller.ts:610"
     },
     {
       "method": "DELETE",
@@ -7850,7 +8450,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:510"
+      "source": "backend/gateway/src/platform.controller.ts:636"
     },
     {
       "method": "GET",
@@ -7892,7 +8492,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:524"
+      "source": "backend/gateway/src/platform.controller.ts:650"
     },
     {
       "method": "POST",
@@ -7964,7 +8564,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:550"
+      "source": "backend/gateway/src/platform.controller.ts:676"
     },
     {
       "method": "GET",
@@ -7999,14 +8599,37 @@
         }
       ],
       "requestSchemas": [],
-      "responseSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "communityInviteListSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{\n      items: result.rows.map(row => communityInviteSchema.parse({\n        id: row.id,\n        maxUses: row.max_uses === null ? null : Number(row.max_uses),\n        uses: Number(row.uses),\n        expiresAt: row.expires_at instanceof Date ? row.expires_at.toISOString() : String(row.expires_at),\n        createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),\n      })),\n    }",
+          "fields": [
+            "items"
+          ]
+        },
+        {
+          "name": "communityInviteSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{\n        id: row.id,\n        maxUses: row.max_uses === null ? null : Number(row.max_uses),\n        uses: Number(row.uses),\n        expiresAt: row.expires_at instanceof Date ? row.expires_at.toISOString() : String(row.expires_at),\n        createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),\n      }",
+          "fields": [
+            "createdAt",
+            "expiresAt",
+            "id",
+            "maxUses",
+            "uses"
+          ]
+        }
+      ],
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:613"
+      "source": "backend/gateway/src/platform.controller.ts:739"
     },
     {
       "method": "POST",
@@ -8050,15 +8673,28 @@
           ]
         }
       ],
-      "requestSchemas": [],
-      "responseSchemas": [
+      "requestSchemas": [
         {
-          "name": "createInviteSchema",
-          "direction": "response",
-          "shared": false,
-          "input": "body",
+          "name": "createCommunityInviteRequestSchema",
+          "direction": "request",
+          "shared": true,
+          "input": "body ?? {}",
           "fields": [
             "expiresIn",
+            "maxUses"
+          ]
+        }
+      ],
+      "responseSchemas": [
+        {
+          "name": "communityInviteCreateResponseSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{ id, code, expiresAt, maxUses: input.maxUses ?? null }",
+          "fields": [
+            "code",
+            "expiresAt",
+            "id",
             "maxUses"
           ]
         }
@@ -8069,7 +8705,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:639"
+      "source": "backend/gateway/src/platform.controller.ts:773"
     },
     {
       "method": "DELETE",
@@ -8115,14 +8751,24 @@
         }
       ],
       "requestSchemas": [],
-      "responseSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "apiOkResponseSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{ ok: true }",
+          "fields": [
+            "ok"
+          ]
+        }
+      ],
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:673"
+      "source": "backend/gateway/src/platform.controller.ts:811"
     },
     {
       "method": "GET",
@@ -8157,14 +8803,26 @@
         }
       ],
       "requestSchemas": [],
-      "responseSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "communityInvitePreviewSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{\n      id: invite.id,\n      community: {\n        id: invite.community_id,\n        slug: invite.slug,\n        name: invite.name,\n        avatar: invite.avatar,\n        memberCount: Number(invite.member_count),\n      },\n      expiresAt: invite.expires_at instanceof Date ? invite.expires_at.toISOString() : String(invite.expires_at),\n    }",
+          "fields": [
+            "community",
+            "expiresAt",
+            "id"
+          ]
+        }
+      ],
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:705"
+      "source": "backend/gateway/src/platform.controller.ts:843"
     },
     {
       "method": "POST",
@@ -8200,14 +8858,24 @@
         }
       ],
       "requestSchemas": [],
-      "responseSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "apiOkResponseSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{ ok: true }",
+          "fields": [
+            "ok"
+          ]
+        }
+      ],
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:735"
+      "source": "backend/gateway/src/platform.controller.ts:873"
     },
     {
       "method": "GET",
@@ -8237,17 +8905,21 @@
           "name": "communitySchema",
           "direction": "response",
           "shared": true,
-          "input": "{\n      id: row.id,\n      slug: row.slug,\n      name: row.name,\n      blurb: row.blurb,\n      memberCount: Number(row.member_count ?? 0),\n      category: row.category ?? \"Community\",\n      schoolName: row.school_name ?? undefined,\n      avatar: row.avatar ?? undefined,\n      iconUrl: row.icon_url ?? undefined,\n      iconThumbUrl: row.icon_thumb_url ?? undefined,\n      bannerUrl: row.banner_url ?? undefined,\n      isPublic: row.is_public !== false,\n      role: row.role,\n      joined: true,\n    }",
+          "input": "{\n        id: row.id,\n        slug: row.slug,\n        name: row.name,\n        blurb: row.blurb,\n        description: row.description ?? undefined,\n        guidelines: row.guidelines ?? undefined,\n        memberCount: Number(row.member_count ?? 0),\n        category: row.category ?? \"Community\",\n        schoolName: row.school_name ?? undefined,\n        avatar: row.avatar ?? undefined,\n        iconUrl: withIconVersion(row.icon_url),\n        iconThumbUrl: withIconVersion(row.icon_thumb_url),\n        iconVersion,\n        bannerUrl: row.banner_url ?? undefined,\n        isPublic: row.is_public !== false,\n        joinPolicy: row.join_policy,\n        role: row.role,\n        joined: true,\n      }",
           "fields": [
             "avatar",
             "bannerUrl",
             "blurb",
             "categories",
             "category",
+            "description",
+            "guidelines",
             "iconThumbUrl",
             "iconUrl",
+            "iconVersion",
             "id",
             "isPublic",
+            "joinPolicy",
             "joined",
             "memberCount",
             "members",
@@ -8269,7 +8941,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:784"
+      "source": "backend/gateway/src/platform.controller.ts:922"
     },
     {
       "method": "GET",
@@ -8347,9 +9019,9 @@
           "name": "communityMembersSchema",
           "direction": "response",
           "shared": true,
-          "input": "{\n      owners: visiblePeople.filter(member => member.role === \"owner\"),\n      moderators: visiblePeople.filter(member => member.role === \"moderator\"),\n      online: visiblePeople.filter(member => member.role === \"member\" && member.presence === \"online\"),\n      offline: visiblePeople.filter(member => member.role === \"member\" && member.presence === \"offline\"),\n      page: { next: members.rows.length > 100 ? members.rows[99].username : null, prev: null },\n    }",
+          "input": "{\n      owners: visiblePeople.filter(member => member.role === \"owner\"),\n      admins: visiblePeople.filter(member => member.role === \"admin\"),\n      online: visiblePeople.filter(member => member.role === \"member\" && member.presence === \"online\"),\n      offline: visiblePeople.filter(member => member.role === \"member\" && member.presence === \"offline\"),\n      page: { next: members.rows.length > 100 ? members.rows[99].username : null, prev: null },\n    }",
           "fields": [
-            "moderators",
+            "admins",
             "offline",
             "online",
             "owners",
@@ -8363,7 +9035,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:813"
+      "source": "backend/gateway/src/platform.controller.ts:960"
     },
     {
       "method": "PATCH",
@@ -8419,9 +9091,9 @@
       ],
       "requestSchemas": [
         {
-          "name": "memberRoleRequestSchema",
+          "name": "updateCommunityMemberRequestSchema",
           "direction": "request",
-          "shared": false,
+          "shared": true,
           "input": "body",
           "fields": [
             "role"
@@ -8435,7 +9107,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:871"
+      "source": "backend/gateway/src/platform.controller.ts:1018"
     },
     {
       "method": "DELETE",
@@ -8488,7 +9160,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:896"
+      "source": "backend/gateway/src/platform.controller.ts:1043"
     },
     {
       "method": "GET",
@@ -8530,7 +9202,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:936"
+      "source": "backend/gateway/src/platform.controller.ts:1083"
     },
     {
       "method": "PUT",
@@ -8592,7 +9264,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:962"
+      "source": "backend/gateway/src/platform.controller.ts:1113"
     },
     {
       "method": "PATCH",
@@ -8680,7 +9352,96 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1000"
+      "source": "backend/gateway/src/platform.controller.ts:1151"
+    },
+    {
+      "method": "PATCH",
+      "paths": [
+        "/v1/assets/:id"
+      ],
+      "handler": "updateCommunityAsset",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [
+        {
+          "name": "updateCommunityAssetRequestSchema",
+          "direction": "request",
+          "shared": true,
+          "input": "body",
+          "fields": [
+            "name",
+            "permissions"
+          ]
+        }
+      ],
+      "responseSchemas": [
+        {
+          "name": "assetSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{\n      id: row.id,\n      communityId: row.community_id,\n      name: row.name,\n      slug: row.slug,\n      description: row.description ?? undefined,\n      kind: row.kind,\n      category: row.category,\n      permissions: {\n        canRead: row.can_read_roles,\n        canPost: row.can_post_roles,\n        canPin: row.can_pin_roles,\n      },\n      isDefault: row.is_default,\n      catalogKey: row.catalog_key,\n      order: row.sort_order,\n      hiddenFromMembers: row.hidden_from_members,\n    }",
+          "fields": [
+            "catalogKey",
+            "category",
+            "communityId",
+            "description",
+            "hiddenFromMembers",
+            "id",
+            "isDefault",
+            "kind",
+            "lastReadPostId",
+            "locked",
+            "mentions",
+            "name",
+            "order",
+            "permissions",
+            "slug",
+            "template",
+            "unreadCount"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:1192"
     },
     {
       "method": "POST",
@@ -8724,15 +9485,54 @@
           ]
         }
       ],
-      "requestSchemas": [],
-      "responseSchemas": [],
+      "requestSchemas": [
+        {
+          "name": "createCommunityAssetRequestSchema",
+          "direction": "request",
+          "shared": true,
+          "input": "body",
+          "fields": [
+            "category",
+            "kind",
+            "name",
+            "permissions"
+          ]
+        }
+      ],
+      "responseSchemas": [
+        {
+          "name": "assetSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{\n        id: row.id,\n        communityId: row.community_id,\n        name: row.name,\n        slug: row.slug,\n        description: row.description ?? undefined,\n        kind: row.kind,\n        category: row.category,\n        permissions: {\n          canRead: row.can_read_roles,\n          canPost: row.can_post_roles,\n          canPin: row.can_pin_roles,\n        },\n        isDefault: row.is_default,\n        catalogKey: row.catalog_key,\n        order: row.sort_order,\n        hiddenFromMembers: row.hidden_from_members,\n      }",
+          "fields": [
+            "catalogKey",
+            "category",
+            "communityId",
+            "description",
+            "hiddenFromMembers",
+            "id",
+            "isDefault",
+            "kind",
+            "lastReadPostId",
+            "locked",
+            "mentions",
+            "name",
+            "order",
+            "permissions",
+            "slug",
+            "template",
+            "unreadCount"
+          ]
+        }
+      ],
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1041"
+      "source": "backend/gateway/src/platform.controller.ts:1256"
     },
     {
       "method": "GET",
@@ -8784,7 +9584,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1068"
+      "source": "backend/gateway/src/platform.controller.ts:1341"
     },
     {
       "method": "DELETE",
@@ -8827,7 +9627,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1086"
+      "source": "backend/gateway/src/platform.controller.ts:1363"
     },
     {
       "method": "GET",
@@ -10117,7 +10917,7 @@
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
-      "inlineAuthorizationPresent": true,
+      "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
       "source": "backend/gateway/src/content.controller.ts:183"
@@ -10946,7 +11746,7 @@
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
-      "inlineAuthorizationPresent": true,
+      "inlineAuthorizationPresent": false,
       "owningService": "moderation",
       "controller": "ModerationController",
       "source": "backend/gateway/src/moderation.controller.ts:162"
@@ -11354,7 +12154,7 @@
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
-      "inlineAuthorizationPresent": true,
+      "inlineAuthorizationPresent": false,
       "owningService": "moderation",
       "controller": "ModerationController",
       "source": "backend/gateway/src/moderation.controller.ts:441"

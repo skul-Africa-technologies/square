@@ -14,12 +14,20 @@ import type {
   communityImageResponseSchema,
   communityMemberSchema,
   communityMembersSchema,
+  communityInviteSchema,
+  communityInvitePreviewSchema,
   communityRoleSchema,
   communitySchema,
+  createCommunityAssetRequestSchema,
+  createCommunityInviteRequestSchema,
   createCommunityRequestSchema,
+  transferCommunityOwnershipRequestSchema,
   setAvatarRequestSchema,
   setAvatarResponseSchema,
   updateAssetPermissionsRequestSchema,
+  updateCommunityMemberRequestSchema,
+  updateCommunityRequestSchema,
+  updateCommunityAssetRequestSchema,
   authVerifyCodeResponseSchema,
   dmConversationsResponseSchema,
   dmStartRequestSchema,
@@ -76,6 +84,14 @@ export type AssetPermissions = z.infer<typeof assetPermissionsSchema>;
 export type Asset = z.infer<typeof assetSchema>;
 export type CommunityImageResponse = z.infer<typeof communityImageResponseSchema>;
 export type CreateCommunityRequest = z.infer<typeof createCommunityRequestSchema>;
+export type UpdateCommunityRequest = z.infer<typeof updateCommunityRequestSchema>;
+export type TransferCommunityOwnershipRequest = z.infer<typeof transferCommunityOwnershipRequestSchema>;
+export type UpdateCommunityMemberRequest = z.infer<typeof updateCommunityMemberRequestSchema>;
+export type CreateCommunityInviteRequest = z.infer<typeof createCommunityInviteRequestSchema>;
+export type CommunityInvite = z.infer<typeof communityInviteSchema>;
+export type CommunityInvitePreview = z.infer<typeof communityInvitePreviewSchema>;
+export type CreateCommunityAssetRequest = z.infer<typeof createCommunityAssetRequestSchema>;
+export type UpdateCommunityAssetRequest = z.infer<typeof updateCommunityAssetRequestSchema>;
 
 // PROPOSED: not in backend doc
 export interface AssetCatalogEntry {

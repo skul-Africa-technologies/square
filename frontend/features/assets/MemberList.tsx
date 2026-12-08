@@ -17,7 +17,7 @@ import { usePresence } from "@/lib/usePresence";
 
 function roleChip(role: CommunityMember["role"]) {
   if (role === "owner") return <span className="rounded bg-lime-tint px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-lime">Owner</span>;
-  if (role === "moderator") return <span className="rounded bg-surface-hi px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-text">Mod</span>;
+  if (role === "admin") return <span className="rounded bg-surface-hi px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-text">Mod</span>;
   return null;
 }
 
@@ -37,7 +37,7 @@ export function MemberList({ communityId, onClose }: { communityId: string; onCl
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["members", communityId], queryFn: () => api.listCommunityMembers(communityId), staleTime: 300_000 }); // PROPOSED
   const { data: currentUser } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });
   const startConversation = useStartConversation();
-  const members = data ? [...data.owners, ...data.moderators, ...data.online, ...data.offline] : [];
+  const members = data ? [...data.owners, ...data.admins, ...data.online, ...data.offline] : [];
   const presence = usePresence(members.map((member) => member.id));
   const onlineMembers = data
     ? [...data.online, ...data.offline].filter((member) => (presence.data ? presence.data[member.id] : member.presence) === "online")
@@ -71,9 +71,9 @@ export function MemberList({ communityId, onClose }: { communityId: string; onCl
         {isError && <QueryError message="Could not load members." onRetry={() => { void refetch(); }} />}
         {data && !isError && (
           <>
-            {data.owners.length + data.moderators.length + onlineMembers.length + offlineMembers.length === 0 && <Empty title="No members yet" />}
+            {data.owners.length + data.admins.length + onlineMembers.length + offlineMembers.length === 0 && <Empty title="No members yet" />}
             <Group title="Owners" count={data.owners.length}>{data.owners.map(m => <Row key={m.id} m={m} />)}</Group>
-            <Group title="Moderators" count={data.moderators.length}>{data.moderators.map(m => <Row key={m.id} m={m} />)}</Group>
+            <Group title="Admins" count={data.admins.length}>{data.admins.map(m => <Row key={m.id} m={m} />)}</Group>
             <Group title="Online" count={onlineMembers.length}>{onlineMembers.map(m => <Row key={m.id} m={m} />)}</Group>
             {offlineMembers.length > 0 && (
               <div className="mb-3">

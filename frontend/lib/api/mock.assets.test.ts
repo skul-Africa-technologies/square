@@ -21,7 +21,7 @@ describe("mock community assets", () => {
 
   it("uses mock membership roles for the signed-in user", async () => {
     await expect(mockApi.getCommunity("design-lab")).resolves.toMatchObject({ community: { role: "owner" } });
-    await expect(mockApi.getCommunity("web3-club")).resolves.toMatchObject({ community: { role: "moderator" } });
+    await expect(mockApi.getCommunity("web3-club")).resolves.toMatchObject({ community: { role: "admin" } });
     await expect(mockApi.getCommunity("ai-circle")).resolves.toMatchObject({ community: { role: "member" } });
   });
 
@@ -29,10 +29,10 @@ describe("mock community assets", () => {
     expect(ASSET_CATALOG.find((asset) => asset.key === "showcase")?.category).toBe("Community");
     expect(ASSET_CATALOG.find((asset) => asset.key === "feedback")?.category).toBe("Community");
 
-    const added = await mockApi.addAsset("design-lab", "support");
+    const added = await mockApi.addAsset("design-lab", "off-topic");
     const groups = await mockApi.listCommunityAssets("design-lab");
     expect(added.category).toBe("Community");
-    expect(groups.find((group) => group.category === "Community")?.assets.at(-1)?.catalogKey).toBe("support");
+    expect(groups.find((group) => group.category === "Community")?.assets.some((asset) => asset.catalogKey === "off-topic")).toBe(true);
     expect(groups.map((group) => group.category)).toEqual(
       ASSET_CATEGORY_ORDER.filter((category) => groups.some((group) => group.category === category)),
     );

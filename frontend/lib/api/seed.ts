@@ -91,11 +91,10 @@ function buildAsset(communityId: string, entryKey: string, order: number): Asset
 
 const defaultKeys = DEFAULT_ASSETS.map(a => a.key);
 const extras: Record<string, string[]> = {
-  wc: ["support", "opportunities", "projects", "mods-only"],
+  wc: ["opportunities", "projects", "mods-only"],
   dl: ["showcase", "feedback"],
   ai: ["showcase", "resources"],
   cb: ["introductions", "showcase"],
-  rb: ["support"],
   fh: ["introductions", "opportunities"],
   ds: ["off-topic"],
   pc: ["showcase"],
@@ -114,7 +113,7 @@ function unread(assetId: string, count: number) {
 export const memberships: Record<string, { userId: string; role: Role }[]> = {
   wc: [
     { userId: "u3", role: "owner" },
-    { userId: "u1", role: "moderator" },
+    { userId: "u1", role: "admin" },
     { userId: "u2", role: "member" },
     { userId: "u5", role: "member" },
     { userId: "u6", role: "member" },
@@ -130,12 +129,12 @@ export const memberships: Record<string, { userId: string; role: Role }[]> = {
   ],
   ai: [
     { userId: "u4", role: "owner" },
-    { userId: "u2", role: "moderator" },
+    { userId: "u2", role: "admin" },
     { userId: "u1", role: "member" },
   ],
   cb: [
     { userId: "u2", role: "owner" },
-    { userId: "u7", role: "moderator" },
+    { userId: "u7", role: "admin" },
     { userId: "u6", role: "member" },
   ],
   rb: [
@@ -156,7 +155,7 @@ export const memberships: Record<string, { userId: string; role: Role }[]> = {
   ],
   gc: [
     { userId: "u2", role: "owner" },
-    { userId: "u1", role: "moderator" },
+    { userId: "u1", role: "admin" },
     { userId: "u6", role: "member" },
   ],
   mc: [

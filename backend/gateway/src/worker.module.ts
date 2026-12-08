@@ -7,6 +7,7 @@ import {
 } from "@square/kernel";
 import { BACKEND_CONFIG } from "./tokens";
 import { OutboxWorker } from "./outbox.worker";
+import { CommunityDeletionWorker } from "./community-deletion.worker";
 
 const config = parseBackendConfig(process.env);
 
@@ -21,6 +22,7 @@ const config = parseBackendConfig(process.env);
       inject: [DatabaseService, RedisService],
     },
     OutboxWorker,
+    CommunityDeletionWorker,
   ],
 })
 export class WorkerModule {}

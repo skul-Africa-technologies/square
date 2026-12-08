@@ -43,6 +43,13 @@ import type {
   PresenceHeartbeatRequest,
   SessionDevice,
   CommunityNotification,
+  CreateCommunityAssetRequest,
+  UpdateCommunityAssetRequest,
+  CommunityInvite,
+  CommunityInvitePreview,
+  CreateCommunityInviteRequest,
+  UpdateCommunityRequest,
+  UpdateCommunityMemberRequest,
   SearchPage,
   SearchSuggested,
   UpcomingEventsPage,
@@ -128,6 +135,21 @@ export interface ApiClient {
   ): Promise<CommunityImageResponse>;
   // PROPOSED: not in backend doc
   getCommunity(id: string): Promise<CommunityDetail>;
+  updateCommunity(id: string, data: UpdateCommunityRequest): Promise<CommunityDetail>;
+  updateCommunityMember(id: string, userId: string, data: UpdateCommunityMemberRequest): Promise<{ ok: true }>;
+  removeCommunityMember(id: string, userId: string): Promise<{ ok: true }>;
+  transferCommunityOwnership(id: string, userId: string): Promise<{ ok: true }>;
+  deleteCommunity(id: string): Promise<{ ok: true; scheduledFor: string }>;
+  listCommunityInvites(id: string): Promise<{ items: CommunityInvite[] }>;
+  createCommunityInvite(id: string, data?: Partial<CreateCommunityInviteRequest>): Promise<{
+    id: string;
+    code: string;
+    expiresAt: string;
+    maxUses: number | null;
+  }>;
+  revokeCommunityInvite(id: string, inviteId: string): Promise<{ ok: true }>;
+  previewCommunityInvite(code: string): Promise<CommunityInvitePreview>;
+  acceptCommunityInvite(code: string): Promise<{ ok: true }>;
   // PROPOSED: not in backend doc
   joinCommunity(id: string): Promise<{ ok: true }>;
   // PROPOSED: not in backend doc
@@ -151,6 +173,8 @@ export interface ApiClient {
   listCommunityAssets(communitySlug: string): Promise<AssetCategoryGroup[]>;
   // PROPOSED: not in backend doc
   addAsset(communityId: string, catalogKey: string): Promise<Asset>;
+  createCommunityAsset(communityId: string, data: CreateCommunityAssetRequest): Promise<Asset>;
+  updateCommunityAsset(assetId: string, data: UpdateCommunityAssetRequest): Promise<Asset>;
   // PROPOSED: not in backend doc
   reorderCommunityAssets(communitySlug: string, assetIds: string[]): Promise<AssetCategoryGroup[]>;
   // PROPOSED: not in backend doc

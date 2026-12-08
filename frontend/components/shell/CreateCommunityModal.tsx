@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { communityPhotoError, communityPhotoPassed, inspectCommunityPhoto } from "@/lib/community-photo";
 import { validateUpload } from "@/lib/upload";
 import type { CommunityDetail } from "@square/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/dropdown";
+import { CommunityPhotoPreview } from "@/components/communities/CommunityPhotoPreview";
 
 const CATEGORIES = ["Web3", "Web2", "Design", "AI", "Robotics", "Writing", "Other"];
 
@@ -19,6 +21,7 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
   const [blurb, setBlurb] = useState("");
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [icon, setIcon] = useState<File | null>(null);
+  const [previewIcon, setPreviewIcon] = useState<File | null>(null);
   const [banner, setBanner] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -26,23 +29,32 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
   const createdCommunity = useRef<CommunityDetail | null>(null);
   const uploadedImages = useRef(new Set<"icon" | "banner">());
   const first = useRef<HTMLInputElement>(null);
+  const iconInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !previewIcon && !saving) onClose();
+    };
     document.addEventListener("keydown", onKey);
     const t = setTimeout(() => first.current?.focus(), 20);
     return () => { document.removeEventListener("keydown", onKey); clearTimeout(t); };
-  }, [open, onClose]);
+  }, [open, onClose, previewIcon, saving]);
 
   if (!open) return null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) { setError("Give your community a name."); return; }
-    for (const [kind, file] of [["icon", icon], ["banner", banner]] as const) {
-      if (!file) continue;
-      const bad = validateUpload(kind, file);
+    if (icon) {
+      const checks = await inspectCommunityPhoto(icon);
+      if (!communityPhotoPassed(checks)) {
+        setError(communityPhotoError(checks, icon.size) ?? "Choose a valid community photo.");
+        return;
+      }
+    }
+    if (banner) {
+      const bad = validateUpload("banner", banner);
       if (bad) { setError(bad); return; }
     }
     setSaving(true);
@@ -69,6 +81,7 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
       setBlurb("");
       setCategory(CATEGORIES[0]);
       setIcon(null);
+      setPreviewIcon(null);
       setBanner(null);
       onClose();
     } catch {
@@ -89,18 +102,40 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
       >
         Icon <span className="text-muted/70">(optional, 2 MB max)</span>
         <input
+          ref={iconInput}
           type="file"
           accept="image/png,image/jpeg,image/webp"
           onChange={e => {
-            setIcon(e.target.files?.[0] ?? null);
-            uploadedImages.current.delete("icon");
+            const file = e.target.files?.[0];
+            if (file) {
+              setPreviewIcon(file);
+            }
             setError(null);
+            e.target.value = "";
           }}
           className={compact
             ? "mt-1 block w-full text-xs text-muted file:mr-2 file:rounded-lg file:border file:bg-surface file:px-2.5 file:py-1.5 file:text-xs file:text-text"
             : "mt-1 block w-full text-xs text-muted file:mr-3 file:rounded-lg file:border file:bg-surface file:px-3 file:py-1.5 file:text-xs file:text-text"}
         />
       </label>
+      <p className="text-[11px] text-muted">
+        Use a square PNG, JPG, or WebP, at least 256 x 256 (512 x 512 recommended), up to 2 MB. Keep the main subject centered and away from the edges.
+      </p>
+      {icon && (
+        <div className="flex items-center gap-2 text-xs text-muted">
+          <span className="min-w-0 flex-1 truncate" title={icon.name}>{icon.name}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setIcon(null);
+              uploadedImages.current.delete("icon");
+            }}
+            className="shrink-0 rounded px-2 py-1 text-lime hover:bg-surface"
+          >
+            Remove
+          </button>
+        </div>
+      )}
       <label className={compact
         ? "block text-[11px] font-medium text-muted uppercase tracking-wider mb-1"
         : "block text-xs text-muted"}
@@ -123,6 +158,7 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
   );
 
   return (
+    <>
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="create-community-title" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       {/* Backdrop */}
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
@@ -211,5 +247,27 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
         </form>
       </div>
     </div>
+    {previewIcon && (
+      <CommunityPhotoPreview
+        file={previewIcon}
+        communityName={name}
+        uploadOnConfirm={false}
+        onCancel={() => {
+          setPreviewIcon(null);
+        }}
+        onChooseAnother={() => {
+          setPreviewIcon(null);
+          setIcon(null);
+          window.setTimeout(() => iconInput.current?.click(), 0);
+        }}
+        onReplace={setPreviewIcon}
+        onUsePhoto={async (file) => {
+          setIcon(file);
+          uploadedImages.current.delete("icon");
+          setPreviewIcon(null);
+        }}
+      />
+    )}
+    </>
   );
 }

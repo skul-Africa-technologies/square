@@ -6,23 +6,23 @@ function canPost(role: Role, p: AssetPermissions) { return p.canPost.includes(ro
 function canRead(role: Role, p: AssetPermissions) { return p.canRead.includes(role); }
 
 describe("asset permission logic", () => {
-  const general: AssetPermissions = { canRead: ["owner","moderator","member"], canPost: ["owner","moderator","member"], canPin: ["owner","moderator"] };
-  const announcements: AssetPermissions = { canRead: ["owner","moderator","member"], canPost: ["owner","moderator"], canPin: ["owner","moderator"] };
+  const general: AssetPermissions = { canRead: ["owner","admin","member"], canPost: ["owner","admin","member"], canPin: ["owner","admin"] };
+  const announcements: AssetPermissions = { canRead: ["owner","admin","member"], canPost: ["owner","admin"], canPin: ["owner","admin"] };
   it("general allows all members to post", () => {
     expect(canPost("member", general)).toBe(true);
   });
-  it("announcements restricts posting to owners and moderators", () => {
+  it("announcements restricts posting to owners and admins", () => {
     expect(canPost("member", announcements)).toBe(false);
-    expect(canPost("moderator", announcements)).toBe(true);
+    expect(canPost("admin", announcements)).toBe(true);
   });
-  it("mods-only is hidden from members", () => {
+  it("admins-only is hidden from members", () => {
     const modsOnly = FULL_CATALOG.find(a => a.key === "mods-only");
     expect(modsOnly).toBeTruthy();
     expect(modsOnly!.hiddenFromMembers).toBe(true);
     expect(canRead("member", modsOnly!.permissions)).toBe(false);
   });
-  it("ships four non-deletable defaults and unique suggestions", () => {
-    expect(DEFAULT_ASSETS.map(a => a.key)).toEqual(["announcements", "guidelines", "events", "general"]);
+  it("ships six non-deletable defaults and unique suggestions", () => {
+    expect(DEFAULT_ASSETS.map(a => a.key)).toEqual(["announcements", "guidelines", "events", "general", "tickets", "support"]);
     expect(DEFAULT_ASSETS.every(a => a.isDefault)).toBe(true);
     expect(DEFAULT_ASSETS.filter(a => a.key !== "general").every(a =>
       a.permissions.canRead.includes("member") && !a.permissions.canPost.includes("member"),
