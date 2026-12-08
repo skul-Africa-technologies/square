@@ -98,3 +98,17 @@ test("settings photo preview can be cancelled without uploading", async ({ page 
   await expect(page.getByRole("heading", { name: "Community settings" })).toBeVisible();
   expect(uploadRequests).toEqual([]);
 });
+
+test("community settings are reachable from desktop and mobile community headers", async ({ page }) => {
+  await page.request.post("/api/session", { data: { userId: "nobis" } });
+
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto(viewport.width >= 768 ? "/c/web3-club/general" : "/c/web3-club");
+    const settingsButton = page.getByRole("button", { name: "Community settings" });
+    await expect(settingsButton).toBeVisible();
+    await settingsButton.click();
+    await expect(page.getByRole("heading", { name: "Community settings" })).toBeVisible();
+    await page.getByRole("button", { name: "Close settings" }).click();
+  }
+});

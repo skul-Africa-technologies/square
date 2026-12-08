@@ -9,6 +9,7 @@ import { HexBadge } from "@/components/ui/redesign";
 import { UnreadBadge } from "@/components/messages/UnreadBadge";
 import { AddAssetDialog } from "@/features/assets/AddAssetDialog";
 import { AssetRowActions } from "@/features/assets/AssetRowActions";
+import { CommunitySettingsModal } from "@/components/communities/CommunitySettingsModal";
 import { ASSET_CATEGORY_ORDER, ADD_ASSET_ROLES, getAssetCatalogEntry, type AssetCategory, type Role } from "@square/shared";
 import { plural } from "@square/shared";
 import clsx from "clsx";
@@ -35,6 +36,7 @@ export function AppSidebar() {
   const canAddAsset = myRole ? (ADD_ASSET_ROLES as readonly Role[]).includes(myRole) : false;
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [addDialogCategory, setAddDialogCategory] = useState<AssetCategory | undefined>();
+  const [communitySettingsOpen, setCommunitySettingsOpen] = useState(false);
   const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
 
   const assets = communityDetail?.assets || [];
@@ -88,8 +90,8 @@ export function AppSidebar() {
                   <Plus className="h-4 w-4" aria-hidden="true" />
                 </button>
               )}
-              {myRole === "owner" && (
-                <button type="button" aria-label="Community settings" title="Community settings" className="flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
+              {(myRole === "owner" || myRole === "admin") && (
+                <button type="button" onClick={() => setCommunitySettingsOpen(true)} aria-label="Community settings" title="Community settings" className="flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
                   <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               )}
@@ -206,6 +208,12 @@ export function AppSidebar() {
           existing={assets}
           initialCategory={addDialogCategory}
           onClose={() => { setAddDialogOpen(false); setAddDialogCategory(undefined); }}
+        />
+      )}
+      {communitySettingsOpen && communityDetail?.community && (
+        <CommunitySettingsModal
+          community={communityDetail.community}
+          onClose={() => setCommunitySettingsOpen(false)}
         />
       )}
     </aside>

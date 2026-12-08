@@ -13,9 +13,10 @@ import { HexBadge } from "@/components/ui/redesign";
 import { ClientApiError } from "@/lib/api/errors";
 import { AddAssetDialog } from "@/features/assets/AddAssetDialog";
 import { AssetRowActions } from "@/features/assets/AssetRowActions";
+import { CommunitySettingsModal } from "@/components/communities/CommunitySettingsModal";
 import { UnreadBadge } from "@/components/messages/UnreadBadge";
 import clsx from "clsx";
-import { ChevronDown, Globe2, LockKeyhole, Plus, Share2 } from "lucide-react";
+import { ChevronDown, Globe2, LockKeyhole, Plus, Share2, Wrench } from "lucide-react";
 
 export default function CommunityAssetsPage({ community }: { community: string }) {
   const router = useRouter();
@@ -30,6 +31,7 @@ export default function CommunityAssetsPage({ community }: { community: string }
   const [joinedOverride, setJoinedOverride] = useState<boolean>();
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [addDialogCategory, setAddDialogCategory] = useState<AssetCategory | undefined>();
+  const [communitySettingsOpen, setCommunitySettingsOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -47,6 +49,7 @@ export default function CommunityAssetsPage({ community }: { community: string }
 
   const comm = detail.community;
   const myRole = comm.role ?? null;
+  const canManageCommunity = myRole === "owner" || myRole === "admin";
   const isMember = joinedOverride ?? comm.joined ?? false;
   const assets = detail.assets ?? [];
   if (assets.length === 0) return <Empty title="No assets yet" hint="Add an asset to get started." />;
@@ -68,8 +71,15 @@ export default function CommunityAssetsPage({ community }: { community: string }
             <span className="truncate font-heading text-lg font-semibold">{comm.name}</span>
             {comm.isPublic !== false && <Globe2 className="h-4 w-4 shrink-0 text-muted" aria-label="Public community" />}
           </div>
-          <button type="button" aria-label="Community menu" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
-            <ChevronDown className="h-4 w-4" aria-hidden="true" />
+          <button
+            type="button"
+            aria-label={canManageCommunity ? "Community settings" : "Community menu"}
+            onClick={canManageCommunity ? () => setCommunitySettingsOpen(true) : undefined}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text"
+          >
+            {canManageCommunity
+              ? <Wrench className="h-4 w-4" aria-hidden="true" />
+              : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
           </button>
         </div>
         <div className="mt-1 flex items-center gap-1 text-[11px] text-muted">
@@ -178,6 +188,9 @@ export default function CommunityAssetsPage({ community }: { community: string }
         initialCategory={addDialogCategory}
         onClose={() => { setAddDialogOpen(false); setAddDialogCategory(undefined); }}
       />}
+      {communitySettingsOpen && canManageCommunity && (
+        <CommunitySettingsModal community={comm} onClose={() => setCommunitySettingsOpen(false)} />
+      )}
     </div>
   );
 }

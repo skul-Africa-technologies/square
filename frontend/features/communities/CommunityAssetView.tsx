@@ -18,10 +18,12 @@ import { applyReactionCount, config, normalizeReactionEmoji, setMyReactionSummar
 import { Skeleton } from "@/components/ui/skeleton";
 import { HexBadge } from "@/components/ui/redesign";
 import { RoomHeader } from "@/components/shell/RoomHeader";
+import { CommunitySettingsModal } from "@/components/communities/CommunitySettingsModal";
 import { QueryError } from "@/components/ui/query-error";
 import { Empty } from "@/components/ui/empty";
 import clsx from "clsx";
 import { ClientApiError } from "@/lib/api/errors";
+import { Wrench } from "lucide-react";
 
 const KIND_ICON: Record<AssetKind, string> = {
   chat: "💬",
@@ -37,6 +39,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   const qc = useQueryClient();
   const now = useNow();
   const [membersOpen, setMembersOpen] = useState(false);
+  const [communitySettingsOpen, setCommunitySettingsOpen] = useState(false);
   const [replyTo, setReplyTo] = useState<MessageItem | null>(null);
   const [flashId, setFlashId] = useState<string | null>(null);
   const [messageText, setMessageText] = useState("");
@@ -60,6 +63,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   });
   const currentAsset = communityDetail?.assets?.find(a => a.slug === asset);
   const myRole = communityDetail?.community?.role;
+  const canManageCommunity = myRole === "owner" || myRole === "admin";
   const requireAssetId = () => {
     if (!currentAsset) throw new Error("Asset is no longer available");
     return currentAsset.id;
@@ -268,6 +272,11 @@ export function CommunityAssetView({ community, asset }: { community: string; as
             <button type="button" onClick={() => setMembersOpen(!membersOpen)} aria-label="Members" aria-expanded={membersOpen} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text" title="Members">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
             </button>
+            {canManageCommunity && (
+              <button type="button" onClick={() => setCommunitySettingsOpen(true)} aria-label="Community settings" title="Community settings" className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
+                <Wrench className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
             <div className="relative ml-2 hidden sm:block">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
               <input ref={searchRef} type="search" placeholder={`Search ${communityDetail?.community?.name || community}`} className="h-8 w-52 rounded-lg border bg-bg-2 pl-9 pr-3 text-sm outline-none focus:border-blue-strong placeholder:text-muted" aria-label={`Search ${communityDetail?.community?.name || community}`} />
@@ -461,6 +470,12 @@ export function CommunityAssetView({ community, asset }: { community: string; as
 
       {membersOpen && (
         <MemberList communityId={communityDetail?.community?.id || community} onClose={() => setMembersOpen(false)} />
+      )}
+      {communitySettingsOpen && canManageCommunity && communityDetail?.community && (
+        <CommunitySettingsModal
+          community={communityDetail.community}
+          onClose={() => setCommunitySettingsOpen(false)}
+        />
       )}
     </div>
   );
