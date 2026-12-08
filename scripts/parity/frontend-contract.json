@@ -14,7 +14,7 @@
       "field": "string|null|optional"
     }
   },
-  "apiMethodCount": 82,
+  "apiMethodCount": 94,
   "internalOperations": [
     {
       "transport": "http",
@@ -27,6 +27,92 @@
     }
   ],
   "sharedSchemas": {
+    "addCommunityAssetRequestSchema": {
+      "type": "union",
+      "options": [
+        {
+          "type": "object",
+          "properties": {
+            "catalogKey": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "category": {
+              "type": "enum",
+              "values": [
+                "Build",
+                "Community",
+                "Information",
+                "Resources"
+              ]
+            },
+            "kind": {
+              "type": "enum",
+              "values": [
+                "board",
+                "campaigns",
+                "chat",
+                "events",
+                "feed",
+                "list",
+                "rules"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "permissions": {
+              "type": "default",
+              "inner": {
+                "type": "object",
+                "properties": {
+                  "canPin": {
+                    "type": "array",
+                    "items": {
+                      "type": "enum",
+                      "values": [
+                        "admin",
+                        "member",
+                        "owner"
+                      ]
+                    }
+                  },
+                  "canPost": {
+                    "type": "array",
+                    "items": {
+                      "type": "enum",
+                      "values": [
+                        "admin",
+                        "member",
+                        "owner"
+                      ]
+                    }
+                  },
+                  "canRead": {
+                    "type": "array",
+                    "items": {
+                      "type": "enum",
+                      "values": [
+                        "admin",
+                        "member",
+                        "owner"
+                      ]
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
     "apiOkResponseSchema": {
       "type": "object",
       "properties": {
@@ -135,8 +221,8 @@
                   "items": {
                     "type": "enum",
                     "values": [
+                      "admin",
                       "member",
-                      "moderator",
                       "owner"
                     ]
                   }
@@ -149,8 +235,8 @@
                   "items": {
                     "type": "enum",
                     "values": [
+                      "admin",
                       "member",
-                      "moderator",
                       "owner"
                     ]
                   }
@@ -163,8 +249,8 @@
                   "items": {
                     "type": "enum",
                     "values": [
+                      "admin",
                       "member",
-                      "moderator",
                       "owner"
                     ]
                   }
@@ -879,8 +965,8 @@
                           "items": {
                             "type": "enum",
                             "values": [
+                              "admin",
                               "member",
-                              "moderator",
                               "owner"
                             ]
                           }
@@ -893,8 +979,8 @@
                           "items": {
                             "type": "enum",
                             "values": [
+                              "admin",
                               "member",
-                              "moderator",
                               "owner"
                             ]
                           }
@@ -907,8 +993,8 @@
                           "items": {
                             "type": "enum",
                             "values": [
+                              "admin",
                               "member",
-                              "moderator",
                               "owner"
                             ]
                           }
@@ -974,6 +1060,18 @@
                 "type": "string"
               }
             },
+            "description": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "guidelines": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
             "iconThumbUrl": {
               "type": "optional",
               "inner": {
@@ -986,6 +1084,12 @@
                 "type": "string"
               }
             },
+            "iconVersion": {
+              "type": "default",
+              "inner": {
+                "type": "number"
+              }
+            },
             "id": {
               "type": "string"
             },
@@ -993,6 +1097,17 @@
               "type": "default",
               "inner": {
                 "type": "boolean"
+              }
+            },
+            "joinPolicy": {
+              "type": "optional",
+              "inner": {
+                "type": "enum",
+                "values": [
+                  "invite-only",
+                  "open",
+                  "request"
+                ]
               }
             },
             "joined": {
@@ -1054,8 +1169,8 @@
                     "role": {
                       "type": "enum",
                       "values": [
+                        "admin",
                         "member",
-                        "moderator",
                         "owner"
                       ]
                     },
@@ -1095,8 +1210,8 @@
                 "inner": {
                   "type": "enum",
                   "values": [
+                    "admin",
                     "member",
-                    "moderator",
                     "owner"
                   ]
                 }
@@ -1109,8 +1224,8 @@
                 "items": {
                   "type": "enum",
                   "values": [
+                    "admin",
                     "member",
-                    "moderator",
                     "owner"
                   ]
                 }
@@ -1158,6 +1273,9 @@
             "iconUrl": {
               "type": "string"
             },
+            "iconVersion": {
+              "type": "number"
+            },
             "kind": {
               "type": "literal",
               "values": [
@@ -1184,10 +1302,100 @@
         }
       ]
     },
+    "communityInviteCreateResponseSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "maxUses": {
+          "type": "nullable",
+          "inner": {
+            "type": "number"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "communityInviteListSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "createdAt": {
+                "type": "string"
+              },
+              "expiresAt": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "maxUses": {
+                "type": "nullable",
+                "inner": {
+                  "type": "number"
+                }
+              },
+              "uses": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "communityInvitePreviewSchema": {
+      "type": "object",
+      "properties": {
+        "community": {
+          "type": "object",
+          "properties": {
+            "avatar": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
+            "id": {
+              "type": "string"
+            },
+            "memberCount": {
+              "type": "number"
+            },
+            "name": {
+              "type": "string"
+            },
+            "slug": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "expiresAt": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
     "communityMembersSchema": {
       "type": "object",
       "properties": {
-        "moderators": {
+        "admins": {
           "type": "default",
           "inner": {
             "type": "array",
@@ -1234,8 +1442,8 @@
                 "role": {
                   "type": "enum",
                   "values": [
+                    "admin",
                     "member",
-                    "moderator",
                     "owner"
                   ]
                 },
@@ -1300,8 +1508,8 @@
                 "role": {
                   "type": "enum",
                   "values": [
+                    "admin",
                     "member",
-                    "moderator",
                     "owner"
                   ]
                 },
@@ -1366,8 +1574,8 @@
                 "role": {
                   "type": "enum",
                   "values": [
+                    "admin",
                     "member",
-                    "moderator",
                     "owner"
                   ]
                 },
@@ -1432,8 +1640,8 @@
                 "role": {
                   "type": "enum",
                   "values": [
+                    "admin",
                     "member",
-                    "moderator",
                     "owner"
                   ]
                 },
@@ -1519,6 +1727,18 @@
             "type": "string"
           }
         },
+        "description": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "guidelines": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
         "iconThumbUrl": {
           "type": "optional",
           "inner": {
@@ -1531,6 +1751,12 @@
             "type": "string"
           }
         },
+        "iconVersion": {
+          "type": "default",
+          "inner": {
+            "type": "number"
+          }
+        },
         "id": {
           "type": "string"
         },
@@ -1538,6 +1764,17 @@
           "type": "default",
           "inner": {
             "type": "boolean"
+          }
+        },
+        "joinPolicy": {
+          "type": "optional",
+          "inner": {
+            "type": "enum",
+            "values": [
+              "invite-only",
+              "open",
+              "request"
+            ]
           }
         },
         "joined": {
@@ -1599,8 +1836,8 @@
                 "role": {
                   "type": "enum",
                   "values": [
+                    "admin",
                     "member",
-                    "moderator",
                     "owner"
                   ]
                 },
@@ -1640,8 +1877,8 @@
             "inner": {
               "type": "enum",
               "values": [
+                "admin",
                 "member",
-                "moderator",
                 "owner"
               ]
             }
@@ -1654,8 +1891,8 @@
             "items": {
               "type": "enum",
               "values": [
+                "admin",
                 "member",
-                "moderator",
                 "owner"
               ]
             }
@@ -1688,6 +1925,24 @@
       },
       "additionalProperties": false
     },
+    "createCommunityInviteRequestSchema": {
+      "type": "object",
+      "properties": {
+        "expiresIn": {
+          "type": "default",
+          "inner": {
+            "type": "number"
+          }
+        },
+        "maxUses": {
+          "type": "optional",
+          "inner": {
+            "type": "number"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "createCommunityRequestSchema": {
       "type": "object",
       "properties": {
@@ -1704,6 +1959,12 @@
           }
         },
         "description": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "guidelines": {
           "type": "optional",
           "inner": {
             "type": "string"
@@ -1734,6 +1995,21 @@
           "inner": {
             "type": "string"
           }
+        }
+      },
+      "additionalProperties": false
+    },
+    "deleteCommunityResponseSchema": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "literal",
+          "values": [
+            true
+          ]
+        },
+        "scheduledFor": {
+          "type": "string"
         }
       },
       "additionalProperties": false
@@ -2549,8 +2825,8 @@
                 "inner": {
                   "type": "enum",
                   "values": [
+                    "admin",
                     "member",
-                    "moderator",
                     "owner"
                   ]
                 }
@@ -3402,6 +3678,15 @@
       },
       "additionalProperties": false
     },
+    "transferCommunityOwnershipRequestSchema": {
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
     "unreadSummarySchema": {
       "type": "object",
       "properties": {
@@ -3503,8 +3788,8 @@
               "items": {
                 "type": "enum",
                 "values": [
+                  "admin",
                   "member",
-                  "moderator",
                   "owner"
                 ]
               }
@@ -3514,8 +3799,8 @@
               "items": {
                 "type": "enum",
                 "values": [
+                  "admin",
                   "member",
-                  "moderator",
                   "owner"
                 ]
               }
@@ -3525,14 +3810,152 @@
               "items": {
                 "type": "enum",
                 "values": [
+                  "admin",
                   "member",
-                  "moderator",
                   "owner"
                 ]
               }
             }
           },
           "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "updateCommunityAssetRequestSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "permissions": {
+          "type": "optional",
+          "inner": {
+            "type": "object",
+            "properties": {
+              "canPin": {
+                "type": "array",
+                "items": {
+                  "type": "enum",
+                  "values": [
+                    "admin",
+                    "member",
+                    "owner"
+                  ]
+                }
+              },
+              "canPost": {
+                "type": "array",
+                "items": {
+                  "type": "enum",
+                  "values": [
+                    "admin",
+                    "member",
+                    "owner"
+                  ]
+                }
+              },
+              "canRead": {
+                "type": "array",
+                "items": {
+                  "type": "enum",
+                  "values": [
+                    "admin",
+                    "member",
+                    "owner"
+                  ]
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "updateCommunityMemberRequestSchema": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "enum",
+          "values": [
+            "admin",
+            "member"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "updateCommunityRequestSchema": {
+      "type": "object",
+      "properties": {
+        "avatar": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "bannerUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "blurb": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "category": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "description": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "guidelines": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "isPublic": {
+          "type": "optional",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "joinPolicy": {
+          "type": "optional",
+          "inner": {
+            "type": "enum",
+            "values": [
+              "invite-only",
+              "open",
+              "request"
+            ]
+          }
+        },
+        "name": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "schoolName": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false
@@ -4069,8 +4492,8 @@
     }
   },
   "schemaCoverage": {
-    "methodsWithRequestSchemas": 27,
-    "methodsWithResponseSchemas": 43,
+    "methodsWithRequestSchemas": 34,
+    "methodsWithResponseSchemas": 56,
     "methodsWithEventSchemas": 1,
     "methodsWithoutResponseSchemas": [
       "googleStart",
@@ -4084,7 +4507,6 @@
       "exploreCommunities",
       "getAssetCatalog",
       "listCommunityAssets",
-      "addAsset",
       "reorderCommunityAssets",
       "deleteAsset",
       "markAssetRead",
@@ -5025,6 +5447,403 @@
       "mockBehaviors": []
     },
     {
+      "method": "updateCommunity",
+      "request": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "UpdateCommunityRequest",
+          "optional": false
+        }
+      ],
+      "response": "Promise<CommunityDetail>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "PATCH",
+          "hasBody": true,
+          "paths": [
+            "/communities/:id"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "updateCommunityRequestSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "communityDetailSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "updateCommunityMember",
+      "request": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "userId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "UpdateCommunityMemberRequest",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "PATCH",
+          "hasBody": true,
+          "paths": [
+            "/communities/:id/members/:userId"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "updateCommunityMemberRequestSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "apiOkResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "removeCommunityMember",
+      "request": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "userId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "DELETE",
+          "hasBody": false,
+          "paths": [
+            "/communities/:id/members/:userId"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "apiOkResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "transferCommunityOwnership",
+      "request": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "userId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/communities/:id/transfer"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "transferCommunityOwnershipRequestSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "apiOkResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "deleteCommunity",
+      "request": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true; scheduledFor: string }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "DELETE",
+          "hasBody": false,
+          "paths": [
+            "/communities/:id"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "deleteCommunityResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "mutates-mock-state"
+      ]
+    },
+    {
+      "method": "listCommunityInvites",
+      "request": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ items: CommunityInvite[] }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/communities/:id/invites"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "communityInviteListSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "createCommunityInvite",
+      "request": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "Partial<CreateCommunityInviteRequest>",
+          "optional": true
+        }
+      ],
+      "response": "Promise<{\n    id: string;\n    code: string;\n    expiresAt: string;\n    maxUses: number | null;\n  }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/communities/:id/invites"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "createCommunityInviteRequestSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "communityInviteCreateResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "revokeCommunityInvite",
+      "request": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "inviteId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "DELETE",
+          "hasBody": false,
+          "paths": [
+            "/communities/:id/invites/:inviteId"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "apiOkResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "previewCommunityInvite",
+      "request": [
+        {
+          "name": "code",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<CommunityInvitePreview>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/invites/:code"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "communityInvitePreviewSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "acceptCommunityInvite",
+      "request": [
+        {
+          "name": "code",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": false,
+          "paths": [
+            "/invites/:code/accept"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "apiOkResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "pagination-or-limit"
+      ]
+    },
+    {
       "method": "joinCommunity",
       "request": [
         {
@@ -5245,12 +6064,116 @@
           "queryParameters": []
         }
       ],
-      "sharedSchemas": [],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "addCommunityAssetRequestSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "assetSchema"
+          ],
+          "direction": "response"
+        }
+      ],
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
       "proposed": true,
       "mockBehaviors": [
         "mutates-mock-state"
       ]
+    },
+    {
+      "method": "createCommunityAsset",
+      "request": [
+        {
+          "name": "communityId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "CreateCommunityAssetRequest",
+          "optional": false
+        }
+      ],
+      "response": "Promise<Asset>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/communities/:communitySlug/assets"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "addCommunityAssetRequestSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "assetSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "pagination-or-limit",
+        "mutates-mock-state"
+      ]
+    },
+    {
+      "method": "updateCommunityAsset",
+      "request": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "UpdateCommunityAssetRequest",
+          "optional": false
+        }
+      ],
+      "response": "Promise<Asset>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "PATCH",
+          "hasBody": true,
+          "paths": [
+            "/assets/:assetId"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "updateCommunityAssetRequestSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "assetSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
     },
     {
       "method": "reorderCommunityAssets",
@@ -6984,6 +7907,8 @@
       "frontend/features/settings/SettingsScreens.tsx"
     ],
     "cacheInvalidationFiles": [
+      "frontend/app/invite/[code]/page.tsx",
+      "frontend/components/communities/CommunitySettingsModal.tsx",
       "frontend/components/messages/useMentionJump.tsx",
       "frontend/components/shell/CreateCommunityModal.tsx",
       "frontend/components/shell/UserPanel.tsx",

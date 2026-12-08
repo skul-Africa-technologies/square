@@ -78,6 +78,7 @@ const publicMethods = new Set([
   "googleStart", "googleCallback", "getClientVersion", "requestCode", "verifyCode", "signup", "usernameAvailable", "listSchools",
   "exploreCommunities", "getCommunity", "getProfile", "getProfileProjects",
   "getProfileActivity", "getProfileBadges", "sharedCommunities", "getPublicRank", "refreshSession",
+  "previewCommunityInvite",
 ]);
 
 function schemas(method: ContractMethod, direction: "request" | "response") {

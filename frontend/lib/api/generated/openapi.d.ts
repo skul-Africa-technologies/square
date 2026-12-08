@@ -2216,6 +2216,41 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        addCatalogAssetRequestSchema: {
+            catalogKey: string;
+        };
+        addCommunityAssetRequestSchema: {
+            catalogKey: string;
+        } | {
+            /** @enum {string} */
+            category: "Information" | "Community" | "Resources" | "Build";
+            /** @enum {string} */
+            kind: "chat" | "feed" | "rules" | "events" | "list" | "board" | "campaigns";
+            name: string;
+            /**
+             * @default {
+             *       "canPin": [
+             *         "owner",
+             *         "admin"
+             *       ],
+             *       "canPost": [
+             *         "owner",
+             *         "admin",
+             *         "member"
+             *       ],
+             *       "canRead": [
+             *         "owner",
+             *         "admin",
+             *         "member"
+             *       ]
+             *     }
+             */
+            permissions: {
+                canPin: ("owner" | "admin" | "member")[];
+                canPost: ("owner" | "admin" | "member")[];
+                canRead: ("owner" | "admin" | "member")[];
+            };
+        };
         apiErrorEnvelopeSchema: {
             error: {
                 code: string;
@@ -5025,7 +5060,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["createCommunityAssetRequestSchema"];
+                "application/json": components["schemas"]["addCommunityAssetRequestSchema"];
             };
         };
         responses: {
@@ -5253,7 +5288,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["communityInviteListSchema"] | components["schemas"]["communityInviteSchema"];
+                    "application/json": components["schemas"]["communityInviteListSchema"];
                 };
             };
             /** @description Error response */
@@ -5521,7 +5556,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["apiOkResponseSchema"];
+                };
             };
             /** @description Error response */
             default: {
@@ -5558,7 +5595,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["apiOkResponseSchema"];
+                };
             };
             /** @description Error response */
             default: {

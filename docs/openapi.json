@@ -1,6 +1,143 @@
 {
   "components": {
     "schemas": {
+      "addCatalogAssetRequestSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "catalogKey": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "catalogKey"
+        ],
+        "type": "object"
+      },
+      "addCommunityAssetRequestSchema": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "catalogKey": {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "catalogKey"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "category": {
+                "enum": [
+                  "Information",
+                  "Community",
+                  "Resources",
+                  "Build"
+                ],
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "chat",
+                  "feed",
+                  "rules",
+                  "events",
+                  "list",
+                  "board",
+                  "campaigns"
+                ],
+                "type": "string"
+              },
+              "name": {
+                "maxLength": 24,
+                "minLength": 2,
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                "type": "string"
+              },
+              "permissions": {
+                "additionalProperties": false,
+                "default": {
+                  "canPin": [
+                    "owner",
+                    "admin"
+                  ],
+                  "canPost": [
+                    "owner",
+                    "admin",
+                    "member"
+                  ],
+                  "canRead": [
+                    "owner",
+                    "admin",
+                    "member"
+                  ]
+                },
+                "properties": {
+                  "canPin": {
+                    "items": {
+                      "enum": [
+                        "owner",
+                        "admin",
+                        "member"
+                      ],
+                      "type": "string"
+                    },
+                    "maxItems": 3,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "canPost": {
+                    "items": {
+                      "enum": [
+                        "owner",
+                        "admin",
+                        "member"
+                      ],
+                      "type": "string"
+                    },
+                    "maxItems": 3,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "canRead": {
+                    "items": {
+                      "enum": [
+                        "owner",
+                        "admin",
+                        "member"
+                      ],
+                      "type": "string"
+                    },
+                    "maxItems": 3,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "canRead",
+                  "canPost",
+                  "canPin"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "name",
+              "kind",
+              "category",
+              "permissions"
+            ],
+            "type": "object"
+          }
+        ]
+      },
       "apiErrorEnvelopeSchema": {
         "additionalProperties": false,
         "properties": {
@@ -8466,7 +8603,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/createCommunityAssetRequestSchema"
+                "$ref": "#/components/schemas/addCommunityAssetRequestSchema"
               }
             }
           },
@@ -8820,14 +8957,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/communityInviteListSchema"
-                    },
-                    {
-                      "$ref": "#/components/schemas/communityInviteSchema"
-                    }
-                  ]
+                  "$ref": "#/components/schemas/communityInviteListSchema"
                 }
               }
             },
@@ -9290,6 +9420,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiOkResponseSchema"
+                }
+              }
+            },
             "description": "Successful response"
           },
           "default": {
@@ -9356,6 +9493,13 @@
         },
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiOkResponseSchema"
+                }
+              }
+            },
             "description": "Successful response"
           },
           "default": {

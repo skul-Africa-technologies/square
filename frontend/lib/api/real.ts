@@ -73,7 +73,7 @@ import {
   updateCommunityMemberRequestSchema,
   transferCommunityOwnershipRequestSchema,
   createCommunityInviteRequestSchema,
-  createCommunityAssetRequestSchema,
+  addCommunityAssetRequestSchema,
   updateCommunityAssetRequestSchema,
 } from '@square/shared';
 import {
@@ -667,13 +667,16 @@ export const realApi: ApiClient = {
   // PROPOSED: not in backend doc
   listCommunityAssets: (slug) => req(`/communities/${encodeURIComponent(slug)}/assets`),
   // PROPOSED: not in backend doc
-  addAsset: (communitySlug, catalogKey) =>
-    req(`/communities/${encodeURIComponent(communitySlug)}/assets`, {
+  addAsset: async (communitySlug, catalogKey) => {
+    const body = addCommunityAssetRequestSchema.parse({ catalogKey });
+    const response: unknown = await req(`/communities/${encodeURIComponent(communitySlug)}/assets`, {
       method: 'POST',
-      body: JSON.stringify({ catalogKey }),
-    }),
+      body: JSON.stringify(body),
+    });
+    return assetSchema.parse(response);
+  },
   createCommunityAsset: async (communitySlug, data) => {
-    const body = createCommunityAssetRequestSchema.parse(data);
+    const body = addCommunityAssetRequestSchema.parse(data);
     const response: unknown = await req(`/communities/${encodeURIComponent(communitySlug)}/assets`, {
       method: 'POST',
       body: JSON.stringify(body),

@@ -167,6 +167,13 @@ export const createCommunityAssetRequestSchema = z.object({
     canPin: ['owner', 'admin'],
   }),
 }).strict();
+export const addCatalogAssetRequestSchema = z.object({
+  catalogKey: z.string().min(1).max(100),
+}).strict();
+export const addCommunityAssetRequestSchema = z.union([
+  addCatalogAssetRequestSchema,
+  createCommunityAssetRequestSchema,
+]);
 export const updateCommunityAssetRequestSchema = z.object({
   name: z.string().trim().min(2).max(24).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
   permissions: editableAssetPermissionsSchema.optional(),

@@ -3,11 +3,11 @@
 Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-gateway.onrender.com/docs/openapi.json (Swagger UI: https://square-gateway.onrender.com/docs).
 
 - OpenAPI version: 3.1.0
-- Published paths / operations: 104 / 129
-- Typed client methods / HTTP or SSE operations: 82 / 82
-- Client operations with a matching route and method: 82 / 82
-- Client operations that send JSON bodies / with a documented request body: 30 / 17
-- Operations with a documented response schema: 129 / 129
+- Published paths / operations: 105 / 132
+- Typed client methods / HTTP or SSE operations: 94 / 94
+- Client operations with a matching route and method: 94 / 94
+- Client operations that send JSON bodies / with a documented request body: 36 / 24
+- Operations with a documented response schema: 132 / 132
 
 ## Typed client operations
 
@@ -39,6 +39,16 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `createCommunity` | `POST /v1/communities` | OK | `createCommunityRequestSchema` | OK | `communityDetailSchema` |
 | `uploadCommunityImage` | `POST /v1/communities/:id/media/:kind` | OK | — | OK | `communityImageResponseSchema` |
 | `getCommunity` | `GET /v1/communities/:id` | OK | — | OK | `communityDetailSchema` |
+| `updateCommunity` | `PATCH /v1/communities/:id` | OK | `updateCommunityRequestSchema` | OK | `communityDetailSchema` |
+| `updateCommunityMember` | `PATCH /v1/communities/:id/members/:userId` | OK | `updateCommunityMemberRequestSchema` | OK | `apiOkResponseSchema` |
+| `removeCommunityMember` | `DELETE /v1/communities/:id/members/:userId` | OK | — | OK | `apiOkResponseSchema` |
+| `transferCommunityOwnership` | `POST /v1/communities/:id/transfer` | OK | `transferCommunityOwnershipRequestSchema` | OK | `apiOkResponseSchema` |
+| `deleteCommunity` | `DELETE /v1/communities/:id` | OK | — | OK | `deleteCommunityResponseSchema` |
+| `listCommunityInvites` | `GET /v1/communities/:id/invites` | OK | — | OK | `communityInviteListSchema` |
+| `createCommunityInvite` | `POST /v1/communities/:id/invites` | OK | `createCommunityInviteRequestSchema` | OK | `communityInviteCreateResponseSchema` |
+| `revokeCommunityInvite` | `DELETE /v1/communities/:id/invites/:inviteId` | OK | — | OK | `apiOkResponseSchema` |
+| `previewCommunityInvite` | `GET /v1/invites/:code` | OK | — | OK | `communityInvitePreviewSchema` |
+| `acceptCommunityInvite` | `POST /v1/invites/:code/accept` | OK | — | OK | `apiOkResponseSchema` |
 | `joinCommunity` | `POST /v1/communities/:id/join` | OK | — | OK | — |
 | `leaveCommunity` | `DELETE /v1/communities/:id/membership` | OK | — | OK | — |
 | `listCommunityMembers` | `GET /v1/communities/:id/members` | FIELD MISMATCH | — | OK | `communityMembersSchema` |
@@ -46,7 +56,9 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `exploreCommunities` | `GET /v1/explore/communities` | FIELD MISMATCH | — | OK | — |
 | `getAssetCatalog` | `GET /v1/asset-catalog` | OK | — | OK | — |
 | `listCommunityAssets` | `GET /v1/communities/:slug/assets` | OK | — | OK | — |
-| `addAsset` | `POST /v1/communities/:communitySlug/assets` | MISSING IN SPEC | — | OK | — |
+| `addAsset` | `POST /v1/communities/:communitySlug/assets` | OK | `addCommunityAssetRequestSchema` | OK | `assetSchema` |
+| `createCommunityAsset` | `POST /v1/communities/:communitySlug/assets` | OK | `addCommunityAssetRequestSchema` | OK | `assetSchema` |
+| `updateCommunityAsset` | `PATCH /v1/assets/:assetId` | OK | `updateCommunityAssetRequestSchema` | OK | `assetSchema` |
 | `reorderCommunityAssets` | `PUT /v1/communities/:slug/assets/order` | MISSING IN SPEC | — | OK | — |
 | `deleteAsset` | `DELETE /v1/assets/:assetId` | OK | — | OK | — |
 | `updateAssetPermissions` | `PATCH /v1/assets/:assetId/permissions` | OK | `updateAssetPermissionsRequestSchema` | OK | `assetSchema` |
@@ -110,20 +122,14 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `POST /v1/auth/refresh` | `Identity_refresh` |
 | `POST /v1/campaigns/{id}/join` | `Content_joinCampaign` |
 | `POST /v1/client-errors` | `Utility_clientError` |
-| `PATCH /v1/communities/{slug}` | `Platform_updateCommunity` |
 | `GET /v1/communities/{slug}/assets/{key}` | `Platform_resolveAsset` |
 | `GET /v1/communities/{slug}/audit-log` | `Moderation_communityAuditLog` |
 | `GET /v1/communities/{slug}/bans` | `Moderation_listBans` |
 | `POST /v1/communities/{slug}/bans` | `Moderation_createBan` |
 | `DELETE /v1/communities/{slug}/bans/{userId}` | `Moderation_removeBan` |
-| `GET /v1/communities/{slug}/invites` | `Platform_listInvites` |
-| `POST /v1/communities/{slug}/invites` | `Platform_createInvite` |
-| `DELETE /v1/communities/{slug}/invites/{code}` | `Platform_revokeInvite` |
 | `DELETE /v1/communities/{slug}/join-request` | `Platform_cancelJoinRequest` |
 | `GET /v1/communities/{slug}/join-requests` | `Platform_listJoinRequests` |
 | `POST /v1/communities/{slug}/join-requests/{id}/decision` | `Platform_decideJoinRequest` |
-| `DELETE /v1/communities/{slug}/members/{userId}` | `Platform_removeCommunityMember` |
-| `PATCH /v1/communities/{slug}/members/{userId}` | `Platform_updateCommunityMember` |
 | `GET /v1/communities/{slug}/reports` | `Moderation_listReports` |
 | `GET /v1/communities/{slug}/timeouts` | `Moderation_listTimeouts` |
 | `DELETE /v1/communities/{slug}/timeouts/{userId}` | `Moderation_removeTimeout` |
@@ -131,8 +137,6 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `GET /v1/config` | `Gateway_getConfig` |
 | `PUT /v1/entries/{id}/save` | `Content_saveEntry` |
 | `PUT /v1/events/{id}/rsvp` | `Content_rsvp` |
-| `GET /v1/invites/{code}` | `Platform_previewInvite` |
-| `POST /v1/invites/{code}/accept` | `Platform_acceptInvite` |
 | `DELETE /v1/messages/{id}` | `Conversation_deleteChat` |
 | `PATCH /v1/messages/{id}` | `Conversation_editChat` |
 | `DELETE /v1/messages/{id}/reactions` | `Reactions_clearAssetReactions` |
@@ -146,6 +150,6 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 ## Backend contract gaps
 
 - The live document publishes no component schemas and no response-content schemas. All typed-client response shapes therefore remain unverified against Swagger; the shared Zod schema names above are client-side evidence, not a substitute for published response schemas.
-- The typed client sends JSON bodies for 30 operations; 13 have no documented request-body schema.
+- The typed client sends JSON bodies for 36 operations; 12 have no documented request-body schema.
 - The single-use cross-site stream ticket endpoint is missing. Per the integration requirements, use unread polling every 30 seconds until that endpoint is published.
 - Do not enable a real-API feature until its request and response contract is published and validated.

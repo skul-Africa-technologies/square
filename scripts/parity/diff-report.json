@@ -157,6 +157,66 @@
       ]
     },
     {
+      "clientMethod": "updateCommunity",
+      "endpoints": [
+        "PATCH /v1/communities/:slug"
+      ]
+    },
+    {
+      "clientMethod": "updateCommunityMember",
+      "endpoints": [
+        "PATCH /v1/communities/:slug/members/:userId"
+      ]
+    },
+    {
+      "clientMethod": "removeCommunityMember",
+      "endpoints": [
+        "DELETE /v1/communities/:slug/members/:userId"
+      ]
+    },
+    {
+      "clientMethod": "transferCommunityOwnership",
+      "endpoints": [
+        "POST /v1/communities/:slug/transfer"
+      ]
+    },
+    {
+      "clientMethod": "deleteCommunity",
+      "endpoints": [
+        "DELETE /v1/communities/:slug"
+      ]
+    },
+    {
+      "clientMethod": "listCommunityInvites",
+      "endpoints": [
+        "GET /v1/communities/:slug/invites"
+      ]
+    },
+    {
+      "clientMethod": "createCommunityInvite",
+      "endpoints": [
+        "POST /v1/communities/:slug/invites"
+      ]
+    },
+    {
+      "clientMethod": "revokeCommunityInvite",
+      "endpoints": [
+        "DELETE /v1/communities/:slug/invites/:code"
+      ]
+    },
+    {
+      "clientMethod": "previewCommunityInvite",
+      "endpoints": [
+        "GET /v1/invites/:code"
+      ]
+    },
+    {
+      "clientMethod": "acceptCommunityInvite",
+      "endpoints": [
+        "POST /v1/invites/:code/accept"
+      ]
+    },
+    {
       "clientMethod": "joinCommunity",
       "endpoints": [
         "POST /v1/communities/:slug/join"
@@ -202,6 +262,18 @@
       "clientMethod": "addAsset",
       "endpoints": [
         "POST /v1/communities/:slug/assets"
+      ]
+    },
+    {
+      "clientMethod": "createCommunityAsset",
+      "endpoints": [
+        "POST /v1/communities/:slug/assets"
+      ]
+    },
+    {
+      "clientMethod": "updateCommunityAsset",
+      "endpoints": [
+        "PATCH /v1/assets/:id"
       ]
     },
     {
@@ -502,64 +574,24 @@
   "missingBackend": [],
   "missingFrontend": [
     {
-      "endpoint": "PATCH /v1/communities/:slug",
-      "handler": "updateCommunity",
-      "source": "backend/gateway/src/platform.controller.ts:321"
-    },
-    {
       "endpoint": "DELETE /v1/communities/:slug/join-request",
       "handler": "cancelJoinRequest",
-      "source": "backend/gateway/src/platform.controller.ts:510"
+      "source": "backend/gateway/src/platform.controller.ts:635"
     },
     {
       "endpoint": "GET /v1/communities/:slug/join-requests",
       "handler": "listJoinRequests",
-      "source": "backend/gateway/src/platform.controller.ts:524"
+      "source": "backend/gateway/src/platform.controller.ts:649"
     },
     {
       "endpoint": "POST /v1/communities/:slug/join-requests/:id/decision",
       "handler": "decideJoinRequest",
-      "source": "backend/gateway/src/platform.controller.ts:550"
-    },
-    {
-      "endpoint": "GET /v1/communities/:slug/invites",
-      "handler": "listInvites",
-      "source": "backend/gateway/src/platform.controller.ts:613"
-    },
-    {
-      "endpoint": "POST /v1/communities/:slug/invites",
-      "handler": "createInvite",
-      "source": "backend/gateway/src/platform.controller.ts:639"
-    },
-    {
-      "endpoint": "DELETE /v1/communities/:slug/invites/:code",
-      "handler": "revokeInvite",
-      "source": "backend/gateway/src/platform.controller.ts:673"
-    },
-    {
-      "endpoint": "GET /v1/invites/:code",
-      "handler": "previewInvite",
-      "source": "backend/gateway/src/platform.controller.ts:705"
-    },
-    {
-      "endpoint": "POST /v1/invites/:code/accept",
-      "handler": "acceptInvite",
-      "source": "backend/gateway/src/platform.controller.ts:735"
-    },
-    {
-      "endpoint": "PATCH /v1/communities/:slug/members/:userId",
-      "handler": "updateCommunityMember",
-      "source": "backend/gateway/src/platform.controller.ts:871"
-    },
-    {
-      "endpoint": "DELETE /v1/communities/:slug/members/:userId",
-      "handler": "removeCommunityMember",
-      "source": "backend/gateway/src/platform.controller.ts:896"
+      "source": "backend/gateway/src/platform.controller.ts:675"
     },
     {
       "endpoint": "GET /v1/communities/:slug/assets/:key",
       "handler": "resolveAsset",
-      "source": "backend/gateway/src/platform.controller.ts:1068"
+      "source": "backend/gateway/src/platform.controller.ts:1338"
     },
     {
       "endpoint": "GET /v1/assets/:id/messages",
@@ -771,18 +803,6 @@
       "clientMethod": "listCommunityAssets",
       "direction": "response",
       "endpoint": "GET /communities/:slug/assets",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "addAsset",
-      "direction": "request",
-      "endpoint": "POST /communities/:communitySlug/assets",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "addAsset",
-      "direction": "response",
-      "endpoint": "POST /communities/:communitySlug/assets",
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
     },
     {

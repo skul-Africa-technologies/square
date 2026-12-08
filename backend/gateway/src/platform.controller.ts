@@ -13,13 +13,12 @@ import {
   communityMembersSchema,
   communityRoleSchema,
   communitySchema,
-  communityInviteSchema,
   communityInviteListSchema,
   communityInviteCreateResponseSchema,
   communityInvitePreviewSchema,
+  addCommunityAssetRequestSchema,
   createCommunityRequestSchema,
   createCommunityInviteRequestSchema,
-  createCommunityAssetRequestSchema,
   assetSchema,
   transferCommunityOwnershipRequestSchema,
   updateCommunityMemberRequestSchema,
@@ -760,7 +759,7 @@ export class PlatformController {
       [community.rows[0].id],
     );
     return communityInviteListSchema.parse({
-      items: result.rows.map(row => communityInviteSchema.parse({
+      items: result.rows.map(row => ({
         id: row.id,
         maxUses: row.max_uses === null ? null : Number(row.max_uses),
         uses: Number(row.uses),
@@ -1037,7 +1036,7 @@ export class PlatformController {
       [role, slug, userId, request.user?.id],
     );
     if (!result.rowCount) throw new ApiException(404, "not_found", "Member not found or you cannot manage this community");
-    return { ok: true };
+    return apiOkResponseSchema.parse({ ok: true });
   }
 
   @Delete("communities/:slug/members/:userId")
@@ -1077,7 +1076,7 @@ export class PlatformController {
         );
       }
     });
-    return { ok: true };
+    return apiOkResponseSchema.parse({ ok: true });
   }
 
   @Get("communities/:slug/assets")
@@ -1256,18 +1255,16 @@ export class PlatformController {
   @Post("communities/:slug/assets")
   async addAsset(@Param("slug") slug: string, @Req() request: PlatformRequest, @Body() body: unknown) {
     await this.limit(request.user!.id, "asset-create", 20);
-    const catalogRequest = z.object({ catalogKey: z.string().min(1).max(100) }).strict().safeParse(body);
-    const customRequest = catalogRequest.success
-      ? null
-      : createCommunityAssetRequestSchema.safeParse(body);
-    if (!catalogRequest.success && !customRequest?.success) {
-      const issue = customRequest?.error.issues[0];
+    const parsedRequest = addCommunityAssetRequestSchema.safeParse(body);
+    if (!parsedRequest.success) {
+      const issue = parsedRequest.error.issues[0];
       throw new ApiException(400, "validation_failed", issue?.message ?? "Invalid asset", issue?.path.join(".") || null);
     }
-    const entry = catalogRequest.success
-      ? [...DEFAULT_ASSETS, ...ASSET_CATALOG].find(item => item.key === catalogRequest.data.catalogKey)
+    const catalogKey = "catalogKey" in parsedRequest.data ? parsedRequest.data.catalogKey : null;
+    const entry = catalogKey !== null
+      ? [...DEFAULT_ASSETS, ...ASSET_CATALOG].find(item => item.key === catalogKey)
       : undefined;
-    if (catalogRequest.success && !entry) {
+    if (catalogKey !== null && !entry) {
       throw new ApiException(400, "asset_not_in_catalog", "Asset is not in the fixed catalog");
     }
     if (entry?.isDefault) throw new ApiException(409, "asset_protected", "Default assets already exist");
@@ -1283,7 +1280,7 @@ export class PlatformController {
       );
       const communityId = community.rows[0]?.id;
       if (!communityId) throw new ApiException(403, "community_forbidden", "Only owners and admins can add assets");
-      const custom = customRequest?.success ? customRequest.data : null;
+      const custom = "catalogKey" in parsedRequest.data ? null : parsedRequest.data;
       if (custom) {
         const count = await client.query<{ count: string }>(
           "SELECT COUNT(*)::text AS count FROM assets.assets WHERE community_id=$1 AND is_default=false AND deleted_at IS NULL",

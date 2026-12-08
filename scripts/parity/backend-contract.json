@@ -1841,6 +1841,101 @@
       },
       "additionalProperties": false
     },
+    "addCatalogAssetRequestSchema": {
+      "type": "object",
+      "properties": {
+        "catalogKey": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "addCommunityAssetRequestSchema": {
+      "type": "union",
+      "options": [
+        {
+          "type": "object",
+          "properties": {
+            "catalogKey": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "category": {
+              "type": "enum",
+              "values": [
+                "Build",
+                "Community",
+                "Information",
+                "Resources"
+              ]
+            },
+            "kind": {
+              "type": "enum",
+              "values": [
+                "board",
+                "campaigns",
+                "chat",
+                "events",
+                "feed",
+                "list",
+                "rules"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "permissions": {
+              "type": "default",
+              "inner": {
+                "type": "object",
+                "properties": {
+                  "canPin": {
+                    "type": "array",
+                    "items": {
+                      "type": "enum",
+                      "values": [
+                        "admin",
+                        "member",
+                        "owner"
+                      ]
+                    }
+                  },
+                  "canPost": {
+                    "type": "array",
+                    "items": {
+                      "type": "enum",
+                      "values": [
+                        "admin",
+                        "member",
+                        "owner"
+                      ]
+                    }
+                  },
+                  "canRead": {
+                    "type": "array",
+                    "items": {
+                      "type": "enum",
+                      "values": [
+                        "admin",
+                        "member",
+                        "owner"
+                      ]
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
     "updateCommunityAssetRequestSchema": {
       "type": "object",
       "properties": {
@@ -7864,7 +7959,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:76"
+      "source": "backend/gateway/src/platform.controller.ts:75"
     },
     {
       "method": "POST",
@@ -7934,7 +8029,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:82"
+      "source": "backend/gateway/src/platform.controller.ts:81"
     },
     {
       "method": "GET",
@@ -7987,7 +8082,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:207"
+      "source": "backend/gateway/src/platform.controller.ts:206"
     },
     {
       "method": "POST",
@@ -8057,7 +8152,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:225"
+      "source": "backend/gateway/src/platform.controller.ts:224"
     },
     {
       "method": "PATCH",
@@ -8139,7 +8234,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:363"
+      "source": "backend/gateway/src/platform.controller.ts:362"
     },
     {
       "method": "POST",
@@ -8211,7 +8306,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:418"
+      "source": "backend/gateway/src/platform.controller.ts:417"
     },
     {
       "method": "DELETE",
@@ -8265,7 +8360,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:462"
+      "source": "backend/gateway/src/platform.controller.ts:461"
     },
     {
       "method": "GET",
@@ -8321,7 +8416,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:491"
+      "source": "backend/gateway/src/platform.controller.ts:490"
     },
     {
       "method": "POST",
@@ -8364,7 +8459,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:568"
+      "source": "backend/gateway/src/platform.controller.ts:567"
     },
     {
       "method": "DELETE",
@@ -8407,7 +8502,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:610"
+      "source": "backend/gateway/src/platform.controller.ts:609"
     },
     {
       "method": "DELETE",
@@ -8450,7 +8545,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:636"
+      "source": "backend/gateway/src/platform.controller.ts:635"
     },
     {
       "method": "GET",
@@ -8492,7 +8587,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:650"
+      "source": "backend/gateway/src/platform.controller.ts:649"
     },
     {
       "method": "POST",
@@ -8564,7 +8659,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:676"
+      "source": "backend/gateway/src/platform.controller.ts:675"
     },
     {
       "method": "GET",
@@ -8604,22 +8699,9 @@
           "name": "communityInviteListSchema",
           "direction": "response",
           "shared": true,
-          "input": "{\n      items: result.rows.map(row => communityInviteSchema.parse({\n        id: row.id,\n        maxUses: row.max_uses === null ? null : Number(row.max_uses),\n        uses: Number(row.uses),\n        expiresAt: row.expires_at instanceof Date ? row.expires_at.toISOString() : String(row.expires_at),\n        createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),\n      })),\n    }",
+          "input": "{\n      items: result.rows.map(row => ({\n        id: row.id,\n        maxUses: row.max_uses === null ? null : Number(row.max_uses),\n        uses: Number(row.uses),\n        expiresAt: row.expires_at instanceof Date ? row.expires_at.toISOString() : String(row.expires_at),\n        createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),\n      })),\n    }",
           "fields": [
             "items"
-          ]
-        },
-        {
-          "name": "communityInviteSchema",
-          "direction": "response",
-          "shared": true,
-          "input": "{\n        id: row.id,\n        maxUses: row.max_uses === null ? null : Number(row.max_uses),\n        uses: Number(row.uses),\n        expiresAt: row.expires_at instanceof Date ? row.expires_at.toISOString() : String(row.expires_at),\n        createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),\n      }",
-          "fields": [
-            "createdAt",
-            "expiresAt",
-            "id",
-            "maxUses",
-            "uses"
           ]
         }
       ],
@@ -8629,7 +8711,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:739"
+      "source": "backend/gateway/src/platform.controller.ts:738"
     },
     {
       "method": "POST",
@@ -8705,7 +8787,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:773"
+      "source": "backend/gateway/src/platform.controller.ts:772"
     },
     {
       "method": "DELETE",
@@ -8768,7 +8850,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:811"
+      "source": "backend/gateway/src/platform.controller.ts:810"
     },
     {
       "method": "GET",
@@ -8822,7 +8904,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:843"
+      "source": "backend/gateway/src/platform.controller.ts:842"
     },
     {
       "method": "POST",
@@ -8875,7 +8957,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:873"
+      "source": "backend/gateway/src/platform.controller.ts:872"
     },
     {
       "method": "GET",
@@ -8941,7 +9023,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:922"
+      "source": "backend/gateway/src/platform.controller.ts:921"
     },
     {
       "method": "GET",
@@ -9035,7 +9117,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:960"
+      "source": "backend/gateway/src/platform.controller.ts:959"
     },
     {
       "method": "PATCH",
@@ -9100,14 +9182,24 @@
           ]
         }
       ],
-      "responseSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "apiOkResponseSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{ ok: true }",
+          "fields": [
+            "ok"
+          ]
+        }
+      ],
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1018"
+      "source": "backend/gateway/src/platform.controller.ts:1017"
     },
     {
       "method": "DELETE",
@@ -9153,14 +9245,24 @@
         }
       ],
       "requestSchemas": [],
-      "responseSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "apiOkResponseSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{ ok: true }",
+          "fields": [
+            "ok"
+          ]
+        }
+      ],
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1043"
+      "source": "backend/gateway/src/platform.controller.ts:1042"
     },
     {
       "method": "GET",
@@ -9202,7 +9304,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1083"
+      "source": "backend/gateway/src/platform.controller.ts:1082"
     },
     {
       "method": "PUT",
@@ -9264,7 +9366,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1113"
+      "source": "backend/gateway/src/platform.controller.ts:1112"
     },
     {
       "method": "PATCH",
@@ -9352,7 +9454,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1151"
+      "source": "backend/gateway/src/platform.controller.ts:1150"
     },
     {
       "method": "PATCH",
@@ -9441,7 +9543,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1192"
+      "source": "backend/gateway/src/platform.controller.ts:1191"
     },
     {
       "method": "POST",
@@ -9487,16 +9589,11 @@
       ],
       "requestSchemas": [
         {
-          "name": "createCommunityAssetRequestSchema",
+          "name": "addCommunityAssetRequestSchema",
           "direction": "request",
           "shared": true,
           "input": "body",
-          "fields": [
-            "category",
-            "kind",
-            "name",
-            "permissions"
-          ]
+          "fields": []
         }
       ],
       "responseSchemas": [
@@ -9532,7 +9629,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1256"
+      "source": "backend/gateway/src/platform.controller.ts:1255"
     },
     {
       "method": "GET",
@@ -9584,7 +9681,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1341"
+      "source": "backend/gateway/src/platform.controller.ts:1338"
     },
     {
       "method": "DELETE",
@@ -9627,7 +9724,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1363"
+      "source": "backend/gateway/src/platform.controller.ts:1360"
     },
     {
       "method": "GET",
