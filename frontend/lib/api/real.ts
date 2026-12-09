@@ -224,12 +224,12 @@ function retryAfterSeconds(response: Response): number | undefined {
 
 function waitForRefreshLock(channel?: BroadcastChannel): Promise<void> {
   return new Promise((resolve) => {
-    const timer: ReturnType<typeof setTimeout> = setTimeout(finish, 100);
     const finish = () => {
       clearTimeout(timer);
       channel?.removeEventListener('message', finish);
       resolve();
     };
+    const timer: ReturnType<typeof setTimeout> = setTimeout(finish, 100);
     channel?.addEventListener('message', finish, { once: true });
   });
 }
