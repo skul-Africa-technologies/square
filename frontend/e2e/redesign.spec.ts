@@ -16,7 +16,7 @@ test.describe("home hub and strip", () => {
     await expect(page.getByRole("heading", { name: "Discover" })).toBeVisible();
     await expect(page.getByText("Good")).toBeVisible(); // time-aware greeting (morning/afternoon/evening)
     await expect(page.getByText("Top communities to join")).toBeVisible();
-    await expect(page.getByText("People you may know")).toBeVisible();
+    await expect(page.getByText("Connect with other creatives")).toBeVisible();
     await expect(page.getByText("Celebrating today")).toBeVisible();
     await expect(page.getByText("Upcoming events")).toBeVisible();
     await expect(page.getByText("New from your school")).toBeVisible();

@@ -48,7 +48,12 @@ describe("HealthController", () => {
         pendingMigrations: [],
         unknownMigrations: [],
       },
-      dependencies: { postgres: "ready", redis: "ready" },
+      dependencies: {
+        postgres: "ready",
+        redis: "ready",
+        cloudinary: "not_configured",
+        cloudinaryDetail: null,
+      },
     });
   });
 
@@ -72,7 +77,12 @@ describe("HealthController", () => {
         pendingMigrations: [migrations.at(-1)],
         unknownMigrations: [],
       },
-      dependencies: { postgres: "unready", redis: "ready" },
+      dependencies: {
+        postgres: "unready",
+        redis: "ready",
+        cloudinary: "not_configured",
+        cloudinaryDetail: null,
+      },
     });
   });
 
@@ -97,7 +107,12 @@ describe("HealthController", () => {
         pendingMigrations: migrations,
         unknownMigrations: [],
       },
-      dependencies: { postgres: "unready", redis: "ready" },
+      dependencies: {
+        postgres: "unready",
+        redis: "ready",
+        cloudinary: "not_configured",
+        cloudinaryDetail: null,
+      },
     });
   });
 });

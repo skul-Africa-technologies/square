@@ -1,7 +1,15 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 import type { DatabaseService, RedisRateLimiter } from "@square/kernel";
 import { PlatformController } from "../src/platform.controller";
+import { CloudinaryUploadError, MEDIA_STORAGE_MISCONFIGURED, uploadImageBuffer } from "../src/cloudinary";
+
+vi.mock("../src/cloudinary", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/cloudinary")>();
+  return { ...actual, uploadImageBuffer: vi.fn() };
+});
+const uploadMock = vi.mocked(uploadImageBuffer);
+const uploadedUrl = "https://res.cloudinary.com/demo/image/upload/v123/square/communities/community-1/icon.png";
 
 const user = { id: "owner-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 };
 const request = { user } as never;
@@ -43,6 +51,10 @@ function makeController(
 }
 
 describe("PlatformController", () => {
+  beforeEach(() => {
+    uploadMock.mockReset();
+  });
+
   it("returns an empty community list for a new member", async () => {
     const { controller, query } = makeController();
 
@@ -150,14 +162,10 @@ describe("PlatformController", () => {
       .mockResolvedValueOnce({ rows: [{ id: "community-1" }], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [{ icon_version: 2 }], rowCount: 1 });
     let uploadedBuffer: Buffer | undefined;
-    const cloudinaryFetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      const uploaded = (init?.body as FormData).get("file");
-      if (uploaded instanceof Blob) uploadedBuffer = Buffer.from(await uploaded.arrayBuffer());
-      return new Response(JSON.stringify({
-        secure_url: "https://res.cloudinary.com/demo/image/upload/v123/square/communities/community-1/icon.png",
-      }), { status: 200 });
+    uploadMock.mockImplementationOnce(async (_config, buffer) => {
+      uploadedBuffer = buffer;
+      return { secure_url: uploadedUrl } as never;
     });
-    vi.stubGlobal("fetch", cloudinaryFetch);
     const image = await sharp({
       create: {
         width: 1200,
@@ -216,13 +224,10 @@ describe("PlatformController", () => {
     });
     query.mockResolvedValue({ rows: [{ id: "community-1", icon_version: 2 }], rowCount: 1 });
     let uploadedBuffer: Buffer | undefined;
-    vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      const uploaded = (init?.body as FormData).get("file");
-      if (uploaded instanceof Blob) uploadedBuffer = Buffer.from(await uploaded.arrayBuffer());
-      return new Response(JSON.stringify({
-        secure_url: "https://res.cloudinary.com/demo/image/upload/v123/square/communities/community-1/icon.png",
-      }), { status: 200 });
-    }));
+    uploadMock.mockImplementationOnce(async (_config, buffer) => {
+      uploadedBuffer = buffer;
+      return { secure_url: uploadedUrl } as never;
+    });
     const image = await sharp({
       create: {
         width: 600,
@@ -245,6 +250,33 @@ describe("PlatformController", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("maps a Cloudinary 401 to MEDIA_STORAGE_MISCONFIGURED instead of a vague 502", async () => {
+    const { controller, query } = makeController(true, {
+      UPLOADS_ENABLED: true,
+      CLOUDINARY_CLOUD_NAME: "demo",
+      CLOUDINARY_API_KEY: "key",
+      CLOUDINARY_API_SECRET: "secret",
+    });
+    query.mockResolvedValueOnce({ rows: [{ id: "community-1" }], rowCount: 1 });
+    uploadMock.mockImplementationOnce(async () => {
+      throw new CloudinaryUploadError({
+        code: MEDIA_STORAGE_MISCONFIGURED,
+        status: 503,
+        message: "Couldn't upload the photo. Please try again.",
+        detail: "status=401 message=Invalid Signature abcdef. String to sign",
+      });
+    });
+    const image = await sharp({
+      create: { width: 512, height: 512, channels: 3, background: { r: 1, g: 2, b: 3 } },
+    }).png().toBuffer();
+
+    await expect(controller.uploadCommunityImage("club", "icon", image, {
+      headers: { "content-type": "image/png" },
+      user,
+    } as never)).rejects.toMatchObject({ status: 503, code: MEDIA_STORAGE_MISCONFIGURED });
+    expect(query).toHaveBeenCalledOnce();
   });
 
   it("rejects an icon whose shortest side is below 256 pixels", async () => {

@@ -5,6 +5,22 @@ const optionalNonEmpty = z.preprocess(
   z.string().optional()
 );
 
+// Cloudinary settings often arrive with stray whitespace or surrounding quotes.
+const secretFromEnv = z.preprocess(
+  (value) => {
+    if (typeof value !== 'string') return value;
+    let next = value.trim();
+    if (
+      next.length >= 2 &&
+      ((next.startsWith('"') && next.endsWith('"')) || (next.startsWith("'") && next.endsWith("'")))
+    ) {
+      next = next.slice(1, -1).trim();
+    }
+    return next === '' ? undefined : next;
+  },
+  z.string().optional()
+);
+
 const boolFromEnv = (fallback: boolean) =>
   z.preprocess((value) => {
     if (value === undefined || value === '') return fallback;
@@ -147,9 +163,9 @@ const backendConfigSchema = z
     ASSET_BASE_URL: optionalNonEmpty,
     AUTH_TEST_MODE: boolFromEnv(false),
     DEV_EXPOSE_AUTH_CODE: boolFromEnv(false),
-    CLOUDINARY_CLOUD_NAME: optionalNonEmpty,
-    CLOUDINARY_API_KEY: optionalNonEmpty,
-    CLOUDINARY_API_SECRET: optionalNonEmpty,
+    CLOUDINARY_CLOUD_NAME: secretFromEnv,
+    CLOUDINARY_API_KEY: secretFromEnv,
+    CLOUDINARY_API_SECRET: secretFromEnv,
     CLOUDINARY_UPLOAD_FOLDER: z.string().trim().min(1).default('square'),
     SIGNUP_ENABLED: boolFromEnv(true),
     DM_ENABLED: boolFromEnv(true),

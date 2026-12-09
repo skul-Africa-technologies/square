@@ -10,6 +10,7 @@ import { DatabaseService, RedisService } from "@square/kernel";
 import { Public } from "@square/kernel";
 import { BACKEND_CONFIG } from "./tokens";
 import { compareMigrations } from "./migration-status";
+import { checkCloudinaryHealth } from "./cloudinary";
 
 @Controller()
 @ApiTags("health")
@@ -39,12 +40,16 @@ export class HealthController {
     const expectedMigrations = (await readdir(migrationsPath))
       .filter((name) => name.endsWith(".sql"))
       .sort();
-    const [postgres, redis] = await Promise.allSettled([
+    const [postgres, redis, cloudinary] = await Promise.allSettled([
       this.database.pool.query<{ name: string }>(
         "SELECT name FROM kernel.schema_migrations ORDER BY name",
       ),
       this.redis.probe(),
+      checkCloudinaryHealth(this.config),
     ]);
+    const cloudinaryHealth = cloudinary.status === "fulfilled"
+      ? cloudinary.value
+      : { status: "unavailable" as const, detail: "cloudinary check failed" };
 
     const appliedMigrations = postgres.status === "fulfilled"
       ? postgres.value.rows.map((row) => row.name)
@@ -65,6 +70,9 @@ export class HealthController {
       dependencies: {
         postgres: postgres.status === "fulfilled" && migrationStatus.current ? "ready" : "unready",
         redis: redisReady ? "ready" : "unready",
+        // Non-fatal: media storage does not change the readiness status.
+        cloudinary: cloudinaryHealth.status,
+        cloudinaryDetail: cloudinaryHealth.detail ?? null,
       },
     });
   }

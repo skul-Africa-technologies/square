@@ -240,7 +240,7 @@ export function HomeHub() {
                 )}
               </section>
 
-              {/* People you may know (full width) */}
+              {/* Connect with other creatives (full width) */}
               {visiblePeople.length > 0 && (
                 <section
                   aria-labelledby="h-people"
@@ -248,7 +248,7 @@ export function HomeHub() {
                 >
                   <div style={{ padding: "14px 16px 10px", borderBottom: "1px solid var(--border)" }}>
                     <h2 id="h-people" style={{ margin: 0, fontFamily: "var(--font-space-grotesk)", fontSize: 16, fontWeight: 600 }}>
-                      People you may know
+                      Connect with other creatives
                     </h2>
                   </div>
                   <ProfileTileRow>
@@ -614,7 +614,7 @@ function TwoColZone({ people, birthdays, extraBirthdays, events, onDismiss }: {
         }}>
           <div style={{ padding: "14px 16px 10px", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 8 }}>
             <h2 id="h-people" style={{ flex: 1, fontFamily: "var(--font-space-grotesk)", fontSize: 15, fontWeight: 600, margin: 0 }}>
-              People you may know
+              Connect with other creatives
             </h2>
           </div>
           <ProfileTileRow style={{ flex: 1 }}>

@@ -38,6 +38,7 @@
     "parity": "pnpm run parity:contracts && pnpm run parity:integration",
     "build:frontend": "pnpm run logos:build && pnpm --filter @square/shared typecheck && pnpm --filter @square/frontend build:prod",
     "start:frontend": "pnpm --filter @square/frontend start:prod",
+    "media:check": "pnpm --filter @square/gateway media:check",
     "db:migrate": "pnpm --filter @square/gateway migrate",
     "db:status": "pnpm --filter @square/gateway status",
     "build:backend": "turbo run build --filter=@square/gateway...",

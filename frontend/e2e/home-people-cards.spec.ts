@@ -20,7 +20,7 @@ async function openHome(page: Page, viewport: (typeof viewports)[number]) {
   const session = await page.request.post("/api/session", { data: { userId: "u1" } });
   expect(session.ok()).toBeTruthy();
   await page.goto("/home");
-  await expect(page.getByRole("heading", { name: "People you may know" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Connect with other creatives" })).toBeVisible();
   await expect(page.locator(".profile-tile").first()).toBeVisible();
 }
 
@@ -32,7 +32,7 @@ test("Home uses compact rank-colored profile tiles with aligned gutters and acce
     const mobile = viewport.width < 768;
     const people = page.locator(`section[aria-labelledby="${mobile ? "mob-people" : "h-people"}"]`);
     const tiles = people.locator(".profile-tile");
-    const heading = people.getByRole("heading", { name: "People you may know" });
+    const heading = people.getByRole("heading", { name: "Connect with other creatives" });
     const sectionSelector = `section[aria-labelledby="${mobile ? "mob-people" : "h-people"}"]`;
     const gutter = await page.evaluate(
       ({ headingSelector, sectionSelector, width }) => {

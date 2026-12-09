@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { Body, Controller, Delete, Get, HttpCode, Inject, Optional, Param, Patch, Post, Put, Query, Req } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
@@ -34,6 +34,12 @@ import { avatarReferenceForId } from "./avatar-media";
 import { PresenceService } from "./presence.service";
 import { BACKEND_CONFIG } from "./tokens";
 import { assertRecentAuthentication } from "./session-freshness";
+import {
+  MEDIA_STORAGE_MISCONFIGURED,
+  describeCloudinaryError,
+  hasCloudinaryCredentials,
+  uploadImageBuffer,
+} from "./cloudinary";
 
 type PlatformRequest = FastifyRequest & { user?: AuthenticatedUser };
 
@@ -256,8 +262,8 @@ export class PlatformController {
       throw new ApiException(400, "validation_failed", "Image content does not match its file type", "file");
     }
     if (!this.config.UPLOADS_ENABLED) throw new ApiException(403, "uploads_disabled", "Uploads are unavailable");
-    if (!this.config.CLOUDINARY_CLOUD_NAME || !this.config.CLOUDINARY_API_KEY || !this.config.CLOUDINARY_API_SECRET) {
-      throw new ApiException(503, "service_unavailable", "Community image storage is not configured");
+    if (!hasCloudinaryCredentials(this.config)) {
+      throw new ApiException(503, MEDIA_STORAGE_MISCONFIGURED, "Couldn't upload the photo. Please try again.");
     }
     const community = await this.database.pool.query<{ id: string; role: string }>(
       `SELECT community.id FROM communities.communities community
@@ -292,12 +298,7 @@ export class PlatformController {
     }
 
     const folder = `square/communities/${communityRow.id}`;
-    const timestamp = Math.floor(Date.now() / 1000);
     const publicId = kind;
-    const signature = createHmac("sha256", this.config.CLOUDINARY_API_SECRET)
-      .update(`folder=${folder}&overwrite=true&public_id=${publicId}&timestamp=${timestamp}`)
-      .digest("hex");
-    const form = new FormData();
     let uploadBuffer = image;
     if (kind === "icon") {
       try {
@@ -319,40 +320,21 @@ export class PlatformController {
         throw new ApiException(400, "validation_failed", "The community icon could not be processed", "file");
       }
     }
-    const uploadContentType = kind === "icon" ? "image/webp" : contentType;
-    form.set("file", new Blob([new Uint8Array(uploadBuffer)], { type: uploadContentType }), `${kind}.${kind === "icon" ? "webp" : contentType === "image/jpeg" ? "jpg" : contentType.slice(6)}`);
-    form.set("api_key", this.config.CLOUDINARY_API_KEY);
-    form.set("folder", folder);
-    form.set("overwrite", "true");
-    form.set("public_id", publicId);
-    form.set("timestamp", String(timestamp));
-    form.set("signature", signature);
-    let response: Response;
+    let cloudResult: Awaited<ReturnType<typeof uploadImageBuffer>>;
     try {
-      response = await fetch(`https://api.cloudinary.com/v1_1/${this.config.CLOUDINARY_CLOUD_NAME}/image/upload`, {
-        method: "POST",
-        body: form,
-        signal: AbortSignal.timeout(45_000),
+      // The official Cloudinary SDK signs the upload; do not sign by hand.
+      cloudResult = await uploadImageBuffer(this.config, uploadBuffer, {
+        folder,
+        public_id: publicId,
+        overwrite: true,
+        timeout: 45_000,
       });
     } catch (error) {
-      console.error(`community-media upload: cloudinary request failed: ${error instanceof Error ? (error.name + ": " + error.message) : "unknown error"}`);
-      throw new ApiException(502, "media_upload_failed", "Community image upload failed");
+      const failure = describeCloudinaryError(error);
+      console.error(`community-media upload: cloudinary ${failure.code} ${failure.detail}`);
+      throw new ApiException(failure.status, failure.code, failure.message);
     }
-    if (!response.ok) {
-      const detail = await response.text().catch(() => "");
-      console.error(`community-media upload: cloudinary status=${response.status} body=${detail.slice(0, 400)}`);
-      throw new ApiException(502, "media_upload_failed", "Community image upload failed");
-    }
-    let cloudResult: unknown;
-    try {
-      cloudResult = await response.json();
-    } catch {
-      throw new ApiException(502, "media_upload_failed", "Community image storage returned an invalid response");
-    }
-    if (
-      typeof cloudResult !== "object" || cloudResult === null ||
-      !("secure_url" in cloudResult) || typeof cloudResult.secure_url !== "string"
-    ) {
+    if (typeof cloudResult.secure_url !== "string" || cloudResult.secure_url.length === 0) {
       throw new ApiException(502, "media_upload_failed", "Community image storage returned an invalid response");
     }
     const cloudUrl = cloudResult.secure_url;

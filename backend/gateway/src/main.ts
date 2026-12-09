@@ -14,6 +14,7 @@ import { ApiException, ApiExceptionFilter, parseBackendConfig, validateJwtKeyPai
 import { collectDefaultMetrics, Counter, Histogram, register as metricsRegistry } from "prom-client";
 import { DocsAccessLimiter } from "./docs-access";
 import { createOpenApiDocument } from "./openapi";
+import { logCloudinaryBootCheck } from "./cloudinary";
 
 function compareClientVersions(left: string, right: string): number {
   const parse = (version: string) => {
@@ -233,6 +234,8 @@ async function bootstrap(): Promise<void> {
 
   await app.listen(config.PORT, "0.0.0.0");
   fastify.log.info({ port: config.PORT, services: config.SERVICES }, "Square backend gateway listening");
+  // Boot-time media storage self-check. Never fatal.
+  await logCloudinaryBootCheck(config);
 }
 
 bootstrap().catch((error: unknown) => {

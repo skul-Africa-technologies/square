@@ -311,7 +311,7 @@ function MobileDiscoverView({
 
       {people.length > 0 && (
         <section aria-labelledby="mob-people">
-          <h2 id="mob-people" className="font-heading text-sm font-semibold mb-3">People you may know</h2>
+          <h2 id="mob-people" className="font-heading text-sm font-semibold mb-3">Connect with other creatives</h2>
           <MobilePeopleCardRow people={people} currentUserId={user?.id} />
         </section>
       )}
