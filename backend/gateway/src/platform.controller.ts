@@ -332,12 +332,17 @@ export class PlatformController {
       response = await fetch(`https://api.cloudinary.com/v1_1/${this.config.CLOUDINARY_CLOUD_NAME}/image/upload`, {
         method: "POST",
         body: form,
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(45_000),
       });
-    } catch {
+    } catch (error) {
+      console.error(`community-media upload: cloudinary request failed: ${error instanceof Error ? (error.name + ": " + error.message) : "unknown error"}`);
       throw new ApiException(502, "media_upload_failed", "Community image upload failed");
     }
-    if (!response.ok) throw new ApiException(502, "media_upload_failed", "Community image upload failed");
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      console.error(`community-media upload: cloudinary status=${response.status} body=${detail.slice(0, 400)}`);
+      throw new ApiException(502, "media_upload_failed", "Community image upload failed");
+    }
     let cloudResult: unknown;
     try {
       cloudResult = await response.json();

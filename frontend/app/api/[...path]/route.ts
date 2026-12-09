@@ -33,12 +33,15 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     request.nextUrl.pathname.endsWith("/messages") &&
     request.method === "POST";
   const isReactionStreamRoute = request.nextUrl.pathname === "/api/reactions/stream";
+  const isCommunityMediaRoute =
+    request.method === "POST" &&
+    /^\/api\/communities\/[^/]+\/media\/(icon|banner)$/.test(request.nextUrl.pathname);
   const log = (
     level: "debug" | "warn" | "error",
     reason: string,
     detail?: string,
   ) => {
-    if (isGoogleAuthRoute || isDmSendRoute || isReactionStreamRoute) {
+    if (isGoogleAuthRoute || isDmSendRoute || isReactionStreamRoute || isCommunityMediaRoute) {
       proxyLog(level, reason, requestId, detail);
     }
   };
@@ -64,7 +67,7 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     );
   }
 
-  if (isGoogleAuthRoute || isDmSendRoute || isReactionStreamRoute) {
+  if (isGoogleAuthRoute || isDmSendRoute || isReactionStreamRoute || isCommunityMediaRoute) {
     log("debug", "upstream_request", `method=${request.method}`);
   }
 
@@ -84,17 +87,30 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     : undefined;
   let upstream: Response;
   const isReactionEventStream = path.join("/") === "reactions/stream";
+  const sendUpstream = () => fetch(url, {
+    method,
+    headers: gatewayRequestHeaders(request, trustedOrigin, requestId),
+    body,
+    cache: "no-store",
+    redirect: "manual",
+    signal: isReactionEventStream
+      ? request.signal
+      : AbortSignal.any([request.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
+  });
+  const isJsonResponse = (response: Response) =>
+    (response.headers.get("content-type") ?? "").toLowerCase().includes("json");
   try {
-    upstream = await fetch(url, {
-      method,
-      headers: gatewayRequestHeaders(request, trustedOrigin, requestId),
-      body,
-      cache: "no-store",
-      redirect: "manual",
-      signal: isReactionEventStream
-        ? request.signal
-        : AbortSignal.any([request.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
-    });
+    upstream = await sendUpstream();
+    if (
+      isCommunityMediaRoute &&
+      (upstream.status === 502 || upstream.status === 503) &&
+      !isJsonResponse(upstream)
+    ) {
+      log("warn", "upstream_retry", `status=${upstream.status}`);
+      if (upstream.body) await upstream.body.cancel().catch(() => {});
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      upstream = await sendUpstream();
+    }
   } catch (error) {
     const reason = error instanceof DOMException && error.name === "TimeoutError"
       ? "gateway_timeout"
@@ -105,6 +121,17 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     return Response.json(
       { error: { code: reason, message: "API server is unavailable" } },
       { status: reason === "gateway_timeout" ? 504 : 502, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  if (isCommunityMediaRoute && upstream.status >= 500 && !isJsonResponse(upstream)) {
+    log("error", "upstream_unavailable", `status=${upstream.status}`);
+    if (upstream.body) await upstream.body.cancel().catch(() => {});
+    return Response.json(
+      {
+        error: { code: "gateway_unavailable", message: "API server is unavailable", field: null, requestId },
+      },
+      { status: 502, headers: { "Cache-Control": "no-store" } },
     );
   }
 
@@ -121,7 +148,7 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
       "upstream_error_response",
       `method=${method} status=${upstream.status}${responseRequestId ? ` gatewayRequestId=${responseRequestId}` : ""}`,
     );
-  } else if (isGoogleAuthRoute || isDmSendRoute || isReactionStreamRoute) {
+  } else if (isGoogleAuthRoute || isDmSendRoute || isReactionStreamRoute || isCommunityMediaRoute) {
     log(
       "debug",
       upstream.status >= 300 && upstream.status < 400 ? "upstream_redirect" : "upstream_response",
