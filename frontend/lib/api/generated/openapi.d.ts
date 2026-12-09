@@ -356,6 +356,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/google/reauth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start Google Reauthentication
+         * @description Requires an authenticated cookie session.
+         */
+        get: operations["Identity_startGoogleReauthentication"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/google/start": {
         parameters: {
             query?: never;
@@ -410,6 +430,26 @@ export interface paths {
          * @description Requires an authenticated cookie session.
          */
         post: operations["Identity_logoutAll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/logout-others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Logout Other Sessions
+         * @description Requires an authenticated cookie session.
+         */
+        post: operations["Identity_logoutOtherSessions"];
         delete?: never;
         options?: never;
         head?: never;
@@ -607,7 +647,7 @@ export interface paths {
         put?: never;
         /**
          * Upload Community Image
-         * @description Requires an authenticated cookie session.
+         * @description Requires an authenticated cookie session. Icon uploads accept PNG, JPG, or WebP up to 5 MB, require at least 256 pixels on the shortest side, reject images over 40 megapixels, and are downscaled, center-cropped to a square, and re-encoded as WebP. Banner uploads remain limited to 4 MB.
          */
         post: operations["Platform_uploadCommunityImage"];
         delete?: never;
@@ -2870,6 +2910,22 @@ export interface components {
             ok: true;
             scheduledFor: string;
         };
+        discoverBirthdayPersonSchema: {
+            avatar?: {
+                id: string;
+                /** Format: uri */
+                url?: string;
+            };
+            displayName?: string;
+            id: string;
+            isCurrentUser?: boolean;
+            /** @default nobis */
+            rank: string;
+            username: string;
+            verifiedStudent?: boolean;
+        } & {
+            [key: string]: unknown;
+        };
         discoverPersonSchema: {
             avatar?: {
                 id: string;
@@ -2882,13 +2938,15 @@ export interface components {
             id: string;
             /** @default [] */
             interests: string[];
-            rank?: string;
+            /** @default nobis */
+            rank: string;
             schoolName?: string;
             /** @default 0 */
             sharedCommunities: number;
             /** @default [] */
             sharedInterests: string[];
             username: string;
+            verifiedStudent?: boolean;
         } & {
             [key: string]: unknown;
         };
@@ -2908,13 +2966,36 @@ export interface components {
                     id: string;
                     /** @default [] */
                     interests: string[];
-                    rank?: string;
+                    /** @default nobis */
+                    rank: string;
                     schoolName?: string;
                     /** @default 0 */
                     sharedCommunities: number;
                     /** @default [] */
                     sharedInterests: string[];
                     username: string;
+                    verifiedStudent?: boolean;
+                } & {
+                    [key: string]: unknown;
+                })[];
+            } & {
+                [key: string]: unknown;
+            }) | ({
+                /** @constant */
+                id: "birthdays";
+                items: ({
+                    avatar?: {
+                        id: string;
+                        /** Format: uri */
+                        url?: string;
+                    };
+                    displayName?: string;
+                    id: string;
+                    isCurrentUser?: boolean;
+                    /** @default nobis */
+                    rank: string;
+                    username: string;
+                    verifiedStudent?: boolean;
                 } & {
                     [key: string]: unknown;
                 })[];
@@ -3183,9 +3264,11 @@ export interface components {
                 };
                 displayName?: string;
                 id: string;
+                /** @default nobis */
                 rank: string;
                 schoolName?: string;
                 username: string;
+                verifiedStudent?: boolean;
             }[];
             nextCursor: string | null;
         };
@@ -3197,9 +3280,11 @@ export interface components {
             };
             displayName?: string;
             id: string;
+            /** @default nobis */
             rank: string;
             schoolName?: string;
             username: string;
+            verifiedStudent?: boolean;
         };
         newSchoolQuerySchema: {
             cursor?: string;
@@ -3379,6 +3464,7 @@ export interface components {
                 rank: string;
                 schoolName?: string;
                 username: string;
+                verifiedStudent?: boolean;
             } | {
                 blurb?: string;
                 category?: string;
@@ -3415,6 +3501,7 @@ export interface components {
             rank: string;
             schoolName?: string;
             username: string;
+            verifiedStudent?: boolean;
         } | {
             blurb?: string;
             category?: string;
@@ -3441,6 +3528,7 @@ export interface components {
                 rank: string;
                 schoolName?: string;
                 username: string;
+                verifiedStudent?: boolean;
             } | {
                 blurb?: string;
                 category?: string;
@@ -3466,6 +3554,7 @@ export interface components {
                 rank: string;
                 schoolName?: string;
                 username: string;
+                verifiedStudent?: boolean;
             } | {
                 blurb?: string;
                 category?: string;
@@ -4471,6 +4560,35 @@ export interface operations {
             };
         };
     };
+    Identity_startGoogleReauthentication: {
+        parameters: {
+            query?: {
+                returnTo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
     Identity_startGoogle: {
         parameters: {
             query?: {
@@ -4539,6 +4657,36 @@ export interface operations {
         };
     };
     Identity_logoutAll: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Double-submit CSRF token for writes using the session cookie. */
+                "X-Square-CSRF"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
+    Identity_logoutOtherSessions: {
         parameters: {
             query?: never;
             header?: {
@@ -4886,6 +5034,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description For kind=icon, the maximum file size is 5 MB; for kind=banner, it is 4 MB. */
         requestBody: {
             content: {
                 "image/jpeg": string;

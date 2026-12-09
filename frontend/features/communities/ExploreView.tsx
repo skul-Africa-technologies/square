@@ -150,7 +150,7 @@ function ExploreInner() {
       </section>
 
       {toast && (
-        <div role="status" className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border border-lime/40 bg-surface px-4 py-2 text-sm text-text shadow-xl">
+        <div role="status" className="fixed bottom-6 left-1/2 z-toast -translate-x-1/2 rounded-full border border-lime/40 bg-surface px-4 py-2 text-sm text-text shadow-xl">
           {toast}
         </div>
       )}

@@ -13,7 +13,7 @@ export function MobileUserBar({ includeInstall = false }: { includeInstall?: boo
   return (
     <div
       data-testid="mobile-user-bar"
-      className="mobile-user-bar relative z-40 flex-shrink-0 px-4 pt-2"
+      className="mobile-user-bar relative z-user flex-shrink-0 px-4 pt-2"
       style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 12px)" }}
     >
       <div className="flex items-center gap-2 rounded-full border bg-bg/95 p-1.5 pl-2 shadow-lg backdrop-blur">

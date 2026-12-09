@@ -33,9 +33,11 @@ import { PublicRankCacheService } from "./public-rank-cache.service";
 import { avatarReferenceForId } from "./avatar-media";
 import { PresenceService } from "./presence.service";
 import { BACKEND_CONFIG } from "./tokens";
+import { assertRecentAuthentication } from "./session-freshness";
 
 type PlatformRequest = FastifyRequest & { user?: AuthenticatedUser };
 
+const MAX_COMMUNITY_ICON_PIXELS = 40_000_000;
 const joinRequestDecisionSchema = z.object({ approve: z.boolean() }).strict();
 const assetOrderSchema = z.object({ assetIds: z.array(z.string().min(1).max(128)).min(1).max(100) }).strict();
 const exploreQuerySchema = z.object({
@@ -233,7 +235,7 @@ export class PlatformController {
       throw new ApiException(400, "validation_failed", "Image kind must be icon or banner", "kind");
     }
     await this.limit(request.user!.id, "community-media", 10);
-    const maxBytes = kind === "icon" ? 2 * 1024 * 1024 : 4 * 1024 * 1024;
+    const maxBytes = kind === "icon" ? 5 * 1024 * 1024 : 4 * 1024 * 1024;
     const image = body;
     if (!Buffer.isBuffer(image) || image.length === 0 || image.length > maxBytes) {
       throw new ApiException(400, "validation_failed", `Community ${kind} must be a non-empty image no larger than ${maxBytes / 1024 / 1024} MB`, "file");
@@ -268,7 +270,7 @@ export class PlatformController {
     if (!communityRow) throw new ApiException(404, "not_found", "Community not found or you cannot edit it");
     if (kind === "icon") {
       await this.limitWindow(`${communityRow.id}:${request.user!.id}`, "community-icon", 5, 60 * 60_000);
-      const metadata = await sharp(image, { animated: true, limitInputPixels: 2048 * 2048 })
+      const metadata = await sharp(image, { animated: true, limitInputPixels: 1_000_000_000 })
         .metadata()
         .catch(() => {
           throw new ApiException(400, "validation_failed", "The community icon is not a readable image", "file");
@@ -278,11 +280,14 @@ export class PlatformController {
         throw new ApiException(400, "validation_failed", "Use a non-animated PNG, JPG, or WebP image", "file");
       }
       const { width, height } = metadata;
-      if (!width || !height || width < 256 || height < 256 || width > 2048 || height > 2048) {
-        throw new ApiException(400, "validation_failed", "Community icons must be between 256 x 256 and 2048 x 2048 pixels", "file");
+      if (!width || !height) {
+        throw new ApiException(400, "validation_failed", "The community icon is not a readable image", "file");
       }
-      if (Math.abs(width - height) / Math.max(width, height) > 0.01) {
-        throw new ApiException(400, "validation_failed", `Community icons must be square; received ${width} x ${height}`, "file");
+      if (width * height > MAX_COMMUNITY_ICON_PIXELS) {
+        throw new ApiException(400, "validation_failed", "Image is too large to process (maximum 40 megapixels)", "file");
+      }
+      if (Math.min(width, height) < 256) {
+        throw new ApiException(400, "validation_failed", `Community icons must be at least 256 pixels on the shortest side; received ${width} x ${height}`, "file");
       }
     }
 
@@ -293,12 +298,27 @@ export class PlatformController {
       .update(`folder=${folder}&overwrite=true&public_id=${publicId}&timestamp=${timestamp}`)
       .digest("hex");
     const form = new FormData();
-    const uploadBuffer = kind === "icon"
-      ? await sharp(image, { animated: false })
-        .resize(512, 512, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
-        .webp({ quality: 90 })
-        .toBuffer()
-      : image;
+    let uploadBuffer = image;
+    if (kind === "icon") {
+      try {
+        const resized = await sharp(image, {
+          animated: false,
+          limitInputPixels: MAX_COMMUNITY_ICON_PIXELS,
+        })
+          .rotate()
+          .resize(1024, 1024, { fit: "inside", withoutEnlargement: true })
+          .toBuffer({ resolveWithObject: true });
+        const side = Math.min(resized.info.width, resized.info.height);
+        const left = Math.floor((resized.info.width - side) / 2);
+        const top = Math.floor((resized.info.height - side) / 2);
+        uploadBuffer = await sharp(resized.data)
+          .extract({ left, top, width: side, height: side })
+          .webp({ quality: 90 })
+          .toBuffer();
+      } catch {
+        throw new ApiException(400, "validation_failed", "The community icon could not be processed", "file");
+      }
+    }
     const uploadContentType = kind === "icon" ? "image/webp" : contentType;
     form.set("file", new Blob([new Uint8Array(uploadBuffer)], { type: uploadContentType }), `${kind}.${kind === "icon" ? "webp" : contentType === "image/jpeg" ? "jpg" : contentType.slice(6)}`);
     form.set("api_key", this.config.CLOUDINARY_API_KEY);
@@ -332,13 +352,13 @@ export class PlatformController {
     const cloudUrl = cloudResult.secure_url;
     const optimize = (width: number, height?: number) => cloudUrl.replace(
       "/upload/",
-      `/upload/${height ? `c_fill,g_auto,w_${width},h_${height}` : `c_limit,w_${width}`},f_webp,q_auto/`,
+      `/upload/${height ? `c_fill,g_center,w_${width},h_${height}` : `c_limit,w_${width}`},f_webp,q_auto/`,
     );
     if (!cloudUrl.includes("/upload/")) {
       throw new ApiException(502, "media_upload_failed", "Community image storage returned an invalid URL");
     }
     if (kind === "icon") {
-      const iconUrl = optimize(256, 256);
+      const iconUrl = optimize(512, 512);
       const iconThumbUrl = optimize(64, 64);
       const updated = await this.database.pool.query<{ icon_version: number }>(
         "UPDATE communities.communities SET icon_url=$1,icon_thumb_url=$2,icon_version=icon_version+1 WHERE id=$3 RETURNING icon_version",
@@ -460,6 +480,7 @@ export class PlatformController {
 
   @Delete("communities/:slug")
   async deleteCommunity(@Param("slug") slug: string, @Req() request: PlatformRequest) {
+    await assertRecentAuthentication(this.database, request.user);
     await this.database.transaction(async client => {
       const community = await client.query<{ id: string }>(
         `UPDATE communities.communities community

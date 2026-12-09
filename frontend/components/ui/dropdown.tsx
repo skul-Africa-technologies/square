@@ -16,6 +16,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Check, ChevronDown, Search } from "lucide-react";
 import clsx from "clsx";
+import { OverlayPortal } from "@/components/ui/OverlayPortal";
 
 const FADE_MS = 150;
 const VIEWPORT_GUTTER = 8;
@@ -274,7 +275,7 @@ export function Menu({
       const next = selected >= 0 ? selected : 0;
       setItemNodes(itemsNow);
       setActiveIndex(next);
-      itemsNow[next]?.focus();
+      itemsNow[next]?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
   }, [focusOnOpen, open, rendered]);
@@ -395,13 +396,13 @@ export function Menu({
           aria-orientation="vertical"
           onKeyDown={onPanelKeyDown}
           className={clsx(
-            "fixed z-[110] max-h-[60vh] overflow-y-auto rounded-xl border p-1 shadow-xl outline-none",
+            "fixed z-dropdown max-h-[60vh] overflow-y-auto rounded-xl border p-1 shadow-xl outline-none",
             surfaceClassName,
           )}
           style={{
             top: position?.top ?? 0,
             left: position?.left ?? 0,
-            zIndex: 110,
+            zIndex: "var(--z-dropdown)",
             minWidth: position?.minWidth ?? minWidth,
             maxWidth: "calc(100vw - 16px)",
             maxHeight: "60vh",
@@ -548,7 +549,7 @@ export function Select({
 
   useEffect(() => {
     if (open && searchable && !sheet) {
-      const frame = requestAnimationFrame(() => searchRef.current?.focus());
+      const frame = requestAnimationFrame(() => searchRef.current?.focus({ preventScroll: true }));
       return () => cancelAnimationFrame(frame);
     }
   }, [open, searchable, sheet]);
@@ -558,10 +559,10 @@ export function Select({
       setSheetRendered(true);
       const frame = requestAnimationFrame(() => {
         setSheetVisible(true);
-        if (searchable) searchRef.current?.focus();
+        if (searchable) searchRef.current?.focus({ preventScroll: true });
         const selectedOption = listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
         selectedOption?.scrollIntoView({ block: "nearest" });
-        if (!searchable) selectedOption?.focus();
+        if (!searchable) selectedOption?.focus({ preventScroll: true });
       });
       return () => cancelAnimationFrame(frame);
     }
@@ -584,14 +585,9 @@ export function Select({
       if (triggerRef.current?.contains(target) || listRef.current?.contains(target)) return;
       close(false);
     };
-    const onScroll = (event: Event) => {
-      if (!listRef.current?.contains(event.target as Node)) close(false);
-    };
     document.addEventListener("pointerdown", onPointerDown, true);
-    window.addEventListener("scroll", onScroll, true);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown, true);
-      window.removeEventListener("scroll", onScroll, true);
     };
   }, [close, open, sheet]);
 
@@ -711,7 +707,7 @@ export function Select({
   const optionsContent = (
     <>
       {searchable && (
-        <div className="sticky top-0 z-10 bg-[#101410] p-1">
+        <div className="sticky top-0 z-sticky bg-[#101410] p-1">
           <label className="flex h-10 items-center gap-2 rounded-lg border border-[#222c27] bg-[#0B0D0B] px-3 focus-within:border-[#38c0ff]">
             <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
             <input
@@ -797,20 +793,21 @@ export function Select({
             {optionsContent}
           </div>
         </Menu>
-      {sheetRendered && typeof document !== "undefined" && createPortal(
-        <div
-          className="fixed inset-0 z-[120] flex items-end justify-center bg-black/55"
-          onPointerDown={(event) => { if (event.target === event.currentTarget) close(); }}
-          style={{ opacity: sheetVisible ? 1 : 0, pointerEvents: sheetVisible ? "auto" : "none", transition: `opacity ${FADE_MS}ms ease-out` }}
-        >
+      {sheetRendered && (
+        <OverlayPortal>
           <div
-            ref={sheetRef}
-            id={`${listId}-sheet`}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={`${listId}-title`}
-            className="w-full max-h-[60vh] overflow-hidden rounded-t-[var(--sheet-radius)] border border-[#222c27] bg-[#101410] pb-[env(safe-area-inset-bottom)] text-[#F5F7F2]"
+            className="flex min-h-0 flex-1 items-end justify-center bg-black/55"
+            onPointerDown={(event) => { if (event.target === event.currentTarget) close(); }}
+            style={{ opacity: sheetVisible ? 1 : 0, pointerEvents: sheetVisible ? "auto" : "none", transition: `opacity ${FADE_MS}ms ease-out` }}
           >
+            <div
+              ref={sheetRef}
+              id={`${listId}-sheet`}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={`${listId}-title`}
+              className="max-h-[60%] w-full overflow-hidden rounded-t-[var(--sheet-radius)] border border-[#222c27] bg-[#101410] pb-[env(safe-area-inset-bottom)] text-[#F5F7F2]"
+            >
             <div className="flex flex-col items-center px-4 pb-2 pt-3">
               <span
                 className="mb-3 h-1 w-10 rounded-full bg-[#303A2D]"
@@ -834,9 +831,9 @@ export function Select({
             >
               {optionsContent}
             </div>
+            </div>
           </div>
-        </div>,
-        document.body,
+        </OverlayPortal>
       )}
       {error && typeof error === "string" && <span className="sr-only" role="alert">{error}</span>}
     </>

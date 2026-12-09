@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import clsx from "clsx";
 import { usePathname } from "next/navigation";
 import { REACTION_CATEGORIES, QUICK_REACTIONS } from "@square/shared";
+import { OverlayPortal } from "@/components/ui/OverlayPortal";
 
 type EmojiRecord = { emoji: string; name: string; skin_tone_support?: boolean };
 type EmojiGroup = { name: string; emojis: EmojiRecord[] };
@@ -225,7 +226,7 @@ export function ReactionPicker({
     <>
       {mobile && (
         <div
-          className="fixed inset-0 z-[90] bg-black/50"
+          className="fixed inset-0 z-overlay bg-black/50"
           aria-hidden="true"
           onClick={close}
         />
@@ -237,7 +238,7 @@ export function ReactionPicker({
         aria-label="Choose a reaction"
         data-testid="reaction-picker"
         className={clsx(
-          "fixed z-[100] flex flex-col overflow-hidden border border-border bg-bg-2 shadow-2xl",
+          "fixed z-modal flex flex-col overflow-hidden border border-border bg-bg-2 shadow-2xl",
           mobile ? "inset-x-0 bottom-0 h-[60vh] rounded-t-[var(--sheet-radius)]" : "h-[380px] w-[320px] rounded-xl",
         )}
         style={mobile ? { paddingBottom: "env(safe-area-inset-bottom)" } : position}
@@ -323,5 +324,7 @@ export function ReactionPicker({
     </>
   );
 
-  return createPortal(dialog, document.body);
+  return mobile
+    ? <OverlayPortal>{dialog}</OverlayPortal>
+    : createPortal(dialog, document.body);
 }

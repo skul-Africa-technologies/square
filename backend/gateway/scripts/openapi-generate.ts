@@ -173,6 +173,8 @@ function makeOperation(
         : 'Exchanges the authorization code server-side, verifies the ID token and redirects without exposing tokens.'
       : route.auth === 'public'
         ? 'No session cookie required.'
+        : path === '/v1/communities/{id}/media/{kind}'
+          ? 'Requires an authenticated cookie session. Icon uploads accept PNG, JPG, or WebP up to 5 MB, require at least 256 pixels on the shortest side, reject images over 40 megapixels, and are downscaled, center-cropped to a square, and re-encoded as WebP. Banner uploads remain limited to 4 MB.'
         : 'Requires an authenticated cookie session.',
     security: route.auth === 'public' ? [] : [{ cookieAuth: [] }],
     parameters,
@@ -198,6 +200,7 @@ function makeOperation(
   if (route.method === 'POST' && path === '/v1/communities/{id}/media/{kind}') {
     operation.requestBody = {
       required: true,
+      description: 'For kind=icon, the maximum file size is 5 MB; for kind=banner, it is 4 MB.',
       content: Object.fromEntries(
         ['image/png', 'image/jpeg', 'image/webp'].map((mediaType) => [
           mediaType,

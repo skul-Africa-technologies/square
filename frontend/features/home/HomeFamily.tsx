@@ -3,10 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { formatUsername, getInitials } from "@square/shared";
-import { RobotAvatar } from "@/components/ui/redesign";
-import { Username } from "@/components/ui/Username";
+import { formatUsername } from "@square/shared";
 import { useStartConversation } from "@/features/dm/useStartConversation";
+import { ProfileTile, ProfileTileRow } from "./ProfileTile";
 
 // ─── Shared card style (one family) ─────────────────────────────────────────
 // Surface #101410, 1px border #303A2D, radius 16px. No inner boxes inside boxes.
@@ -50,6 +49,7 @@ export interface BirthdayPerson {
   rank?: string;
   displayName?: string;
   avatar?: { id: string; url?: string };
+  verifiedStudent?: boolean;
   isCurrentUser?: boolean;
 }
 export interface EventItem {
@@ -67,6 +67,7 @@ export interface StudentPerson {
   rank?: string;
   displayName?: string;
   avatar?: { id: string; url?: string };
+  verifiedStudent?: boolean;
 }
 
 // ─── Inline SVG icons (no emoji) ────────────────────────────────────────────
@@ -78,86 +79,6 @@ export function CakeIcon({ size = 18 }: { size?: number }) {
     </svg>
   );
 }
-function CheckIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M20 6 9 17l-5-5" />
-    </svg>
-  );
-}
-
-// ─── Persisted "sent/wished" set ────────────────────────────────────────────
-function useSentSet(key: string) {
-  const [sent, setSent] = useState<Set<string>>(() => {
-    if (typeof window === "undefined") return new Set();
-    try {
-      const raw = localStorage.getItem(key);
-      return new Set(raw ? (JSON.parse(raw) as string[]) : []);
-    } catch {
-      return new Set();
-    }
-  });
-  const mark = (id: string) => {
-    setSent(prev => {
-      const next = new Set(prev);
-      next.add(id);
-      try {
-        localStorage.setItem(key, JSON.stringify([...next]));
-      } catch {}
-      return next;
-    });
-  };
-  return { sent, mark };
-}
-
-// ─── Pill button (Wish / Say hi) — 32px, outlined blue, no solid fill ───────
-function PillButton({
-  children,
-  onClick,
-  done,
-  disabled = false,
-  doneLabel,
-  ariaLabel,
-}: {
-  children: React.ReactNode;
-  onClick: () => void;
-  done?: boolean;
-  disabled?: boolean;
-  doneLabel?: string;
-  ariaLabel: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={done || disabled}
-      aria-label={ariaLabel}
-      className="home-pill"
-      style={{
-        height: 32,
-        padding: "0 12px",
-        borderRadius: 999,
-        border: done ? "1px solid var(--border)" : "1px solid var(--blue-border)",
-        background: done ? "transparent" : "var(--blue-soft)",
-        color: done ? "var(--muted)" : "var(--blue)",
-        fontSize: 13,
-        fontWeight: 600,
-        fontFamily: "var(--font-inter)",
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 4,
-        cursor: done ? "default" : "pointer",
-        whiteSpace: "nowrap",
-        flexShrink: 0,
-        transition: "border-color 0.15s, background 0.15s",
-      }}
-    >
-      {done ? <CheckIcon /> : null}
-      {done && doneLabel ? doneLabel : children}
-    </button>
-  );
-}
-
 // ─── Card header ────────────────────────────────────────────────────────────
 function CardHeader({
   id,
@@ -187,25 +108,16 @@ function CardHeader({
 
 // ─── Celebrating today ──────────────────────────────────────────────────────
 export function CelebratingCard({ people, currentUserId }: { people: BirthdayPerson[]; currentUserId?: string }) {
-  const router = useRouter();
   const startConversation = useStartConversation();
-  const { sent, mark } = useSentSet("square:wishedBirthdays");
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState(false);
 
   // Others only; the signed-in user's own birthday is handled by the top banner.
-  const others = people.filter(p => p.id !== currentUserId || p.isCurrentUser);
+  const others = people.filter(p => (p.id !== currentUserId || p.isCurrentUser) && !dismissedIds.has(p.id));
   if (others.length === 0) return null; // empty state: hidden entirely
 
   const shown = expanded ? others : others.slice(0, 3);
   const hidden = others.length - shown.length;
-
-  const wish = (p: BirthdayPerson) => {
-    const name = formatUsername(p.displayName || p.username);
-    startConversation.mutate(
-      { username: p.username, prefill: `Happy birthday ${name}! 🎉` },
-      { onSuccess: () => mark(p.id) },
-    );
-  };
 
   return (
     <section aria-labelledby="home-birthdays" style={CARD}>
@@ -219,61 +131,38 @@ export function CelebratingCard({ people, currentUserId }: { people: BirthdayPer
         }
         count={others.length > 2 ? `+${others.length - 2} more` : undefined}
       />
-      <div role="list" style={{ display: "flex", flexDirection: "column" }}>
-        {shown.map((p, i) => {
-          const self = p.isCurrentUser || p.id === currentUserId;
-          const done = sent.has(p.id);
-          return (
-            <div
-              key={p.id}
-              role="listitem"
-              className="home-row"
-              style={{ ...ROW, borderBottom: i < shown.length - 1 || hidden > 0 ? DIVIDER : "none" }}
-            >
-              <RobotAvatar id={p.id} avatar={p.avatar} size={40} />
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: 14,
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  <Username username={p.username} rank={p.rank} size={14} />
-                </p>
-                <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Birthday today</p>
-              </div>
-              <PillButton
-                onClick={() => wish(p)}
-                done={done}
-                disabled={startConversation.isPending}
-                doneLabel="Wished"
-                ariaLabel={done ? `Wished ${formatUsername(p.username)}` : `Wish ${formatUsername(p.username)} happy birthday`}
-              >
-                Wish
-              </PillButton>
-            </div>
-          );
-        })}
-        {hidden > 0 && (
-          <button
-            type="button"
-            onClick={() => setExpanded(true)}
-            style={{
-              ...ROW,
-              width: "100%",
-              background: "transparent",
-              border: "none",
-              cursor: "pointer",
-              color: "var(--blue)",
-              fontSize: 13,
-              justifyContent: "flex-start",
-            }}
-          >
-            Show all ({others.length})
-          </button>
-        )}
-      </div>
+      <ProfileTileRow>
+        {shown.map((person) => (
+          <ProfileTile
+            key={person.id}
+            person={person}
+            birthday
+            onMessage={() => startConversation.mutate({
+              username: person.username,
+              prefill: `Happy birthday ${formatUsername(person.displayName || person.username)}! 🎉`,
+            })}
+            onDismiss={() => setDismissedIds((current) => new Set(current).add(person.id))}
+          />
+        ))}
+      </ProfileTileRow>
+      {hidden > 0 && (
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          style={{
+            ...ROW,
+            width: "100%",
+            background: "transparent",
+            border: "none",
+            cursor: "pointer",
+            color: "var(--blue)",
+            fontSize: 13,
+            justifyContent: "flex-start",
+          }}
+        >
+          Show all ({others.length})
+        </button>
+      )}
     </section>
   );
 }
@@ -396,20 +285,12 @@ export function EventsCard({ events }: { events: EventItem[] }) {
 
 // ─── New from your school ───────────────────────────────────────────────────
 export function NewSchoolCard({ students }: { students: StudentPerson[] }) {
-  const router = useRouter();
   const startConversation = useStartConversation();
-  const { sent, mark } = useSentSet("square:saidHi");
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState(false);
-  const shown = expanded ? students.slice(0, 8) : students.slice(0, 8);
-  const hasMore = students.length > 8;
-
-  const sayHi = (s: StudentPerson) => {
-    const name = formatUsername(s.displayName || s.username);
-    startConversation.mutate(
-      { username: s.username, prefill: `Hi ${name}! 👋` },
-      { onSuccess: () => mark(s.id) },
-    );
-  };
+  const available = students.filter((student) => !dismissedIds.has(student.id));
+  const shown = expanded ? available : available.slice(0, 8);
+  const hasMore = available.length > 8;
 
   return (
     <section aria-labelledby="home-new-school" style={CARD}>
@@ -430,54 +311,23 @@ export function NewSchoolCard({ students }: { students: StudentPerson[] }) {
           </button>
         )}
       </div>
-      <div className="new-school-grid" role="list" style={{ padding: 16, gap: 12 }}>
+      <ProfileTileRow>
         {shown.length === 0 ? (
           <div style={{ ...ROW, color: "var(--muted)", fontSize: 13 }}>
             No one new yet. Check back soon.
           </div>
-        ) : shown.map(s => {
-          const done = sent.has(s.id);
-          return (
-            <div
-              key={s.id}
-              role="listitem"
-              style={{
-                background: "var(--surface-hi)",
-                border: "1px solid #303A2D",
-                borderRadius: 12,
-                padding: 12,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "flex-start",
-                gap: 8,
-                minWidth: 0,
-              }}
-            >
-              <RobotAvatar id={s.id} avatar={s.avatar} size={40} />
-              <div style={{ minWidth: 0, width: "100%" }}>
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: 14,
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  <Username username={s.username} rank={s.rank} size={14} />
-                </p>
-              </div>
-              <PillButton
-                onClick={() => sayHi(s)}
-                done={done}
-                disabled={startConversation.isPending}
-                doneLabel="Sent"
-                ariaLabel={done ? `Sent to ${formatUsername(s.username)}` : `Say hi to ${formatUsername(s.username)}`}
-              >
-                Say hi
-              </PillButton>
-            </div>
-          );
-        })}
-      </div>
+        ) : shown.map((student) => (
+          <ProfileTile
+            key={student.id}
+            person={student}
+            onMessage={() => startConversation.mutate({
+              username: student.username,
+              prefill: `Hi ${formatUsername(student.displayName || student.username)}! 👋`,
+            })}
+            onDismiss={() => setDismissedIds((current) => new Set(current).add(student.id))}
+          />
+        ))}
+      </ProfileTileRow>
     </section>
   );
 }

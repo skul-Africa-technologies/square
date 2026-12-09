@@ -37,8 +37,14 @@
     "**/*.tsx",
     ".next-build/types/**/*.ts",
     ".next-dev/types/**/*.ts",
+    ".next-e2e-debug/types/**/*.ts",
     ".next-e2e-dev/types/**/*.ts",
+    ".next-e2e-photo-capture/types/**/*.ts",
+    ".next-e2e-photo-next/types/**/*.ts",
+    ".next-e2e-photo-run/types/**/*.ts",
+    ".next-e2e-photo/types/**/*.ts",
     ".next-e2e/types/**/*.ts",
+    ".next-logo-audit/types/**/*.ts",
     ".next-logo-audit/types/**/*.ts",
     ".next-logo-task/types/**/*.ts",
     ".next-logo-visual/types/**/*.ts",
@@ -46,7 +52,7 @@
     ".next-task-screenshots/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
-    ".next-logo-audit/types/**/*.ts"
+    ".next-auth-capture/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

@@ -68,6 +68,7 @@ import { avatarReferenceForId } from './avatar-media';
 import { BACKEND_CONFIG } from './tokens';
 import { PublicRankCacheService } from './public-rank-cache.service';
 import { PresenceService } from './presence.service';
+import { assertRecentAuthentication } from './session-freshness';
 import {
   exchangeGoogleCode,
   googleAuthorizationUrl,
@@ -181,6 +182,23 @@ function sessionDeviceLabels(userAgent: string) {
 
 function isoDate(value: unknown): string {
   return value instanceof Date ? value.toISOString() : String(value);
+}
+
+function safeInternalPath(value: string | undefined): string {
+  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) {
+    return '/home';
+  }
+  const origin = 'https://square.internal';
+  const target = new URL(value, origin);
+  return target.origin === origin
+    ? `${target.pathname}${target.search}${target.hash}`
+    : '/home';
+}
+
+function reauthResultPath(path: string, outcome: 'complete' | 'failed'): string {
+  const url = new URL(path, 'https://square.internal');
+  url.searchParams.set('reauth', outcome);
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 function hmac(secret: string, value: string): string {
@@ -305,17 +323,17 @@ function setSessionCookies(
   reply: FastifyReply,
   config: BackendConfig,
   values: { access: string; refresh?: string },
-  refreshIdleDays = config.SESSION_WEB_IDLE_DAYS,
+  refreshLifetimeDays = config.SESSION_REFRESH_TTL_DAYS,
 ): void {
   const names = authCookieNames(config);
   const csrf = randomBytes(32).toString('base64url');
   const cookies = [
     `${names.access}=${encodeURIComponent(values.access)}; ${cookieOptions(config, '/', true, 900).join('; ')}`,
-    `${names.csrf}=${csrf}; ${cookieOptions(config, '/', false, refreshIdleDays * 24 * 60 * 60).join('; ')}`,
+    `${names.csrf}=${csrf}; ${cookieOptions(config, '/', false, refreshLifetimeDays * 24 * 60 * 60).join('; ')}`,
   ];
   if (values.refresh) {
     cookies.push(
-      `${names.refresh}=${encodeURIComponent(values.refresh)}; ${cookieOptions(config, '/', true, refreshIdleDays * 24 * 60 * 60).join('; ')}`
+      `${names.refresh}=${encodeURIComponent(values.refresh)}; ${cookieOptions(config, '/', true, refreshLifetimeDays * 24 * 60 * 60).join('; ')}`
     );
   }
   addSetCookie(reply, cookies);
@@ -384,7 +402,39 @@ export class IdentityController {
       this.googleLog('warn', 'google.start.invalid_mode', requestId);
       return reply.redirect(this.googleReturnUrl('/login?error=invalid_mode'), 302);
     }
-    const { mode } = parsedMode.data;
+    return this.beginGoogleOAuth(parsedMode.data.mode, request, reply);
+  }
+
+  @Get('auth/google/reauth')
+  async startGoogleReauthentication(
+    @Query('returnTo') returnTo: string | undefined,
+    @Req() request: IdentityRequest,
+    @Res() reply: FastifyReply
+  ) {
+    const user = request.user;
+    if (!user?.id || !user.sessionId || user.sessionId.startsWith('dev-')) {
+      throw new ApiException(401, 'unauthenticated', 'Sign in to continue');
+    }
+    return this.beginGoogleOAuth('reauth', request, reply, {
+      accountId: user.id,
+      sessionId: user.sessionId,
+      returnTo: safeInternalPath(returnTo),
+    });
+  }
+
+  private async beginGoogleOAuth(
+    mode: 'login' | 'signup' | 'reauth',
+    request: IdentityRequest,
+    reply: FastifyReply,
+    reauth?: { accountId: string; sessionId: string; returnTo: string }
+  ) {
+    const requestId = request.id;
+    const failurePath = (reason: string) =>
+      mode === 'reauth'
+        ? reauthResultPath(reauth?.returnTo ?? '/home', 'failed')
+        : mode === 'signup'
+          ? `/signup?error=${reason}`
+          : `/login?error=${reason}`;
     if (
       !this.config.AUTH_GOOGLE_ENABLED ||
       !this.config.GOOGLE_CLIENT_ID ||
@@ -404,12 +454,7 @@ export class IdentityController {
       const rateLimited = error instanceof ApiException && error.status === 429;
       const reason = rateLimited ? 'rate_limited' : 'rate_limit_unavailable';
       this.googleLog('warn', `google.start.${reason}`, requestId);
-      return reply.redirect(
-        this.googleReturnUrl(
-          mode === 'signup' ? `/signup?error=${reason}` : `/login?error=${reason}`
-        ),
-        302
-      );
+      return reply.redirect(this.googleReturnUrl(failurePath(reason)), 302);
     }
     const state = randomBytes(32).toString('base64url');
     const nonce = randomBytes(32).toString('base64url');
@@ -420,6 +465,13 @@ export class IdentityController {
       codeVerifier,
       mode,
       isPwa: request.headers?.['x-square-installed'] === '1',
+      ...(reauth
+        ? {
+            accountId: reauth.accountId,
+            sessionId: reauth.sessionId,
+            returnTo: reauth.returnTo,
+          }
+        : {}),
       ipHash: hmac(this.codePepper, request.ip || 'unknown'),
       issuedAt: Date.now(),
     } as const;
@@ -434,19 +486,11 @@ export class IdentityController {
       );
     } catch {
       this.googleLog('warn', 'google.start.state_storage_failed', requestId);
-      return reply.redirect(
-        this.googleReturnUrl(mode === 'signup' ? '/signup?error=state_store' : '/login?error=state_store'),
-        302
-      );
+      return reply.redirect(this.googleReturnUrl(failurePath('state_store')), 302);
     }
     if (storedState !== 'OK') {
       this.googleLog('warn', 'google.start.state_storage_failed', requestId);
-      return reply.redirect(
-        this.googleReturnUrl(
-          mode === 'signup' ? '/signup?error=state_store' : '/login?error=state_store'
-        ),
-        302
-      );
+      return reply.redirect(this.googleReturnUrl(failurePath('state_store')), 302);
     }
     addSetCookie(
       reply,
@@ -461,6 +505,7 @@ export class IdentityController {
         state,
         nonce,
         codeChallenge: googlePkceChallenge(codeVerifier),
+        reauthenticate: mode === 'reauth',
       }),
       302
     );
@@ -475,9 +520,16 @@ export class IdentityController {
     @Req() request: IdentityRequest,
     @Res() reply: FastifyReply
   ) {
-    let mode: 'login' | 'signup' = 'login';
+    let mode: 'login' | 'signup' | 'reauth' = 'login';
     let ticketHash: string | undefined;
+    let reauthReturnTo = '/home';
     const requestId = request.id;
+    const callbackFailurePath = (reason: string) =>
+      mode === 'reauth'
+        ? reauthResultPath(reauthReturnTo, 'failed')
+        : mode === 'signup'
+          ? `/signup?error=${reason}`
+          : `/login?error=${reason}`;
     const rejectWith = (reason: string, path: string) => {
       this.googleLog('warn', `google.callback.${reason}`, requestId);
       addSetCookie(
@@ -525,6 +577,9 @@ export class IdentityController {
         return rejectWith('state_mismatch', '/login?error=state_mismatch');
       }
       mode = stateData.mode;
+      if (mode === 'reauth') {
+        reauthReturnTo = safeInternalPath(stateData.returnTo);
+      }
       const consumed = await this.redis.client.getdel(`auth:google:state:${hash(stateData.state)}`);
       if (
         consumed !== '1' ||
@@ -533,14 +588,14 @@ export class IdentityController {
       ) {
         return rejectWith(
           'state_expired',
-          mode === 'signup' ? '/signup?error=state_expired' : '/login?error=state_expired'
+          callbackFailurePath('state_expired')
         );
       }
       if (callbackQuery.error || !callbackQuery.code) {
         const reason = callbackQuery.error ? 'google_denied' : 'code_missing';
         return rejectWith(
           reason,
-          mode === 'signup' ? `/signup?error=${reason}` : `/login?error=${reason}`
+          callbackFailurePath(reason)
         );
       }
       const redirectUri = `${this.config.AUTH_REDIRECT_BASE}/api/auth/google/callback`;
@@ -556,7 +611,7 @@ export class IdentityController {
       } catch {
         return rejectWith(
           'exchange_failed',
-          mode === 'signup' ? '/signup?error=exchange_failed' : '/login?error=exchange_failed'
+          callbackFailurePath('exchange_failed')
         );
       }
       let identity: GoogleIdentity;
@@ -568,8 +623,15 @@ export class IdentityController {
       } catch {
         return rejectWith(
           'idtoken_invalid',
-          mode === 'signup' ? '/signup?error=identity_invalid' : '/login?error=identity_invalid'
+          callbackFailurePath('identity_invalid')
         );
+      }
+      if (
+        mode === 'reauth' &&
+        (typeof identity.authTime !== 'number' ||
+          Math.abs(Date.now() / 1000 - identity.authTime) > 300)
+      ) {
+        return rejectWith('reauth_not_fresh', callbackFailurePath('reauth_not_fresh'));
       }
 
       const linked = await this.database.pool.query<{
@@ -584,6 +646,34 @@ export class IdentityController {
          WHERE google.google_sub=$1`,
         [identity.sub]
       );
+      if (mode === 'reauth') {
+        const account = linked.rows[0];
+        if (
+          !stateData.accountId ||
+          !stateData.sessionId ||
+          !account ||
+          account.id !== stateData.accountId ||
+          account.status === 'banned' ||
+          account.deleted_at
+        ) {
+          return rejectWith('reauth_identity_mismatch', callbackFailurePath('reauth_identity_mismatch'));
+        }
+        const updated = await this.database.pool.query(
+          `UPDATE identity.sessions
+           SET last_reauthenticated_at = now()
+           WHERE id = $1 AND account_id = $2 AND revoked_at IS NULL AND expires_at > now()`,
+          [stateData.sessionId, stateData.accountId]
+        );
+        if (!updated.rowCount) {
+          return rejectWith('reauth_session_expired', callbackFailurePath('reauth_session_expired'));
+        }
+        addSetCookie(
+          reply,
+          '__Host-sq_google_state=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0'
+        );
+        this.googleLog('debug', 'google.callback.ok', requestId, 'action=reauth');
+        return reply.redirect(this.googleReturnUrl(reauthResultPath(reauthReturnTo, 'complete')), 302);
+      }
       let account = linked.rows[0];
       if (!account) {
         const byEmail = await this.database.pool.query<{
@@ -685,7 +775,11 @@ export class IdentityController {
       this.googleLog('warn', 'google.callback.server_error', requestId);
       return reply.redirect(
         this.googleReturnUrl(
-          mode === 'signup' ? '/signup?error=callback_failed' : '/login?error=callback_failed'
+          mode === 'reauth'
+            ? reauthResultPath(reauthReturnTo, 'failed')
+            : mode === 'signup'
+              ? '/signup?error=callback_failed'
+              : '/login?error=callback_failed'
         ),
         302
       );
@@ -955,12 +1049,10 @@ export class IdentityController {
         account_id: string;
         revoked_at: Date | null;
         session_expires_at: Date;
-        session_is_pwa: boolean;
       }>(
         `SELECT history.session_id, history.family_id, history.used_at, history.rotated_at,
                 history.replacement_token_ciphertext, history.expires_at,
-                session.account_id, session.revoked_at, session.expires_at AS session_expires_at,
-                session.is_pwa AS session_is_pwa
+                session.account_id, session.revoked_at, session.expires_at AS session_expires_at
          FROM identity.refresh_token_history history
          JOIN identity.sessions session ON session.id = history.session_id
          WHERE history.token_hash = $1
@@ -983,21 +1075,19 @@ export class IdentityController {
             kind: 'grace' as const,
             sessionId: previous.session_id,
             accountId: previous.account_id,
-            idleDays: previous.session_is_pwa
-              ? this.config.SESSION_PWA_IDLE_DAYS
-              : this.config.SESSION_WEB_IDLE_DAYS,
+            refreshLifetimeDays: this.config.SESSION_REFRESH_TTL_DAYS,
             refreshToken: decryptRefreshToken(
               previous.replacement_token_ciphertext,
               this.refreshSecret
             ),
           };
         }
-        const revoked = await client.query<{ id: string }>(
+        await client.query(
           `UPDATE identity.sessions SET revoked_at = COALESCE(revoked_at, now())
-           WHERE family_id = $1 RETURNING id`,
+           WHERE family_id = $1`,
           [previous.family_id]
         );
-        return { kind: 'reused' as const, sessionIds: revoked.rows.map((row) => row.id) };
+        return { kind: 'reused' as const };
       }
       if (
         previous.expires_at.getTime() <= Date.now() ||
@@ -1009,9 +1099,7 @@ export class IdentityController {
       const nextToken = randomBytes(32).toString('base64url');
       const nextTokenHash = hash(nextToken);
       const nextTokenCiphertext = encryptRefreshToken(nextToken, this.refreshSecret);
-      const idleDays = previous.session_is_pwa
-        ? this.config.SESSION_PWA_IDLE_DAYS
-        : this.config.SESSION_WEB_IDLE_DAYS;
+      const refreshLifetimeDays = this.config.SESSION_REFRESH_TTL_DAYS;
       await client.query(
         `UPDATE identity.refresh_token_history
          SET used_at = now(), rotated_at = now(), replacement_token_ciphertext = $2
@@ -1023,25 +1111,24 @@ export class IdentityController {
          SET refresh_hash = $1, last_used_at = now(),
              expires_at = now() + make_interval(days => $2)
          WHERE id = $3`,
-        [nextTokenHash, idleDays, previous.session_id]
+        [nextTokenHash, refreshLifetimeDays, previous.session_id]
       );
       await client.query(
         `INSERT INTO identity.refresh_token_history (token_hash, session_id, family_id, expires_at)
          VALUES ($1, $2, $3, now() + make_interval(days => $4))`,
-        [nextTokenHash, previous.session_id, previous.family_id, idleDays]
+        [nextTokenHash, previous.session_id, previous.family_id, refreshLifetimeDays]
       );
       return {
         kind: 'rotated' as const,
         sessionId: previous.session_id,
         accountId: previous.account_id,
-        idleDays,
+        refreshLifetimeDays,
         familyId: previous.family_id,
         refreshToken: nextToken,
       };
     });
 
     if (result.kind === 'reused') {
-      await this.denySessions(result.sessionIds);
       clearSessionCookies(reply, this.config);
       throw new ApiException(401, 'SESSION_REVOKED', 'Sign in to continue');
     }
@@ -1062,7 +1149,12 @@ export class IdentityController {
       user.verifiedStudent ? 1 : 0,
       reply
     );
-    setSessionCookies(reply, this.config, { access, refresh: result.refreshToken }, result.idleDays);
+    setSessionCookies(
+      reply,
+      this.config,
+      { access, refresh: result.refreshToken },
+      result.refreshLifetimeDays
+    );
     return apiOkResponseSchema.parse({ ok: true });
   }
 
@@ -1115,6 +1207,7 @@ export class IdentityController {
     }
     const userId = request.user?.id;
     if (!userId) throw new ApiException(401, 'unauthenticated', 'Sign in to continue');
+    await assertRecentAuthentication(this.database, request.user);
     const { email } = emailChangeStartSchema.parse(body);
     const normalizedEmail = email.trim().toLowerCase();
     const account = await this.database.pool.query<{ email: string }>(
@@ -1166,6 +1259,7 @@ export class IdentityController {
     }
     const userId = request.user?.id;
     if (!userId) throw new ApiException(401, 'unauthenticated', 'Sign in to continue');
+    await assertRecentAuthentication(this.database, request.user);
     const { code } = emailChangeVerifySchema.parse(body);
     await this.consumeLimit('email_change_verify', userId, 10, 10 * 60 * 1000);
     const key = `auth:email-change:${userId}`;
@@ -1219,7 +1313,6 @@ export class IdentityController {
       [id, request.user?.id]
     );
     if (!result.rowCount) throw new ApiException(404, 'not_found', 'Session not found');
-    await this.denySessions([id]);
   }
 
   @Post('auth/logout-all')
@@ -1228,14 +1321,28 @@ export class IdentityController {
     @Req() request: IdentityRequest,
     @Res({ passthrough: true }) reply: FastifyReply
   ) {
-    const sessions = await this.database.pool.query<{ id: string }>(
+    await this.database.pool.query<{ id: string }>(
       `UPDATE identity.sessions SET revoked_at = now()
        WHERE account_id = $1 AND revoked_at IS NULL
        RETURNING id`,
       [request.user?.id]
     );
-    await this.denySessions(sessions.rows.map((row) => row.id));
     clearSessionCookies(reply, this.config);
+  }
+
+  @Post('auth/logout-others')
+  @HttpCode(204)
+  async logoutOtherSessions(@Req() request: IdentityRequest): Promise<void> {
+    const currentSessionId = request.user?.sessionId;
+    if (!currentSessionId) {
+      throw new ApiException(401, 'unauthenticated', 'Sign in to continue');
+    }
+    await this.database.pool.query<{ id: string }>(
+      `UPDATE identity.sessions SET revoked_at = now()
+       WHERE account_id = $1 AND id <> $2 AND revoked_at IS NULL
+       RETURNING id`,
+      [request.user?.id, currentSessionId]
+    );
   }
 
   @Get('users/username-available')
@@ -1507,7 +1614,6 @@ export class IdentityController {
         'UPDATE identity.sessions SET revoked_at = now() WHERE id = $1 AND account_id = $2 AND revoked_at IS NULL',
         [sessionId, request.user?.id]
       );
-      await this.denySessions([sessionId]);
     }
     clearSessionCookies(reply, this.config);
   }
@@ -1515,6 +1621,7 @@ export class IdentityController {
   @Delete('me')
   @HttpCode(202)
   async deleteMe(@Req() request: IdentityRequest) {
+    await assertRecentAuthentication(this.database, request.user);
     const revoked = await this.database.transaction(async (client) => {
       await client.query(
         'UPDATE users.profiles SET deleted_at=now() WHERE id=$1 AND deleted_at IS NULL',
@@ -1526,7 +1633,6 @@ export class IdentityController {
         [request.user?.id]
       );
     });
-    await this.denySessions(revoked.rows.map((row) => row.id));
     return { ok: true };
   }
 
@@ -1667,15 +1773,13 @@ export class IdentityController {
     const isPwa = isPwaHint ?? (
       installedHint === '1' || (Array.isArray(installedHint) && installedHint.includes('1'))
     );
-    const idleDays = isPwa
-      ? this.config.SESSION_PWA_IDLE_DAYS
-      : this.config.SESSION_WEB_IDLE_DAYS;
+    const refreshLifetimeDays = this.config.SESSION_REFRESH_TTL_DAYS;
     if (
       this.config.AUTH_DEV_BYPASS &&
       this.config.NODE_ENV !== 'production' &&
       !this.config.JWT_PRIVATE_KEY
     ) {
-      setSessionCookies(reply, this.config, { access: `dev_${userId}` }, idleDays);
+      setSessionCookies(reply, this.config, { access: `dev_${userId}` }, refreshLifetimeDays);
       return;
     }
     const sessionId = randomBytes(16).toString('hex');
@@ -1696,18 +1800,18 @@ export class IdentityController {
       await client.query(
         `INSERT INTO identity.sessions (
           id, account_id, refresh_hash, family_id, last_used_at, expires_at,
-          user_agent_hash, ip_hash, device_label, browser_label, is_pwa
-        ) VALUES ($1,$2,$3,$4,now(),now()+make_interval(days => $5),$6,$7,$8,$9,$10)`,
-        [sessionId, userId, refreshHash, familyId, idleDays, userAgentHash, ipHash, device, browser, isPwa]
+          user_agent_hash, ip_hash, device_label, browser_label, is_pwa, last_reauthenticated_at
+        ) VALUES ($1,$2,$3,$4,now(),now()+make_interval(days => $5),$6,$7,$8,$9,$10,now())`,
+        [sessionId, userId, refreshHash, familyId, refreshLifetimeDays, userAgentHash, ipHash, device, browser, isPwa]
       );
       await client.query(
         `INSERT INTO identity.refresh_token_history (token_hash, session_id, family_id, expires_at)
          VALUES ($1,$2,$3,now()+make_interval(days => $4))`,
-        [refreshHash, sessionId, familyId, idleDays]
+        [refreshHash, sessionId, familyId, refreshLifetimeDays]
       );
     });
     const access = await this.createAccessToken(userId, sessionId, trustLevel, reply);
-    setSessionCookies(reply, this.config, { access, refresh: refreshToken }, idleDays);
+    setSessionCookies(reply, this.config, { access, refresh: refreshToken }, refreshLifetimeDays);
   }
 
   private async createAccessToken(
@@ -1732,9 +1836,4 @@ export class IdentityController {
       .sign(key);
   }
 
-  private async denySessions(sessionIds: string[]): Promise<void> {
-    await Promise.all(
-      sessionIds.map((id) => this.redis.client.set(`sid:deny:${id}`, '1', 'EX', 600))
-    );
-  }
 }

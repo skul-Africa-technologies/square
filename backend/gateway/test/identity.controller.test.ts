@@ -1,9 +1,64 @@
-import { createHmac } from 'node:crypto';
+import { createHmac, generateKeyPairSync } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseService, RedisRateLimiter, RedisService } from '@square/kernel';
 import { parseBackendConfig } from '@square/kernel';
 import { IdentityController } from '../src/identity.controller';
+
+function makeRefreshHarness(history: Record<string, unknown>) {
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+  const config = parseBackendConfig({
+    NODE_ENV: 'test',
+    DATABASE_URL: 'postgresql://square:square@127.0.0.1:5432/square',
+    AUTH_CODE_PEPPER: 'p'.repeat(32),
+    REFRESH_TOKEN_SECRET: 'r'.repeat(32),
+    JWT_PRIVATE_KEY: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+    JWT_PUBLIC_KEY: publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+    SESSION_REFRESH_TTL_DAYS: '400',
+  });
+  const transactionQuery = vi.fn(async (sql: string, _values?: unknown[]) => {
+    if (sql.includes('SELECT history.session_id')) {
+      return { rows: [history], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 1 };
+  });
+  const poolQuery = vi.fn(async () => ({
+    rows: [{
+      id: 'account-1',
+      username: 'session-member',
+      joined_at: new Date('2025-01-01T00:00:00.000Z'),
+      verified_student: false,
+    }],
+    rowCount: 1,
+  }));
+  const database = {
+    pool: { query: poolQuery },
+    transaction: (work: (client: { query: typeof transactionQuery }) => Promise<unknown>) =>
+      work({ query: transactionQuery }),
+  } as unknown as DatabaseService;
+  const limiter = {
+    consume: vi.fn(async () => ({ allowed: true, limit: 30, remaining: 29, retryAfterMs: 0 })),
+  } as unknown as RedisRateLimiter;
+  const controller = new IdentityController(database, {} as RedisService, limiter, config);
+  const headers: Record<string, string | string[]> = {};
+  const reply = {
+    header(name: string, value: string | string[]) {
+      headers[name] = value;
+      return this;
+    },
+    getHeader(name: string) {
+      return headers[name];
+    },
+  };
+  const request = {
+    ip: '127.0.0.1',
+    headers: {
+      cookie: '__Host-sq_refresh=old-refresh-token',
+      'user-agent': 'Test Browser',
+    },
+  };
+  return { controller, transactionQuery, headers, request, reply };
+}
 
 describe('IdentityController auth codes', () => {
   afterEach(() => {
@@ -691,8 +746,10 @@ describe('IdentityController email change', () => {
     createHmac('sha256', pepper).update(`${userId}:${email}:${code}`).digest('hex');
 
   it('sends a one-time email-change code to the normalized, unclaimed address', async () => {
+    const recentAuth = { rows: [{ last_reauthenticated_at: new Date() }], rowCount: 1 };
     const query = vi
       .fn()
+      .mockResolvedValueOnce(recentAuth)
       .mockResolvedValueOnce({ rows: [{ email: 'old@example.com' }], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [], rowCount: 0 });
     const set = vi.fn(async (..._args: unknown[]) => 'OK');
@@ -714,7 +771,7 @@ describe('IdentityController email change', () => {
     await expect(
       controller.startEmailChange({ email: 'NEW@example.com' }, {
         ip: '127.0.0.1',
-        user: { id: 'user-1' },
+        user: { id: 'user-1', sessionId: 'session-1' },
       } as never)
     ).resolves.toEqual({ ok: true });
 
@@ -736,7 +793,10 @@ describe('IdentityController email change', () => {
     };
     const serialized = JSON.stringify(state);
     const getdel = vi.fn(async () => serialized);
-    const query = vi.fn(async () => ({ rows: [], rowCount: 1 }));
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce({ rows: [{ last_reauthenticated_at: new Date() }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [], rowCount: 1 });
     const controller = new IdentityController(
       { pool: { query } } as unknown as DatabaseService,
       {
@@ -754,7 +814,7 @@ describe('IdentityController email change', () => {
 
     await expect(
       controller.verifyEmailChange({ code: '123456' }, {
-        user: { id: 'user-1' },
+        user: { id: 'user-1', sessionId: 'session-1' },
       } as never)
     ).resolves.toEqual({ ok: true });
 
@@ -771,7 +831,10 @@ describe('IdentityController email change', () => {
       createdAt: Date.now(),
       hash: codeHash('user-1', 'new@example.com', '123456'),
     };
-    const query = vi.fn();
+    const query = vi.fn(async () => ({
+      rows: [{ last_reauthenticated_at: new Date() }],
+      rowCount: 1,
+    }));
     const redis = {
       client: {
         get: vi.fn(async () => JSON.stringify(state)),
@@ -795,10 +858,14 @@ describe('IdentityController email change', () => {
 
     await expect(
       controller.verifyEmailChange({ code: '654321' }, {
-        user: { id: 'user-1' },
+        user: { id: 'user-1', sessionId: 'session-1' },
       } as never)
     ).rejects.toMatchObject({ status: 400, code: 'code_invalid' });
-    expect(query).not.toHaveBeenCalled();
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining('SELECT last_reauthenticated_at'),
+      ['session-1', 'user-1'],
+    );
   });
 });
 
@@ -887,6 +954,104 @@ describe('IdentityController settings', () => {
       showCommunities: true,
       discoverable: false,
       notifications,
+    });
+  });
+
+  describe('IdentityController persistent sessions', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it.each([7, 30, 200])('slides the persistent session after %i days away', async (daysAway) => {
+      vi.useFakeTimers();
+      const now = new Date('2026-01-01T00:00:00.000Z');
+      const dayMs = 24 * 60 * 60 * 1000;
+      vi.setSystemTime(new Date(now.getTime() + daysAway * dayMs));
+      const sessionExpiry = new Date(now.getTime() + 400 * dayMs);
+      const harness = makeRefreshHarness({
+        session_id: 'session-1',
+        family_id: 'family-1',
+        used_at: null,
+        rotated_at: null,
+        replacement_token_ciphertext: null,
+        expires_at: sessionExpiry,
+        account_id: 'account-1',
+        revoked_at: null,
+        session_expires_at: sessionExpiry,
+      });
+
+      await expect(
+        harness.controller.refresh(harness.request as never, harness.reply as never)
+      ).resolves.toEqual({ ok: true });
+
+      const sessionExtension = harness.transactionQuery.mock.calls.find(([sql]) =>
+        sql.includes('SET refresh_hash = $1')
+      );
+      expect(sessionExtension?.[1]).toEqual([
+        expect.any(String),
+        400,
+        'session-1',
+      ]);
+      const cookieHeader = harness.headers['Set-Cookie'];
+      const cookies = Array.isArray(cookieHeader) ? cookieHeader : [cookieHeader];
+      expect(cookies).toContainEqual(expect.stringContaining('Max-Age=34560000'));
+      expect(cookies.every((cookie) =>
+        cookie.includes('Path=/') &&
+        cookie.includes('Secure') &&
+        cookie.includes('SameSite=Lax')
+      )).toBe(true);
+      expect(cookies.find((cookie) => cookie.startsWith('__Host-sq_refresh='))).toContain('HttpOnly');
+      expect(cookies.find((cookie) => cookie.startsWith('__Host-sq_access='))).toContain('Max-Age=900');
+    });
+
+    it('revokes the refresh-token family when a rotated token is replayed outside grace', async () => {
+      const now = Date.now();
+      const harness = makeRefreshHarness({
+        session_id: 'session-1',
+        family_id: 'family-1',
+        used_at: new Date(now - 60_000),
+        rotated_at: new Date(now - 60_000),
+        replacement_token_ciphertext: 'not-used-outside-grace',
+        expires_at: new Date(now + 100_000),
+        account_id: 'account-1',
+        revoked_at: null,
+        session_expires_at: new Date(now + 100_000),
+      });
+
+      await expect(
+        harness.controller.refresh(harness.request as never, harness.reply as never)
+      ).rejects.toMatchObject({ status: 401, code: 'SESSION_REVOKED' });
+
+      expect(harness.transactionQuery).toHaveBeenCalledWith(
+        expect.stringContaining('WHERE family_id = $1'),
+        ['family-1'],
+      );
+      const cookieHeader = harness.headers['Set-Cookie'];
+      const cookies = Array.isArray(cookieHeader) ? cookieHeader : [cookieHeader];
+      expect(cookies.find((cookie) => cookie.startsWith('__Host-sq_refresh='))).toContain('Max-Age=0');
+    });
+
+    it('logs out other sessions without revoking the current device', async () => {
+      const query = vi.fn(async () => ({ rows: [], rowCount: 0 }));
+      const controller = new IdentityController(
+        { pool: { query } } as unknown as DatabaseService,
+        {} as RedisService,
+        {} as RedisRateLimiter,
+        parseBackendConfig({
+          NODE_ENV: 'test',
+          DATABASE_URL: 'postgresql://square:square@127.0.0.1:5432/square',
+        }),
+      );
+
+      await expect(
+        controller.logoutOtherSessions({
+          user: { id: 'account-1', sessionId: 'session-current' },
+        } as never),
+      ).resolves.toBeUndefined();
+      expect(query).toHaveBeenCalledWith(
+        expect.stringContaining('id <> $2'),
+        ['account-1', 'session-current'],
+      );
     });
   });
 

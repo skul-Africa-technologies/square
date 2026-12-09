@@ -10,6 +10,8 @@ function jsonResponse(status: number, data: unknown) {
 
 describe("realApi session refresh", () => {
   afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -46,6 +48,64 @@ describe("realApi session refresh", () => {
 
     expect(refreshCalls).toBe(1);
     expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+
+  it("uses the browser lock to coordinate separate tabs", async () => {
+    const values = new Map<string, string>();
+    let tail = Promise.resolve();
+    const locks = {
+      request: async <T>(_name: string, callback: () => Promise<T>): Promise<T> => {
+        let release!: () => void;
+        const next = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        const previous = tail;
+        tail = tail.then(() => next);
+        await previous;
+        try {
+          return await callback();
+        } finally {
+          release();
+        }
+      },
+    };
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => values.set(key, value),
+      },
+    });
+    vi.stubGlobal("navigator", { locks });
+    let refreshCalls = 0;
+    const attempts = new Map<string, number>();
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/auth/refresh")) {
+        refreshCalls += 1;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        return jsonResponse(200, { ok: true });
+      }
+      const count = (attempts.get(url) ?? 0) + 1;
+      attempts.set(url, count);
+      if (count === 1) {
+        return jsonResponse(401, { error: { code: "TOKEN_EXPIRED", message: "Expired" } });
+      }
+      return url.includes("/dm/conversations")
+        ? jsonResponse(200, { items: [], page: { next: null, prev: null } })
+        : jsonResponse(200, []);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.resetModules();
+    const firstTab = await import("./real");
+    vi.resetModules();
+    const secondTab = await import("./real");
+
+    await expect(Promise.all([
+      firstTab.realApi.listCommunityAssets("community-1"),
+      secondTab.realApi.listConversations(),
+    ])).resolves.toEqual([[], []]);
+
+    expect(refreshCalls).toBe(1);
   });
 
   it("redirects to login when refresh returns 401", async () => {
@@ -109,6 +169,62 @@ describe("realApi session refresh", () => {
     await expect(realApi.listConversations()).resolves.toEqual([]);
 
     expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("retries transient refresh responses without logging the user out", async () => {
+    vi.useFakeTimers();
+    const replace = vi.fn();
+    vi.stubGlobal("window", {
+      localStorage: { getItem: () => null, setItem: vi.fn() },
+      location: { pathname: "/home", replace },
+    });
+    let refreshCalls = 0;
+    const transientStatuses = [429, 502, 503];
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
+      if (String(input).includes("/auth/refresh")) {
+        const status = transientStatuses[refreshCalls];
+        refreshCalls += 1;
+        return status
+          ? jsonResponse(status, { error: { code: "service_unavailable", message: "Starting" } })
+          : jsonResponse(200, { ok: true });
+      }
+      return refreshCalls === 0
+        ? jsonResponse(401, { error: { code: "TOKEN_EXPIRED", message: "Expired" } })
+        : jsonResponse(200, { items: [], page: { next: null, prev: null } });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = realApi.listConversations();
+    await vi.advanceTimersByTimeAsync(20_000);
+    await expect(result).resolves.toEqual([]);
+
+    expect(refreshCalls).toBe(4);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("does not log out for an unrecognized refresh 401 code", async () => {
+    vi.useFakeTimers();
+    const replace = vi.fn();
+    vi.stubGlobal("window", {
+      localStorage: { getItem: () => null, setItem: vi.fn() },
+      location: { pathname: "/home", replace },
+    });
+    let refreshCalls = 0;
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
+      if (String(input).includes("/auth/refresh")) {
+        refreshCalls += 1;
+        return jsonResponse(401, { error: { code: "unauthenticated", message: "Unknown" } });
+      }
+      return jsonResponse(401, { error: { code: "TOKEN_EXPIRED", message: "Expired" } });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const assertion = expect(realApi.listConversations()).rejects.toMatchObject({ status: 401 });
+    await vi.advanceTimersByTimeAsync(20_000);
+    await assertion;
+
+    expect(refreshCalls).toBe(4);
     expect(replace).not.toHaveBeenCalled();
   });
 

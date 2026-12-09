@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { reportClientError } from "@/lib/client-error-reporting";
 import { attemptAutomaticRecovery, clearAppShellData, isRecoverableClientError } from "@/lib/pwa-recovery";
+import { OverlayPortal } from "@/components/ui/OverlayPortal";
 
 export function RecoveryErrorScreen({ error }: { error: Error }) {
   const [resetting, setResetting] = useState(false);
@@ -31,7 +32,8 @@ export function RecoveryErrorScreen({ error }: { error: Error }) {
   };
 
   return (
-    <main className="fixed inset-0 z-[250] flex min-h-screen items-center justify-center bg-bg px-6 text-text">
+    <OverlayPortal>
+    <main className="flex min-h-0 flex-1 items-center justify-center bg-bg px-6 text-text">
       <section className="w-full max-w-sm rounded-2xl border border-border bg-bg-2 p-6 text-center shadow-xl">
         <h1 className="font-heading text-xl font-semibold">Something went wrong</h1>
         {resetFailed && (
@@ -57,5 +59,6 @@ export function RecoveryErrorScreen({ error }: { error: Error }) {
         </Button>
       </section>
     </main>
+    </OverlayPortal>
   );
 }

@@ -60,8 +60,9 @@ const config = parseBackendConfig(process.env);
     },
     {
       provide: APP_GUARD,
-      useFactory: (reflector: Reflector, redis: RedisService) => new JwtAuthGuard(config, reflector, redis),
-      inject: [Reflector, RedisService],
+      useFactory: (reflector: Reflector, database: DatabaseService) =>
+        new JwtAuthGuard(config, reflector, database),
+      inject: [Reflector, DatabaseService],
     },
     { provide: APP_GUARD, useFactory: () => new CsrfGuard(config) },
     ApiExceptionFilter,

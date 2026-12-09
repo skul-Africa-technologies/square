@@ -145,8 +145,8 @@ export function AppShell({ children, rightRail }: { children: ReactNode; rightRa
     <div className="bg-bg text-text" suppressHydrationWarning>
       <ServerBanner />
       <ToastHost />
-      {toast && <div role="status" aria-live="polite" className="fixed left-1/2 top-4 z-[100] -translate-x-1/2 rounded-lg border border-lime/40 bg-surface px-4 py-3 text-sm shadow-xl">{toast}</div>}
-      {profileBanner && <div role="status" aria-live="polite" className="fixed left-1/2 top-4 z-[100] -translate-x-1/2 rounded-lg border border-lime/40 bg-surface px-4 py-3 text-sm shadow-xl">{profileBanner}</div>}
+      {toast && <div role="status" aria-live="polite" className="fixed left-1/2 top-4 z-toast -translate-x-1/2 rounded-lg border border-lime/40 bg-surface px-4 py-3 text-sm shadow-xl">{toast}</div>}
+      {profileBanner && <div role="status" aria-live="polite" className="fixed left-1/2 top-4 z-toast -translate-x-1/2 rounded-lg border border-lime/40 bg-surface px-4 py-3 text-sm shadow-xl">{profileBanner}</div>}
       {!isMobile ? (
         <div className={`shell-grid ${rightRail ? "with-right-rail" : ""}`}>
           <div className="strip-fixed">

@@ -1,6 +1,6 @@
 
 export const UPLOAD_LIMITS = {
-  icon: 2 * 1024 * 1024,
+  icon: 5 * 1024 * 1024,
   banner: 4 * 1024 * 1024,
   postMedia: 20 * 1024 * 1024,
 } as const;

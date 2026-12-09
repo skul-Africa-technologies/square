@@ -2727,6 +2727,60 @@
         ],
         "type": "object"
       },
+      "discoverBirthdayPersonSchema": {
+        "additionalProperties": {},
+        "properties": {
+          "avatar": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "url": {
+                "format": "uri",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "type": "object"
+          },
+          "displayName": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "isCurrentUser": {
+            "type": "boolean"
+          },
+          "rank": {
+            "default": "nobis",
+            "minLength": 1,
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "verifiedStudent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "rank"
+        ],
+        "type": "object"
+      },
       "discoverPersonSchema": {
         "additionalProperties": {},
         "properties": {
@@ -2770,6 +2824,7 @@
             "type": "array"
           },
           "rank": {
+            "default": "nobis",
             "minLength": 1,
             "type": "string"
           },
@@ -2795,11 +2850,15 @@
             "maxLength": 64,
             "minLength": 1,
             "type": "string"
+          },
+          "verifiedStudent": {
+            "type": "boolean"
           }
         },
         "required": [
           "id",
           "username",
+          "rank",
           "sharedCommunities",
           "sharedInterests",
           "interests",
@@ -2864,6 +2923,7 @@
                             "type": "array"
                           },
                           "rank": {
+                            "default": "nobis",
                             "minLength": 1,
                             "type": "string"
                           },
@@ -2889,15 +2949,90 @@
                             "maxLength": 64,
                             "minLength": 1,
                             "type": "string"
+                          },
+                          "verifiedStudent": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
                           "id",
                           "username",
+                          "rank",
                           "sharedCommunities",
                           "sharedInterests",
                           "interests",
                           "canMessage"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "items"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": {},
+                  "properties": {
+                    "id": {
+                      "const": "birthdays",
+                      "type": "string"
+                    },
+                    "items": {
+                      "items": {
+                        "additionalProperties": {},
+                        "properties": {
+                          "avatar": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "maxLength": 128,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "url": {
+                                "format": "uri",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ],
+                            "type": "object"
+                          },
+                          "displayName": {
+                            "maxLength": 100,
+                            "type": "string"
+                          },
+                          "id": {
+                            "maxLength": 128,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "isCurrentUser": {
+                            "type": "boolean"
+                          },
+                          "rank": {
+                            "default": "nobis",
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "username": {
+                            "maxLength": 64,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "verifiedStudent": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "username",
+                          "rank"
                         ],
                         "type": "object"
                       },
@@ -4092,6 +4227,7 @@
                   "type": "string"
                 },
                 "rank": {
+                  "default": "nobis",
                   "minLength": 1,
                   "type": "string"
                 },
@@ -4103,6 +4239,9 @@
                   "maxLength": 64,
                   "minLength": 1,
                   "type": "string"
+                },
+                "verifiedStudent": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -4165,6 +4304,7 @@
             "type": "string"
           },
           "rank": {
+            "default": "nobis",
             "minLength": 1,
             "type": "string"
           },
@@ -4176,6 +4316,9 @@
             "maxLength": 64,
             "minLength": 1,
             "type": "string"
+          },
+          "verifiedStudent": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -4995,6 +5138,9 @@
                       "maxLength": 64,
                       "minLength": 1,
                       "type": "string"
+                    },
+                    "verifiedStudent": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -5161,6 +5307,9 @@
                 "maxLength": 64,
                 "minLength": 1,
                 "type": "string"
+              },
+              "verifiedStudent": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -5275,6 +5424,9 @@
                       "maxLength": 64,
                       "minLength": 1,
                       "type": "string"
+                    },
+                    "verifiedStudent": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -5388,6 +5540,9 @@
                       "maxLength": 64,
                       "minLength": 1,
                       "type": "string"
+                    },
+                    "verifiedStudent": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -7670,6 +7825,47 @@
         ]
       }
     },
+    "/v1/auth/google/reauth": {
+      "get": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "Identity_startGoogleReauthentication",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "returnTo",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Start Google Reauthentication",
+        "tags": [
+          "auth/users/settings"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
     "/v1/auth/google/start": {
       "get": {
         "description": "Starts an Authorization Code flow with PKCE and stores single-use state in a short-lived HttpOnly cookie.",
@@ -7720,9 +7916,7 @@
         "tags": [
           "auth/users/settings"
         ],
-        "x-rate-limit": [
-          "this.consumeLimit(\n        'google_start_ip',\n        hmac(this.codePepper, request.ip || 'unknown'),\n        15,\n        60_000\n      )"
-        ]
+        "x-rate-limit": "No route-local limiter detected."
       }
     },
     "/v1/auth/logout": {
@@ -7803,6 +7997,48 @@
           }
         ],
         "summary": "Logout All",
+        "tags": [
+          "auth/users/settings"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/auth/logout-others": {
+      "post": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "Identity_logoutOtherSessions",
+        "parameters": [
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Logout Other Sessions",
         "tags": [
           "auth/users/settings"
         ],
@@ -8287,7 +8523,7 @@
     },
     "/v1/communities/{id}/media/{kind}": {
       "post": {
-        "description": "Requires an authenticated cookie session.",
+        "description": "Requires an authenticated cookie session. Icon uploads accept PNG, JPG, or WebP up to 5 MB, require at least 256 pixels on the shortest side, reject images over 40 megapixels, and are downscaled, center-cropped to a square, and re-encoded as WebP. Banner uploads remain limited to 4 MB.",
         "operationId": "Platform_uploadCommunityImage",
         "parameters": [
           {
@@ -8337,6 +8573,7 @@
               }
             }
           },
+          "description": "For kind=icon, the maximum file size is 5 MB; for kind=banner, it is 4 MB.",
           "required": true
         },
         "responses": {

@@ -68,7 +68,7 @@ async function bootstrap(): Promise<void> {
   const fastify = app.getHttpAdapter().getInstance();
   fastify.addContentTypeParser(
     ["image/png", "image/jpeg", "image/webp"],
-    { parseAs: "buffer", bodyLimit: 4 * 1024 * 1024 },
+    { parseAs: "buffer", bodyLimit: 5 * 1024 * 1024 },
     (_request, body, done) => done(null, body),
   );
   const requestStartedAt = new WeakMap<object, number>();

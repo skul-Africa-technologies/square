@@ -7,6 +7,7 @@ import { ADD_ASSET_ROLES, type Asset, type AssetPermissions, type Role } from "@
 import { api } from "@/lib/api";
 import clsx from "clsx";
 import { Menu } from "@/components/ui/dropdown";
+import { OverlayPortal } from "@/components/ui/OverlayPortal";
 
 const mutedStorageKey = "square:muted-assets";
 
@@ -200,22 +201,25 @@ export function AssetRowActions({ asset, communitySlug, role, className, childre
         </Menu>
       )}
       {confirming && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirming(false); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby={`remove-asset-${asset.id}`} className="w-full max-w-[480px] rounded-t-[var(--sheet-radius)] border border-border bg-bg-2 p-5 sm:rounded-2xl">
-            <h2 id={`remove-asset-${asset.id}`} className="font-heading text-base font-semibold">Remove # {asset.name}?</h2>
-            <p className="mt-2 text-sm text-muted">Its content will be deleted.</p>
-            {remove.isError && <p role="alert" className="mt-3 text-xs text-red-300">Could not remove the asset. Try again.</p>}
-            <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirming(false)} className="rounded-lg border border-border px-3 py-2 text-sm text-muted hover:bg-surface">Cancel</button>
-              <button type="button" onClick={() => remove.mutate()} disabled={remove.isPending} className="rounded-lg bg-red-500 px-3 py-2 text-sm font-semibold text-white hover:bg-red-400 disabled:opacity-50">{remove.isPending ? "Removing…" : "Remove asset"}</button>
-            </div>
-          </section>
-        </div>
+        <OverlayPortal>
+          <div className="flex min-h-0 flex-1 items-end justify-center bg-black/65 p-0 sm:items-center sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirming(false); }}>
+            <section role="dialog" aria-modal="true" aria-labelledby={`remove-asset-${asset.id}`} className="w-full max-w-[480px] rounded-t-[var(--sheet-radius)] border border-border bg-bg-2 p-5 sm:rounded-2xl">
+              <h2 id={`remove-asset-${asset.id}`} className="font-heading text-base font-semibold">Remove # {asset.name}?</h2>
+              <p className="mt-2 text-sm text-muted">Its content will be deleted.</p>
+              {remove.isError && <p role="alert" className="mt-3 text-xs text-red-300">Could not remove the asset. Try again.</p>}
+              <div className="mt-5 flex justify-end gap-2">
+                <button type="button" onClick={() => setConfirming(false)} className="rounded-lg border border-border px-3 py-2 text-sm text-muted hover:bg-surface">Cancel</button>
+                <button type="button" onClick={() => remove.mutate()} disabled={remove.isPending} className="rounded-lg bg-red-500 px-3 py-2 text-sm font-semibold text-white hover:bg-red-400 disabled:opacity-50">{remove.isPending ? "Removing…" : "Remove asset"}</button>
+              </div>
+            </section>
+          </div>
+        </OverlayPortal>
       )}
       {editing && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setEditing(false); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby={`edit-asset-${asset.id}`} className="w-full max-w-[480px] rounded-t-[var(--sheet-radius)] border border-border bg-bg-2 p-5 sm:rounded-2xl">
-            <h2 id={`edit-asset-${asset.id}`} className="font-heading text-base font-semibold">Edit permissions for # {asset.name}</h2>
+        <OverlayPortal>
+          <div className="flex min-h-0 flex-1 items-end justify-center bg-black/65 p-0 sm:items-center sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setEditing(false); }}>
+            <section role="dialog" aria-modal="true" aria-labelledby={`edit-asset-${asset.id}`} className="w-full max-w-[480px] rounded-t-[var(--sheet-radius)] border border-border bg-bg-2 p-5 sm:rounded-2xl">
+              <h2 id={`edit-asset-${asset.id}`} className="font-heading text-base font-semibold">Edit permissions for # {asset.name}</h2>
             <div className="mt-4 space-y-3">
               {(["canRead", "canPost", "canPin"] as const).map((field) => (
                 <fieldset key={field} className="rounded-lg border border-border p-3">
@@ -241,8 +245,9 @@ export function AssetRowActions({ asset, communitySlug, role, className, childre
               <button type="button" onClick={() => setEditing(false)} className="rounded-lg border border-border px-3 py-2 text-sm text-muted hover:bg-surface">Cancel</button>
               <button type="button" onClick={() => edit.mutate()} disabled={edit.isPending} className="rounded-lg bg-lime px-3 py-2 text-sm font-semibold text-bg hover:bg-lime-hover disabled:opacity-50">{edit.isPending ? "Saving…" : "Save changes"}</button>
             </div>
-          </section>
-        </div>
+            </section>
+          </div>
+        </OverlayPortal>
       )}
     </div>
   );

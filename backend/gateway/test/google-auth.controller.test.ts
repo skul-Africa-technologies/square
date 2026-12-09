@@ -11,6 +11,7 @@ import {
   googlePkceChallenge,
   signGoogleStateCookie,
   verifyGoogleStateCookie,
+  type GoogleIdentity,
 } from '../src/google-oauth';
 
 const pepper = 'p'.repeat(32);
@@ -69,7 +70,14 @@ function makeController(
       query: vi.fn(async () => ({ rows: [], rowCount: 1 })),
     })
   ),
-  exchangeCode = vi.fn(async () => 'verified-id-token')
+  exchangeCode = vi.fn(async () => 'verified-id-token'),
+  identity: GoogleIdentity = {
+    sub: 'google-subject',
+    email: 'member@example.edu',
+    name: 'Google Member',
+    picture: 'https://example.edu/avatar.png',
+    hostedDomain: 'example.edu',
+  }
 ) {
   let stateKey = '';
   let stateConsumed = false;
@@ -95,13 +103,7 @@ function makeController(
     consume: vi.fn(async () => ({ allowed: true, limit: 20, remaining: 19, retryAfterMs: 0 })),
   } as unknown as RedisRateLimiter;
   const consumeLimit = (limiter as unknown as { consume: ReturnType<typeof vi.fn> }).consume;
-  const verifyIdToken = vi.fn(async () => ({
-    sub: 'google-subject',
-    email: 'member@example.edu',
-    name: 'Google Member',
-    picture: 'https://example.edu/avatar.png',
-    hostedDomain: 'example.edu',
-  }));
+  const verifyIdToken = vi.fn(async () => identity);
   const controller = new IdentityController(
     { pool: { query: poolQuery }, transaction } as unknown as DatabaseService,
     redis,
@@ -240,6 +242,92 @@ describe('Google auth controller flow', () => {
       cookie.includes('Secure') &&
       cookie.includes('SameSite=Lax')
     )).toBe(true);
+  });
+
+  it('requires a fresh Google identity for sensitive-action reauthentication', async () => {
+    const poolQuery = vi.fn(async (sql: string) => {
+      if (sql.includes('FROM identity.google_identities google')) {
+        return {
+          rows: [{ id: 'existing-account', status: 'active', deleted_at: null }],
+          rowCount: 1,
+        };
+      }
+      if (sql.includes('UPDATE identity.sessions')) return { rows: [], rowCount: 1 };
+      return { rows: [], rowCount: 0 };
+    });
+    const setup = makeController(poolQuery, undefined, undefined, {
+      sub: 'google-subject',
+      email: 'member@example.edu',
+      authTime: Math.floor(Date.now() / 1000),
+    });
+    const startReply = makeReply();
+    await setup.controller.startGoogleReauthentication(
+      '/communities/example?tab=settings',
+      { ip: '127.0.0.1', user: { id: 'existing-account', sessionId: 'session-1' } } as never,
+      startReply as never
+    );
+    const authorization = new URL(String(startReply.headers.location));
+    const state = verifyGoogleStateCookie(decodeURIComponent(stateCookie(startReply)), pepper)!;
+    expect(authorization.searchParams.get('prompt')).toBe('login');
+    expect(authorization.searchParams.get('max_age')).toBe('0');
+    expect(state.mode).toBe('reauth');
+    expect(state.sessionId).toBe('session-1');
+
+    const callbackReply = makeReply();
+    await setup.controller.googleCallback(
+      'authorization-code',
+      state.state,
+      undefined,
+      {
+        ip: '127.0.0.1',
+        headers: { cookie: `__Host-sq_google_state=${stateCookie(startReply)}` },
+      } as never,
+      callbackReply as never
+    );
+
+    expect(String(callbackReply.headers.location)).toContain(
+      '/communities/example?tab=settings&reauth=complete'
+    );
+    expect(poolQuery).toHaveBeenCalledWith(
+      expect.stringContaining('SET last_reauthenticated_at = now()'),
+      ['session-1', 'existing-account']
+    );
+  });
+
+  it('rejects a Google reauthentication identity without a fresh auth_time', async () => {
+    const setup = makeController(
+      vi.fn(async () => ({ rows: [], rowCount: 0 })),
+      undefined,
+      undefined,
+      {
+        sub: 'google-subject',
+        email: 'member@example.edu',
+        authTime: Math.floor(Date.now() / 1000) - 301,
+      }
+    );
+    const startReply = makeReply();
+    await setup.controller.startGoogleReauthentication(
+      '/home',
+      { ip: '127.0.0.1', user: { id: 'existing-account', sessionId: 'session-1' } } as never,
+      startReply as never
+    );
+    const state = verifyGoogleStateCookie(decodeURIComponent(stateCookie(startReply)), pepper)!;
+    const callbackReply = makeReply();
+
+    await setup.controller.googleCallback(
+      'authorization-code',
+      state.state,
+      undefined,
+      {
+        ip: '127.0.0.1',
+        headers: { cookie: `__Host-sq_google_state=${stateCookie(startReply)}` },
+      } as never,
+      callbackReply as never
+    );
+
+    expect(String(callbackReply.headers.location)).toContain('reauth=failed');
+    expect(setup.verifyIdToken).toHaveBeenCalledOnce();
+    expect(setup.transaction).not.toHaveBeenCalled();
   });
 
   it('rejects expired state and does not exchange its authorization code', async () => {

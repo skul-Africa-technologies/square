@@ -16,6 +16,7 @@ import { AvatarPicker } from '@/components/avatar/AvatarPicker';
 import { usePwa } from '@/components/pwa/PwaManager';
 import { Select } from '@/components/ui/dropdown';
 import { CommunitySettingsModal } from '@/components/communities/CommunitySettingsModal';
+import { OverlayPortal } from '@/components/ui/OverlayPortal';
 
 const RED = '#F87171';
 
@@ -130,6 +131,22 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
     default:
       return null;
   }
+}
+
+function useReauthenticationNotice() {
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const outcome = url.searchParams.get('reauth');
+    if (outcome === 'complete') {
+      showInfoToast('Identity verified. Try your action again.');
+    } else if (outcome === 'failed') {
+      showErrorToast('Google verification did not complete. Try again.');
+    } else {
+      return;
+    }
+    url.searchParams.delete('reauth');
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  }, []);
 }
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
@@ -269,7 +286,7 @@ function SaveBar({
 }) {
   if (!dirty) return null;
   return (
-    <div className="sticky bottom-0 z-20 mt-4 border-t border-[#222c27] bg-[#0f1512] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <div className="sticky bottom-0 z-panels mt-4 border-t border-[#222c27] bg-[#0f1512] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -316,22 +333,24 @@ function Dialog({
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div
-      className="fixed inset-0 z-[120] flex items-end justify-center bg-black/60 p-0 md:items-center md:p-4"
-      role="presentation"
-      onMouseDown={onClose}
-    >
+    <OverlayPortal>
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className="w-full rounded-t-2xl border border-[#222c27] bg-[#121a16] p-4 md:max-w-md md:rounded-2xl"
-        onMouseDown={(e) => e.stopPropagation()}
+        className="flex min-h-0 flex-1 items-end justify-center bg-black/60 p-0 md:items-center md:p-4"
+        role="presentation"
+        onMouseDown={onClose}
       >
-        <h2 className="mb-2 text-[17px] font-bold">{title}</h2>
-        {children}
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
+          className="w-full rounded-t-2xl border border-[#222c27] bg-[#121a16] p-4 md:max-w-md md:rounded-2xl"
+          onMouseDown={(e) => e.stopPropagation()}
+        >
+          <h2 className="mb-2 text-[17px] font-bold">{title}</h2>
+          {children}
+        </div>
       </div>
-    </div>
+    </OverlayPortal>
   );
 }
 
@@ -371,7 +390,7 @@ const NAV: {
     },
     {
       label: 'Security',
-      rows: [{ icon: 'lock', label: 'Sessions and devices', href: '/settings/security' }],
+      rows: [{ icon: 'lock', label: 'Devices and sessions', href: '/settings/security' }],
     },
     {
       label: 'Help & about',
@@ -429,6 +448,7 @@ function AccountCard({ me }: { me?: User }) {
 }
 
 export function SettingsHub() {
+  useReauthenticationNotice();
   const back = useBack('/home');
   const { me, settings, blocked, rank } = useAccount();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -480,7 +500,7 @@ export function SettingsHub() {
       className="h-full overflow-y-auto pb-[calc(24px+env(safe-area-inset-bottom))] md:h-[calc(100dvh-2px)] md:min-h-0"
     >
       <div className="mx-auto w-full md:max-w-[880px] md:px-8">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-[#222c27] bg-[#0f1512] px-2 md:rounded-2xl md:px-0">
+        <header className="sticky top-0 z-sticky flex h-14 items-center gap-2 border-b border-[#222c27] bg-[#0f1512] px-2 md:rounded-2xl md:px-0">
           <button
             type="button"
             onClick={back}
@@ -601,11 +621,12 @@ export function SettingsHub() {
 }
 
 export function SettingsSubPage({ title, children }: { title: string; children: React.ReactNode }) {
+  useReauthenticationNotice();
   const back = useBack('/settings');
   return (
     <div className="flex h-full min-h-0 md:h-[calc(100dvh-2px)] md:overflow-hidden">
       <div className="min-w-0 flex-1 overflow-y-auto">
-        <header className="sticky top-0 z-30 border-b border-[#222c27] bg-[#0f1512] md:rounded-2xl">
+        <header className="sticky top-0 z-sticky border-b border-[#222c27] bg-[#0f1512] md:rounded-2xl">
           <div className="mx-auto flex h-14 w-full items-center gap-2 px-2 md:max-w-[880px] md:px-8">
             <button
               type="button"
@@ -1167,16 +1188,26 @@ export function SecurityPage() {
       await qc.invalidateQueries({ queryKey: ['sessions'] });
       showInfoToast('Revoked');
     },
+    onError: (error) => showErrorToast(friendlyErrorMessage(error)),
   });
-  const all = useMutation({
-    mutationFn: () => api.logoutAll(),
+  const logoutCurrent = useMutation({
+    mutationFn: () => api.logout(),
     onSuccess: () => {
       qc.clear();
       window.location.replace('/login');
     },
+    onError: (error) => showErrorToast(friendlyErrorMessage(error)),
+  });
+  const logoutOthers = useMutation({
+    mutationFn: () => api.logoutOtherSessions(),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['sessions'] });
+      showInfoToast('Other devices signed out');
+    },
+    onError: (error) => showErrorToast(friendlyErrorMessage(error)),
   });
   return (
-    <SettingsSubPage title="Sessions and devices">
+    <SettingsSubPage title="Devices and sessions">
       <Group label="Active sessions">
         {(sessions || []).length === 0 && (
           <p className="text-muted p-4 text-[13px]">No sessions.</p>
@@ -1192,15 +1223,14 @@ export function SecurityPage() {
                   {s.current ? 'This device' : `Last active ${s.lastUsedAt || s.createdAt}`}
                 </span>
               </span>
-              {!s.current && (
-                <button
-                  type="button"
-                  onClick={() => revoke.mutate(s.id)}
-                  className="rounded-lg border border-[#222c27] px-3 py-1.5 text-[13px] text-[#F87171]"
-                >
-                  Revoke
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => s.current ? logoutCurrent.mutate() : revoke.mutate(s.id)}
+                disabled={logoutCurrent.isPending || revoke.isPending}
+                className="rounded-lg border border-[#222c27] px-3 py-1.5 text-[13px] text-[#F87171] disabled:opacity-50"
+              >
+                Log out
+              </button>
             </div>
           </div>
         ))}
@@ -1210,7 +1240,8 @@ export function SecurityPage() {
         <div className="border-t border-[#222c27] p-3">
           <button
             type="button"
-            onClick={() => all.mutate()}
+            onClick={() => logoutOthers.mutate()}
+            disabled={logoutOthers.isPending}
             className="rounded-lg border border-[#222c27] px-3 py-2 text-[13px] text-[#F87171]"
           >
             Log out of all other devices

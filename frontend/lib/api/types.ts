@@ -104,6 +104,7 @@ export interface ApiClient {
   revokeSession(id: string): Promise<void>;
   logout(): Promise<void>;
   logoutAll(): Promise<void>;
+  logoutOtherSessions(): Promise<void>;
   usernameAvailable(username: string): Promise<{ available: boolean }>;
   listSchools(query?: string): Promise<School[]>;
   me(): Promise<User>;

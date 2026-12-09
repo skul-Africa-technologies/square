@@ -25,6 +25,7 @@ import { reconcileIconVersion, type IconVersionState } from "@/lib/icon-version"
 import { RecoveryErrorScreen } from "@/components/pwa/RecoveryErrorScreen";
 import { reportClientError } from "@/lib/client-error-reporting";
 import { attemptAutomaticRecovery, isRecoverableClientError } from "@/lib/pwa-recovery";
+import { OverlayPortal } from "@/components/ui/OverlayPortal";
 
 const VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "1.0.0";
 const DEFERRED_KEY = "square:pwa-update-deferred";
@@ -337,14 +338,16 @@ export function PwaManager({ children }: { children: ReactNode }) {
     <PwaContext.Provider value={value}>
       {children}
       {offline && (
-        <div className="pwa-offline-screen" role="status" aria-live="polite">
-          <section className="pwa-offline-card">
-            <Logo size={56} alt="" />
-            <h1>You&apos;re offline</h1>
-            <p>Check your connection, then try again.</p>
-            <button type="button" onClick={() => window.location.reload()}>Retry</button>
-          </section>
-        </div>
+        <OverlayPortal>
+          <div className="pwa-offline-screen" role="status" aria-live="polite">
+            <section className="pwa-offline-card">
+              <Logo size={56} alt="" />
+              <h1>You&apos;re offline</h1>
+              <p>Check your connection, then try again.</p>
+              <button type="button" onClick={() => window.location.reload()}>Retry</button>
+            </section>
+          </div>
+        </OverlayPortal>
       )}
       {!forced && waiting && !deferred && !offline && (
         <aside className={`pwa-update-card${closingCard ? " pwa-fade-out" : ""}`} role="status" aria-live="polite">
@@ -367,41 +370,45 @@ export function PwaManager({ children }: { children: ReactNode }) {
         </aside>
       )}
       {forced && (
-        <div className="pwa-required-screen" role="dialog" aria-modal="true" aria-labelledby="pwa-required-title">
-          <section className="pwa-required-card">
-            <Logo size={72} alt="" />
-            <h1 id="pwa-required-title">Update required</h1>
-            <p>This version of Square is no longer supported. Update to continue.</p>
-            {updateError && <p className="pwa-update-error" role="alert">{updateError}</p>}
-            <button type="button" onClick={() => void activateWaitingWorker()} disabled={updating || checking}>
-              {updating ? "Updating..." : checking ? "Checking..." : "Update now"}
-            </button>
-          </section>
-        </div>
+        <OverlayPortal>
+          <div className="pwa-required-screen" role="dialog" aria-modal="true" aria-labelledby="pwa-required-title">
+            <section className="pwa-required-card">
+              <Logo size={72} alt="" />
+              <h1 id="pwa-required-title">Update required</h1>
+              <p>This version of Square is no longer supported. Update to continue.</p>
+              {updateError && <p className="pwa-update-error" role="alert">{updateError}</p>}
+              <button type="button" onClick={() => void activateWaitingWorker()} disabled={updating || checking}>
+                {updating ? "Updating..." : checking ? "Checking..." : "Update now"}
+              </button>
+            </section>
+          </div>
+        </OverlayPortal>
       )}
       {iconNotice && (
-        <div className="install-sheet-overlay fixed inset-0 z-[140] flex items-end justify-center bg-black/65 p-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:items-center">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="icon-update-title"
-            className="w-full max-w-md rounded-t-[24px] border border-border bg-bg-2 p-5 shadow-2xl sm:rounded-2xl"
-          >
-            <h2 id="icon-update-title" className="font-heading text-lg font-semibold">Square has a new app icon</h2>
-            <p className="mt-3 text-sm text-muted">
-              {iconNotice === "android"
-                ? "Square has a new app icon. It will refresh on your home screen within a day or two. Want it now? Remove Square from your home screen and install it again."
-                : "Square has a new app icon. It will update automatically soon."}
-            </p>
-            <button
-              type="button"
-              onClick={() => setIconNotice(null)}
-              className="mt-5 min-h-11 w-full rounded-lg bg-lime px-4 text-sm font-semibold text-bg hover:bg-lime/90"
+        <OverlayPortal>
+          <div className="install-sheet-overlay flex min-h-0 flex-1 items-end justify-center bg-black/65 p-3 sm:items-center">
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="icon-update-title"
+              className="w-full max-w-md rounded-t-[24px] border border-border bg-bg-2 p-5 shadow-2xl sm:rounded-2xl"
             >
-              Got it
-            </button>
-          </section>
-        </div>
+              <h2 id="icon-update-title" className="font-heading text-lg font-semibold">Square has a new app icon</h2>
+              <p className="mt-3 text-sm text-muted">
+                {iconNotice === "android"
+                  ? "Square has a new app icon. It will refresh on your home screen within a day or two. Want it now? Remove Square from your home screen and install it again."
+                  : "Square has a new app icon. It will update automatically soon."}
+              </p>
+              <button
+                type="button"
+                onClick={() => setIconNotice(null)}
+                className="mt-5 min-h-11 w-full rounded-lg bg-lime px-4 text-sm font-semibold text-bg hover:bg-lime/90"
+              >
+                Got it
+              </button>
+            </section>
+          </div>
+        </OverlayPortal>
       )}
       {success && !offline && (
         <div className="pwa-success-toast" role="status" aria-live="polite">{success}</div>

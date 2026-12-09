@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatUsername, type Asset, type Community, type CommunityMember } from "@square/shared";
 import { api } from "@/lib/api";
@@ -11,6 +10,7 @@ import { CommunityPhotoPreview } from "@/components/communities/CommunityPhotoPr
 import { Username } from "@/components/ui/Username";
 import { HexBadge } from "@/components/ui/redesign";
 import { Select } from "@/components/ui/dropdown";
+import { OverlayPortal } from "@/components/ui/OverlayPortal";
 
 type SettingsForm = {
   name: string;
@@ -21,8 +21,67 @@ type SettingsForm = {
   joinPolicy: "open" | "request" | "invite-only";
 };
 
-const fieldClass = "mt-1 h-10 w-full rounded-lg border border-border bg-bg-2 px-3 text-sm text-text outline-none focus:border-blue";
-const textAreaClass = "mt-1 w-full resize-y rounded-lg border border-border bg-bg-2 px-3 py-2 text-sm text-text outline-none focus:border-blue";
+const fieldClass = "mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 text-sm text-text outline-none focus:border-blue-strong focus:ring-2 focus:ring-blue-strong/20";
+const textAreaClass = "mt-1 min-h-20 w-full resize-none overflow-hidden rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text outline-none focus:border-blue-strong focus:ring-2 focus:ring-blue-strong/20";
+const cardClass = "rounded-xl border border-border bg-[#121a16] p-4";
+const labelClass = "block text-xs font-medium text-muted";
+
+function GrowingTextarea({
+  label,
+  value,
+  maxLength,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  maxLength: number;
+  onChange: (value: string) => void;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    element.style.height = "auto";
+    element.style.height = `${element.scrollHeight}px`;
+  }, [value]);
+
+  return (
+    <label className={labelClass}>
+      <span className="flex items-center justify-between gap-2">
+        <span>{label}</span>
+        <span className="font-normal text-muted">{value.length}/{maxLength}</span>
+      </span>
+      <textarea
+        ref={ref}
+        className={textAreaClass}
+        rows={1}
+        maxLength={maxLength}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </label>
+  );
+}
+
+function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (checked: boolean) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-strong ${checked ? "border-lime bg-lime" : "border-border bg-surface"}`}
+    >
+      <span className={`h-4 w-4 rounded-full bg-text transition-transform duration-150 ${checked ? "translate-x-5 bg-bg" : "translate-x-1"}`} />
+    </button>
+  );
+}
+
+function ArrowLeft() {
+  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /><path d="M9 12h12" /></svg>;
+}
 
 export function CommunitySettingsModal({ community, onClose }: {
   community: Community;
@@ -32,9 +91,12 @@ export function CommunitySettingsModal({ community, onClose }: {
   const queryClient = useQueryClient();
   const dialogRef = useRef<HTMLDivElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
-  const [portalReady, setPortalReady] = useState(false);
   const [previewFile, setPreviewFile] = useState<File | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [leaveAfterDiscard, setLeaveAfterDiscard] = useState(false);
+  const [typedCommunityName, setTypedCommunityName] = useState("");
+  const [settingsPage, setSettingsPage] = useState<"settings" | "members">("settings");
   const [nextOwnerId, setNextOwnerId] = useState("");
   const [newInviteLink, setNewInviteLink] = useState("");
   const [assetNames, setAssetNames] = useState<Record<string, string>>({});
@@ -47,9 +109,23 @@ export function CommunitySettingsModal({ community, onClose }: {
     isPublic: community.isPublic,
     joinPolicy: community.joinPolicy ?? "open",
   });
+  const [savedForm, setSavedForm] = useState(form);
   const isOwner = community.role === "owner";
-  const handlersRef = useRef({ onClose, previewFile });
-  handlersRef.current = { onClose, previewFile };
+  const dirty = (
+    form.name !== savedForm.name ||
+    form.blurb !== savedForm.blurb ||
+    form.description !== savedForm.description ||
+    form.guidelines !== savedForm.guidelines ||
+    form.isPublic !== savedForm.isPublic ||
+    form.joinPolicy !== savedForm.joinPolicy
+  );
+  const handlersRef = useRef({
+    onClose,
+    previewFile,
+    confirmDelete,
+    confirmDiscard,
+    requestLeave: () => {},
+  });
   const membersQuery = useQuery({
     queryKey: ["members", community.id],
     queryFn: () => api.listCommunityMembers(community.id),
@@ -67,20 +143,36 @@ export function CommunitySettingsModal({ community, onClose }: {
     return data ? [...data.owners, ...data.admins, ...data.online, ...data.offline] : [];
   }, [membersQuery.data]);
 
-  useEffect(() => setPortalReady(true), []);
+  function requestLeave() {
+    if (dirty) {
+      setLeaveAfterDiscard(true);
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  }
+  handlersRef.current = { onClose, previewFile, confirmDelete, confirmDiscard, requestLeave };
 
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const focusFirst = window.setTimeout(() => dialogRef.current?.querySelector<HTMLElement>("button")?.focus(), 0);
+    const focusTimer = window.setTimeout(() => dialogRef.current?.querySelector<HTMLElement>("button")?.focus(), 0);
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !handlersRef.current.previewFile) {
         event.preventDefault();
-        handlersRef.current.onClose();
+        if (handlersRef.current.confirmDelete) {
+          setConfirmDelete(false);
+          return;
+        }
+        if (handlersRef.current.confirmDiscard) {
+          setConfirmDiscard(false);
+          return;
+        }
+        handlersRef.current.requestLeave();
         return;
       }
-      if (event.key !== "Tab" || !dialogRef.current || handlersRef.current.previewFile) return;
+      if (event.key !== "Tab" || !dialogRef.current || handlersRef.current.previewFile || handlersRef.current.confirmDelete || handlersRef.current.confirmDiscard) return;
       const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])',
+        'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
       ));
       if (!focusable.length) return;
       const first = focusable[0];
@@ -95,11 +187,21 @@ export function CommunitySettingsModal({ community, onClose }: {
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => {
-      window.clearTimeout(focusFirst);
+      window.clearTimeout(focusTimer);
       document.removeEventListener("keydown", handleKeyDown);
       previousFocus?.focus();
     };
   }, []);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, [dirty]);
 
   const save = useMutation({
     mutationFn: () => api.updateCommunity(community.slug, {
@@ -111,6 +213,9 @@ export function CommunitySettingsModal({ community, onClose }: {
       joinPolicy: form.joinPolicy,
     }),
     onSuccess: async () => {
+      const nextSavedForm = { ...form, name: form.name.trim() };
+      setForm(nextSavedForm);
+      setSavedForm(nextSavedForm);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["community", community.slug] }),
         queryClient.invalidateQueries({ queryKey: ["communities"] }),
@@ -214,160 +319,233 @@ export function CommunitySettingsModal({ community, onClose }: {
     setForm((current) => ({ ...current, [key]: value }));
   }
 
-  if (!portalReady) return null;
+  async function copyInviteLink() {
+    if (!newInviteLink) return;
+    try {
+      await navigator.clipboard.writeText(newInviteLink);
+      showInfoToast("Invite link copied");
+    } catch {
+      showErrorToast("Could not copy the invite link.");
+    }
+  }
 
-  return createPortal((
-    <>
+  const customAssets = (detailQuery.data?.assets ?? []).filter((asset) => !asset.isDefault);
+  const title = settingsPage === "settings" ? "Community settings" : "Members & roles";
+
+  return (
+    <OverlayPortal>
       <div
-        className="fixed inset-0 z-[55] flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-6"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="community-settings-title"
-        onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
+        className="flex min-h-0 flex-1 items-stretch justify-center"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !previewFile) requestLeave();
+        }}
       >
-        <div ref={dialogRef} className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-[var(--sheet-radius)] border border-border bg-bg-2 p-4 sm:rounded-2xl sm:p-6">
-          <div className="mb-5 flex items-center gap-3">
-            <HexBadge label={community.name} initials={community.avatar} imageSrc={community.iconThumbUrl || community.iconUrl} size={40} />
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="community-settings-title"
+          className="flex min-h-0 w-full flex-col overflow-hidden bg-bg md:my-auto md:h-[min(90%,800px)] md:max-w-3xl md:rounded-2xl md:border md:border-border md:bg-bg-2"
+        >
+          <header className="sticky top-0 z-sticky flex shrink-0 items-center gap-3 border-b border-border bg-bg-2 px-4 py-2 md:px-6">
+            <button type="button" onClick={settingsPage === "members" ? () => setSettingsPage("settings") : requestLeave} aria-label={settingsPage === "members" ? "Back to community settings" : "Back"} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
+              <ArrowLeft />
+            </button>
             <div className="min-w-0 flex-1">
-              <h2 id="community-settings-title" className="font-heading truncate text-lg font-semibold">Community settings</h2>
+              <h2 id="community-settings-title" className="font-heading text-base font-semibold">{title}</h2>
               <p className="truncate text-xs text-muted">{community.name}</p>
             </div>
-            <button type="button" onClick={onClose} aria-label="Close settings" className="rounded-lg p-2 text-muted hover:bg-surface hover:text-text">×</button>
-          </div>
+            <span className="hidden text-xs text-muted sm:block">{dirty ? "Unsaved changes" : "Saved"}</span>
+          </header>
 
-          <section className="rounded-xl border border-border p-4">
-            <h3 className="text-sm font-semibold">Overview</h3>
-            <div className="mt-3 flex items-center gap-3">
-              <HexBadge label={community.name} initials={community.avatar} imageSrc={community.iconThumbUrl || community.iconUrl} size={64} />
-              <div>
-                <p className="text-sm font-medium">Community photo</p>
-                <p className="mt-1 text-xs text-muted">Square PNG, JPG, or WebP; 256–2048px and up to 2 MB.</p>
-                <button type="button" onClick={() => photoInput.current?.click()} className="mt-2 rounded-lg border border-border px-3 py-1.5 text-xs text-text hover:bg-surface">Change photo</button>
-                <input ref={photoInput} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" aria-label="Choose community photo" onChange={(event) => { setPreviewFile(event.target.files?.[0] ?? null); event.target.value = ""; }} />
-              </div>
-            </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <label className="text-xs text-muted">Name<input className={fieldClass} maxLength={60} value={form.name} onChange={(event) => updateForm("name", event.target.value)} /></label>
-              <label className="text-xs text-muted">Short description<input className={fieldClass} maxLength={200} value={form.blurb} onChange={(event) => updateForm("blurb", event.target.value)} /></label>
-            </div>
-            <label className="mt-3 block text-xs text-muted">Description (300 characters maximum)<textarea className={textAreaClass} rows={3} maxLength={300} value={form.description} onChange={(event) => updateForm("description", event.target.value)} /></label>
-            <label className="mt-3 block text-xs text-muted">Guidelines<textarea className={textAreaClass} rows={4} maxLength={2000} value={form.guidelines} onChange={(event) => updateForm("guidelines", event.target.value)} /></label>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <label className="flex items-center gap-2 text-xs text-muted">
-                <input type="checkbox" checked={form.isPublic} onChange={(event) => updateForm("isPublic", event.target.checked)} />
-                Public community
-              </label>
-              <label className="text-xs text-muted">Join policy
-                <Select
-                  aria-label="Join policy"
-                  value={form.joinPolicy}
-                  options={[
-                    { value: "open", label: "Anyone can join" },
-                    { value: "request", label: "Request to join" },
-                    { value: "invite-only", label: "Invite only" },
-                  ]}
-                  onChange={(value) => {
-                    if (value === "open" || value === "request" || value === "invite-only") {
-                      updateForm("joinPolicy", value);
-                    }
-                  }}
-                  className={fieldClass}
-                />
-              </label>
-            </div>
-            <div className="mt-4 flex justify-end">
-              <button type="button" onClick={() => save.mutate()} disabled={save.isPending || !form.name.trim()} className="rounded-lg bg-lime px-4 py-2 text-sm font-semibold text-bg hover:bg-lime-hover disabled:opacity-50">{save.isPending ? "Saving…" : "Save settings"}</button>
-            </div>
-          </section>
+          <main className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 md:px-6">
+            {settingsPage === "settings" ? (
+              <>
+                <section aria-labelledby="community-profile-title" className={cardClass}>
+                  <h3 id="community-profile-title" className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">Profile</h3>
+                  <div className="flex items-center gap-3">
+                    <HexBadge label={community.name} initials={community.avatar} imageSrc={community.iconThumbUrl || community.iconUrl} size={64} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-text">{form.name || community.name}</p>
+                      <p className="mt-1 line-clamp-2 text-xs text-muted">{form.blurb || "No short description yet."}</p>
+                    </div>
+                    <button type="button" onClick={() => photoInput.current?.click()} className="shrink-0 rounded-lg border border-border px-3 py-2 text-xs font-medium text-text hover:bg-surface">Change photo</button>
+                    <input
+                      ref={photoInput}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="sr-only"
+                      aria-label="Choose community photo"
+                      onChange={(event) => { setPreviewFile(event.target.files?.[0] ?? null); event.target.value = ""; }}
+                    />
+                  </div>
+                  <p className="mt-3 text-xs text-muted">PNG, JPG, or WebP. At least 256px on the shortest side. Up to 5 MB.</p>
+                </section>
 
-          <section className="mt-4 rounded-xl border border-border p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div><h3 className="text-sm font-semibold">Invites</h3><p className="mt-1 text-xs text-muted">Reset the invite link to invalidate older links.</p></div>
-              <button type="button" onClick={() => makeInvite.mutate()} disabled={makeInvite.isPending} className="shrink-0 rounded-lg border border-border px-3 py-2 text-xs text-text hover:bg-surface disabled:opacity-50">{makeInvite.isPending ? "Resetting…" : "Reset invite link"}</button>
-            </div>
-            {newInviteLink && <p className="mt-3 break-all rounded-lg bg-surface p-2 text-xs text-muted" role="status">{newInviteLink}</p>}
-            {invitesQuery.isError && <p role="alert" className="mt-3 text-xs text-red-300">Could not load active invites.</p>}
-            <ul className="mt-3 divide-y divide-border">
-              {(invitesQuery.data?.items ?? []).map((invite) => (
-                <li key={invite.id} className="flex items-center gap-3 py-2 text-xs">
-                  <span className="min-w-0 flex-1 truncate text-muted">Expires {new Date(invite.expiresAt).toLocaleDateString()} · {invite.uses} uses</span>
-                  <button type="button" onClick={() => revokeInvite.mutate(invite.id)} disabled={revokeInvite.isPending} className="rounded px-2 py-1 text-red-300 hover:bg-red-400/10">Revoke</button>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className="mt-4 rounded-xl border border-border p-4">
-            <h3 className="text-sm font-semibold">Members</h3>
-            {membersQuery.isError && <p role="alert" className="mt-3 text-xs text-red-300">Could not load community members.</p>}
-            <ul className="mt-2 divide-y divide-border">
-              {members.map((member) => (
-                <li key={member.id} className="flex items-center gap-3 py-2">
-                  <span className="min-w-0 flex-1 truncate text-sm"><Username username={member.username} size={14} /><span className="ml-2 text-xs capitalize text-muted">{member.role}</span></span>
-                  {isOwner && member.role !== "owner" && (
-                    <button type="button" onClick={() => updateMember.mutate({ member, role: member.role === "admin" ? "member" : "admin" })} disabled={updateMember.isPending} className="rounded-lg border border-border px-2.5 py-1.5 text-xs text-text hover:bg-surface">
-                      {member.role === "admin" ? "Remove admin" : "Make admin"}
-                    </button>
-                  )}
-                  {member.role !== "owner" && (isOwner || (community.role === "admin" && member.role === "member")) && (
-                    <button type="button" onClick={() => removeMember.mutate(member.id)} disabled={removeMember.isPending} className="rounded-lg px-2.5 py-1.5 text-xs text-red-300 hover:bg-red-400/10">Remove</button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className="mt-4 rounded-xl border border-border p-4">
-            <h3 className="text-sm font-semibold">Custom assets</h3>
-            {detailQuery.isError && <p role="alert" className="mt-3 text-xs text-red-300">Could not load community assets.</p>}
-            <ul className="mt-2 divide-y divide-border">
-              {(detailQuery.data?.assets ?? []).filter((asset) => !asset.isDefault).map((asset) => {
-                const name = assetNames[asset.id] ?? asset.name;
-                const membersCanPost = assetMemberPosting[asset.id] ?? asset.permissions.canPost.includes("member");
-                return (
-                  <li key={asset.id} className="flex flex-wrap items-center gap-3 py-3">
-                    <label className="min-w-[160px] flex-1 text-xs text-muted">Name
-                      <input className={fieldClass} value={name} maxLength={24} onChange={(event) => setAssetNames((current) => ({ ...current, [asset.id]: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") }))} />
+                <section aria-labelledby="community-about-title" className={cardClass}>
+                  <h3 id="community-about-title" className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">About</h3>
+                  <div className="space-y-3">
+                    <label className={labelClass}>Name
+                      <input className={fieldClass} maxLength={60} value={form.name} onChange={(event) => updateForm("name", event.target.value)} />
                     </label>
-                    <label className="flex items-center gap-2 text-xs text-muted">
-                      <input type="checkbox" checked={membersCanPost} onChange={(event) => setAssetMemberPosting((current) => ({ ...current, [asset.id]: event.target.checked }))} />
-                      Members can post
+                    <label className={labelClass}>Short description
+                      <input className={fieldClass} maxLength={200} value={form.blurb} onChange={(event) => updateForm("blurb", event.target.value)} />
                     </label>
-                    <button type="button" onClick={() => updateAsset.mutate({ asset, name, membersCanPost })} disabled={updateAsset.isPending || name.length < 2} className="rounded-lg border border-border px-3 py-2 text-xs text-text hover:bg-surface disabled:opacity-50">Save</button>
-                  </li>
-                );
-              })}
-            </ul>
-            {(detailQuery.data?.assets ?? []).filter((asset) => !asset.isDefault).length === 0 && (
-              <p className="mt-2 text-xs text-muted">No custom assets yet. Add one from the community asset list.</p>
+                    <GrowingTextarea label="Description" value={form.description} maxLength={300} onChange={(value) => updateForm("description", value)} />
+                  </div>
+                </section>
+
+                <section aria-labelledby="community-rules-title" className={cardClass}>
+                  <h3 id="community-rules-title" className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">Rules</h3>
+                  <GrowingTextarea label="Guidelines" value={form.guidelines} maxLength={2000} onChange={(value) => updateForm("guidelines", value)} />
+                </section>
+
+                <section aria-labelledby="community-privacy-title" className={cardClass}>
+                  <h3 id="community-privacy-title" className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">Privacy</h3>
+                  <div className="flex items-center justify-between gap-4 border-b border-border/70 pb-3">
+                    <div>
+                      <p className="text-sm font-medium text-text">Public community</p>
+                      <p className="mt-1 text-xs text-muted">Public communities are discoverable; private communities are invite link only.</p>
+                    </div>
+                    <Toggle checked={form.isPublic} onChange={(value) => updateForm("isPublic", value)} label="Public community" />
+                  </div>
+                  <label className={`${labelClass} mt-3 block`}>Join policy
+                    <Select
+                      aria-label="Join policy"
+                      value={form.joinPolicy}
+                      options={[
+                        { value: "open", label: "Anyone can join" },
+                        { value: "request", label: "Request to join" },
+                        { value: "invite-only", label: "Invite only" },
+                      ]}
+                      onChange={(value) => {
+                        if (value === "open" || value === "request" || value === "invite-only") updateForm("joinPolicy", value);
+                      }}
+                      className={fieldClass}
+                    />
+                  </label>
+                </section>
+
+                <section aria-labelledby="community-invites-title" className={cardClass}>
+                  <h3 id="community-invites-title" className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">Invite link</h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="min-w-0 flex-1 truncate rounded-lg border border-border bg-bg px-3 py-2.5 text-xs text-muted" title={newInviteLink}>
+                      {newInviteLink || "Create or reset a link to show it here."}
+                    </p>
+                    <button type="button" onClick={() => void copyInviteLink()} disabled={!newInviteLink} className="rounded-lg border border-border px-3 py-2 text-xs text-text hover:bg-surface disabled:opacity-50">Copy</button>
+                    <button type="button" onClick={() => makeInvite.mutate()} disabled={makeInvite.isPending} className="rounded-lg border border-border px-3 py-2 text-xs text-text hover:bg-surface disabled:opacity-50">{makeInvite.isPending ? "Resetting…" : "Reset link"}</button>
+                  </div>
+                  {invitesQuery.isError && <p role="alert" className="mt-2 text-xs text-red-300">Could not load active invites.</p>}
+                  {(invitesQuery.data?.items.length ?? 0) > 0 && (
+                    <details className="group mt-3 border-t border-border/70 pt-2">
+                      <summary className="cursor-pointer list-none text-xs text-muted">Active links ({invitesQuery.data?.items.length ?? 0})</summary>
+                      <ul className="mt-2 divide-y divide-border">
+                        {(invitesQuery.data?.items ?? []).map((invite) => (
+                          <li key={invite.id} className="flex items-center gap-3 py-2 text-xs">
+                            <span className="min-w-0 flex-1 truncate text-muted">Expires {new Date(invite.expiresAt).toLocaleDateString()} · {invite.uses} uses</span>
+                            <button type="button" onClick={() => revokeInvite.mutate(invite.id)} disabled={revokeInvite.isPending} className="rounded px-2 py-1 text-red-300 hover:bg-red-400/10">Revoke</button>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </section>
+
+                <button type="button" onClick={() => setSettingsPage("members")} className={`${cardClass} flex w-full items-center gap-3 text-left hover:border-blue-border`}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-semibold uppercase tracking-wide text-muted">Admins</span>
+                    <span className="mt-1 block text-sm font-medium text-text">Members and roles</span>
+                    <span className="mt-1 block text-xs text-muted">Manage admins, members, and community assets.</span>
+                  </span>
+                  <span aria-hidden="true" className="text-lg text-muted">›</span>
+                </button>
+
+                {isOwner && (
+                  <section aria-labelledby="community-danger-title" className="rounded-xl border border-red-400/40 bg-red-400/[0.03] p-4">
+                    <h3 id="community-danger-title" className="text-xs font-semibold uppercase tracking-wide text-red-300">Danger zone</h3>
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-text">Delete community</p>
+                        <p className="mt-1 text-xs text-muted">Deletion is scheduled and the community is hidden immediately.</p>
+                      </div>
+                      <button type="button" onClick={() => { setTypedCommunityName(""); setConfirmDelete(true); }} className="rounded-lg border border-red-400/50 px-3 py-2 text-xs font-medium text-red-300 hover:bg-red-400/10">Delete community</button>
+                    </div>
+                  </section>
+                )}
+              </>
+            ) : (
+              <>
+                <section aria-labelledby="community-members-title" className={cardClass}>
+                  <h3 id="community-members-title" className="text-xs font-semibold uppercase tracking-wide text-muted">Members & roles</h3>
+                  {membersQuery.isError && <p role="alert" className="mt-3 text-xs text-red-300">Could not load community members.</p>}
+                  <ul className="mt-2 divide-y divide-border">
+                    {members.map((member) => (
+                      <li key={member.id} className="flex flex-wrap items-center gap-3 py-2.5">
+                        <span className="min-w-0 flex-1 text-sm"><Username username={member.username} size={14} /><span className="ml-2 text-xs capitalize text-muted">{member.role}</span></span>
+                        {isOwner && member.role !== "owner" && (
+                          <button type="button" onClick={() => updateMember.mutate({ member, role: member.role === "admin" ? "member" : "admin" })} disabled={updateMember.isPending} className="rounded-lg border border-border px-2.5 py-1.5 text-xs text-text hover:bg-surface">
+                            {member.role === "admin" ? "Remove admin" : "Make admin"}
+                          </button>
+                        )}
+                        {member.role !== "owner" && (isOwner || (community.role === "admin" && member.role === "member")) && (
+                          <button type="button" onClick={() => removeMember.mutate(member.id)} disabled={removeMember.isPending} className="rounded-lg px-2.5 py-1.5 text-xs text-red-300 hover:bg-red-400/10">Remove</button>
+                        )}
+                      </li>
+                    ))}
+                    {members.length === 0 && !membersQuery.isLoading && <li className="py-3 text-xs text-muted">No members found.</li>}
+                  </ul>
+                </section>
+
+                <section aria-labelledby="community-assets-title" className={cardClass}>
+                  <h3 id="community-assets-title" className="text-xs font-semibold uppercase tracking-wide text-muted">Custom assets</h3>
+                  {detailQuery.isError && <p role="alert" className="mt-3 text-xs text-red-300">Could not load community assets.</p>}
+                  <ul className="mt-2 divide-y divide-border">
+                    {customAssets.map((asset) => {
+                      const name = assetNames[asset.id] ?? asset.name;
+                      const membersCanPost = assetMemberPosting[asset.id] ?? asset.permissions.canPost.includes("member");
+                      return (
+                        <li key={asset.id} className="flex flex-wrap items-center gap-3 py-3">
+                          <label className="min-w-[160px] flex-1 text-xs text-muted">Name
+                            <input className={fieldClass} value={name} maxLength={24} onChange={(event) => setAssetNames((current) => ({ ...current, [asset.id]: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") }))} />
+                          </label>
+                          <div className="flex items-center gap-2 text-xs text-muted">
+                            <span>Members can post</span>
+                            <Toggle checked={membersCanPost} onChange={(value) => setAssetMemberPosting((current) => ({ ...current, [asset.id]: value }))} label={`Members can post ${asset.name}`} />
+                          </div>
+                          <button type="button" onClick={() => updateAsset.mutate({ asset, name, membersCanPost })} disabled={updateAsset.isPending || name.length < 2} className="rounded-lg border border-border px-3 py-2 text-xs text-text hover:bg-surface disabled:opacity-50">Save</button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {customAssets.length === 0 && <p className="mt-2 text-xs text-muted">No custom assets yet. Add one from the community asset list.</p>}
+                </section>
+
+                {isOwner && (
+                  <section aria-labelledby="community-transfer-title" className={cardClass}>
+                    <h3 id="community-transfer-title" className="text-xs font-semibold uppercase tracking-wide text-muted">Ownership</h3>
+                    <label className={`${labelClass} mt-3 block`}>Transfer ownership to
+                      <Select
+                        aria-label="Transfer ownership to"
+                        value={nextOwnerId}
+                        placeholder="Choose a community member"
+                        options={members.filter((member) => member.role !== "owner").map((member) => ({ value: member.id, label: formatUsername(member.username) }))}
+                        onChange={setNextOwnerId}
+                        className={fieldClass}
+                      />
+                    </label>
+                    <button type="button" onClick={() => transfer.mutate()} disabled={!nextOwnerId || transfer.isPending} className="mt-3 rounded-lg border border-border px-3 py-2 text-xs text-text hover:bg-surface disabled:opacity-50">{transfer.isPending ? "Transferring…" : "Transfer ownership"}</button>
+                  </section>
+                )}
+              </>
             )}
-          </section>
+          </main>
 
-          {isOwner && (
-            <section className="mt-4 rounded-xl border border-border p-4">
-              <h3 className="text-sm font-semibold">Ownership and deletion</h3>
-              <label className="mt-3 block text-xs text-muted">Transfer ownership to
-                <Select
-                  aria-label="Transfer ownership to"
-                  value={nextOwnerId}
-                  placeholder="Choose a community member"
-                  options={members
-                    .filter((member) => member.role !== "owner")
-                    .map((member) => ({ value: member.id, label: formatUsername(member.username) }))}
-                  onChange={setNextOwnerId}
-                  className={fieldClass}
-                />
-              </label>
-              <div className="mt-3 flex flex-wrap justify-end gap-2">
-                <button type="button" onClick={() => transfer.mutate()} disabled={!nextOwnerId || transfer.isPending} className="rounded-lg border border-border px-3 py-2 text-xs text-text hover:bg-surface disabled:opacity-50">{transfer.isPending ? "Transferring…" : "Transfer ownership"}</button>
-                <button type="button" onClick={() => setConfirmDelete(true)} className="rounded-lg border border-red-400/40 px-3 py-2 text-xs text-red-300 hover:bg-red-400/10">Delete community</button>
-              </div>
-            </section>
-          )}
-
-          <div className="mt-5 flex justify-end">
-            <button type="button" onClick={onClose} className="rounded-lg border border-border px-4 py-2 text-sm text-muted hover:bg-surface">Close</button>
-          </div>
+          <footer className="sticky bottom-0 z-sticky flex shrink-0 items-center justify-between gap-3 border-t border-border bg-panel px-4 py-3 md:px-6">
+            <button type="button" onClick={() => { setLeaveAfterDiscard(false); setConfirmDiscard(true); }} disabled={!dirty || save.isPending} className="rounded-lg px-3 py-2 text-sm text-muted hover:bg-surface disabled:opacity-40">Discard</button>
+            <button type="button" onClick={() => save.mutate()} disabled={!dirty || save.isPending || !form.name.trim()} className="rounded-lg bg-lime px-4 py-2 text-sm font-semibold text-bg hover:bg-lime-hover disabled:cursor-not-allowed disabled:opacity-50">
+              {save.isPending ? "Saving…" : "Save changes"}
+            </button>
+          </footer>
         </div>
       </div>
 
@@ -381,18 +559,50 @@ export function CommunitySettingsModal({ community, onClose }: {
           onUsePhoto={uploadPhoto}
         />
       )}
+
       {confirmDelete && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmDelete(false); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="delete-community-title" className="w-full max-w-[480px] rounded-t-[var(--sheet-radius)] border border-border bg-bg-2 p-5 sm:rounded-2xl">
-            <h2 id="delete-community-title" className="font-heading text-base font-semibold">Delete {community.name}?</h2>
-            <p className="mt-2 text-sm text-muted">The community will be hidden immediately and permanently deleted after seven days.</p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirmDelete(false)} className="rounded-lg border border-border px-3 py-2 text-sm text-muted hover:bg-surface">Cancel</button>
-              <button type="button" onClick={() => removeCommunity.mutate()} disabled={removeCommunity.isPending} className="rounded-lg bg-red-500 px-3 py-2 text-sm font-semibold text-white hover:bg-red-400 disabled:opacity-50">{removeCommunity.isPending ? "Deleting…" : "Delete community"}</button>
-            </div>
-          </section>
-        </div>
+        <OverlayPortal>
+          <div className="flex min-h-0 flex-1 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="delete-community-title">
+            <section className="w-full max-w-[480px] rounded-2xl border border-red-400/40 bg-panel p-5">
+              <h2 id="delete-community-title" className="font-heading text-base font-semibold">Delete {community.name}?</h2>
+              <p className="mt-2 text-sm text-muted">The community will be hidden immediately and permanently deleted after seven days. Type the community name to continue.</p>
+              <label className={`${labelClass} mt-4 block`}>Community name
+                <input className={fieldClass} value={typedCommunityName} onChange={(event) => setTypedCommunityName(event.target.value)} autoComplete="off" />
+              </label>
+              <div className="mt-5 flex justify-end gap-2">
+                <button type="button" onClick={() => setConfirmDelete(false)} className="rounded-lg border border-border px-3 py-2 text-sm text-muted hover:bg-surface">Cancel</button>
+                <button type="button" onClick={() => removeCommunity.mutate()} disabled={typedCommunityName !== community.name || removeCommunity.isPending} className="rounded-lg bg-red-500 px-3 py-2 text-sm font-semibold text-white hover:bg-red-400 disabled:cursor-not-allowed disabled:opacity-50">{removeCommunity.isPending ? "Deleting…" : "Delete community"}</button>
+              </div>
+            </section>
+          </div>
+        </OverlayPortal>
       )}
-    </>
-  ), document.body);
+
+      {confirmDiscard && (
+        <OverlayPortal>
+          <div className="flex min-h-0 flex-1 items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="discard-community-title">
+            <section className="w-full max-w-[440px] rounded-2xl border border-border bg-panel p-5">
+              <h2 id="discard-community-title" className="font-heading text-base font-semibold">Discard unsaved changes?</h2>
+              <p className="mt-2 text-sm text-muted">Your community settings changes will be lost.</p>
+              <div className="mt-5 flex justify-end gap-2">
+                <button type="button" onClick={() => setConfirmDiscard(false)} className="rounded-lg border border-border px-3 py-2 text-sm text-muted hover:bg-surface">Keep editing</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmDiscard(false);
+                    setForm(savedForm);
+                    if (leaveAfterDiscard) onClose();
+                    else setSettingsPage("settings");
+                  }}
+                  className="rounded-lg bg-lime px-3 py-2 text-sm font-semibold text-bg hover:bg-lime-hover"
+                >
+                  {leaveAfterDiscard ? "Discard and leave" : "Discard changes"}
+                </button>
+              </div>
+            </section>
+          </div>
+        </OverlayPortal>
+      )}
+    </OverlayPortal>
+  );
 }

@@ -14,6 +14,7 @@ import { Username } from "@/components/ui/Username";
 import { useStartConversation } from "@/features/dm/useStartConversation";
 import { appConfig } from "@/lib/config";
 import { SeasonalGreetingHero, useSeasonId } from "./SeasonalGreetingHero";
+import { ProfileTile, ProfileTileRow } from "./ProfileTile";
 
 // ─── localStorage key ────────────────────────────────────────────────────────
 const DISMISSED_KEY = "square:dismissedPeople";
@@ -87,6 +88,7 @@ export function HomeHub() {
   const now = useNow();
   const mounted = useMounted();
   const qc  = useQueryClient();
+  const startConversation = useStartConversation();
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
   const [birthdayDismissed, setBirthdayDismissed] = useState(false);
 
@@ -249,11 +251,17 @@ export function HomeHub() {
                       People you may know
                     </h2>
                   </div>
-                  <div role="list">
-                    {visiblePeople.map((p, i) => (
-                      <PersonRow key={p.id} person={p} onDismiss={dismiss} divider={i < visiblePeople.length - 1} />
+                  <ProfileTileRow>
+                    {visiblePeople.map((person) => (
+                      <ProfileTile
+                        key={person.id}
+                        person={person}
+                        canMessage={person.canMessage}
+                        onMessage={() => startConversation.mutate({ username: person.username })}
+                        onDismiss={() => dismiss(person.id)}
+                      />
                     ))}
-                  </div>
+                  </ProfileTileRow>
                 </section>
               )}
 
@@ -327,30 +335,30 @@ function HeroCard({ me, now }: { me?: { username: string; skills?: string[] } | 
       {/* Overlays (mobile only; desktop keeps its own fade) */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 z-10 md:hidden bg-[linear-gradient(90deg,rgba(11,13,11,0.94)_0%,rgba(11,13,11,0.78)_38%,rgba(11,13,11,0.2)_70%,rgba(11,13,11,0)_100%)]"
+        className="absolute inset-0 z-component md:hidden bg-[linear-gradient(90deg,rgba(11,13,11,0.94)_0%,rgba(11,13,11,0.78)_38%,rgba(11,13,11,0.2)_70%,rgba(11,13,11,0)_100%)]"
       />
       <div
         aria-hidden="true"
-        className="absolute inset-0 z-20 md:hidden bg-[linear-gradient(0deg,rgba(11,13,11,0.85)_0%,rgba(11,13,11,0)_55%)]"
+        className="absolute inset-0 z-panels md:hidden bg-[linear-gradient(0deg,rgba(11,13,11,0.85)_0%,rgba(11,13,11,0)_55%)]"
       />
       {/* Desktop overlay */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 z-10 hidden md:block bg-[linear-gradient(90deg,rgba(11,13,11,0.92)_0%,rgba(11,13,11,0.75)_40%,rgba(11,13,11,0.15)_75%,rgba(11,13,11,0)_100%)]"
+        className="absolute inset-0 z-component hidden md:block bg-[linear-gradient(90deg,rgba(11,13,11,0.92)_0%,rgba(11,13,11,0.75)_40%,rgba(11,13,11,0.15)_75%,rgba(11,13,11,0)_100%)]"
       />
 
       {/* Glows (mobile) */}
-      <div aria-hidden="true" className="absolute z-30 md:hidden pointer-events-none" style={{
+      <div aria-hidden="true" className="absolute z-strip md:hidden pointer-events-none" style={{
         bottom: -40, left: -40, width: 200, height: 200, borderRadius: "50%",
         background: "radial-gradient(circle, rgba(182,255,59,0.14) 0%, transparent 70%)",
       }} />
-      <div aria-hidden="true" className="absolute z-30 md:hidden pointer-events-none" style={{
+      <div aria-hidden="true" className="absolute z-strip md:hidden pointer-events-none" style={{
         top: -40, right: -40, width: 160, height: 160, borderRadius: "50%",
         background: "radial-gradient(circle, rgba(125,211,252,0.10) 0%, transparent 70%)",
       }} />
 
       {/* Content */}
-      <div className="relative z-40 flex flex-col justify-between h-full p-20 md:p-20 md:pl-28 md:pt-24 md:pb-24 text-white">
+      <div className="relative z-user flex flex-col justify-between h-full p-20 md:p-20 md:pl-28 md:pt-24 md:pb-24 text-white">
         <div className="max-w-[62%] md:max-w-[55%] min-w-0">
           {/* Top pill */}
           <div className="flex items-center gap-2 mb-3 md:hidden">
@@ -587,6 +595,7 @@ function TwoColZone({ people, birthdays, extraBirthdays, events, onDismiss }: {
   people: PersonItem[]; birthdays: BirthdayItem[]; extraBirthdays: number;
   events: EventItem[]; onDismiss: (id: string) => void;
 }) {
+  const startConversation = useStartConversation();
   return (
     <div style={{
       display: "grid",
@@ -608,11 +617,17 @@ function TwoColZone({ people, birthdays, extraBirthdays, events, onDismiss }: {
               People you may know
             </h2>
           </div>
-          <div role="list" style={{ flex: 1 }}>
-            {people.map((p, i) => (
-              <PersonRow key={p.id} person={p} onDismiss={onDismiss} divider={i < people.length - 1} />
+          <ProfileTileRow style={{ flex: 1 }}>
+            {people.map((person) => (
+              <ProfileTile
+                key={person.id}
+                person={person}
+                canMessage={person.canMessage}
+                onMessage={() => startConversation.mutate({ username: person.username })}
+                onDismiss={() => onDismiss(person.id)}
+              />
             ))}
-          </div>
+          </ProfileTileRow>
         </section>
       )}
 
@@ -629,16 +644,25 @@ function TwoColZone({ people, birthdays, extraBirthdays, events, onDismiss }: {
                 <span aria-hidden="true" style={{ marginRight: 7 }}>🎂</span>Celebrating today
               </h2>
             </div>
-            <div role="list">
-              {birthdays.map((b, i) => (
-                <BirthdayRow key={b.id} person={b} divider={i < birthdays.length - 1} />
+            <ProfileTileRow>
+              {birthdays.map((person) => (
+                <ProfileTile
+                  key={person.id}
+                  person={person}
+                  birthday
+                  onMessage={() => startConversation.mutate({
+                    username: person.username,
+                    prefill: `Happy birthday ${formatUsername(person.displayName || person.username)}! 🎉`,
+                  })}
+                  onDismiss={() => onDismiss(person.id)}
+                />
               ))}
-              {extraBirthdays > 0 && (
-                <div style={{ padding: "10px 16px", fontSize: 12, color: "var(--muted)" }}>
-                  +{extraBirthdays} more
-                </div>
-              )}
-            </div>
+            </ProfileTileRow>
+            {extraBirthdays > 0 && (
+              <div style={{ padding: "0 16px 12px", fontSize: 12, color: "var(--muted)" }}>
+                +{extraBirthdays} more
+              </div>
+            )}
           </section>
         )}
 
@@ -665,138 +689,6 @@ function TwoColZone({ people, birthdays, extraBirthdays, events, onDismiss }: {
   );
 }
 
-// ─── Person row ───────────────────────────────────────────────────────────────
-function PersonRow({ person, onDismiss, divider }: { person: PersonItem; onDismiss: (id: string) => void; divider: boolean }) {
-  const startConversation = useStartConversation();
-  const router = useRouter();
-  const initials = getInitials(person.username);
-  const meta = [
-    person.schoolName,
-    person.sharedCommunities > 0
-      ? plural(person.sharedCommunities, "community", "communities") + " in common"
-      : person.sharedInterests.length > 0
-        ? plural(person.sharedInterests.length, "shared interest")
-        : null,
-  ].filter(Boolean).join(" · ");
-
-  return (
-    <div
-      role="listitem"
-      style={{
-        display: "grid", gridTemplateColumns: "44px 1fr auto",
-        alignItems: "center", gap: 10, padding: "0 16px",
-        height: 72, flexShrink: 0, minWidth: 0,
-        borderBottom: divider ? "1px solid var(--border)" : "none",
-      }}
-    >
-      {/* Avatar */}
-      <button
-        type="button"
-        onClick={() => router.push(`/u/${person.username}`)}
-        aria-label={`View profile of ${formatUsername(person.username)}`}
-        style={{ width: 44, height: 44, borderRadius: "50%", border: "none", padding: 0, cursor: "pointer", flexShrink: 0, background: "var(--surface-hi)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 15, color: "var(--text)", userSelect: "none" }}
-      >
-        {person.avatar?.id
-          ? <img src={`/avatars/thumb/${person.avatar.id}.webp`} alt="" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />
-          : <span style={{ fontSize: 15, fontFamily: "var(--font-space-grotesk)" }}>{initials}</span>
-        }
-      </button>
-
-      {/* Text */}
-      <div style={{ minWidth: 0 }}>
-        <p style={{ margin: 0, fontSize: 14, whiteSpace: "nowrap" }}>
-          <Username username={person.username} rank={person.rank} size={14} />
-        </p>
-        <p style={{ margin: "2px 0 0", fontSize: 13, color: "var(--muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {meta || "\u00A0"}
-        </p>
-        {/* up to 2 chips — only if they fit */}
-        {person.interests.length > 0 && (
-          <div style={{ display: "flex", gap: 4, marginTop: 2, overflow: "hidden" }}>
-            {person.interests.slice(0, 2).map(i => (
-              <span key={i} style={{
-                fontSize: 11, padding: "1px 6px", borderRadius: 999,
-                border: "1px solid var(--border)", color: "var(--muted)",
-                whiteSpace: "nowrap", flexShrink: 0,
-              }}>{i}</span>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Actions */}
-      <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
-        <button
-          type="button"
-          onClick={() => startConversation.mutate({ username: person.username })}
-          disabled={!person.canMessage || startConversation.isPending}
-          aria-label={`Message ${formatUsername(person.username)}`}
-          style={{
-            height: 32, padding: "0 12px", borderRadius: 8, cursor: person.canMessage ? "pointer" : "not-allowed",
-            border: "1px solid var(--lime)", color: "var(--lime)", background: "transparent",
-            fontWeight: 600, fontSize: 13, fontFamily: "var(--font-inter)",
-            opacity: person.canMessage ? 1 : 0.4, whiteSpace: "nowrap",
-          }}
-        >Message</button>
-        <button
-          type="button"
-          onClick={() => onDismiss(person.id)}
-          aria-label="Dismiss suggestion"
-          style={{
-            width: 32, height: 32, borderRadius: 8, border: "1px solid var(--border)",
-            background: "transparent", color: "var(--muted)", cursor: "pointer",
-            display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-          }}
-        >
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        </button>
-      </div>
-    </div>
-  );
-}
-
-// ─── Birthday row ─────────────────────────────────────────────────────────────
-function BirthdayRow({ person, divider }: { person: BirthdayItem; divider: boolean }) {
-  const startConversation = useStartConversation();
-  return (
-    <div
-      role="listitem"
-      style={{
-        display: "grid", gridTemplateColumns: "40px minmax(0, 1fr) auto",
-        alignItems: "center", gap: 8, padding: "8px 12px",
-        minHeight: 56, minWidth: 0,
-        borderBottom: divider ? "1px solid var(--line)" : "none",
-      }}
-    >
-      <div style={{ position: "relative", width: 40, height: 40, flexShrink: 0 }}>
-        <RobotAvatar id={person.id} avatar={person.avatar} size={40} />
-        <span aria-label="Birthday today" title="Birthday today" style={{
-          position: "absolute", right: -5, bottom: -5,
-          width: 19, height: 19, borderRadius: "50%",
-          background: "var(--raised)", border: "1.5px solid var(--panel)",
-          fontSize: 12, lineHeight: "16px", textAlign: "center",
-        }}>🎂</span>
-      </div>
-
-      {/* Text */}
-      <div style={{ minWidth: 0 }}>
-        <p style={{ margin: 0, fontSize: 13, whiteSpace: "nowrap" }}>
-          <Username username={person.username} rank={person.rank} size={13} />
-        </p>
-        <p style={{ margin: 0, fontSize: 12, color: "var(--muted)" }}>Birthday today</p>
-      </div>
-
-      {/* Wish button */}
-      <AngleButton
-        onClick={() => startConversation.mutate({ username: person.username, prefill: `Happy birthday ${formatUsername(person.username)}! 🎉` })}
-        disabled={startConversation.isPending}
-        secondary
-        small
-        aria-label={`Wish ${formatUsername(person.username)} happy birthday`}
-      >Wish</AngleButton>
-    </div>
-  );
-}
 
 // ─── Event row ────────────────────────────────────────────────────────────────
 function EventRow({ event, divider }: { event: EventItem; divider: boolean }) {

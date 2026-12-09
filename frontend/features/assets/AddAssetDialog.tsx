@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { AssetKindIcon } from "./AssetKindIcon";
 import clsx from "clsx";
+import { OverlayPortal } from "@/components/ui/OverlayPortal";
 
 type MutationContext = { previous?: CommunityDetail; optimisticId?: string };
 
@@ -213,15 +214,16 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
   };
 
   return (
+    <OverlayPortal>
     <>
       <div
-        className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-6"
+        className="flex min-h-0 flex-1 items-end justify-center bg-black/65 p-0 sm:items-center sm:p-6"
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-asset-title"
         onMouseDown={(event) => { if (event.target === event.currentTarget) onCloseRef.current(); }}
       >
-        <div ref={dialogRef} className="max-h-[90dvh] w-full max-w-[480px] overflow-hidden rounded-t-[var(--sheet-radius)] border border-border bg-bg-2 sm:rounded-2xl">
+        <div ref={dialogRef} className="flex max-h-full w-full max-w-[480px] flex-col overflow-hidden rounded-t-[var(--sheet-radius)] border border-border bg-bg-2 sm:max-h-[90%] sm:rounded-2xl">
           <div className="flex items-start justify-between gap-3 border-b border-border p-4">
             <div>
               <h2 id="add-asset-title" className="font-heading text-lg font-semibold">Add an asset</h2>
@@ -241,7 +243,7 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
               className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text outline-none focus:border-lime"
             />
           </div>
-          <div className="max-h-[60dvh] overflow-y-auto p-3">
+          <div className="min-h-0 flex-1 overflow-y-auto p-3">
             <section className="mb-3 rounded-xl border border-border bg-surface p-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -348,11 +350,12 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
         </div>
       </div>
       {lastAdded && (
-        <div role="status" className="fixed bottom-20 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-4 rounded-xl border border-border bg-surface px-4 py-3 text-sm shadow-xl">
+        <div role="status" className="fixed bottom-20 left-1/2 z-toast flex -translate-x-1/2 items-center gap-4 rounded-xl border border-border bg-surface px-4 py-3 text-sm shadow-xl">
           <span># {lastAdded.name} added</span>
           <button type="button" onClick={() => goToAsset(lastAdded)} className="font-semibold text-lime hover:text-lime-hover">Open</button>
         </div>
       )}
     </>
+    </OverlayPortal>
   );
 }

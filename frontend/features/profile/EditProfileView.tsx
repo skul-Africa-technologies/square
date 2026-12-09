@@ -102,7 +102,7 @@ export function EditProfileView() {
             {bannerFile && (
               <Image src={URL.createObjectURL(bannerFile)} alt="" fill className="object-cover" sizes="100vw" />
             )}
-            <label className="absolute right-3 bottom-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-lime text-bg cursor-pointer hover:bg-lime-hover">
+            <label             className="absolute right-3 bottom-3 z-component flex h-8 w-8 items-center justify-center rounded-full bg-lime text-bg cursor-pointer hover:bg-lime-hover">
               <input type="file" className="sr-only" accept="image/*" onChange={e => setBannerFile(e.target.files?.[0] || null)} />
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 16c1.1 0 2-.9 2-2h14c1.1 0 2-.9 2-2v0c0-1.1-.9-2-2-2H6c-1.1 0-2 .9-2 2v0c0 1.1.9 2 2 2z" /><path d="M20 4v6" /><path d="M14 2h6v6" /></svg>
             </label>
@@ -116,7 +116,7 @@ export function EditProfileView() {
                 ) : (
                   <div className="h-20 w-20 rounded-full bg-surface-hi" />
                 )}
-                <span className="absolute right-0 bottom-0 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-lime text-bg">
+                <span className="absolute right-0 bottom-0 z-component flex h-8 w-8 items-center justify-center rounded-full bg-lime text-bg">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 16c1.1 0 2-.9 2-2h14c1.1 0 2-.9 2-2v0c0-1.1-.9-2-2-2H6c-1.1 0-2 .9-2 2v0c0 1.1.9 2 2 2z" /><path d="M20 4v6" /><path d="M14 2h6v6" /></svg>
                 </span>
               </button>

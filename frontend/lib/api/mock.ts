@@ -717,6 +717,7 @@ function todayBirthdays(): DiscoverBirthday[] {
     rank: u.rank ?? 'nobis',
     displayName: u.displayName,
     avatar: u.avatar,
+    verifiedStudent: u.verifiedStudent,
     isCurrentUser: u.id === currentUser.id,
   }));
 }
@@ -753,6 +754,7 @@ function newStudents(): DiscoverStudent[] {
     rank: u.rank ?? 'nobis',
     displayName: u.displayName,
     avatar: u.avatar,
+    verifiedStudent: u.verifiedStudent,
   }));
 }
 
@@ -778,6 +780,7 @@ function suggestedPeople(): DiscoverPerson[] {
         displayName: u.displayName,
         avatar: u.avatar,
         schoolName: u.schoolName,
+        verifiedStudent: u.verifiedStudent,
         sharedCommunities,
         sharedInterests,
         interests: u.skills || [],
@@ -1044,6 +1047,14 @@ export const mockApi: ApiClient = withTimeout({
     mockSessionsByUser.set(userId, []);
     mockAuthenticatedUserId = null;
     if (typeof window !== 'undefined') await clearSession();
+  },
+  async logoutOtherSessions() {
+    await delay();
+    const userId = requireMockSession();
+    mockSessionsByUser.set(
+      userId,
+      (mockSessionsByUser.get(userId) ?? []).filter((session) => session.current)
+    );
   },
   async usernameAvailable(username) {
     await delay(180);

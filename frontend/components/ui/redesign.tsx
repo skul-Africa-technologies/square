@@ -11,6 +11,20 @@ import { getAvatar, type AvatarReference } from "@square/shared";
 
 export const HEX_POINTS = "26,3 49,16 49,42 26,55 3,42 3,16";
 
+function communityIconUrlForSize(imageSrc: string, size: number): string {
+  const marker = "/upload/";
+  const uploadIndex = imageSrc.indexOf(marker);
+  if (uploadIndex < 0) return imageSrc;
+
+  const prefix = imageSrc.slice(0, uploadIndex + marker.length);
+  const path = imageSrc.slice(uploadIndex + marker.length);
+  const [firstSegment, ...remainingSegments] = path.split("/");
+  if (!firstSegment?.split(",").some((part) => /^(?:c_|w_|h_|f_|q_)/.test(part))) {
+    return imageSrc;
+  }
+  return `${prefix}c_fill,g_center,w_${size},h_${size},f_webp,q_auto/${remainingSegments.join("/")}`;
+}
+
 export function unreadRatio(unread: number) {
   if (unread <= 0) return 0;
   return Math.max(0.12, Math.min(1, unread / 20));
@@ -35,6 +49,7 @@ export function HexBadge({
 }) {
   const ratio = unreadRatio(unread);
   const dash = Math.round(159 * ratio);
+  const sizedImageSrc = imageSrc ? communityIconUrlForSize(imageSrc, size) : undefined;
   return (
     <span className={clsx("relative inline-grid shrink-0 place-items-center", className)} style={{ width: size, height: size * 58 / 52 }}>
       <svg viewBox="0 0 52 58" aria-hidden="true" className="absolute inset-0 h-full w-full">
@@ -45,24 +60,24 @@ export function HexBadge({
         )}
         <polygon
           points={HEX_POINTS}
-          fill={active ? "var(--green)" : "#151d19"}
-          stroke={active ? "var(--green)" : "#2c3832"}
+          fill={active && !imageSrc ? "var(--green)" : "#151d19"}
+          stroke={active && !imageSrc ? "var(--green)" : "#2c3832"}
           strokeWidth="1.5"
           strokeLinejoin="round"
           transform="translate(26 29) scale(.76) translate(-26 -29)"
         />
       </svg>
-      {imageSrc ? (
+      {sizedImageSrc ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={imageSrc}
+          src={sizedImageSrc}
           alt=""
           aria-hidden="true"
-          className="relative z-10 h-[76%] w-[76%] object-cover"
+          className="relative z-component h-[76%] w-[76%] object-cover"
           style={{ clipPath: "polygon(50% 5.2%, 94.2% 27.6%, 94.2% 72.4%, 50% 94.8%, 5.8% 72.4%, 5.8% 27.6%)" }}
         />
       ) : (
-        <span className={clsx("relative z-10 text-[12px] font-bold", active ? "text-[var(--bg)]" : "text-[var(--green)]")}>
+        <span className={clsx("relative z-component text-[12px] font-bold", active ? "text-[var(--bg)]" : "text-[var(--green)]")}>
           {initials || ""}
         </span>
       )}
@@ -85,6 +100,7 @@ export function Avatar({
   priority = false,
   shape = "rounded",
   className,
+  surfaceColor,
 }: {
   avatar?: AvatarReference | string | null;
   alt?: string;
@@ -94,6 +110,7 @@ export function Avatar({
   priority?: boolean;
   shape?: "rounded" | "circle";
   className?: string;
+  surfaceColor?: string;
 }) {
   const avatarId = typeof avatar === "string" ? avatar : avatar?.id;
   const definition = avatarId ? getAvatar(avatarId) : undefined;
@@ -111,7 +128,7 @@ export function Avatar({
   return (
     <span
       className={clsx("relative inline-grid shrink-0 place-items-center overflow-visible", radius, className)}
-      style={{ width: size, height: size, background: "var(--raised)" }}
+      style={{ width: size, height: size, background: surfaceColor ?? "var(--raised)" }}
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -148,6 +165,7 @@ export function RobotAvatar({
   size = 40,
   online,
   className,
+  surfaceColor,
 }: {
   id: string;
   pictureUrl?: string | null;
@@ -155,6 +173,7 @@ export function RobotAvatar({
   size?: number;
   online?: boolean;
   className?: string;
+  surfaceColor?: string;
 }) {
   let resolved = avatar;
   if (!resolved && typeof pictureUrl === "string") {
@@ -168,6 +187,7 @@ export function RobotAvatar({
       size={size}
       online={online}
       className={className}
+      surfaceColor={surfaceColor}
     />
   );
 }

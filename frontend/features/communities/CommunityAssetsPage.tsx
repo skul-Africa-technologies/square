@@ -64,7 +64,7 @@ export default function CommunityAssetsPage({ community }: { community: string }
   return (
     <div className="flex flex-col h-full min-h-0 bg-bg-2">
       {/* Header */}
-      <header className="shrink-0 border-b border-border/60 bg-bg-2 p-4 z-10">
+      <header className="shrink-0 border-b border-border/60 bg-bg-2 p-4 z-component">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <HexBadge label={comm.name} initials={comm.avatar || getInitials(comm.name)} imageSrc={comm.iconThumbUrl || comm.iconUrl} size={28} />
@@ -92,7 +92,7 @@ export default function CommunityAssetsPage({ community }: { community: string }
       </header>
 
       {/* Search + invite row */}
-      <div className="shrink-0 border-b border-border/60 bg-bg-2 p-4 z-10 flex flex-col gap-3">
+      <div className="shrink-0 border-b border-border/60 bg-bg-2 p-4 z-component flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <input type="search" placeholder={`Search ${comm.name}`} className="min-w-0 flex-1 h-10 pl-9 pr-3 rounded-lg border border-border bg-surface text-text outline-none focus:border-blue-strong text-sm" aria-label={`Search ${comm.name}`} />
           <button type="button" aria-label="Share community" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-muted hover:bg-surface-hi hover:text-text">

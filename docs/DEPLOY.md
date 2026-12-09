@@ -140,6 +140,18 @@ See `.env.example`. In production the config (`backend/kernel/src/config.ts`)
 bytes (`openssl rand -hex 32`); keep the same value across Render deploys and
 restarts. On Render, add it as a gateway environment variable alongside the JWT
 keys and `AUTH_CODE_PEPPER`. Do not rotate it without planning session invalidation.
+`SESSION_REFRESH_TTL_DAYS` defaults to 400 (the browser persistent-cookie cap)
+and must not exceed 400. Refresh sessions slide forward on successful refreshes.
+Active sessions and revocation state are stored in Postgres; Redis is not the
+session source of truth, so clearing Redis does not sign users out.
+Migration `0025_persistent_sessions.sql` extends unexpired sessions and records
+the last fresh Google authentication. The gateway startup applies pending
+migrations; for a manual Render database migration, run
+`pnpm --filter @square/gateway migrate` with the gateway's Render `DATABASE_URL`
+and `DIRECT_URL` environment values available.
+Refresh cookies issued before this rollout retain their original browser expiry.
+Users whose old cookie has already expired will need to sign in once; the next
+successful refresh issues a persistent 400-day cookie.
 `AUTH_DEV_BYPASS` must never be set. For Google sign-in on the gateway (Render), also set
 `AUTH_GOOGLE_ENABLED=true`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and
 `AUTH_REDIRECT_BASE=https://square.pxxl.click`; the redirect origin must also

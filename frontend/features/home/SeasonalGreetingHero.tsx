@@ -69,7 +69,7 @@ export function SeasonalGreetingHero({
         desktop ? "min-h-[220px] mb-5 md:mb-0" : "h-[180px] w-full"
       }`}
     >
-      <picture aria-hidden="true" className="absolute inset-0 -z-20 block">
+      <picture aria-hidden="true" className="absolute inset-0 z-underlay block">
         <source media="(max-width: 767px)" srcSet={season.mobileAsset} width={800} height={400} />
         {/* Decorative seasonal artwork; explicit dimensions reserve the image box. */}
         <img
@@ -85,7 +85,7 @@ export function SeasonalGreetingHero({
       </picture>
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(8,12,9,0)_0%,rgba(8,12,9,0.12)_38%,rgba(8,12,9,0.88)_53%,rgba(8,12,9,0.92)_100%)]"
+        className="absolute inset-0 z-backdrop bg-[linear-gradient(90deg,rgba(8,12,9,0)_0%,rgba(8,12,9,0.12)_38%,rgba(8,12,9,0.88)_53%,rgba(8,12,9,0.92)_100%)]"
       />
       <div className={`seasonal-hero-content ml-auto flex h-full min-w-0 flex-col justify-center ${
         desktop ? "w-[49%] px-5 py-4 md:px-8" : "w-[48%] px-3 py-3"

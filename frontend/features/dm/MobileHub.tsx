@@ -37,7 +37,7 @@ export function MobileHub() {
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
-      <header className="sticky top-0 z-10 flex items-center gap-2 border-b bg-bg-2 px-4 py-2">
+      <header className="sticky top-0 z-sticky flex items-center gap-2 border-b bg-bg-2 px-4 py-2">
         <h1 className="flex-1 font-heading text-base font-semibold">Messages</h1>
         <button type="button" onClick={() => router.push("/search?focus=1")} aria-label="Search" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
@@ -48,7 +48,7 @@ export function MobileHub() {
         </button>
       </header>
 
-      <div data-testid="mobile-dashboard-scroll" className="min-h-0 flex-1 overflow-y-auto px-4 pb-24 pt-3">
+      <div data-testid="mobile-dashboard-scroll" className="min-h-0 flex-1 overflow-y-auto px-4 pb-[var(--mobile-user-bar-space)] pt-3">
         {!isError && recent.length > 0 && (
           <section aria-label="Recent conversations" className="mb-4">
             <div className="mb-2 flex items-center justify-between">

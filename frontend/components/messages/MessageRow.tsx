@@ -9,6 +9,7 @@ import { Avatar } from "@/components/ui/redesign";
 import { Username } from "@/components/ui/Username";
 import { openReactionPicker, closeReactionPicker, useReactionPicker } from "./reactionPickerStore";
 import { friendlyErrorMessage, showErrorToast } from "@/lib/errors";
+import { OverlayPortal } from "@/components/ui/OverlayPortal";
 
 const LazyReactionPicker = lazy(() => import("./ReactionPicker").then(module => ({ default: module.ReactionPicker })));
 
@@ -64,7 +65,7 @@ function MentionPill({ username, currentUsername }: { username: string; currentU
       >
         @{username}
       </Link>
-      {open && <span role="tooltip" className="absolute bottom-full left-0 z-30 mb-1 whitespace-nowrap rounded-lg border border-blue-border bg-bg-2 px-2 py-1 text-xs text-text shadow-lg">#{username} · View profile</span>}
+      {open && <span role="tooltip" className="absolute bottom-full left-0 z-tooltip mb-1 whitespace-nowrap rounded-lg border border-blue-border bg-bg-2 px-2 py-1 text-xs text-text shadow-lg">#{username} · View profile</span>}
     </span>
   );
 }
@@ -118,6 +119,7 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
   const [reactionUsers, setReactionUsers] = useState<ReactionUser[]>([]);
   const [usersCursor, setUsersCursor] = useState<string | null>(null);
   const [loadingUsers, setLoadingUsers] = useState(false);
+  const [mobileViewport, setMobileViewport] = useState(false);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const busy = useRef(false);
   const pending = useRef<string | undefined>(undefined);
@@ -125,6 +127,13 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
 
   useEffect(() => () => { if (longPress.current) clearTimeout(longPress.current); }, []);
   useEffect(() => onFloatingUiChange?.(pickerOpen || !!usersEmoji), [onFloatingUiChange, pickerOpen, usersEmoji]);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const update = () => setMobileViewport(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
   async function toggleReaction(emoji: string) {
     if (!canReact || !onReaction || item.deleted) return;
@@ -170,6 +179,27 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
     closeReactionPicker();
     requestAnimationFrame(() => addButtonRef.current?.focus());
   }
+
+  const reactorsContent = usersEmoji && (
+    <>
+      <div className="mb-3 flex items-center justify-between">
+        <strong className="text-sm">{usersEmoji} reactions</strong>
+        <button type="button" aria-label="Close reactions" onClick={() => setUsersEmoji(null)} className="rounded px-2 py-1 text-muted hover:bg-surface">Close</button>
+      </div>
+      <div className="mb-2 flex gap-1">{reactions.map(reaction => <button key={reaction.emoji} type="button" onClick={() => openReactors(reaction.emoji)} className="rounded px-2 py-1 text-xs hover:bg-surface">{reaction.emoji} {reaction.count}</button>)}</div>
+      <ul className="space-y-2">
+        {reactionUsers.map(user => (
+          <li key={user.id} className="flex items-center gap-2 text-sm">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-surface text-[10px]">{getInitials(user.username)}</span>
+            <Username username={user.username} rank={user.rank} size={14} />
+            {user.me && <span className="text-muted">(you)</span>}
+          </li>
+        ))}
+      </ul>
+      {loadingUsers && <p className="py-2 text-xs text-muted">Loading…</p>}
+      {usersCursor && <button type="button" disabled={loadingUsers} onClick={() => void showReactors(usersEmoji, usersCursor)} className="mt-2 text-xs text-blue hover:underline">Load more</button>}
+    </>
+  );
 
   return (
     <div ref={ref} id={`msg-${item.id}`} data-testid="message-row" className={clsx("group relative rounded-lg px-2 py-1 transition-colors motion-reduce:transition-none [overflow-anchor:auto]", flash && "bg-blue-soft outline outline-1 outline-blue-border")}>
@@ -243,7 +273,7 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
                 <SmilePlus className="h-4 w-4" aria-hidden="true" />
               </button>
               {pickerOpen && (
-                <Suspense fallback={<div role="status" className="fixed bottom-0 left-0 z-[100] h-[55vh] w-full animate-pulse rounded-t-[var(--sheet-radius)] bg-bg-2 md:bottom-auto md:h-[380px] md:w-[320px] md:rounded-xl" />}>
+                <Suspense fallback={<OverlayPortal><div role="status" className="h-[55vh] w-full animate-pulse rounded-t-[var(--sheet-radius)] bg-bg-2" /></OverlayPortal>}>
                   <LazyReactionPicker
                     anchorRef={addButtonRef}
                     existing={reactions.map(reaction => reaction.emoji)}
@@ -255,24 +285,18 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
                   />
                 </Suspense>
               )}
-              {usersEmoji && (
-                <div role="dialog" aria-label={`Who reacted with ${usersEmoji}`} className="fixed inset-x-0 bottom-0 z-[101] max-h-[50vh] overflow-y-auto rounded-t-[var(--sheet-radius)] border border-blue-border bg-bg-2 p-4 shadow-2xl md:absolute md:inset-x-auto md:bottom-8 md:left-0 md:w-72 md:rounded-xl">
-                  <div className="mb-3 flex items-center justify-between">
-                    <strong className="text-sm">{usersEmoji} reactions</strong>
-                    <button type="button" aria-label="Close reactions" onClick={() => setUsersEmoji(null)} className="rounded px-2 py-1 text-muted hover:bg-surface">Close</button>
+              {usersEmoji && mobileViewport && (
+                <OverlayPortal>
+                  <div className="flex min-h-0 flex-1 items-end">
+                    <div role="dialog" aria-modal="true" aria-label={`Who reacted with ${usersEmoji}`} className="max-h-[50%] w-full overflow-y-auto rounded-t-[var(--sheet-radius)] border border-blue-border bg-bg-2 p-4 shadow-2xl">
+                      {reactorsContent}
+                    </div>
                   </div>
-                  <div className="mb-2 flex gap-1">{reactions.map(reaction => <button key={reaction.emoji} type="button" onClick={() => openReactors(reaction.emoji)} className="rounded px-2 py-1 text-xs hover:bg-surface">{reaction.emoji} {reaction.count}</button>)}</div>
-                  <ul className="space-y-2">
-                    {reactionUsers.map(user => (
-                      <li key={user.id} className="flex items-center gap-2 text-sm">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-surface text-[10px]">{getInitials(user.username)}</span>
-                        <Username username={user.username} rank={user.rank} size={14} />
-                        {user.me && <span className="text-muted">(you)</span>}
-                      </li>
-                    ))}
-                  </ul>
-                  {loadingUsers && <p className="py-2 text-xs text-muted">Loading…</p>}
-                  {usersCursor && <button type="button" disabled={loadingUsers} onClick={() => void showReactors(usersEmoji, usersCursor)} className="mt-2 text-xs text-blue hover:underline">Load more</button>}
+                </OverlayPortal>
+              )}
+              {usersEmoji && !mobileViewport && (
+                <div role="dialog" aria-label={`Who reacted with ${usersEmoji}`} className="absolute bottom-8 left-0 z-panels max-h-[50vh] w-72 overflow-y-auto rounded-xl border border-blue-border bg-bg-2 p-4 shadow-2xl">
+                  {reactorsContent}
                 </div>
               )}
             </div>

@@ -23,7 +23,7 @@ export function ToastHost() {
 
   if (!message) return null;
   return (
-    <div role="status" aria-live="polite" className="fixed bottom-4 left-1/2 z-[110] -translate-x-1/2 rounded-lg border border-blue-border bg-blue-soft px-4 py-2 text-[13px] text-blue shadow-xl">
+    <div role="status" aria-live="polite" className="fixed bottom-4 left-1/2 z-toast -translate-x-1/2 rounded-lg border border-blue-border bg-blue-soft px-4 py-2 text-[13px] text-blue shadow-xl">
       {message}
     </div>
   );

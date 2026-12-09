@@ -19,6 +19,7 @@ import { usePresence } from "@/lib/usePresence";
 import { useStartConversation } from "@/features/dm/useStartConversation";
 import { appConfig } from "@/lib/config";
 import { SeasonalGreetingHero, useSeasonId } from "./SeasonalGreetingHero";
+import { ProfileTile, ProfileTileRow } from "./ProfileTile";
 
 export const MOBILE_HOME_DEFAULT = "discover" as const;
 
@@ -77,6 +78,7 @@ interface StudentItem {
   rank?: string;
   displayName?: string;
   avatar?: { id: string; url?: string };
+  verifiedStudent?: boolean;
 }
 
 // ─── Scroll-aware mask hook ───────────────────────────────────────────────────
@@ -186,7 +188,7 @@ export function MobileHomeHub() {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       {/* Fixed header */}
-      <header className="mobile-sheet-header flex items-center gap-2 border-b bg-bg-2 px-4 py-2 sticky top-0 z-10">
+      <header className="mobile-sheet-header flex items-center gap-2 border-b bg-bg-2 px-4 py-2 sticky top-0 z-sticky">
         <div className="flex-1 flex items-center justify-center gap-1">
           <button
             type="button"
@@ -224,7 +226,7 @@ export function MobileHomeHub() {
       </header>
 
       {/* Scrollable content */}
-      <div data-testid="mobile-dashboard-scroll" className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-24">
+      <div data-testid="mobile-dashboard-scroll" className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-[var(--mobile-user-bar-space)]">
         {activeTab === "discover" ? (
           <MobileDiscoverView
             sections={sections}
@@ -292,7 +294,7 @@ function MobileDiscoverView({
   const interestCommunities = (sections.find(s => s.id === "interestCommunities")?.items || []) as CommunityItem[];
 
   return (
-    <div className="space-y-8 pb-24">
+    <div className="space-y-8">
       <MobileGreetingRow user={user} now={now} />
 
       {topCommunities.length > 0 && (
@@ -429,7 +431,7 @@ function MobileCommunityCardRow({ communities, excludeSlugs = [] }: { communitie
 
 function MobilePeopleCardRow({ people, currentUserId }: { people: PersonItem[]; currentUserId?: string }) {
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const startConversation = useStartConversation();
 
   useEffect(() => {
     try {
@@ -437,8 +439,6 @@ function MobilePeopleCardRow({ people, currentUserId }: { people: PersonItem[]; 
       if (stored) setDismissedIds(new Set(JSON.parse(stored) as string[]));
     } catch {}
   }, []);
-
-  useMask(scrollRef);
 
   const filtered = people.filter(p => p.id !== currentUserId && !dismissedIds.has(p.id));
 
@@ -452,120 +452,50 @@ function MobilePeopleCardRow({ people, currentUserId }: { people: PersonItem[]; 
   if (filtered.length === 0) return null;
 
   return (
-    <div
-      ref={scrollRef}
-      className="card-row mask-right scrollbar-hide"
-      role="list"
-      style={{ marginLeft: -16, marginRight: -16, paddingLeft: 16, paddingRight: 16 }}
+    <ProfileTileRow
+      className="mobile-profile-tile-row"
+      style={{ marginInline: -16, paddingInline: 16, scrollPaddingInline: 16 }}
     >
-      {filtered.map(p => (
-        <MobilePersonCard key={p.id} person={p} onDismiss={() => dismiss(p.id)} />
+      {filtered.map((person) => (
+        <ProfileTile
+          key={person.id}
+          person={person}
+          canMessage={person.canMessage}
+          onMessage={() => startConversation.mutate({ username: person.username })}
+          onDismiss={() => dismiss(person.id)}
+        />
       ))}
-    </div>
-  );
-}
-
-function MobilePersonCard({ person, onDismiss }: { person: PersonItem; onDismiss: () => void }) {
-  const router = useRouter();
-  const startConversation = useStartConversation();
-  const initials = getInitials(person.username);
-
-  function openProfile(e: React.MouseEvent) {
-    const target = e.target as HTMLElement;
-    if (target.closest(".dismiss") || target.closest(".message-btn")) return;
-    router.push(`/u/${person.username}`);
-  }
-
-  return (
-    <div
-      className="person-card"
-      role="listitem"
-      tabIndex={0}
-      onClick={openProfile}
-      onKeyDown={e => { if (e.key === "Enter") router.push(`/u/${person.username}`); }}
-      aria-label={`View profile of ${formatUsername(person.username)}`}
-    >
-      {/* Only absolutely positioned child: dismiss X */}
-      <button
-        type="button"
-        className="dismiss"
-        onClick={e => { e.stopPropagation(); onDismiss(); }}
-        aria-label="Dismiss suggestion"
-      >✕</button>
-
-      <div className="avatar-wrap">
-        {person.avatar?.id ? (
-          <img src={`/avatars/thumb/${person.avatar.id}.webp`} alt="" draggable={false} />
-        ) : (
-          <span className="avatar-initials">{initials}</span>
-        )}
-      </div>
-
-      <div className="username"><Username username={person.username} rank={person.rank} size={14} /></div>
-
-      <button
-        type="button"
-        className="message-btn"
-        onClick={e => { e.stopPropagation(); startConversation.mutate({ username: person.username }); }}
-        disabled={!person.canMessage || startConversation.isPending}
-        title={person.canMessage ? undefined : "Cannot message this person"}
-      >
-        Message
-      </button>
-    </div>
+    </ProfileTileRow>
   );
 }
 
 // ─── Birthday strip (mobile) ──────────────────────────────────────────────────
 
 function MobileBirthdayStrip({ people, currentUserId }: { people: BirthdayItem[]; currentUserId?: string }) {
-  const scrollRef = useRef<HTMLDivElement>(null);
   const startConversation = useStartConversation();
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
   const filtered = people.filter(p => p.id !== currentUserId || p.isCurrentUser);
-  useMask(scrollRef);
 
   if (filtered.length === 0) return null;
 
   return (
-    <div
-      ref={scrollRef}
-      className="card-row mask-right scrollbar-hide"
-      role="list"
-      style={{
-        marginLeft: -16, marginRight: -16,
-        paddingLeft: 16, paddingRight: 16,
-        alignItems: "flex-start",
-      }}
+    <ProfileTileRow
+      className="mobile-profile-tile-row"
+      style={{ marginInline: -16, paddingInline: 16, scrollPaddingInline: 16 }}
     >
-      {filtered.map(p => (
-        <div
-          key={p.id}
-          role="listitem"
-          className="flex w-[160px] min-h-[104px] flex-col items-center rounded-[14px] border px-3 py-3"
-          style={{ borderColor: "var(--line)", background: "var(--panel)", flexShrink: 0 }}
-        >
-          <div className="relative">
-            <RobotAvatar id={p.id} avatar={p.avatar} size={44} />
-            <span
-              aria-label="Birthday today"
-              title="Birthday today"
-              className="absolute -bottom-1 -right-1 grid h-[22px] w-[22px] place-items-center rounded-full border-2 text-[13px]"
-              style={{ borderColor: "var(--panel)", background: "var(--raised)" }}
-            >🎂</span>
-          </div>
-          <div className="mt-2 w-full text-center"><Username username={p.username} rank={p.rank} size={12} /></div>
-          <AngleButton
-            type="button"
-            small
-            onClick={() => startConversation.mutate({ username: p.username, prefill: `Happy birthday ${formatUsername(p.displayName || p.username)}! 🎉` })}
-            disabled={startConversation.isPending}
-            className="mt-2 w-full"
-          >
-            Wish
-          </AngleButton>
-        </div>
+      {filtered.filter((person) => !dismissedIds.has(person.id)).map((person) => (
+        <ProfileTile
+          key={person.id}
+          person={person}
+          birthday
+          onMessage={() => startConversation.mutate({
+            username: person.username,
+            prefill: `Happy birthday ${formatUsername(person.displayName || person.username)}! 🎉`,
+          })}
+          onDismiss={() => setDismissedIds((current) => new Set(current).add(person.id))}
+        />
       ))}
-    </div>
+    </ProfileTileRow>
   );
 }
 
@@ -604,26 +534,25 @@ function MobileEventsList({ events }: { events: EventItem[] }) {
 
 function MobileNewStudentsRow({ students }: { students: StudentItem[] }) {
   const startConversation = useStartConversation();
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
   if (students.length === 0) return null;
   return (
-    <div className="flex flex-wrap gap-2" role="list">
-      {students.map(s => (
-        <button
-          key={s.id}
-          type="button"
-          onClick={() => startConversation.mutate({ username: s.username, prefill: `Hi ${formatUsername(s.displayName || s.username)}! 👋` })}
-          disabled={startConversation.isPending}
-          className="flex items-center gap-2 rounded-full border border-border/60 bg-surface px-3 py-1.5 text-sm hover:bg-surface-hi transition-colors"
-          role="listitem"
-        >
-          <span className="h-6 w-6 shrink-0 rounded-full bg-lime-tint text-lime flex items-center justify-center text-[11px] font-semibold select-none">
-            {getInitials(s.username)}
-          </span>
-          <Username username={s.username} rank={s.rank} size={13} />
-          <span className="text-muted">Say hi</span>
-        </button>
+    <ProfileTileRow
+      className="mobile-profile-tile-row"
+      style={{ marginInline: -16, paddingInline: 16, scrollPaddingInline: 16 }}
+    >
+      {students.filter((student) => !dismissedIds.has(student.id)).map((student) => (
+        <ProfileTile
+          key={student.id}
+          person={student}
+          onMessage={() => startConversation.mutate({
+            username: student.username,
+            prefill: `Hi ${formatUsername(student.displayName || student.username)}! 👋`,
+          })}
+          onDismiss={() => setDismissedIds((current) => new Set(current).add(student.id))}
+        />
       ))}
-    </div>
+    </ProfileTileRow>
   );
 }
 
@@ -652,7 +581,7 @@ function MobileMessagesView({
 }) {
   const presence = usePresence(items.map((conversation: any) => conversation.participant.id));
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-6">
       {!isError && recent.length > 0 && (
         <section aria-label="Recent conversations" className="space-y-2">
           <div className="flex items-center justify-between">
@@ -727,7 +656,7 @@ function MobileMessagesView({
 
 function MobileDiscoverSkeletons() {
   return (
-    <div className="space-y-8 pb-24">
+    <div className="space-y-8">
       <div className="h-10 w-1/3 rounded bg-surface-hi animate-pulse" />
       {[200, 220, 100].map((h, i) => (
         <div key={i} className="space-y-3">

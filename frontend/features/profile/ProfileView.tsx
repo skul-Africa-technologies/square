@@ -336,9 +336,9 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
 
   return (
     <div data-testid="profile-page" className="pb-[calc(120px+env(safe-area-inset-bottom))] md:h-[100dvh] md:overflow-y-auto md:pb-10">
-      {toast && <div role="status" aria-live="polite" className="fixed left-1/2 top-4 z-[100] -translate-x-1/2 rounded-lg px-4 py-2 text-sm shadow-xl" style={{ background: "var(--profile-chip)", color: "var(--profile-text)", border: "1px solid var(--profile-line)" }}>{toast}</div>}
+      {toast && <div role="status" aria-live="polite" className="fixed left-1/2 top-4 z-toast -translate-x-1/2 rounded-lg px-4 py-2 text-sm shadow-xl" style={{ background: "var(--profile-chip)", color: "var(--profile-text)", border: "1px solid var(--profile-line)" }}>{toast}</div>}
 
-      <header data-testid="profile-header" className="sticky top-0 z-30 flex h-14 items-center gap-2 px-3.5" style={{ background: "var(--profile-panel)", borderBottom: "1px solid var(--profile-line)" }}>
+      <header data-testid="profile-header" className="sticky top-0 z-sticky flex h-14 items-center gap-2 px-3.5" style={{ background: "var(--profile-panel)", borderBottom: "1px solid var(--profile-line)" }}>
         {showBack ? (
           <button type="button" onClick={back} aria-label="Back" className="flex items-center justify-center rounded-[10px]" style={{ width: 32, height: 32, background: "var(--profile-chip)", color: "var(--profile-text)" }}>
             <Icon name="back" size={16} />
@@ -414,7 +414,7 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
 
         <div className="contents">
           <div className="contents md:hidden">
-            <div data-testid="profile-tabs-mobile" role="tablist" aria-label="Profile sections" className="scrollbar-hide relative sticky top-14 z-20 mt-5 flex h-11 overflow-x-auto" style={{ gap: 4, borderBottom: "1px solid var(--profile-line)", background: "var(--profile-panel)" }}>
+            <div data-testid="profile-tabs-mobile" role="tablist" aria-label="Profile sections" className="scrollbar-hide relative sticky top-14 z-panels mt-5 flex h-11 overflow-x-auto" style={{ gap: 4, borderBottom: "1px solid var(--profile-line)", background: "var(--profile-panel)" }}>
               {TABS.map((t, i) => {
                 const active = tab === t.key;
                 const count = t.count ? counts[t.key] : undefined;
@@ -440,7 +440,7 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
           </div>
 
           <div className="contents">
-            <div data-testid="profile-tabs-desktop" role="tablist" aria-label="Profile sections" className="sticky top-14 z-20 mt-5 hidden h-12 items-stretch gap-1 rounded-[14px] border p-1 md:flex" style={{ background: "#121a16", borderColor: "#222c27" }}>
+            <div data-testid="profile-tabs-desktop" role="tablist" aria-label="Profile sections" className="sticky top-14 z-panels mt-5 hidden h-12 items-stretch gap-1 rounded-[14px] border p-1 md:flex" style={{ background: "#121a16", borderColor: "#222c27" }}>
               {TABS.map((t, i) => {
                 const active = tab === t.key;
                 const count = t.count ? counts[t.key] : undefined;

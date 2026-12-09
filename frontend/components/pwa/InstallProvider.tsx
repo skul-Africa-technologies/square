@@ -19,6 +19,7 @@ import {
   userAgentFamily,
   type InstallButtonState,
 } from "@/lib/install-state";
+import { OverlayPortal } from "@/components/ui/OverlayPortal";
 
 type InstallContextValue = {
   buttonState: InstallButtonState;
@@ -251,52 +252,54 @@ export function InstallProvider({ children }: { children: ReactNode }) {
     <InstallContext.Provider value={value}>
       {children}
       {instructionsOpen && (
-        <div
-          className="install-sheet-overlay fixed inset-0 z-[130] flex items-end justify-center bg-black/65 p-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:items-center"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) dismissInstructions();
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="install-square-title"
-            className="w-full max-w-md rounded-t-[24px] border border-border bg-bg-2 p-5 shadow-2xl sm:rounded-2xl"
+        <OverlayPortal>
+          <div
+            className="install-sheet-overlay flex min-h-0 flex-1 items-end justify-center p-3 sm:items-center"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) dismissInstructions();
+            }}
           >
-            <div className="mb-4 flex items-center justify-between">
-              <h2 id="install-square-title" className="font-heading text-lg font-semibold">Install Square</h2>
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="install-square-title"
+              className="w-full max-w-md rounded-t-[24px] border border-border bg-bg-2 p-5 shadow-2xl sm:rounded-2xl"
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <h2 id="install-square-title" className="font-heading text-lg font-semibold">Install Square</h2>
+                <button
+                  type="button"
+                  aria-label="Close install instructions"
+                  onClick={dismissInstructions}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-surface"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <p className="text-sm text-muted">
+                Open the browser menu (three dots) and tap Install app or Add to Home screen.
+              </p>
               <button
                 type="button"
-                aria-label="Close install instructions"
                 onClick={dismissInstructions}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-surface"
+                className="mt-5 min-h-11 w-full rounded-lg border border-border bg-surface px-4 text-sm font-medium text-text hover:bg-surface-hi"
               >
-                <X className="h-4 w-4" aria-hidden="true" />
+                Not now
               </button>
-            </div>
-            <p className="text-sm text-muted">
-              Open the browser menu (three dots) and tap Install app or Add to Home screen.
-            </p>
-            <button
-              type="button"
-              onClick={dismissInstructions}
-              className="mt-5 min-h-11 w-full rounded-lg border border-border bg-surface px-4 text-sm font-medium text-text hover:bg-surface-hi"
-            >
-              Not now
-            </button>
-          </section>
-        </div>
+            </section>
+          </div>
+        </OverlayPortal>
       )}
       {installError && (
         <div
           role="alert"
-          className="fixed bottom-20 left-1/2 z-[140] -translate-x-1/2 rounded-lg border border-border bg-panel px-4 py-3 text-sm text-text shadow-xl"
+          className="fixed bottom-20 left-1/2 z-toast -translate-x-1/2 rounded-lg border border-border bg-panel px-4 py-3 text-sm text-text shadow-xl"
         >
           {installError}
         </div>
       )}
       {debugEnabled && (
-        <aside className="fixed left-2 top-2 z-[200] max-h-[45vh] max-w-[min(94vw,560px)] overflow-auto rounded-lg border border-border bg-bg-2 p-3 font-mono text-xs text-text shadow-xl">
+        <aside className="fixed left-2 top-2 z-system max-h-[45vh] max-w-[min(94vw,560px)] overflow-auto rounded-lg border border-border bg-bg-2 p-3 font-mono text-xs text-text shadow-xl">
           <strong>PWA debug</strong>
           <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1">
             <dt>User agent</dt><dd>{debugInfo?.userAgentFamily ?? "Checking..."}</dd>

@@ -1,6 +1,6 @@
 .backdrop {
   position: absolute;
-  z-index: -1;
+  z-index: var(--z-backdrop);
   inset: 0;
   display: block;
   overflow: hidden;
@@ -30,7 +30,7 @@
 
 .avatar {
   position: absolute;
-  z-index: 1;
+  z-index: var(--z-content);
   display: block;
   width: clamp(var(--size-min), var(--size-fluid), var(--size-max));
   height: auto;
@@ -44,17 +44,17 @@
 
 .avatarBot,
 .avatarHood {
-  z-index: 2;
+  z-index: var(--z-component);
 }
 
 .avatarPonytail,
 .avatarCat {
-  z-index: 1;
+  z-index: var(--z-content);
 }
 
 .doodle {
   position: absolute;
-  z-index: 1;
+  z-index: var(--z-content);
   pointer-events: none;
 }
 

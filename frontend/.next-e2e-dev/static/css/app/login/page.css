@@ -3,7 +3,7 @@
   \***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/
 .AuthBackdrop_backdrop__xvQCp {
   position: absolute;
-  z-index: -1;
+  z-index: var(--z-backdrop);
   inset: 0;
   display: block;
   overflow: hidden;
@@ -33,7 +33,7 @@
 
 .AuthBackdrop_avatar__aykb7 {
   position: absolute;
-  z-index: 1;
+  z-index: var(--z-content);
   display: block;
   width: clamp(var(--size-min), var(--size-fluid), var(--size-max));
   height: auto;
@@ -48,17 +48,17 @@
 
 .AuthBackdrop_avatarBot__2QPHP,
 .AuthBackdrop_avatarHood__fthha {
-  z-index: 2;
+  z-index: var(--z-component);
 }
 
 .AuthBackdrop_avatarPonytail__cXFdZ,
 .AuthBackdrop_avatarCat__bbZYG {
-  z-index: 1;
+  z-index: var(--z-content);
 }
 
 .AuthBackdrop_doodle__DDjkp {
   position: absolute;
-  z-index: 1;
+  z-index: var(--z-content);
   pointer-events: none;
 }
 

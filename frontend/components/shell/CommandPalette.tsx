@@ -8,6 +8,7 @@ import { getInitials, toDisplayUsername, plural } from "@square/shared";
 import type { SearchResult } from "@square/shared";
 import clsx from "clsx";
 import { Username } from "@/components/ui/Username";
+import { OverlayPortal } from "@/components/ui/OverlayPortal";
 
 type Mode = "search" | "new-message";
 
@@ -222,12 +223,13 @@ export function CommandPalette({
   // ─── Mobile: full-screen sheet ───
   if (isMobile) {
     return (
+      <OverlayPortal>
       <div
-        className="fixed inset-0 z-[60] flex flex-col rounded-t-[var(--sheet-radius)] bg-bg-2"
+        className="flex min-h-0 flex-1 flex-col bg-bg-2"
         role="dialog" aria-modal="true" aria-label={mode === "new-message" ? "New message" : "Search"}
       >
         {/* top bar */}
-        <div className="flex shrink-0 items-center justify-between border-b border-border/60 bg-bg-2/95 px-4 py-3.5 backdrop-blur sticky top-0 z-10">
+        <div className="flex shrink-0 items-center justify-between border-b border-border/60 bg-bg-2/95 px-4 py-3.5 backdrop-blur sticky top-0 z-sticky">
           <button
             type="button" onClick={onClose} aria-label="Close search"
             className="flex h-12 w-12 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text"
@@ -414,6 +416,7 @@ export function CommandPalette({
           )}
         </div>
       </div>
+      </OverlayPortal>
     );
   }
 
@@ -422,8 +425,9 @@ export function CommandPalette({
   const totalDesktop = total;
 
   return (
+    <OverlayPortal>
     <div
-      className="fixed inset-0 z-[60] flex items-start justify-center p-3 pt-[15vh] sm:p-6 bg-black/60 backdrop-blur-sm"
+      className="flex min-h-0 flex-1 items-start justify-center bg-black/60 p-3 pt-[15vh] backdrop-blur-sm sm:p-6"
       role="dialog" aria-modal="true" aria-label={mode === "new-message" ? "New message" : "Search Square"}
       onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}
     >
@@ -576,5 +580,6 @@ export function CommandPalette({
         </div>
       </div>
     </div>
+    </OverlayPortal>
   );
 }

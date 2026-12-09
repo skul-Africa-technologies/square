@@ -139,7 +139,7 @@ describe("PlatformController", () => {
     expect(transactionQuery).toHaveBeenCalledTimes(8);
   });
 
-  it("validates community image bytes and returns optimized Cloudinary URLs", async () => {
+  it("center-crops wide icons to a square and returns optimized Cloudinary URLs", async () => {
     const { controller, query } = makeController(true, {
       UPLOADS_ENABLED: true,
       CLOUDINARY_CLOUD_NAME: "demo",
@@ -149,18 +149,37 @@ describe("PlatformController", () => {
     query
       .mockResolvedValueOnce({ rows: [{ id: "community-1" }], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [{ icon_version: 2 }], rowCount: 1 });
-    const cloudinaryFetch = vi.fn(async () => new Response(JSON.stringify({
-      secure_url: "https://res.cloudinary.com/demo/image/upload/v123/square/communities/community-1/icon.png",
-    }), { status: 200 }));
+    let uploadedBuffer: Buffer | undefined;
+    const cloudinaryFetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const uploaded = (init?.body as FormData).get("file");
+      if (uploaded instanceof Blob) uploadedBuffer = Buffer.from(await uploaded.arrayBuffer());
+      return new Response(JSON.stringify({
+        secure_url: "https://res.cloudinary.com/demo/image/upload/v123/square/communities/community-1/icon.png",
+      }), { status: 200 });
+    });
     vi.stubGlobal("fetch", cloudinaryFetch);
     const image = await sharp({
       create: {
-        width: 512,
-        height: 512,
-        channels: 4,
-        background: { r: 12, g: 34, b: 56, alpha: 1 },
+        width: 1200,
+        height: 600,
+        channels: 3,
+        background: { r: 20, g: 200, b: 40 },
       },
-    }).png().toBuffer();
+    })
+      .composite([
+        {
+          input: await sharp({ create: { width: 300, height: 600, channels: 3, background: { r: 220, g: 20, b: 20 } } }).png().toBuffer(),
+          left: 0,
+          top: 0,
+        },
+        {
+          input: await sharp({ create: { width: 300, height: 600, channels: 3, background: { r: 20, g: 20, b: 220 } } }).png().toBuffer(),
+          left: 900,
+          top: 0,
+        },
+      ])
+      .png()
+      .toBuffer();
 
     try {
       await expect(controller.uploadCommunityImage("club", "icon", image, {
@@ -168,10 +187,19 @@ describe("PlatformController", () => {
         user,
       } as never)).resolves.toEqual({
         kind: "icon",
-        iconUrl: "https://res.cloudinary.com/demo/image/upload/c_fill,g_auto,w_256,h_256,f_webp,q_auto/v123/square/communities/community-1/icon.png",
-        iconThumbUrl: "https://res.cloudinary.com/demo/image/upload/c_fill,g_auto,w_64,h_64,f_webp,q_auto/v123/square/communities/community-1/icon.png",
+        iconUrl: "https://res.cloudinary.com/demo/image/upload/c_fill,g_center,w_512,h_512,f_webp,q_auto/v123/square/communities/community-1/icon.png",
+        iconThumbUrl: "https://res.cloudinary.com/demo/image/upload/c_fill,g_center,w_64,h_64,f_webp,q_auto/v123/square/communities/community-1/icon.png",
         iconVersion: 2,
       });
+      expect(uploadedBuffer).toBeDefined();
+      const uploadedMetadata = await sharp(uploadedBuffer!).metadata();
+      expect(uploadedMetadata).toMatchObject({ width: 512, height: 512, format: "webp" });
+      const leftPixel = await sharp(uploadedBuffer!).extract({ left: 8, top: 8, width: 1, height: 1 }).removeAlpha().raw().toBuffer();
+      const rightPixel = await sharp(uploadedBuffer!).extract({ left: 504, top: 8, width: 1, height: 1 }).removeAlpha().raw().toBuffer();
+      expect(leftPixel[1]).toBeGreaterThan(150);
+      expect(rightPixel[1]).toBeGreaterThan(150);
+      expect(leftPixel[0]).toBeLessThan(80);
+      expect(rightPixel[2]).toBeLessThan(80);
       expect(query).toHaveBeenCalledTimes(2);
       expect(query.mock.calls[1][0]).toContain("icon_thumb_url");
     } finally {
@@ -179,7 +207,47 @@ describe("PlatformController", () => {
     }
   });
 
-  it("rejects non-square community icons before contacting image storage", async () => {
+  it("accepts tall icons when the shortest side is at least 256 pixels", async () => {
+    const { controller, query } = makeController(true, {
+      UPLOADS_ENABLED: true,
+      CLOUDINARY_CLOUD_NAME: "demo",
+      CLOUDINARY_API_KEY: "key",
+      CLOUDINARY_API_SECRET: "secret",
+    });
+    query.mockResolvedValue({ rows: [{ id: "community-1", icon_version: 2 }], rowCount: 1 });
+    let uploadedBuffer: Buffer | undefined;
+    vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const uploaded = (init?.body as FormData).get("file");
+      if (uploaded instanceof Blob) uploadedBuffer = Buffer.from(await uploaded.arrayBuffer());
+      return new Response(JSON.stringify({
+        secure_url: "https://res.cloudinary.com/demo/image/upload/v123/square/communities/community-1/icon.png",
+      }), { status: 200 });
+    }));
+    const image = await sharp({
+      create: {
+        width: 600,
+        height: 1200,
+        channels: 4,
+        background: { r: 12, g: 34, b: 56, alpha: 0 },
+      },
+    }).png().toBuffer();
+
+    try {
+      await expect(controller.uploadCommunityImage("club", "icon", image, {
+        headers: { "content-type": "image/png" },
+        user,
+      } as never)).resolves.toMatchObject({ kind: "icon", iconVersion: 2 });
+      expect(query).toHaveBeenCalledTimes(2);
+      expect(uploadedBuffer).toBeDefined();
+      const output = await sharp(uploadedBuffer!).raw().toBuffer({ resolveWithObject: true });
+      expect(output.info).toMatchObject({ width: 512, height: 512, channels: 4 });
+      expect(output.data[3]).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("rejects an icon whose shortest side is below 256 pixels", async () => {
     const { controller, query } = makeController(true, {
       UPLOADS_ENABLED: true,
       CLOUDINARY_CLOUD_NAME: "demo",
@@ -189,8 +257,8 @@ describe("PlatformController", () => {
     query.mockResolvedValueOnce({ rows: [{ id: "community-1" }], rowCount: 1 });
     const image = await sharp({
       create: {
-        width: 512,
-        height: 450,
+        width: 1200,
+        height: 255,
         channels: 4,
         background: { r: 12, g: 34, b: 56, alpha: 1 },
       },
@@ -201,6 +269,20 @@ describe("PlatformController", () => {
       user,
     } as never)).rejects.toMatchObject({ status: 400, code: "validation_failed" });
     expect(query).toHaveBeenCalledOnce();
+  });
+
+  it("rejects icons larger than 5 MB", async () => {
+    const { controller, query } = makeController();
+    const image = Buffer.alloc(5 * 1024 * 1024 + 1);
+    await expect(controller.uploadCommunityImage("club", "icon", image, {
+      headers: { "content-type": "image/png" },
+      user,
+    } as never)).rejects.toMatchObject({
+      status: 400,
+      code: "validation_failed",
+      message: expect.stringContaining("5 MB"),
+    });
+    expect(query).not.toHaveBeenCalled();
   });
 
   it("rejects community image content whose magic bytes do not match its MIME type", async () => {

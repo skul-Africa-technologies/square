@@ -480,6 +480,8 @@ Copy `.env.example` (repo root) to `.env`. Backend-parsed variables (see
 | `JWT_PUBLIC_KEY` / `JWT_PRIVATE_KEY` | — | Ed25519 PEM (required in prod) |
 | `JWT_KEY_ID` | `v1` | key id |
 | `AUTH_CODE_PEPPER` | — | HMAC pepper for login codes (≥32 in prod) |
+| `REFRESH_TOKEN_SECRET` | — | Stable secret for refresh-token grace encryption (≥32 bytes in prod) |
+| `SESSION_REFRESH_TTL_DAYS` | `400` | Sliding refresh-session lifetime; maximum 400 days |
 | `COOKIE_DOMAIN` | — | parent domain (e.g. `.example.com`) |
 | `METRICS_TOKEN` | — | protects `/metrics` (required in prod) |
 | `RESEND_API_KEY` / `RESEND_SENDER_EMAIL` / `RESEND_SENDER_NAME` | — / — / `Square` | email delivery (required in prod) |

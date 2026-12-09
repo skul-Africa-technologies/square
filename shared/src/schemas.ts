@@ -560,6 +560,7 @@ export const searchResultSchema = z.discriminatedUnion('kind', [
     rank: z.string().min(1),
     schoolName: z.string().max(200).optional(),
     avatar: avatarReferenceSchema.optional(),
+    verifiedStudent: z.boolean().optional(),
     presence: z.enum(['online', 'offline']).optional(),
   }).strict(),
   z.object({
@@ -604,10 +605,11 @@ export const newSchoolQuerySchema = z.object({
 export const newSchoolPersonSchema = z.object({
   id: idSchema,
   username: z.string().min(1).max(64),
-  rank: z.string().min(1),
+  rank: z.string().min(1).default('nobis'),
   displayName: z.string().max(200).optional(),
   schoolName: z.string().max(200).optional(),
   avatar: avatarReferenceSchema.optional(),
+  verifiedStudent: z.boolean().optional(),
 }).strict();
 export const newSchoolPageSchema = z.object({
   items: z.array(newSchoolPersonSchema),
@@ -617,25 +619,39 @@ export const newSchoolPageSchema = z.object({
 export const discoverPersonSchema = z.object({
   id: idSchema,
   username: z.string().min(1).max(64),
-  rank: z.string().min(1).optional(),
+  rank: z.string().min(1).default('nobis'),
   displayName: z.string().max(100).optional(),
   avatar: avatarReferenceSchema.optional(),
   schoolName: z.string().max(200).optional(),
+  verifiedStudent: z.boolean().optional(),
   sharedCommunities: z.number().int().nonnegative().default(0),
   sharedInterests: z.array(z.string().max(64)).default([]),
   interests: z.array(z.string().max(64)).default([]),
   canMessage: z.boolean().default(false),
 }).passthrough();
+export const discoverBirthdayPersonSchema = z.object({
+  id: idSchema,
+  username: z.string().min(1).max(64),
+  rank: z.string().min(1).default('nobis'),
+  displayName: z.string().max(100).optional(),
+  avatar: avatarReferenceSchema.optional(),
+  verifiedStudent: z.boolean().optional(),
+  isCurrentUser: z.boolean().optional(),
+}).passthrough();
 const discoverPeopleSectionSchema = z.object({
   id: z.literal("peopleYouMayKnow"),
   items: z.array(discoverPersonSchema),
+}).passthrough();
+const discoverBirthdaysSectionSchema = z.object({
+  id: z.literal("birthdays"),
+  items: z.array(discoverBirthdayPersonSchema),
 }).passthrough();
 const discoverGenericSectionSchema = z.object({
   id: z.string(),
   items: z.array(z.unknown()),
 }).passthrough();
 export const discoverResponseSchema = z.object({
-  sections: z.array(z.union([discoverPeopleSectionSchema, discoverGenericSectionSchema])),
+  sections: z.array(z.union([discoverPeopleSectionSchema, discoverBirthdaysSectionSchema, discoverGenericSectionSchema])),
 }).strict();
 export const clientErrorReportRequestSchema = z.object({
   message: z.string().trim().min(1).max(1_000),

@@ -28,9 +28,7 @@ const SIGNATURES: Record<string, (bytes: Uint8Array) => boolean> = {
 export type CommunityPhotoChecks = {
   width: number;
   height: number;
-  isSquare: boolean;
   isLargeEnough: boolean;
-  isWithinDimensions: boolean;
   isSupportedType: boolean;
   isWithinFileSize: boolean;
   isReadable: boolean;
@@ -46,16 +44,10 @@ export function evaluateCommunityPhoto(
   detectedType: string | null,
 ): CommunityPhotoChecks {
   const { width, height } = dimensions;
-  const maximumDimension = Math.max(width, height);
   return {
     width,
     height,
-    isSquare:
-      width > 0 &&
-      height > 0 &&
-      Math.abs(width - height) / maximumDimension <= 0.01,
-    isLargeEnough: width >= 256 && height >= 256,
-    isWithinDimensions: width <= 2048 && height <= 2048,
+    isLargeEnough: Math.min(width, height) >= 256,
     isSupportedType:
       MIME_TYPES.has(file.type) &&
       detectedType === file.type,
@@ -92,13 +84,45 @@ export async function inspectCommunityPhoto(
 
 export function communityPhotoPassed(checks: CommunityPhotoChecks): boolean {
   return (
-    checks.isSquare &&
     checks.isLargeEnough &&
-    checks.isWithinDimensions &&
     checks.isSupportedType &&
     checks.isWithinFileSize &&
     checks.isReadable
   );
+}
+
+export async function createCommunityPhotoCrop(sourceUrl: string): Promise<Blob> {
+  const image = new Image();
+  image.src = sourceUrl;
+  await image.decode();
+
+  const scale = Math.min(1, 1024 / Math.max(image.naturalWidth, image.naturalHeight));
+  const resizedWidth = Math.max(1, Math.round(image.naturalWidth * scale));
+  const resizedHeight = Math.max(1, Math.round(image.naturalHeight * scale));
+  const resizedCanvas = document.createElement("canvas");
+  resizedCanvas.width = resizedWidth;
+  resizedCanvas.height = resizedHeight;
+  const resizedContext = resizedCanvas.getContext("2d");
+  if (!resizedContext) throw new Error("Could not prepare the community photo preview.");
+  resizedContext.drawImage(image, 0, 0, resizedWidth, resizedHeight);
+
+  const side = Math.min(resizedWidth, resizedHeight);
+  const left = Math.floor((resizedWidth - side) / 2);
+  const top = Math.floor((resizedHeight - side) / 2);
+  const cropCanvas = document.createElement("canvas");
+  cropCanvas.width = side;
+  cropCanvas.height = side;
+  const cropContext = cropCanvas.getContext("2d");
+  if (!cropContext) throw new Error("Could not prepare the community photo preview.");
+  cropContext.drawImage(resizedCanvas, left, top, side, side, 0, 0, side, side);
+
+  return new Promise((resolve, reject) => {
+    cropCanvas.toBlob(
+      (blob) => blob ? resolve(blob) : reject(new Error("Could not prepare the community photo preview.")),
+      "image/webp",
+      0.9,
+    );
+  });
 }
 
 export function formatFileSize(bytes: number): string {
@@ -106,11 +130,12 @@ export function formatFileSize(bytes: number): string {
 }
 
 export function communityPhotoError(checks: CommunityPhotoChecks, fileSize: number): string | null {
-  if (!checks.isSupportedType) return "Choose a PNG, JPG, or WebP image.";
-  if (!checks.isReadable) return "This file is not a readable image.";
-  if (!checks.isSquare) return `Image is ${checks.width} x ${checks.height}. It must be square.`;
-  if (!checks.isLargeEnough) return `Image is ${checks.width} x ${checks.height}. It must be at least 256 x 256.`;
-  if (!checks.isWithinDimensions) return `Image is ${checks.width} x ${checks.height}. It must not exceed 2048 x 2048.`;
-  if (!checks.isWithinFileSize) return `${formatFileSize(fileSize)} exceeds the 2 MB limit.`;
+  if (!checks.isSupportedType || !checks.isReadable) return "This file isn't a supported image.";
+  if (!checks.isLargeEnough) {
+    return `${checks.width} x ${checks.height}. The shortest side must be at least 256px.`;
+  }
+  if (!checks.isWithinFileSize) {
+    return `This file is too large (${formatFileSize(fileSize)}). The maximum is 5 MB.`;
+  }
   return null;
 }

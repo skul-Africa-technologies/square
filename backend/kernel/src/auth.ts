@@ -5,7 +5,7 @@ import { timingSafeEqual, randomUUID } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { ApiException } from "./errors";
 import type { BackendConfig } from "./config";
-import type { RedisService } from "./redis";
+import { DatabaseService } from "./database";
 
 export interface AuthenticatedUser {
   id: string;
@@ -64,7 +64,7 @@ export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly config: BackendConfig,
     private readonly reflector: Reflector,
-    private readonly redis: RedisService,
+    private readonly database: DatabaseService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -119,15 +119,22 @@ export class JwtAuthGuard implements CanActivate {
       throw new ApiException(401, "unauthenticated", "Sign in to continue");
     }
 
+    let activeSession: { id: string } | undefined;
     try {
-      if (await this.redis.client.get(`sid:deny:${claims.sid}`)) {
-        if (optionalAuth) return true;
-        throw new ApiException(401, "SESSION_REVOKED", "Sign in to continue");
-      }
-    } catch (error) {
-      if (error instanceof ApiException) throw error;
+      const result = await this.database.pool.query<{ id: string }>(
+        `SELECT id
+         FROM identity.sessions
+         WHERE id = $1 AND account_id = $2 AND revoked_at IS NULL AND expires_at > now()`,
+        [claims.sid, claims.sub],
+      );
+      activeSession = result.rows[0];
+    } catch {
       if (optionalAuth) return true;
       throw new ApiException(503, "service_unavailable", "Authentication is temporarily unavailable");
+    }
+    if (!activeSession) {
+      if (optionalAuth) return true;
+      throw new ApiException(401, "SESSION_REVOKED", "Sign in to continue");
     }
 
     request.user = {

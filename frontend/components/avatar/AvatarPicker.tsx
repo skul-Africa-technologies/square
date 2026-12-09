@@ -14,6 +14,7 @@ import {
 import { Avatar } from "@/components/ui/redesign";
 import { Username } from "@/components/ui/Username";
 import { RankBadge } from "@/components/rank/RankBadge";
+import { OverlayPortal } from "@/components/ui/OverlayPortal";
 
 export interface AvatarPickerProps {
   open: boolean;
@@ -155,8 +156,9 @@ export function AvatarPicker({
   );
 
   return (
+    <OverlayPortal>
     <div
-      className="fixed inset-0 z-[150] flex items-end justify-center bg-black/60 md:items-center md:p-4"
+      className="flex min-h-0 flex-1 items-end justify-center md:items-center md:p-4"
       role="presentation"
       onMouseDown={(event) => {
         if (!firstSignup && event.target === event.currentTarget) onClose();
@@ -166,7 +168,7 @@ export function AvatarPicker({
         role="dialog"
         aria-modal="true"
         aria-label="Choose your avatar"
-        className="h-[100dvh] w-full overflow-hidden bg-[#0B0D0B] md:h-[600px] md:w-[880px] md:rounded-2xl md:border md:border-[#222c27]"
+        className="h-full w-full overflow-hidden bg-[#0B0D0B] md:h-[600px] md:w-[880px] md:rounded-2xl md:border md:border-[#222c27]"
       >
         <header className="flex h-14 items-center gap-2 border-b border-[#222c27] px-3 md:px-4">
           {firstSignup ? (
@@ -307,5 +309,6 @@ export function AvatarPicker({
         </div>
       </div>
     </div>
+    </OverlayPortal>
   );
 }

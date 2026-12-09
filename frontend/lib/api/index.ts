@@ -12,6 +12,7 @@ const featureByMethod: Record<string, keyof typeof appConfig.mockFeatureFlags> =
   revokeSession: 'auth',
   logout: 'auth',
   logoutAll: 'auth',
+  logoutOtherSessions: 'auth',
   usernameAvailable: 'auth',
   listSchools: 'auth',
   me: 'profile',

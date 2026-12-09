@@ -197,7 +197,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
         aria-label={open ? "Communities" : undefined}
         style={
           isRoom
-            ? { transform: `translateX(${-stripW + offset}px)`, transition, zIndex: 30 }
+            ? { transform: `translateX(${-stripW + offset}px)`, transition, zIndex: "var(--z-strip)" }
             : undefined
         }
         onClickCapture={(event) => {
@@ -227,7 +227,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
                 transition,
                 borderTopLeftRadius: curved ? 24 : 0,
                 borderLeftWidth: offset === 0 ? 0 : undefined,
-                zIndex: 20,
+                zIndex: "var(--z-panels)",
               }
             : undefined
         }
@@ -236,6 +236,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
           <div
             className="mobile-sheet-content min-h-0 flex-1 overflow-y-auto"
             data-mobile-dashboard={isMobileDashboard ? "true" : undefined}
+            data-mobile-user-bar={showUserBar && !isMobileDashboard ? "true" : undefined}
             data-testid="mobile-content-scroll"
           >
             <PageTransition className={isMobileDashboard ? "h-full min-h-0 flex-1" : undefined}>{children}</PageTransition>

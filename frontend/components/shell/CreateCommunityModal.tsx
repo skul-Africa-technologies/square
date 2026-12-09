@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/dropdown";
 import { CommunityPhotoPreview } from "@/components/communities/CommunityPhotoPreview";
+import { OverlayPortal } from "@/components/ui/OverlayPortal";
 
 const CATEGORIES = ["Web3", "Web2", "Design", "AI", "Robotics", "Writing", "Other"];
 
@@ -100,7 +101,7 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
         ? "block text-[11px] font-medium text-muted uppercase tracking-wider mb-1"
         : "block text-xs text-muted"}
       >
-        Icon <span className="text-muted/70">(optional, 2 MB max)</span>
+        Icon <span className="text-muted/70">(optional, 5 MB max)</span>
         <input
           ref={iconInput}
           type="file"
@@ -119,7 +120,7 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
         />
       </label>
       <p className="text-[11px] text-muted">
-        Use a square PNG, JPG, or WebP, at least 256 x 256 (512 x 512 recommended), up to 2 MB. Keep the main subject centered and away from the edges.
+        PNG, JPG, or WebP. At least 256px on the shortest side. Up to 5 MB.
       </p>
       {icon && (
         <div className="flex items-center gap-2 text-xs text-muted">
@@ -159,11 +160,12 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
 
   return (
     <>
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="create-community-title" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <OverlayPortal>
+    <div className="fixed inset-0 z-modal" role="dialog" aria-modal="true" aria-labelledby="create-community-title" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       {/* Backdrop */}
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       {/* Sheet dropdown — mobile full-width bottom sheet */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden">
+      <div className="fixed bottom-0 left-0 right-0 z-modal md:hidden">
         <form onSubmit={submit} className="rounded-t-[var(--sheet-radius)] border-t border-b border-border bg-bg-2 shadow-2xl p-6 sm:p-8 animate-in slide-in-from-bottom duration-300">
           <div className="flex items-center justify-between gap-3 mb-5">
             <h2 id="create-community-title" className="font-heading text-lg font-semibold">Create a community</h2>
@@ -206,7 +208,7 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
         </form>
       </div>
       {/* Desktop modal */}
-      <div className="hidden md:flex items-center justify-center p-6 fixed inset-0 z-50">
+      <div className="hidden md:flex items-center justify-center p-6 fixed inset-0 z-modal">
         <form onSubmit={submit} className="w-full max-w-md rounded-[20px] border border-border bg-bg-2 p-6 shadow-2xl animate-in fade-in zoom-in duration-200">
           <div className="flex items-start justify-between gap-4 mb-5">
             <div>
@@ -247,6 +249,7 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
         </form>
       </div>
     </div>
+    </OverlayPortal>
     {previewIcon && (
       <CommunityPhotoPreview
         file={previewIcon}

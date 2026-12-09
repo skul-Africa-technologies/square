@@ -123,7 +123,7 @@ export class UtilityController {
 
   private async suggestedPeople(userId: string, limit: number) {
     const result = await this.database.pool.query<Record<string, unknown>>(
-        `SELECT profile.id,profile.username,profile.avatar_id,profile.school_name
+        `SELECT profile.id,profile.username,profile.avatar_id,profile.school_name,profile.verified_student
          FROM users.profiles profile
          JOIN identity.accounts account ON account.id=profile.id AND account.status='active'
          WHERE profile.id<>$1 AND profile.deleted_at IS NULL AND profile.discoverable=true
@@ -148,6 +148,7 @@ export class UtilityController {
       rank: ranks.get(String(row.id)) ?? "nobis",
       ...(row.school_name ? { schoolName: String(row.school_name) } : {}),
       ...(row.avatar_id ? { avatar: avatarReferenceForId(row.avatar_id) } : {}),
+      verifiedStudent: row.verified_student === true,
       presence: presence?.[String(row.id)] ?? "offline",
     }));
   }
@@ -416,6 +417,7 @@ export class UtilityController {
     const schoolId = viewer.rows[0]?.school_id ?? null;
     const result = await this.database.pool.query<Record<string, unknown>>(
       `SELECT profile.id,profile.username,profile.display_name,profile.school_name,profile.avatar_id,
+              profile.verified_student,
               profile.joined_at,
               CASE WHEN $2::text IS NOT NULL AND profile.school_id=$2 THEN 0 ELSE 1 END AS school_priority
        FROM users.profiles profile
@@ -457,6 +459,7 @@ export class UtilityController {
       ...(row.display_name ? { displayName: String(row.display_name) } : {}),
       ...(row.school_name ? { schoolName: String(row.school_name) } : {}),
       ...(row.avatar_id ? { avatar: avatarReferenceForId(row.avatar_id) } : {}),
+      verifiedStudent: row.verified_student === true,
     }));
     const last = rows.at(-1);
     const page = newSchoolPageSchema.parse({
@@ -514,7 +517,7 @@ export class UtilityController {
   @Get("discover")
   async discover(@Req() request: UtilityRequest) {
     const birthdays = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT profile.id,profile.username,profile.avatar_id,profile.display_name
+      `SELECT profile.id,profile.username,profile.avatar_id,profile.display_name,profile.verified_student
        FROM users.profiles profile
        WHERE profile.deleted_at IS NULL AND profile.discoverable=true AND profile.birthday_opt_in=true
          AND profile.birthday_md=to_char((now() at time zone 'Africa/Lagos')::date, 'MM-DD')
@@ -532,7 +535,7 @@ export class UtilityController {
       sections: [
         {
           id: "birthdays",
-          items: birthdays.rows.map((row) => ({ id: row.id, username: row.username, rank: ranks.get(String(row.id)) ?? "nobis", displayName: row.display_name, avatar: avatarReferenceForId(row.avatar_id) })),
+          items: birthdays.rows.map((row) => ({ id: row.id, username: row.username, rank: ranks.get(String(row.id)) ?? "nobis", displayName: row.display_name, avatar: avatarReferenceForId(row.avatar_id), verifiedStudent: row.verified_student === true })),
         },
         { id: "peopleYouMayKnow", items: people.map((person) => ({ ...person, canMessage: true })) },
       ],

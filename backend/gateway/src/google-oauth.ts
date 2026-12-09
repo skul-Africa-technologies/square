@@ -8,8 +8,11 @@ export interface GoogleState {
   state: string;
   nonce: string;
   codeVerifier: string;
-  mode: 'login' | 'signup';
+  mode: 'login' | 'signup' | 'reauth';
   isPwa?: boolean;
+  accountId?: string;
+  sessionId?: string;
+  returnTo?: string;
   ipHash: string;
   issuedAt: number;
 }
@@ -20,6 +23,7 @@ export interface GoogleIdentity {
   name?: string;
   picture?: string;
   hostedDomain?: string;
+  authTime?: number;
 }
 
 export interface GoogleOAuthOperations {
@@ -39,6 +43,7 @@ export function googleAuthorizationUrl(input: {
   state: string;
   nonce: string;
   codeChallenge: string;
+  reauthenticate?: boolean;
 }): string {
   const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   url.search = new URLSearchParams({
@@ -50,8 +55,9 @@ export function googleAuthorizationUrl(input: {
     nonce: input.nonce,
     code_challenge: input.codeChallenge,
     code_challenge_method: 'S256',
-    prompt: 'select_account',
   }).toString();
+  url.searchParams.set('prompt', input.reauthenticate ? 'login' : 'select_account');
+  if (input.reauthenticate) url.searchParams.set('max_age', '0');
   return url.href;
 }
 
@@ -80,8 +86,11 @@ export function verifyGoogleStateCookie(value: string, secret: string): GoogleSt
       typeof state.state !== 'string' ||
       typeof state.nonce !== 'string' ||
       typeof state.codeVerifier !== 'string' ||
-      (state.mode !== 'login' && state.mode !== 'signup') ||
+      (state.mode !== 'login' && state.mode !== 'signup' && state.mode !== 'reauth') ||
       (state.isPwa !== undefined && typeof state.isPwa !== 'boolean') ||
+      (state.accountId !== undefined && typeof state.accountId !== 'string') ||
+      (state.sessionId !== undefined && typeof state.sessionId !== 'string') ||
+      (state.returnTo !== undefined && typeof state.returnTo !== 'string') ||
       typeof state.ipHash !== 'string' ||
       typeof state.issuedAt !== 'number'
     )
@@ -92,6 +101,9 @@ export function verifyGoogleStateCookie(value: string, secret: string): GoogleSt
       codeVerifier: state.codeVerifier,
       mode: state.mode,
       ...(typeof state.isPwa === 'boolean' ? { isPwa: state.isPwa } : {}),
+      ...(typeof state.accountId === 'string' ? { accountId: state.accountId } : {}),
+      ...(typeof state.sessionId === 'string' ? { sessionId: state.sessionId } : {}),
+      ...(typeof state.returnTo === 'string' ? { returnTo: state.returnTo } : {}),
       ipHash: state.ipHash,
       issuedAt: state.issuedAt,
     };
@@ -129,6 +141,7 @@ export function googleIdentityFromPayload(payload: JWTPayload, nonce: string): G
     ...(typeof payload.name === 'string' ? { name: payload.name } : {}),
     ...(typeof payload.picture === 'string' ? { picture: payload.picture } : {}),
     ...(typeof payload.hd === 'string' ? { hostedDomain: payload.hd.toLowerCase() } : {}),
+    ...(typeof payload.auth_time === 'number' ? { authTime: payload.auth_time } : {}),
   };
 }
 

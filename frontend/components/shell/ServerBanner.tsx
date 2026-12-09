@@ -41,7 +41,7 @@ export function ServerBanner() {
   return (
     <div
       role="status"
-      className="fixed bottom-2 left-1/2 z-[100] -translate-x-1/2 rounded-lg border border-red-500/40 bg-red-950/90 px-3 py-1.5 text-xs text-red-200"
+      className="fixed bottom-2 left-1/2 z-toast -translate-x-1/2 rounded-lg border border-red-500/40 bg-red-950/90 px-3 py-1.5 text-xs text-red-200"
     >
       {status === "waking" ? "Waking up the server..." : "Cannot reach the server"}{showUrl ? ` (${appConfig.apiUrl})` : ""}
     </div>

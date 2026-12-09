@@ -85,11 +85,15 @@ import {
 let refreshInFlight: Promise<boolean> | undefined;
 
 const REFRESH_STATE_KEY = 'square.auth.refresh-state.v1';
+const REFRESH_LOCK_KEY = 'square.auth.refresh-lock.v1';
+const REFRESH_CHANNEL_NAME = 'square.auth.refresh.v1';
 const ACCESS_REFRESH_LEAD_MS = 3 * 60 * 1000;
 const REFRESH_RETRY_ATTEMPTS = 4;
+const REFRESH_RETRY_DELAYS_MS = [1_000, 3_000, 7_000] as const;
 let refreshAt = 0;
 let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 let refreshLifecycleInstalled = false;
+let refreshChannel: BroadcastChannel | undefined;
 
 function readRefreshState(): string {
   try {
@@ -100,13 +104,17 @@ function readRefreshState(): string {
 }
 
 function writeRefreshState(outcome: 'success' | 'expired'): void {
+  const state = JSON.stringify({ id: `${Date.now()}-${Math.random()}`, outcome });
   try {
-    window.localStorage.setItem(
-      REFRESH_STATE_KEY,
-      JSON.stringify({ id: `${Date.now()}-${Math.random()}`, outcome })
-    );
+    window.localStorage.setItem(REFRESH_STATE_KEY, state);
   } catch {
-    // The in-tab refresh promise still protects browsers where storage is unavailable.
+    // The in-tab promise and BroadcastChannel still coordinate without storage.
+  }
+  try {
+    refreshChannel ??= new BroadcastChannel(REFRESH_CHANNEL_NAME);
+    refreshChannel.postMessage({ type: 'state', state });
+  } catch {
+    // Storage remains the cross-tab source of truth when BroadcastChannel is unavailable.
   }
 }
 
@@ -200,6 +208,120 @@ const retryDelay = (attempt: number) =>
   new Promise((resolve) => {
     setTimeout(resolve, 250 * 2 ** attempt);
   });
+
+function refreshRetryDelay(attempt: number, response?: Response): Promise<void> {
+  const retryAfter = Number(response?.headers.get('retry-after'));
+  const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
+    ? Math.max(REFRESH_RETRY_DELAYS_MS[attempt] ?? 7_000, retryAfter * 1_000)
+    : REFRESH_RETRY_DELAYS_MS[attempt] ?? 7_000;
+  return new Promise((resolve) => setTimeout(resolve, delayMs));
+}
+
+function retryAfterSeconds(response: Response): number | undefined {
+  const retryAfter = Number(response.headers.get('retry-after'));
+  return Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined;
+}
+
+function waitForRefreshLock(channel?: BroadcastChannel): Promise<void> {
+  return new Promise((resolve) => {
+    let timer: ReturnType<typeof setTimeout>;
+    const finish = () => {
+      clearTimeout(timer);
+      channel?.removeEventListener('message', finish);
+      resolve();
+    };
+    timer = setTimeout(finish, 100);
+    channel?.addEventListener('message', finish, { once: true });
+  });
+}
+
+async function refreshWithFallbackLock(
+  observedState: string,
+  refreshUnderLock: () => Promise<boolean>
+): Promise<boolean> {
+  if (typeof window === 'undefined') return refreshUnderLock();
+
+  let storage: Storage;
+  try {
+    storage = window.localStorage;
+    if (
+      typeof storage.getItem !== 'function' ||
+      typeof storage.setItem !== 'function' ||
+      typeof storage.removeItem !== 'function'
+    ) {
+      return refreshUnderLock();
+    }
+  } catch {
+    return refreshUnderLock();
+  }
+
+  try {
+    refreshChannel ??= new BroadcastChannel(REFRESH_CHANNEL_NAME);
+  } catch {
+    refreshChannel = undefined;
+  }
+
+  const owner = `${Date.now()}-${Math.random()}`;
+  const deadline = Date.now() + 90_000;
+  while (Date.now() < deadline) {
+    const currentState = readRefreshState();
+    if (currentState !== observedState) return changedRefreshStateResult(currentState);
+
+    let lock: { owner: string; expiresAt: number } | undefined;
+    let currentLock: string | null;
+    try {
+      currentLock = storage.getItem(REFRESH_LOCK_KEY);
+      lock = currentLock
+        ? JSON.parse(currentLock) as { owner: string; expiresAt: number }
+        : undefined;
+    } catch {
+      return refreshUnderLock();
+    }
+    if (!lock || lock.expiresAt <= Date.now()) {
+      try {
+        storage.setItem(
+          REFRESH_LOCK_KEY,
+          JSON.stringify({ owner, expiresAt: Date.now() + 60_000 })
+        );
+      } catch {
+        return refreshUnderLock();
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50 + Math.random() * 50));
+      let acquired: string | null;
+      try {
+        acquired = storage.getItem(REFRESH_LOCK_KEY);
+      } catch {
+        return refreshUnderLock();
+      }
+      let acquiredOwner: string | undefined;
+      try {
+        acquiredOwner = acquired
+          ? (JSON.parse(acquired) as { owner?: string }).owner
+          : undefined;
+      } catch {
+        acquiredOwner = undefined;
+      }
+      if (acquiredOwner === owner) {
+        refreshChannel?.postMessage({ type: 'refreshing', owner });
+        try {
+          return await refreshUnderLock();
+        } finally {
+          try {
+            const current = storage.getItem(REFRESH_LOCK_KEY);
+            if (current && (JSON.parse(current) as { owner?: string }).owner === owner) {
+              storage.removeItem(REFRESH_LOCK_KEY);
+            }
+          } catch {
+            // The lock lease expires automatically if browser storage is unavailable.
+          }
+          refreshChannel?.postMessage({ type: 'released', owner });
+        }
+      }
+    }
+    await waitForRefreshLock(refreshChannel);
+  }
+  throw new ClientApiError({ code: 'timeout', message: 'Session refresh lock timed out' }, 503);
+}
 
 async function performRequest(path: string, init?: RequestInit) {
   const { method, headers } = requestHeaders(init);
@@ -299,24 +421,48 @@ async function refreshSession(observedState = readRefreshState()): Promise<boole
           let response: Response;
           try {
             response = await performRequest('/auth/refresh', { method: 'POST' });
-          } catch (error) {
+          } catch (error: unknown) {
             if (attempt === REFRESH_RETRY_ATTEMPTS - 1) throw error;
-            await retryDelay(attempt + 1);
+            await refreshRetryDelay(attempt);
             continue;
           }
 
+          const data = response.ok
+            ? undefined
+            : (await response.json().catch(() => ({}))) as unknown;
+          const apiError = data === undefined ? undefined : apiErrorFromResponse(data);
           if (response.status === 401) {
-            writeRefreshState('expired');
-            redirectToLogin();
-            return false;
+            if (
+              apiError?.code === 'SESSION_EXPIRED' ||
+              apiError?.code === 'SESSION_REVOKED' ||
+              apiError?.code === 'INVALID_SESSION'
+            ) {
+              writeRefreshState('expired');
+              return false;
+            }
+            if (attempt < REFRESH_RETRY_ATTEMPTS - 1) {
+              await refreshRetryDelay(attempt, response);
+              continue;
+            }
+            throw new ClientApiError(
+              apiError ?? { code: 'ERROR', message: 'Session refresh was rejected' },
+              response.status,
+              retryAfterSeconds(response)
+            );
           }
-          if (response.status >= 500 && attempt < REFRESH_RETRY_ATTEMPTS - 1) {
-            await retryDelay(attempt + 1);
+          if (
+            (response.status === 429 || response.status >= 500) &&
+            attempt < REFRESH_RETRY_ATTEMPTS - 1
+          ) {
+            await refreshRetryDelay(attempt, response);
             continue;
           }
           if (!response.ok) {
-            const data = (await response.json().catch(() => ({}))) as unknown;
-            throw new ClientApiError(apiErrorFromResponse(data), response.status);
+            throw new ClientApiError(
+              apiError ?? { code: 'ERROR', message: 'Session refresh failed' },
+              response.status,
+              retryAfterSeconds(response)
+            );
           }
           writeRefreshState('success');
           return true;
@@ -327,10 +473,16 @@ async function refreshSession(observedState = readRefreshState()): Promise<boole
       if (typeof navigator !== 'undefined' && navigator.locks) {
         return navigator.locks.request('square-auth-refresh', refreshUnderLock);
       }
-      return refreshUnderLock();
-    })().finally(() => {
-      refreshInFlight = undefined;
-    });
+      return refreshWithFallbackLock(observedState, refreshUnderLock);
+    })()
+      .catch((error: unknown) => {
+        const retryAfter = error instanceof ClientApiError ? error.retryAfterSeconds ?? 0 : 0;
+        scheduleRefreshAt(Date.now() + Math.max(30_000, retryAfter * 1_000));
+        throw error;
+      })
+      .finally(() => {
+        refreshInFlight = undefined;
+      });
   }
   return refreshInFlight;
 }
@@ -348,8 +500,21 @@ async function executeRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const data = (await res.json().catch(() => ({}))) as unknown;
   if (!res.ok) {
     const retryAfter = Number(res.headers.get('retry-after'));
+    const apiError = apiErrorFromResponse(data);
+    if (
+      res.status === 428 &&
+      apiError.code === 'reauth_required' &&
+      typeof window !== 'undefined' &&
+      typeof window.location?.assign === 'function'
+    ) {
+      const location = window.location;
+      const returnTo = `${location.pathname}${location.search}${location.hash}`;
+      location.assign(
+        `${appConfig.apiUrl}/auth/google/reauth?returnTo=${encodeURIComponent(returnTo)}`
+      );
+    }
     throw new ClientApiError(
-      apiErrorFromResponse(data),
+      apiError,
       res.status,
       Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
     );
@@ -420,9 +585,18 @@ export const realApi: ApiClient = {
   },
   logout: async () => {
     await req('/auth/logout', { method: 'POST' });
+    refreshAt = 0;
+    if (refreshTimer) clearTimeout(refreshTimer);
+    writeRefreshState('expired');
   },
   logoutAll: async () => {
     await req('/auth/logout-all', { method: 'POST' });
+    refreshAt = 0;
+    if (refreshTimer) clearTimeout(refreshTimer);
+    writeRefreshState('expired');
+  },
+  logoutOtherSessions: async () => {
+    await req('/auth/logout-others', { method: 'POST' });
   },
   usernameAvailable: async (username) => {
     const query = usernameAvailableQuerySchema.parse({ u: username.replace(/^#/, '') });

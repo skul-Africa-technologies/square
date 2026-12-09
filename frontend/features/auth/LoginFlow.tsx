@@ -221,7 +221,7 @@ export function LoginFlow({
           sizes="50vw"
         />
         <div className="from-bg via-bg/40 absolute inset-0 bg-gradient-to-t to-transparent" />
-        <div className="relative z-10 max-w-md">
+        <div className="relative z-component max-w-md">
           <div className="mb-6 flex items-center gap-2">
             <Logo size={36} />
             <span className="font-heading text-xl font-semibold">Square</span>
