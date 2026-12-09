@@ -15,6 +15,27 @@ describe("session route guards", () => {
     },
   );
 
+  it.each(["__Host-sq_refresh=refresh", "__Secure-sq_refresh=refresh"])(
+    "keeps a visitor with only the %s refresh cookie signed in",
+    (cookie) => {
+      const response = middleware(new NextRequest("http://localhost:3000/settings", {
+        headers: { cookie },
+      }));
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+    },
+  );
+
+  it("sends a visitor with no session cookies to login", () => {
+    const response = middleware(new NextRequest("http://localhost:3000/settings", {
+      headers: { cookie: "__Host-sq_csrf=csrf" },
+    }));
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("http://localhost:3000/login?next=%2Fsettings");
+  });
+
   it("redirects an authenticated visitor away from login", () => {
     const response = middleware(new NextRequest("http://localhost:3000/login", {
       headers: { cookie: "__Host-sq_access=access" },

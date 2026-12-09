@@ -68,7 +68,7 @@ async function bootstrap(): Promise<void> {
   const fastify = app.getHttpAdapter().getInstance();
   fastify.addContentTypeParser(
     ["image/png", "image/jpeg", "image/webp"],
-    { parseAs: "buffer", bodyLimit: 5 * 1024 * 1024 },
+    { parseAs: "buffer", bodyLimit: 6 * 1024 * 1024 },
     (_request, body, done) => done(null, body),
   );
   const requestStartedAt = new WeakMap<object, number>();
@@ -105,6 +105,21 @@ async function bootstrap(): Promise<void> {
   fastify.addHook("onRequest", async (request, reply) => {
     const path = new URL(request.url, "http://localhost").pathname;
     const contentLength = Number(request.headers["content-length"]);
+    if (
+      request.method === "POST" &&
+      /^\/v1\/communities\/[^/]+\/media\/(icon|banner)$/.test(path) &&
+      Number.isFinite(contentLength) &&
+      contentLength > 6 * 1024 * 1024
+    ) {
+      reply.code(413).send({
+        error: {
+          code: "payload_too_large",
+          message: `The image is too large. Use an image of ${path.endsWith("/banner") ? 4 : 5} MB or less.`,
+          field: "file",
+          requestId: request.id,
+        },
+      });
+    }
     if (
       request.method === "POST" &&
       path === "/v1/client-errors" &&

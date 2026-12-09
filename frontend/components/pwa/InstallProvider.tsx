@@ -20,6 +20,7 @@ import {
   type InstallButtonState,
 } from "@/lib/install-state";
 import { OverlayPortal } from "@/components/ui/OverlayPortal";
+import { readAuthReason } from "@/lib/auth-reason";
 
 type InstallContextValue = {
   buttonState: InstallButtonState;
@@ -162,6 +163,7 @@ export function InstallProvider({ children }: { children: ReactNode }) {
   const [installError, setInstallError] = useState("");
   const [debugEnabled, setDebugEnabled] = useState(false);
   const [debugInfo, setDebugInfo] = useState<PwaDebugInfo | null>(null);
+  const [authReason, setAuthReason] = useState<string>("");
 
   const isInstalled = standalone || installedRelatedApp || installedByEvent;
   const buttonState = ready
@@ -184,6 +186,10 @@ export function InstallProvider({ children }: { children: ReactNode }) {
     setStandalone(isStandalone());
     setPromptAvailable(Boolean(getPendingInstallPrompt()));
     setDebugEnabled(showDebug);
+    if (showDebug) {
+      const reason = readAuthReason();
+      setAuthReason(reason ? `${reason.code} (${reason.at})` : "none recorded");
+    }
 
     let active = true;
     void findInstalledRelatedApp().then(({ result, error }) => {
@@ -309,6 +315,7 @@ export function InstallProvider({ children }: { children: ReactNode }) {
             <dt>Manifest URL</dt><dd className="break-all">{debugInfo?.manifestUrl ?? "Checking..."}</dd>
             <dt>Manifest fetched</dt><dd>{debugInfo?.manifestFetched ?? "Checking..."}</dd>
             <dt>First installability problem</dt><dd>{debugInfo?.firstInstallabilityProblem ?? "Checking..."}</dd>
+            <dt>Last session end</dt><dd>{authReason}</dd>
           </dl>
         </aside>
       )}

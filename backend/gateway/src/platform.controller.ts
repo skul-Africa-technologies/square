@@ -332,6 +332,7 @@ export class PlatformController {
       response = await fetch(`https://api.cloudinary.com/v1_1/${this.config.CLOUDINARY_CLOUD_NAME}/image/upload`, {
         method: "POST",
         body: form,
+        signal: AbortSignal.timeout(20_000),
       });
     } catch {
       throw new ApiException(502, "media_upload_failed", "Community image upload failed");

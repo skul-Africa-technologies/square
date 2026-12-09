@@ -234,8 +234,13 @@ export function CommunityPhotoPreview({
             ) : (
               <>
                 <Button type="button" variant="ghost" onClick={onChooseAnother} disabled={uploading}>Choose another</Button>
-                <Button type="button" onClick={() => void confirmPhoto()} disabled={!passed || checking || uploading}>
-                  {uploading ? `Uploading… ${progress}%` : "Use this photo"}
+                <Button type="button" onClick={() => void confirmPhoto()} disabled={!passed || checking || uploading} className="min-w-[10rem]">
+                  {uploading ? (
+                    <>
+                      <span aria-hidden="true" className="mr-2 h-3 w-3 animate-spin rounded-full border border-current border-t-transparent" />
+                      Uploading…
+                    </>
+                  ) : "Use this photo"}
                 </Button>
               </>
             )}

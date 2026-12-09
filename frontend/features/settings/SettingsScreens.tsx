@@ -17,6 +17,7 @@ import { usePwa } from '@/components/pwa/PwaManager';
 import { Select } from '@/components/ui/dropdown';
 import { CommunitySettingsModal } from '@/components/communities/CommunitySettingsModal';
 import { OverlayPortal } from '@/components/ui/OverlayPortal';
+import { recordAuthReason } from '@/lib/auth-reason';
 
 const RED = '#F87171';
 
@@ -482,6 +483,7 @@ export function SettingsHub() {
   const logout = useMutation({
     mutationFn: () => api.logout(),
     onSuccess: async () => {
+      recordAuthReason('manual_logout');
       qc.clear();
       window.location.replace('/login');
     },
@@ -1193,6 +1195,7 @@ export function SecurityPage() {
   const logoutCurrent = useMutation({
     mutationFn: () => api.logout(),
     onSuccess: () => {
+      recordAuthReason('manual_logout');
       qc.clear();
       window.location.replace('/login');
     },

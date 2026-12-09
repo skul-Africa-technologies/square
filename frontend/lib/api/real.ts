@@ -2,6 +2,7 @@ import type { ApiError, MentionScope, ReactionScope } from '@square/shared';
 import type { ApiClient, UploadSignRequest } from './types';
 import { ClientApiError } from './errors';
 import { appConfig } from '../config';
+import { recordAuthReason } from '../auth-reason';
 import { CSRF_HEADER, getCsrfToken } from '../csrf';
 import {
   authGoogleStartQuerySchema,
@@ -126,8 +127,9 @@ function changedRefreshStateResult(state: string): boolean {
   }
 }
 
-function redirectToLogin(): void {
+function redirectToLogin(reason?: 'no_refresh_cookie' | 'refresh_rejected' | 'refresh_revoked'): void {
   if (typeof window === 'undefined') return;
+  if (reason) recordAuthReason(reason);
   const location = window.location;
   if (
     typeof location?.pathname === 'string' &&
@@ -437,7 +439,15 @@ async function refreshSession(observedState = readRefreshState()): Promise<boole
               apiError?.code === 'INVALID_SESSION'
             ) {
               writeRefreshState('expired');
+              recordAuthReason(apiError.code === 'SESSION_REVOKED' ? 'refresh_revoked' : 'refresh_rejected');
               return false;
+            }
+            if (
+              apiError?.code === 'UNAUTHENTICATED' ||
+              apiError?.code === 'unauthenticated'
+            ) {
+              // Diagnostics only: an unrecognized 401 must never log the user out.
+              recordAuthReason('no_refresh_cookie');
             }
             if (attempt < REFRESH_RETRY_ATTEMPTS - 1) {
               await refreshRetryDelay(attempt, response);
@@ -493,6 +503,7 @@ async function executeRequest<T>(path: string, init?: RequestInit): Promise<T> {
     if (await refreshSession(observedRefreshState)) {
       res = await performRequest(path, init);
     } else {
+      // refreshSession records the precise reason code before it returns false.
       redirectToLogin();
     }
   }
@@ -709,7 +720,7 @@ export const realApi: ApiClient = {
         } catch {
           reject(new ClientApiError({
             code: 'invalid_response',
-            message: 'The image upload returned an invalid response.',
+            message: "Couldn't upload the photo. Please try again.",
           }, xhr.status));
           return;
         }
@@ -732,7 +743,7 @@ export const realApi: ApiClient = {
         } catch {
           reject(new ClientApiError({
             code: 'invalid_response',
-            message: 'The image upload returned an invalid response.',
+            message: "Couldn't upload the photo. Please try again.",
           }, xhr.status));
         }
       };

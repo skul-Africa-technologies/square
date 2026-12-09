@@ -13,6 +13,10 @@ export function middleware(req: NextRequest) {
   const token = req.cookies.get("__Host-sq_access")?.value
     || req.cookies.get("__Secure-sq_access")?.value
     || req.cookies.get("sq_session")?.value;
+  // A long-lived refresh cookie keeps the session alive after the short access
+  // cookie expires. Only redirect when neither cookie is present.
+  const refreshToken = req.cookies.get("__Host-sq_refresh")?.value
+    || req.cookies.get("__Secure-sq_refresh")?.value;
   const isAuthRoute = pathname === "/login" || pathname === "/signup";
   if (token && isAuthRoute) {
     const url = req.nextUrl.clone();
@@ -23,7 +27,7 @@ export function middleware(req: NextRequest) {
   if (isAuthRoute || PUBLIC.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     return NextResponse.next();
   }
-  if (!token) {
+  if (!token && !refreshToken) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
