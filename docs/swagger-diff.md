@@ -3,11 +3,11 @@
 Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-gateway.onrender.com/docs/openapi.json (Swagger UI: https://square-gateway.onrender.com/docs).
 
 - OpenAPI version: 3.1.0
-- Published paths / operations: 105 / 132
-- Typed client methods / HTTP or SSE operations: 94 / 94
-- Client operations with a matching route and method: 94 / 94
+- Published paths / operations: 107 / 134
+- Typed client methods / HTTP or SSE operations: 95 / 95
+- Client operations with a matching route and method: 95 / 95
 - Client operations that send JSON bodies / with a documented request body: 36 / 24
-- Operations with a documented response schema: 132 / 132
+- Operations with a documented response schema: 134 / 134
 
 ## Typed client operations
 
@@ -23,6 +23,7 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `revokeSession` | `DELETE /v1/auth/sessions/:id` | OK | — | OK | — |
 | `logout` | `POST /v1/auth/logout` | OK | — | OK | — |
 | `logoutAll` | `POST /v1/auth/logout-all` | OK | — | OK | — |
+| `logoutOtherSessions` | `POST /v1/auth/logout-others` | OK | — | OK | — |
 | `usernameAvailable` | `GET /v1/users/username-available` | OK | `usernameAvailableQuerySchema` | OK | `usernameAvailableResponseSchema` |
 | `listSchools` | `GET /v1/schools` | OK | `schoolSearchQuerySchema` | OK | `schoolSchema` |
 | `me` | `GET /v1/me` | OK | — | OK | `userSchema` |
@@ -119,6 +120,7 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `POST /v1/assets/{id}/events` | `Content_createEvent` |
 | `GET /v1/assets/{id}/messages` | `Conversation_chatMessages` |
 | `POST /v1/assets/{id}/messages` | `Conversation_sendChat` |
+| `GET /v1/auth/google/reauth` | `Identity_startGoogleReauthentication` |
 | `POST /v1/auth/refresh` | `Identity_refresh` |
 | `POST /v1/campaigns/{id}/join` | `Content_joinCampaign` |
 | `POST /v1/client-errors` | `Utility_clientError` |

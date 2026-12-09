@@ -14,7 +14,7 @@
       "field": "string|null|optional"
     }
   },
-  "apiMethodCount": 94,
+  "apiMethodCount": 95,
   "internalOperations": [
     {
       "transport": "http",
@@ -2079,7 +2079,7 @@
                           }
                         },
                         "rank": {
-                          "type": "optional",
+                          "type": "default",
                           "inner": {
                             "type": "string"
                           }
@@ -2107,6 +2107,81 @@
                         },
                         "username": {
                           "type": "string"
+                        },
+                        "verifiedStudent": {
+                          "type": "optional",
+                          "inner": {
+                            "type": "boolean"
+                          }
+                        }
+                      },
+                      "additionalProperties": true
+                    }
+                  }
+                },
+                "additionalProperties": true
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "literal",
+                    "values": [
+                      "birthdays"
+                    ]
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "avatar": {
+                          "type": "optional",
+                          "inner": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "optional",
+                                "inner": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        },
+                        "displayName": {
+                          "type": "optional",
+                          "inner": {
+                            "type": "string"
+                          }
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "isCurrentUser": {
+                          "type": "optional",
+                          "inner": {
+                            "type": "boolean"
+                          }
+                        },
+                        "rank": {
+                          "type": "default",
+                          "inner": {
+                            "type": "string"
+                          }
+                        },
+                        "username": {
+                          "type": "string"
+                        },
+                        "verifiedStudent": {
+                          "type": "optional",
+                          "inner": {
+                            "type": "boolean"
+                          }
                         }
                       },
                       "additionalProperties": true
@@ -2919,7 +2994,10 @@
                 "type": "string"
               },
               "rank": {
-                "type": "string"
+                "type": "default",
+                "inner": {
+                  "type": "string"
+                }
               },
               "schoolName": {
                 "type": "optional",
@@ -2929,6 +3007,12 @@
               },
               "username": {
                 "type": "string"
+              },
+              "verifiedStudent": {
+                "type": "optional",
+                "inner": {
+                  "type": "boolean"
+                }
               }
             },
             "additionalProperties": false
@@ -3304,6 +3388,12 @@
                   },
                   "username": {
                     "type": "string"
+                  },
+                  "verifiedStudent": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "boolean"
+                    }
                   }
                 },
                 "additionalProperties": false
@@ -3455,6 +3545,12 @@
                   },
                   "username": {
                     "type": "string"
+                  },
+                  "verifiedStudent": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "boolean"
+                    }
                   }
                 },
                 "additionalProperties": false
@@ -3563,6 +3659,12 @@
                   },
                   "username": {
                     "type": "string"
+                  },
+                  "verifiedStudent": {
+                    "type": "optional",
+                    "inner": {
+                      "type": "boolean"
+                    }
                   }
                 },
                 "additionalProperties": false
@@ -4501,6 +4603,7 @@
       "revokeSession",
       "logout",
       "logoutAll",
+      "logoutOtherSessions",
       "deleteAccount",
       "joinCommunity",
       "leaveCommunity",
@@ -4844,6 +4947,26 @@
           "hasBody": false,
           "paths": [
             "/auth/logout-all"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "logoutOtherSessions",
+      "request": [],
+      "response": "Promise<void>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": false,
+          "paths": [
+            "/auth/logout-others"
           ],
           "queryParameters": []
         }

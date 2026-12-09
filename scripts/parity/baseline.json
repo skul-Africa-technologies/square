@@ -6,6 +6,7 @@
       "{endpoint:\"DELETE /v1/communities/:slug/bans/:userId\",handler:\"removeBan\"}",
       "{endpoint:\"DELETE /v1/communities/:slug/invites/:code\",handler:\"revokeInvite\"}",
       "{endpoint:\"DELETE /v1/communities/:slug/join-request\",handler:\"cancelJoinRequest\"}",
+      "{endpoint:\"GET /v1/auth/google/reauth\",handler:\"startGoogleReauthentication\"}",
       "{endpoint:\"DELETE /v1/communities/:slug/members/:userId\",handler:\"removeCommunityMember\"}",
       "{endpoint:\"DELETE /v1/communities/:slug/timeouts/:userId\",handler:\"removeTimeout\"}",
       "{endpoint:\"DELETE /v1/messages/:id\",handler:\"deleteChat\"}",

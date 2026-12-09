@@ -61,6 +61,12 @@
       ]
     },
     {
+      "clientMethod": "logoutOtherSessions",
+      "endpoints": [
+        "POST /v1/auth/logout-others"
+      ]
+    },
+    {
       "clientMethod": "usernameAvailable",
       "endpoints": [
         "GET /v1/users/username-available"
@@ -574,24 +580,29 @@
   "missingBackend": [],
   "missingFrontend": [
     {
+      "endpoint": "GET /v1/auth/google/reauth",
+      "handler": "startGoogleReauthentication",
+      "source": "backend/gateway/src/identity.controller.ts:408"
+    },
+    {
       "endpoint": "DELETE /v1/communities/:slug/join-request",
       "handler": "cancelJoinRequest",
-      "source": "backend/gateway/src/platform.controller.ts:635"
+      "source": "backend/gateway/src/platform.controller.ts:656"
     },
     {
       "endpoint": "GET /v1/communities/:slug/join-requests",
       "handler": "listJoinRequests",
-      "source": "backend/gateway/src/platform.controller.ts:649"
+      "source": "backend/gateway/src/platform.controller.ts:670"
     },
     {
       "endpoint": "POST /v1/communities/:slug/join-requests/:id/decision",
       "handler": "decideJoinRequest",
-      "source": "backend/gateway/src/platform.controller.ts:675"
+      "source": "backend/gateway/src/platform.controller.ts:696"
     },
     {
       "endpoint": "GET /v1/communities/:slug/assets/:key",
       "handler": "resolveAsset",
-      "source": "backend/gateway/src/platform.controller.ts:1338"
+      "source": "backend/gateway/src/platform.controller.ts:1359"
     },
     {
       "endpoint": "GET /v1/assets/:id/messages",
@@ -721,22 +732,22 @@
     {
       "endpoint": "POST /v1/client-errors",
       "handler": "clientError",
-      "source": "backend/gateway/src/utility.controller.ts:542"
+      "source": "backend/gateway/src/utility.controller.ts:545"
     },
     {
       "endpoint": "GET /v1/stream",
       "handler": "stream",
-      "source": "backend/gateway/src/utility.controller.ts:569"
+      "source": "backend/gateway/src/utility.controller.ts:572"
     },
     {
       "endpoint": "PUT /v1/stream/rooms",
       "handler": "subscribeRoom",
-      "source": "backend/gateway/src/utility.controller.ts:594"
+      "source": "backend/gateway/src/utility.controller.ts:597"
     },
     {
       "endpoint": "DELETE /v1/stream/rooms",
       "handler": "unsubscribeRoom",
-      "source": "backend/gateway/src/utility.controller.ts:602"
+      "source": "backend/gateway/src/utility.controller.ts:605"
     }
   ],
   "pathMethodMismatch": [],
