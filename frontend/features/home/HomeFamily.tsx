@@ -293,14 +293,11 @@ export function NewSchoolCard({ students }: { students: StudentPerson[] }) {
   const hasMore = available.length > 8;
 
   return (
-    <section aria-labelledby="home-new-school" style={CARD}>
-      <div style={{ ...HEADER, alignItems: "flex-start" }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <h2 id="home-new-school" style={TITLE}>
-            New from your school
-          </h2>
-          <p style={{ margin: "2px 0 0", fontSize: 13, color: "var(--muted)" }}>People who just joined. Say hi.</p>
-        </div>
+    <section aria-labelledby="home-new-school" className="new-school">
+      <div className="new-school-header">
+        <h2 id="home-new-school" className="new-school-title">
+          New from your school
+        </h2>
         {hasMore && (
           <button
             type="button"
@@ -311,7 +308,7 @@ export function NewSchoolCard({ students }: { students: StudentPerson[] }) {
           </button>
         )}
       </div>
-      <ProfileTileRow>
+      <ProfileTileRow className="new-school-row">
         {shown.length === 0 ? (
           <div style={{ ...ROW, color: "var(--muted)", fontSize: 13 }}>
             No one new yet. Check back soon.

@@ -294,7 +294,7 @@ function MobileDiscoverView({
   const interestCommunities = (sections.find(s => s.id === "interestCommunities")?.items || []) as CommunityItem[];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <MobileGreetingRow user={user} now={now} />
 
       {topCommunities.length > 0 && (

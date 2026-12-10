@@ -1230,7 +1230,7 @@ html[data-square-season="christmas"] .home-hero-default {
   padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 24px;
   width: 100%;
   box-sizing: border-box;
 }
@@ -1252,7 +1252,7 @@ html[data-square-season="christmas"] .home-hero-default {
   margin: 0 auto;
   width: 100%;
   display: grid;
-  gap: 24px;
+  gap: 20px;
   grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
 }
@@ -1264,8 +1264,36 @@ html[data-square-season="christmas"] .home-hero-default {
   .home-family .col-birthdays { grid-column: span 5; }
   .home-family .col-newschool { grid-column: span 12; }
 }
-@media (max-width: 639px) {
-  .home-family { gap: 12px; }
+
+/* ── New from your school: plain section, no card ── */
+.new-school {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.new-school-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 16px;
+}
+.new-school-title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-space-grotesk);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+.new-school .new-school-row { padding-block: 0; }
+@media (max-width: 767px) {
+  .new-school-header { padding-inline: 0; }
+  .new-school-title { font-size: 14px; }
+  .new-school .new-school-row {
+    margin-inline: -16px;
+    scroll-padding-inline: 16px;
+  }
 }
 .home-row { transition: background-color 0.15s; }
 @media (hover: hover) {
