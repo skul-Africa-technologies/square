@@ -3010,9 +3010,12 @@ export interface components {
         };
         dmConversationSchema: {
             id: string;
-            lastMessage?: string;
+            /** @default  */
+            lastMessage: string;
             /** Format: date-time */
             lastMessageAt?: string;
+            /** @default  */
+            lastMessagePreview: string;
             participant: {
                 avatar?: {
                     id: string;
@@ -3031,9 +3034,12 @@ export interface components {
         dmConversationsResponseSchema: {
             items: {
                 id: string;
-                lastMessage?: string;
+                /** @default  */
+                lastMessage: string;
                 /** Format: date-time */
                 lastMessageAt?: string;
+                /** @default  */
+                lastMessagePreview: string;
                 participant: {
                     avatar?: {
                         id: string;
@@ -3104,6 +3110,7 @@ export interface components {
             senderId: string;
             /** @enum {string} */
             status?: "sending" | "sent" | "failed" | "seen";
+            /** @default  */
             text: string;
         };
         dmMessagesPageSchema: {
@@ -3153,6 +3160,7 @@ export interface components {
                 senderId: string;
                 /** @enum {string} */
                 status?: "sending" | "sent" | "failed" | "seen";
+                /** @default  */
                 text: string;
             }[];
             nextCursor: string | null;
