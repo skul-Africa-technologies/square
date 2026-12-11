@@ -435,7 +435,7 @@ export function CommunitySettingsModal({ community, onClose }: {
                     <button type="button" onClick={() => void copyInviteLink()} disabled={!newInviteLink} className="rounded-lg border border-border px-3 py-2 text-xs text-text hover:bg-surface disabled:opacity-50">Copy</button>
                     <button type="button" onClick={() => makeInvite.mutate()} disabled={makeInvite.isPending} className="rounded-lg border border-border px-3 py-2 text-xs text-text hover:bg-surface disabled:opacity-50">{makeInvite.isPending ? "Resetting…" : "Reset link"}</button>
                   </div>
-                  {invitesQuery.isError && <p role="alert" className="mt-2 text-xs text-red-300">Could not load active invites.</p>}
+                  {invitesQuery.isError && !invitesQuery.data && <p role="alert" className="mt-2 text-xs text-red-300">Could not load active invites.</p>}
                   {(invitesQuery.data?.items.length ?? 0) > 0 && (
                     <details className="group mt-3 border-t border-border/70 pt-2">
                       <summary className="cursor-pointer list-none text-xs text-muted">Active links ({invitesQuery.data?.items.length ?? 0})</summary>
@@ -477,7 +477,7 @@ export function CommunitySettingsModal({ community, onClose }: {
               <>
                 <section aria-labelledby="community-members-title" className={cardClass}>
                   <h3 id="community-members-title" className="text-xs font-semibold uppercase tracking-wide text-muted">Members & roles</h3>
-                  {membersQuery.isError && <p role="alert" className="mt-3 text-xs text-red-300">Could not load community members.</p>}
+                  {membersQuery.isError && !membersQuery.data && <p role="alert" className="mt-3 text-xs text-red-300">Could not load community members.</p>}
                   <ul className="mt-2 divide-y divide-border">
                     {members.map((member) => (
                       <li key={member.id} className="flex flex-wrap items-center gap-3 py-2.5">
@@ -498,7 +498,7 @@ export function CommunitySettingsModal({ community, onClose }: {
 
                 <section aria-labelledby="community-assets-title" className={cardClass}>
                   <h3 id="community-assets-title" className="text-xs font-semibold uppercase tracking-wide text-muted">Custom assets</h3>
-                  {detailQuery.isError && <p role="alert" className="mt-3 text-xs text-red-300">Could not load community assets.</p>}
+                  {detailQuery.isError && !detailQuery.data && <p role="alert" className="mt-3 text-xs text-red-300">Could not load community assets.</p>}
                   <ul className="mt-2 divide-y divide-border">
                     {customAssets.map((asset) => {
                       const name = assetNames[asset.id] ?? asset.name;

@@ -235,10 +235,10 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
   const [tab, setTab] = useState<TabKey>((searchParams.get("tab") as TabKey) || "overview");
   const [toast, setToast] = useState("");
 
-  const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });
+  const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
   const isOwn = mode ? mode === "own" : me ? clean.toLowerCase() === me.username.toLowerCase() : clean === "amaka-eze";
 
-  const { data, isLoading, error, refetch } = useQuery({ queryKey: ["profile", clean], queryFn: () => api.getProfile(clean), staleTime: 300_000, enabled: !!clean });
+  const { data, isLoading, error, refetch } = useQuery({ queryKey: ["profile", clean], queryFn: () => api.getProfile(clean), enabled: !!clean });
   const rankKey = data?.rank ?? (isOwn ? me?.rank : undefined);
 
   const peopleQuery = useQuery({
@@ -251,8 +251,7 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
       return (data?.mutualAvatars || []).map((m) => ({ id: m.id, username: m.username, rank: m.rank, avatar: m.avatar }));
     },
     enabled: tab === "people" && !!data,
-    staleTime: 300_000,
-  });
+    });
 
   const msg = useStartConversation();
   const presence = usePresence([data?.id]);
@@ -493,7 +492,7 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
                 {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16 rounded-xl" />)}
               </div>
-            ) : peopleQuery.isError ? (
+            ) : peopleQuery.isError && !peopleQuery.data ? (
               <QueryError message="Could not load people." onRetry={() => { void peopleQuery.refetch(); }} />
             ) : peopleQuery.data && peopleQuery.data.length > 0 ? (
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">

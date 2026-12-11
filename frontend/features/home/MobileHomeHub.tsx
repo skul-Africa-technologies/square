@@ -143,7 +143,7 @@ export function MobileHomeHub() {
   const now = useNow();
   const [activeTab, setActiveTab] = useState<"discover" | "messages">(MOBILE_HOME_DEFAULT);
 
-  const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });
+  const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
   const {
     data: conversations,
     isLoading: convLoading,
@@ -152,7 +152,6 @@ export function MobileHomeHub() {
   } = useQuery({
     queryKey: ["conversations"],
     queryFn: () => api.listConversations(),
-    staleTime: 10_000,
     refetchInterval: (query) => query.state.error !== null ? false : 20_000,
   });
   const { data: discover, isLoading: discoverLoading, isError: discoverError, refetch: discoverRefetch } = useQuery({
@@ -163,13 +162,11 @@ export function MobileHomeHub() {
     queryKey: ["events", "upcoming"],
     queryFn: () => api.upcomingEvents(3),
     enabled: appConfig.eventsEnabled,
-    staleTime: 60_000,
-  });
+    });
   const { data: newSchoolPage } = useQuery({
     queryKey: ["discover", "new-school"],
     queryFn: () => api.newFromSchool({ limit: 8 }),
-    staleTime: 60_000,
-  });
+    });
 
   const items = conversations || [];
   const totalUnread = items.reduce((sum, conversation) => sum + conversation.unreadCount, 0);
@@ -231,7 +228,7 @@ export function MobileHomeHub() {
           <MobileDiscoverView
             sections={sections}
             isLoading={discoverLoading}
-            isError={discoverError}
+            isError={discoverError && !discover}
             onRetry={() => discoverRefetch()}
             user={me}
             now={now}
@@ -244,7 +241,7 @@ export function MobileHomeHub() {
             recent={recent}
             firstUnread={firstUnread}
             isLoading={convLoading}
-            isError={convError}
+            isError={convError && items.length === 0}
             onRetry={() => refetchConversations()}
             now={now}
             onMarkAllRead={markAllRead}

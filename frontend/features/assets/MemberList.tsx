@@ -34,8 +34,8 @@ function Group({ title, count, children }: { title: string; count: number; child
 export function MemberList({ communityId, onClose }: { communityId: string; onClose: () => void }) {
   const [selected, setSelected] = useState<CommunityMember | null>(null);
   const [showOffline, setShowOffline] = useState(false);
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["members", communityId], queryFn: () => api.listCommunityMembers(communityId), staleTime: 300_000 }); // PROPOSED
-  const { data: currentUser } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["members", communityId], queryFn: () => api.listCommunityMembers(communityId) }); // PROPOSED
+  const { data: currentUser } = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
   const startConversation = useStartConversation();
   const members = data ? [...data.owners, ...data.admins, ...data.online, ...data.offline] : [];
   const presence = usePresence(members.map((member) => member.id));
@@ -68,8 +68,8 @@ export function MemberList({ communityId, onClose }: { communityId: string; onCl
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-2">
         {isLoading && <div className="space-y-2 px-2 py-2"><Skeleton className="h-9" /><Skeleton className="h-9" /><Skeleton className="h-9" /></div>}
-        {isError && <QueryError message="Could not load members." onRetry={() => { void refetch(); }} />}
-        {data && !isError && (
+        {isError && !data && <QueryError message="Could not load members." onRetry={() => { void refetch(); }} />}
+        {data && (
           <>
             {data.owners.length + data.admins.length + onlineMembers.length + offlineMembers.length === 0 && <Empty title="No members yet" />}
             <Group title="Owners" count={data.owners.length}>{data.owners.map(m => <Row key={m.id} m={m} />)}</Group>

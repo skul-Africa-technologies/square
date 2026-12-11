@@ -117,7 +117,13 @@ export function AppShell({ children, rightRail }: { children: ReactNode; rightRa
       if (!isBackNavigation.current) {
         const mainContent = document.querySelector(".main-content");
         if (mainContent) {
-          scrollPositionsRef.current.set(lastPathnameRef.current, (mainContent as HTMLElement).scrollTop);
+          const position = (mainContent as HTMLElement).scrollTop;
+          scrollPositionsRef.current.set(lastPathnameRef.current, position);
+          try {
+            window.sessionStorage.setItem(`square:scroll:${lastPathnameRef.current}`, String(position));
+          } catch {
+            /* Storage can be blocked. */
+          }
         }
         setTimeout(() => {
           const newMainContent = document.querySelector(".main-content");
@@ -126,7 +132,15 @@ export function AppShell({ children, rightRail }: { children: ReactNode; rightRa
           }
         }, 0);
       } else {
-        const savedPosition = scrollPositionsRef.current.get(pathname);
+        let savedPosition = scrollPositionsRef.current.get(pathname);
+        if (savedPosition === undefined) {
+          try {
+            const stored = window.sessionStorage.getItem(`square:scroll:${pathname}`);
+            if (stored !== null) savedPosition = Number(stored);
+          } catch {
+            /* Storage can be blocked. */
+          }
+        }
         if (savedPosition !== undefined) {
           setTimeout(() => {
             const mainContent = document.querySelector(".main-content");

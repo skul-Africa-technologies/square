@@ -11,7 +11,6 @@ export function usePresence(userIds: Array<string | undefined>) {
     queryKey: ["presence", key],
     queryFn: () => api.getPresence(ids),
     enabled: ids.length > 0,
-    staleTime: 30_000,
     refetchOnWindowFocus: true,
     refetchInterval: () =>
       typeof document !== "undefined" && document.visibilityState === "visible"

@@ -25,17 +25,21 @@ const sendWait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 export function ThreadView({ conversationId }: { conversationId: string }) {
   const qc = useQueryClient();
   const searchParams = useSearchParams();
-  const { data: currentUser } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 60_000 });
+  const { data: currentUser } = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
   const { data: conv } = useQuery({ queryKey: ["conversation", conversationId], queryFn: () => api.getConversation(conversationId) }); // PROPOSED
   const presence = usePresence([conv?.participant.id]);
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["messages", conversationId],
     queryFn: () => api.listMessages(conversationId, { limit: DM_FIRST_PAGE }),
-    staleTime: 5_000,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    });
+  const draftKey = `square:dm-draft:${conversationId}`;
+  const [text, setText] = useState(() => {
+    try {
+      return window.sessionStorage.getItem(draftKey) ?? "";
+    } catch {
+      return "";
+    }
   });
-  const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState<MessageItem | null>(null);
   const [flashId, setFlashId] = useState<string | null>(null);
   const [showJumpLatest, setShowJumpLatest] = useState(false);
@@ -64,6 +68,16 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
     const prefill = searchParams.get("prefill");
     if (prefill) setText(prefill);
   }, [conversationId, searchParams]);
+
+  // Keep an unsent draft when the user moves to another page.
+  useEffect(() => {
+    try {
+      if (text) window.sessionStorage.setItem(draftKey, text);
+      else window.sessionStorage.removeItem(draftKey);
+    } catch {
+      /* Storage can be blocked. */
+    }
+  }, [draftKey, text]);
 
   useEffect(() => { void api.markRead(conversationId).then(() => { qc.invalidateQueries({ queryKey: ["conversations"] }); qc.invalidateQueries({ queryKey: ["unread"] }); }).catch(() => {}); }, [conversationId, qc, data?.items?.length]); // PROPOSED
 
@@ -509,9 +523,9 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
           </p>
         )}
         {isLoading && <Skeleton className="h-24" />}
-        {isError && <QueryError message="Could not load messages." onRetry={() => refetch()} />}
+        {isError && !data && <QueryError message="Could not load messages." onRetry={() => refetch()} />}
         {!isLoading && !isError && items.length === 0 && <p className="text-sm text-muted px-2">No messages yet.</p>}
-        {!isError && data?.nextCursor && (
+        {data?.nextCursor && (
           <div className="flex justify-center">
             <Button
               type="button"
@@ -527,7 +541,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
             </Button>
           </div>
         )}
-        {!isError && items.map((m, i) => {
+        {items.map((m, i) => {
           const prev = i > 0 ? items[i - 1] : null;
           const showDay = !prev || dayLabel(prev.createdAt) !== dayLabel(m.createdAt);
           const isGrouped = grouped && prev && !showDay && canGroup(prev, m);

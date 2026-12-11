@@ -92,21 +92,19 @@ export function HomeHub() {
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
   const [birthdayDismissed, setBirthdayDismissed] = useState(false);
 
-  const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });
+  const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
   const { data: discover, isLoading, isError, refetch } = useQuery({
-    queryKey: ["discover"], queryFn: () => api.discover(), staleTime: 300_000,
+    queryKey: ["discover"], queryFn: () => api.discover(),
   });
   const { data: upcomingEvents } = useQuery({
     queryKey: ["events", "upcoming"],
     queryFn: () => api.upcomingEvents(3),
     enabled: appConfig.eventsEnabled,
-    staleTime: 60_000,
-  });
+    });
   const { data: newSchoolPage } = useQuery({
     queryKey: ["discover", "new-school"],
     queryFn: () => api.newFromSchool({ limit: 8 }),
-    staleTime: 60_000,
-  });
+    });
 
   // load dismissed ids
   useEffect(() => {
@@ -206,7 +204,7 @@ export function HomeHub() {
 
           {/* ── loading / error states ── */}
           {isLoading && <DiscoverSkeletons />}
-          {isError && !isLoading && (
+          {isError && !isLoading && !discover && (
             <div className="rounded-xl border bg-surface px-4 py-6 text-center text-sm text-muted">
               Couldn't load content.{" "}
               <button type="button" onClick={() => refetch()} className="text-lime hover:underline">Retry</button>
@@ -214,7 +212,7 @@ export function HomeHub() {
           )}
 
           {/* ── sections (only render when loaded) ── */}
-          {!isLoading && !isError && (
+          {!isLoading && (!isError || !!discover) && (
             <>
               {/* Top communities */}
               <section aria-labelledby="h-top-communities">

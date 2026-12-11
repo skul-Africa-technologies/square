@@ -49,7 +49,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   const listRef = useRef<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const { data: currentUser } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 60_000 });
+  const { data: currentUser } = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
   const {
     data: communityDetail,
     isLoading: commLoading,
@@ -59,8 +59,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   } = useQuery({
     queryKey: ["community", community],
     queryFn: () => api.getCommunity(community),
-    staleTime: 60_000,
-  });
+    });
   const currentAsset = communityDetail?.assets?.find(a => a.slug === asset);
   const myRole = communityDetail?.community?.role;
   const canManageCommunity = myRole === "owner" || myRole === "admin";
@@ -79,7 +78,6 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   } = useQuery({
     queryKey: ["posts", community, asset],
     queryFn: () => api.listPosts(requireAssetId()),
-    staleTime: 10_000,
     enabled: !commLoading && !!currentAsset,
   });
   const mentionJump = useMentionJump("asset", currentAsset?.id || "", listRef, posts?.items?.length || 0, !!currentAsset);
@@ -92,7 +90,6 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   } = useQuery({
     queryKey: ["items", community, asset],
     queryFn: () => api.listItems(requireAssetId()),
-    staleTime: 30_000,
     enabled: !commLoading && !!currentAsset,
   });
 
@@ -104,14 +101,12 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   } = useQuery({
     queryKey: ["projects", community, asset],
     queryFn: () => api.listProjects(requireAssetId()),
-    staleTime: 30_000,
     enabled: !commLoading && !!currentAsset,
   });
 
   const { data: campaignsData } = useQuery({
     queryKey: ["campaigns", community, asset],
     queryFn: () => api.listCampaigns(requireAssetId()),
-    staleTime: 30_000,
     enabled: !commLoading && !!currentAsset,
   });
 

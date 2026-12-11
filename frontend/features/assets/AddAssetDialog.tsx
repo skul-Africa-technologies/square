@@ -39,8 +39,7 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
   const { data: catalog, isLoading, isError, refetch } = useQuery({
     queryKey: ["asset-catalog"],
     queryFn: () => api.getAssetCatalog(),
-    staleTime: 60_000,
-  });
+    });
 
   useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 

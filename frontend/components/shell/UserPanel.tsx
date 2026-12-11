@@ -18,8 +18,8 @@ import { Menu } from "@/components/ui/dropdown";
 export function UserPanel({ onOpenProfile, className }: { onOpenProfile?: () => void; className?: string }) {
   const qc = useQueryClient();
   const router = useRouter();
-  const { data: me, isError, error, refetch } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000, retry: 1 });
-  const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: () => api.getSettings(), staleTime: 30_000 });
+  const { data: me, isError, error, refetch } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), retry: 1 });
+  const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: () => api.getSettings() });
   const [open, setOpen] = useState(false);
 
   // The session/me query must resolve to a user or a redirect to /login. Only

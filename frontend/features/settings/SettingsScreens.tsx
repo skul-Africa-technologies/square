@@ -401,18 +401,16 @@ const NAV: {
 };
 
 function useAccount() {
-  const { data: me } = useQuery({ queryKey: ['me'], queryFn: () => api.me(), staleTime: 30_000 });
+  const { data: me } = useQuery({ queryKey: ['me'], queryFn: () => api.me() });
   const { data: settings } = useQuery({
     queryKey: ['settings'],
     queryFn: () => api.getSettings(),
-    staleTime: 30_000,
-  });
+    });
   const { data: blocked } = useQuery({ queryKey: ['blocked'], queryFn: () => api.listBlocked() });
   const { data: rank } = useQuery({
     queryKey: ['rank-key', 'me'],
     queryFn: async () => (await api.getMyRank()).rank,
-    staleTime: 60_000,
-  });
+    });
   return { me, settings, blocked, rank };
 }
 

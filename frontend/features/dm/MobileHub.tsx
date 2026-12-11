@@ -21,7 +21,6 @@ export function MobileHub() {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["conversations"],
     queryFn: () => api.listConversations(),
-    staleTime: 10_000,
     refetchInterval: (query) => query.state.error !== null ? false : 20_000,
   });
   const items = data || [];
@@ -75,7 +74,7 @@ export function MobileHub() {
         <section aria-label="Conversations">
           <h2 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">Direct Messages</h2>
           {isLoading && <div className="space-y-2 py-3"><Skeleton className="h-14" /><Skeleton className="h-14" /><Skeleton className="h-14" /></div>}
-          {isError && <QueryError message="Could not load messages." onRetry={() => refetch()} />}
+          {isError && items.length === 0 && <QueryError message="Could not load messages." onRetry={() => refetch()} />}
           <div className="divide-y divide-border/60">
             {!isError && items.map((c, i) => {
               const unread = c.unreadCount > 0;

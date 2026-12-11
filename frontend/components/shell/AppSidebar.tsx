@@ -24,11 +24,10 @@ export function AppSidebar() {
   const currentCommunitySlug = communityMatch?.[1];
   const isInCommunity = !!currentCommunitySlug;
 
-  const { data: myCommunities } = useQuery({ queryKey: ["my-communities"], queryFn: () => api.myCommunities(), staleTime: 30_000 });
+  const { data: myCommunities } = useQuery({ queryKey: ["my-communities"], queryFn: () => api.myCommunities() });
   const { data: communityDetail } = useQuery({
     queryKey: ["community", currentCommunitySlug],
     queryFn: () => api.getCommunity(currentCommunitySlug!),
-    staleTime: 60_000,
     enabled: isInCommunity,
   });
 

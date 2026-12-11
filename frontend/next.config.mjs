@@ -40,6 +40,10 @@ const baseConfig = {
   transpilePackages: ["@square/shared"],
   poweredByHeader: false,
   devIndicators: false,
+  experimental: {
+    // Keep visited dynamic pages in the client router cache for a short while.
+    staleTimes: { dynamic: 60, static: 300 },
+  },
   distDir: process.env.NEXT_DIST_DIR || ".next",
   async headers() {
     return [

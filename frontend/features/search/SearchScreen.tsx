@@ -88,7 +88,7 @@ export function SearchScreen() {
     if (saved) el.scrollTop = saved;
   }, [term, chip]);
 
-  const { data: blocked } = useQuery({ queryKey: ["blocked"], queryFn: () => api.listBlocked(), staleTime: 60_000 });
+  const { data: blocked } = useQuery({ queryKey: ["blocked"], queryFn: () => api.listBlocked() });
   const blockedNames = useMemo(() => new Set((blocked || []).map(b => b.username)), [blocked]);
 
   const {
@@ -100,8 +100,7 @@ export function SearchScreen() {
     queryKey: ["search-suggested"],
     queryFn: () => api.searchSuggested(),
     enabled: term.length === 0,
-    staleTime: 300_000,
-  });
+    });
 
   const peopleSearch = useInfiniteQuery({
     queryKey: ["search", term, "people"],
@@ -115,8 +114,7 @@ export function SearchScreen() {
     getNextPageParam: (page) => page.hasMore ? page.nextCursor ?? undefined : undefined,
     enabled: term.length >= 2 && types.includes("people"),
     placeholderData: keepPreviousData,
-    staleTime: 300_000,
-  });
+    });
   const communitySearch = useInfiniteQuery({
     queryKey: ["search", term, "communities"],
     queryFn: ({ pageParam, signal }) => api.search(term, {
@@ -129,15 +127,13 @@ export function SearchScreen() {
     getNextPageParam: (page) => page.hasMore ? page.nextCursor ?? undefined : undefined,
     enabled: term.length >= 2 && types.includes("communities"),
     placeholderData: keepPreviousData,
-    staleTime: 300_000,
-  });
+    });
   const chatsSearch = useQuery({
     queryKey: ["search", term, "chats"],
     queryFn: () => api.listConversations(),
     enabled: term.length >= 2 && types.includes("chats"),
     placeholderData: keepPreviousData,
-    staleTime: 30_000,
-  });
+    });
   const people = (peopleSearch.data?.pages.flatMap((page) => page.items) ?? [])
     .filter((item) => item.kind === "person")
     .map((item) => ({ ...item, rank: item.rank || "nobis" }));

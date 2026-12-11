@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { toDisplayUsername } from "@square/shared";
+import { DM_FIRST_PAGE, toDisplayUsername } from "@square/shared";
+import { prefetchIfNeeded } from "@/lib/query/prefetch";
 import { relativeTime, useNow } from "@/lib/time";
 import { UserPanel } from "@/components/shell/UserPanel";
 import { CountBadge, RobotAvatar } from "@/components/ui/redesign";
@@ -26,7 +27,6 @@ export function MessagesPanel() {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["conversations"],
     queryFn: () => api.listConversations(),
-    staleTime: 10_000,
     refetchInterval: (query) => query.state.error !== null ? false : 20_000,
   });
   const items = data || [];
@@ -80,15 +80,19 @@ export function MessagesPanel() {
 
       <div className="min-h-0 flex-1 overflow-auto px-2 pb-2">
         {isLoading && <div className="space-y-2 px-2 py-2"><Skeleton className="h-16" /><Skeleton className="h-16" /></div>}
-        {isError && <div className="px-2 py-2"><QueryError message="Could not load messages." onRetry={() => refetch()} /></div>}
+        {isError && items.length === 0 && <div className="px-2 py-2"><QueryError message="Could not load messages." onRetry={() => refetch()} /></div>}
         {!isLoading && !isError && items.length === 0 && <div className="px-2 py-2 text-sm text-muted">No conversations yet.</div>}
         <div className="space-y-0.5">
-          {!isError && items.map(c => {
+          {items.map(c => {
             const unread = c.unreadCount > 0;
             const participantPresence = presence.data ? presence.data[c.participant.id] : c.presence;
             return (
               <div key={c.id} className="relative">
-                <Link href={`/dm/${c.id}`} prefetch={false} onClick={(e) => { if (pathname.startsWith("/dm/")) { e.preventDefault(); router.replace(`/dm/${c.id}`); } }} aria-current={selectedId === c.id ? "page" : undefined} className={clsx("group flex min-h-[52px] items-center gap-2.5 rounded-lg px-2 py-1.5", selectedId === c.id ? "bg-surface" : "hover:bg-surface/70")}>
+                <Link href={`/dm/${c.id}`} prefetch={false}
+                  onMouseEnter={() => { prefetchIfNeeded(qc, ["conversation", c.id], () => api.getConversation(c.id)); prefetchIfNeeded(qc, ["messages", c.id], () => api.listMessages(c.id, { limit: DM_FIRST_PAGE })); }}
+                  onFocus={() => { prefetchIfNeeded(qc, ["conversation", c.id], () => api.getConversation(c.id)); }}
+                  onTouchStart={() => { prefetchIfNeeded(qc, ["conversation", c.id], () => api.getConversation(c.id)); prefetchIfNeeded(qc, ["messages", c.id], () => api.listMessages(c.id, { limit: DM_FIRST_PAGE })); }}
+                  onClick={(e) => { if (pathname.startsWith("/dm/")) { e.preventDefault(); router.replace(`/dm/${c.id}`); } }} aria-current={selectedId === c.id ? "page" : undefined} className={clsx("group flex min-h-[52px] items-center gap-2.5 rounded-lg px-2 py-1.5", selectedId === c.id ? "bg-surface" : "hover:bg-surface/70")}>
                   <span className="relative shrink-0">
                     <RobotAvatar id={c.participant.id} avatar={c.participant.avatar} size={40} online={participantPresence == null ? undefined : participantPresence === "online"} />
                     {unread && <BadgeCorner><CountBadge count={c.unreadCount} /></BadgeCorner>}

@@ -9,7 +9,7 @@ import { InstallButton } from "@/components/pwa/InstallProvider";
 import { Menu } from "@/components/ui/dropdown";
 
 export function MobileUserBar({ includeInstall = false }: { includeInstall?: boolean }) {
-  const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });
+  const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
   return (
     <div
       data-testid="mobile-user-bar"

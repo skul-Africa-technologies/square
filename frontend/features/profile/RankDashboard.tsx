@@ -177,7 +177,7 @@ function LadderSkeleton() {
 
 export function RankDashboard() {
   const rank = useQuery({ queryKey: ["rank", "me"], queryFn: () => api.getMyRank() });
-  const me = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });
+  const me = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
 
   const [openKey, setOpenKey] = useState<string | null>(null);
   const currentRowRef = useRef<HTMLDivElement | null>(null);
@@ -185,7 +185,7 @@ export function RankDashboard() {
   const data = rank.data;
   const display = [...(data?.ladder ?? [])].reverse();
 
-  if (rank.isError) return <QueryError onRetry={() => rank.refetch()} />;
+  if (rank.isError && !rank.data) return <QueryError onRetry={() => rank.refetch()} />;
   if (!data) {
     return (
       <div className="mx-auto w-full max-w-[640px] p-4 md:p-6">

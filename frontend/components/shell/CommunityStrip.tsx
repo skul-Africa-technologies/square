@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { prefetchIfNeeded } from "@/lib/query/prefetch";
 import { getInitials, type User } from "@square/shared";
 import { CreateCommunityModal } from "./CreateCommunityModal";
 import { HexBadge, HEX_POINTS } from "@/components/ui/redesign";
@@ -79,14 +80,14 @@ function CompassHex({ active }: { active: boolean }) {
 export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | "mobile" }) {
   const pathname = usePathname();
   const router = useRouter();
+  const qc = useQueryClient();
   const [creating, setCreating] = useState(false);
   const { data: myCommunities } = useQuery({
     queryKey: ["my-communities"],
     queryFn: () => api.myCommunities(),
-    staleTime: 30_000,
-  });
+    });
   // Shared with UserPanel/ProfileView — no extra request.
-  const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });
+  const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
   const isHub = pathname === "/home" || pathname.startsWith("/dm");
   const isExplore = pathname.startsWith("/explore") || pathname.startsWith("/channels");
   const isProfileActive = pathname === "/profile" || pathname.startsWith("/profile/");
@@ -144,6 +145,9 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
               aria-label={c.name}
               aria-current={active ? "page" : undefined}
               data-testid="strip-icon"
+              onMouseEnter={() => prefetchIfNeeded(qc, ["community", c.slug], () => api.getCommunity(c.slug))}
+              onFocus={() => prefetchIfNeeded(qc, ["community", c.slug], () => api.getCommunity(c.slug))}
+              onTouchStart={() => prefetchIfNeeded(qc, ["community", c.slug], () => api.getCommunity(c.slug))}
               className="relative flex h-11 w-11 shrink-0 items-center justify-center"
             >
               <HexBadge

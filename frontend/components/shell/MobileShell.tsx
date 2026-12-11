@@ -62,8 +62,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
   const { data: myCommunities } = useQuery({
     queryKey: ["my-communities"],
     queryFn: () => api.myCommunities(),
-    staleTime: 30_000,
-  });
+    });
   const offset = open ? stripW : dragOffset;
   const curved = !isRoom || offset > 0;
 

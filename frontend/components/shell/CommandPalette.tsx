@@ -110,27 +110,23 @@ export function CommandPalette({
     queryKey: ["search-suggested"],
     queryFn: () => api.searchSuggested(),
     enabled: open && debounced.length === 0,
-    staleTime: 300_000,
-  });
+    });
 
   const peopleSearch = useQuery({
     queryKey: ["search", debounced, "people"],
     queryFn: ({ signal }) => api.search(debounced, { type: "people", limit: 3, signal }),
     enabled: open && debounced.length >= 2 && types.includes("people"),
-    staleTime: 30_000,
-  });
+    });
   const communitySearch = useQuery({
     queryKey: ["search", debounced, "communities"],
     queryFn: ({ signal }) => api.search(debounced, { type: "communities", limit: 3, signal }),
     enabled: open && debounced.length >= 2 && types.includes("communities"),
-    staleTime: 30_000,
-  });
+    });
   const chatsSearch = useQuery({
     queryKey: ["search", debounced, "chats"],
     queryFn: () => api.listConversations(),
     enabled: open && debounced.length >= 2 && types.includes("chats"),
-    staleTime: 30_000,
-  });
+    });
   const isFetching = peopleSearch.isFetching || communitySearch.isFetching || chatsSearch.isFetching;
   const searchError = peopleSearch.isError || communitySearch.isError || chatsSearch.isError;
   const people = peopleSearch.data?.items ?? [];

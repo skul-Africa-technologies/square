@@ -58,8 +58,7 @@ function ExploreInner() {
     queryFn: ({ pageParam }) => api.exploreCommunities({ sort, category, q, cursor: pageParam || undefined }), // PROPOSED
     initialPageParam: "",
     getNextPageParam: last => last.nextCursor || undefined,
-    staleTime: 20_000,
-  });
+    });
 
   const join = useMutation({
     mutationFn: (c: ExploreCommunity) => api.joinCommunity(c.id), // PROPOSED
@@ -127,7 +126,7 @@ function ExploreInner() {
         <h2 id="communities-heading" className="mb-2 font-heading text-sm font-semibold">Top {copy.unit.plural}</h2>
         {communities.isLoading ? (
           <div className="grid gap-2 sm:grid-cols-2">{[0,1,2,3].map(i => <Skeleton key={i} className="h-20" />)}</div>
-        ) : communities.isError ? (
+        ) : communities.isError && !communities.data ? (
           <div className="rounded-xl border bg-surface p-6 text-center">
             <p className="text-sm text-muted">Could not load {copy.unit.plural}.</p>
             <button type="button" onClick={() => communities.refetch()} className="mt-3 rounded-lg border px-3 py-1.5 text-sm hover:border-lime hover:text-lime">Retry</button>

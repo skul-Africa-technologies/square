@@ -24,8 +24,7 @@ export default function CommunityAssetsPage({ community }: { community: string }
   const { data: detail, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["community", community],
     queryFn: () => api.getCommunity(community),
-    staleTime: 60_000,
-  });
+    });
 
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [joinedOverride, setJoinedOverride] = useState<boolean>();
@@ -44,7 +43,7 @@ export default function CommunityAssetsPage({ community }: { community: string }
   if (isError && error instanceof ClientApiError && (error.status === 404 || error.code.toLowerCase() === "not_found")) {
     return <Empty title="Community not found" hint="This community may have been removed or is no longer available." />;
   }
-  if (isError) return <div className="p-4"><QueryError message="Could not load this community." onRetry={() => { void refetch(); }} /></div>;
+  if (isError && !detail) return <div className="p-4"><QueryError message="Could not load this community." onRetry={() => { void refetch(); }} /></div>;
   if (!detail?.community) return <Empty title="Community not found" hint="This community may have been removed or is no longer available." />;
 
   const comm = detail.community;

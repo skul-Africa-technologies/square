@@ -32,8 +32,8 @@ export function EditProfileView() {
   const [showCommunities, setShowCommunities] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const { data } = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 30_000 });
-  const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: () => api.getSettings(), staleTime: 30_000 });
+  const { data } = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
+  const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: () => api.getSettings() });
   const searchParams = useSearchParams();
 
   useEffect(() => {
