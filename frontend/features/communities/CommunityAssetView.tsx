@@ -152,7 +152,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   }, [community, asset]);
 
   const sendPost = useMutation({
-    mutationFn: (content: string) => api.createPost(requireAssetId(), { content, replyToId: replyTo?.id, replyPreview: replyTo ? { id: replyTo.id, authorUsername: replyTo.authorUsername || "unknown", rank: replyTo.rank ?? "nobis", snippet: replyTo.deleted ? "" : replyTo.content.slice(0, 80), deleted: replyTo.deleted } : undefined }),
+    mutationFn: (content: string) => api.createPost(requireAssetId(), { content, replyToId: replyTo?.id, replyPreview: replyTo ? { id: replyTo.id, authorUsername: replyTo.authorUsername || "unknown", rank: replyTo.rank ?? "nobis", snippet: replyTo.deleted ? "" : (replyTo.content ?? "").slice(0, 80), deleted: replyTo.deleted } : undefined }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["posts", community, asset] });
       qc.invalidateQueries({ queryKey: ["home-feed"] });
@@ -427,7 +427,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
             <div className="min-w-0">
               <span className="text-muted">Replying to </span>
               <span className="font-medium">{replyTo.authorUsername ? `#${replyTo.authorUsername}` : "message"}</span>
-              <span className="text-muted"> — {replyTo.deleted ? "Original message deleted" : replyTo.content.slice(0, 60)}</span>
+              <span className="text-muted"> — {replyTo.deleted ? "Original message deleted" : (replyTo.content ?? "").slice(0, 60)}</span>
             </div>
             <button className="text-muted hover:text-text" onClick={() => setReplyTo(null)}>Cancel</button>
           </div>

@@ -1,0 +1,6 @@
+{
+  "/(app)/home/page": "app/(app)/home/page.js",
+  "/(app)/messages/page": "app/(app)/messages/page.js",
+  "/(app)/dm/[conversationId]/page": "app/(app)/dm/[conversationId]/page.js",
+  "/(app)/c/[community]/[asset]/page": "app/(app)/c/[community]/[asset]/page.js"
+}

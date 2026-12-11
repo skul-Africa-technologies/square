@@ -19,8 +19,8 @@ export type MessageItem = {
   authorUsername?: string;
   rank?: string;
   authorAvatar?: { id: string; url?: string };
-  content: string;
-  createdAt: string;
+  content?: string | null;
+  createdAt?: string;
   status?: "sending" | "sent" | "failed" | "seen";
   deleted?: boolean;
   pinned?: boolean;
@@ -31,9 +31,10 @@ export type MessageItem = {
   mentionedUserIds?: string[];
 };
 
-function renderContent(text: string, currentUsername: string) {
+function renderContent(text: string | null | undefined, currentUsername: string) {
   const usernamePattern = String.raw`[\p{L}\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F]+(?:-[\p{L}\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F]+)*`;
-  const codeParts = text.split(/(`+[^`]*`+)/g);
+  const content = typeof text === "string" ? text : "";
+  const codeParts = content.split(/(`+[^`]*`+)/g);
   return codeParts.flatMap((chunk, chunkIndex) => {
     if (/^`+[^`]*`+$/.test(chunk)) {
       return <code key={`code-${chunkIndex}`} className="rounded bg-surface px-1 text-[0.95em]">{chunk.replace(/^`+|`+$/g, "")}</code>;
@@ -70,8 +71,10 @@ function MentionPill({ username, currentUsername }: { username: string; currentU
   );
 }
 
-export function dayLabel(iso: string) {
+export function dayLabel(iso?: string) {
+  if (!iso) return "";
   const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
   const now = new Date();
   const day = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -82,8 +85,10 @@ export function dayLabel(iso: string) {
 
 export function canGroup(a: MessageItem, b: MessageItem) {
   if (a.authorId !== b.authorId) return false;
+  if (!a.createdAt || !b.createdAt) return false;
   const ta = new Date(a.createdAt).getTime();
   const tb = new Date(b.createdAt).getTime();
+  if (Number.isNaN(ta) || Number.isNaN(tb)) return false;
   return Math.abs(tb - ta) <= 5 * 60 * 1000;
 }
 
@@ -217,7 +222,7 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
           {!grouped && (
             <div className="flex items-baseline gap-2 mb-0.5">
               <span className="min-w-0 max-w-full truncate"><Username username={item.authorUsername || item.authorId || "user"} rank={item.rank ?? "nobis"} size={14} />{self && <span className="sr-only"> (you)</span>}</span>
-              <span className="text-[11px] text-muted">{new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+              <span className="text-[11px] text-muted">{item.createdAt ? new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</span>
               {item.pinned && <span className="text-[11px] text-lime">Pinned</span>}
             </div>
           )}

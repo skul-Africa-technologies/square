@@ -1319,7 +1319,7 @@ export function HelpPage() {
       <Group label="About">
         <div className="flex min-h-14 items-center justify-between gap-3 p-4 text-[13px]">
           <span className="flex items-center gap-2 text-muted">
-            Square v{appVersion.split('+')[0]}
+            Square v{String(appVersion ?? '').split('+')[0]}
             {updateDeferred && (
               <span className="h-2 w-2 rounded-full bg-lime" title="Update available" aria-label="Update available" />
             )}

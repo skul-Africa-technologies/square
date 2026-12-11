@@ -49,7 +49,8 @@ const PwaContext = createContext<PwaContextValue>({
 });
 
 function compareVersions(left: string, right: string): number {
-  const parts = (value: string) => value.split(/[+-]/, 1)[0].split(".").map(Number);
+  const parts = (value?: string | null) =>
+    String(value ?? "").split(/[+-]/, 1)[0].split(".").map(Number);
   const a = parts(left);
   const b = parts(right);
   for (let index = 0; index < 3; index += 1) {

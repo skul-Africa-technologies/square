@@ -14,6 +14,7 @@ import { Username } from "@/components/ui/Username";
 import { useStartConversation } from "@/features/dm/useStartConversation";
 import { appConfig } from "@/lib/config";
 import { SeasonalGreetingHero, useSeasonId } from "./SeasonalGreetingHero";
+import { LocalErrorBoundary } from "@/components/ui/error-boundary";
 import { ProfileTile, ProfileTileRow } from "./ProfileTile";
 
 // ─── localStorage key ────────────────────────────────────────────────────────
@@ -562,7 +563,9 @@ function CommunityCard({ community, joined, onJoin }: {
         (e.currentTarget as HTMLElement).style.borderColor = "var(--line)";
       }}
     >
-      <HexBadge label={community.name} initials={initials} imageSrc={community.iconThumbUrl || community.iconUrl} size={34} unread={0} />
+      <LocalErrorBoundary fallback={<HexBadge label={community.name ?? ""} initials="" size={34} unread={0} />}>
+        <HexBadge label={community.name} initials={initials} imageSrc={community.iconThumbUrl || community.iconUrl} size={34} unread={0} />
+      </LocalErrorBoundary>
       <button
         type="button"
         onClick={() => router.push(href)}
@@ -763,7 +766,9 @@ function InterestGrid({ communities, joinedSlugs, onJoin }: {
             onMouseEnter={e => (e.currentTarget as HTMLElement).style.borderColor = "var(--blue)"}
             onMouseLeave={e => (e.currentTarget as HTMLElement).style.borderColor = "var(--line)"}
           >
-            <HexBadge label={c.name} initials={initials} imageSrc={c.iconThumbUrl || c.iconUrl} size={40} unread={0} />
+            <LocalErrorBoundary fallback={<HexBadge label={c.name ?? ""} initials="" size={40} unread={0} />}>
+              <HexBadge label={c.name} initials={initials} imageSrc={c.iconThumbUrl || c.iconUrl} size={40} unread={0} />
+            </LocalErrorBoundary>
 
             {/* Text */}
             <div style={{ minWidth: 0 }}>

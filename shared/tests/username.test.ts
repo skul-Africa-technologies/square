@@ -73,6 +73,19 @@ describe("getInitials", () => {
     // A valid stored username can't start with hyphen, but getInitials is defensive
     expect(getInitials("a")).toBe("A");
   });
+
+  it("missing or empty names return an empty placeholder", () => {
+    expect(getInitials(undefined)).toBe("");
+    expect(getInitials(null)).toBe("");
+    expect(getInitials("")).toBe("");
+    expect(getInitials("#")).toBe("");
+    expect(getInitials("-")).toBe("");
+  });
+
+  it("long names stay at two characters", () => {
+    expect(getInitials("a-very-long-single-name-that-never-ends")).toBe("AV");
+    expect(getInitials("x".repeat(200))).toBe("XX");
+  });
 });
 
 describe("formatUsername", () => {

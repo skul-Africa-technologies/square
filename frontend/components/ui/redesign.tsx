@@ -50,6 +50,8 @@ export function HexBadge({
   const ratio = unreadRatio(unread);
   const dash = Math.round(159 * ratio);
   const sizedImageSrc = imageSrc ? communityIconUrlForSize(imageSrc, size) : undefined;
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImage = sizedImageSrc !== undefined && failedSrc !== sizedImageSrc;
   return (
     <span className={clsx("relative inline-grid shrink-0 place-items-center", className)} style={{ width: size, height: size * 58 / 52 }}>
       <svg viewBox="0 0 52 58" aria-hidden="true" className="absolute inset-0 h-full w-full">
@@ -67,12 +69,13 @@ export function HexBadge({
           transform="translate(26 29) scale(.76) translate(-26 -29)"
         />
       </svg>
-      {sizedImageSrc ? (
+      {showImage ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={sizedImageSrc}
           alt=""
           aria-hidden="true"
+          onError={() => setFailedSrc(sizedImageSrc ?? null)}
           className="relative z-component h-[76%] w-[76%] object-cover"
           style={{ clipPath: "polygon(50% 5.2%, 94.2% 27.6%, 94.2% 72.4%, 50% 94.8%, 5.8% 72.4%, 5.8% 27.6%)" }}
         />
@@ -124,17 +127,20 @@ export function Avatar({
       )
     : undefined;
   const src = definition ? remoteSrc ?? localSrc : undefined;
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImage = src !== undefined && failedSrc !== src;
   const radius = shape === "circle" ? "rounded-full" : "rounded-[12px]";
   return (
     <span
       className={clsx("relative inline-grid shrink-0 place-items-center overflow-visible", radius, className)}
       style={{ width: size, height: size, background: surfaceColor ?? "var(--raised)" }}
     >
-      {src ? (
+      {showImage ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={src}
           alt={alt ?? `${definition?.name ?? avatarId ?? "User"} avatar`}
+          onError={() => setFailedSrc(src ?? null)}
           width={size}
           height={size}
           loading={priority ? "eager" : "lazy"}

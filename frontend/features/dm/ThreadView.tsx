@@ -15,6 +15,7 @@ import { RobotAvatar } from "@/components/ui/redesign";
 import { QueryError } from "@/components/ui/query-error";
 import { BackButton } from "@/components/ui/back-button";
 import { RoomHeader } from "@/components/shell/RoomHeader";
+import { LocalErrorBoundary } from "@/components/ui/error-boundary";
 import { ClientApiError } from "@/lib/api/errors";
 import { Username } from "@/components/ui/Username";
 import { usePresence } from "@/lib/usePresence";
@@ -290,7 +291,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
             id: payload.reply.id,
             authorUsername: payload.reply.authorUsername || payload.reply.authorId,
             rank: payload.reply.rank ?? "nobis",
-            snippet: payload.reply.deleted ? "" : payload.reply.content.slice(0, 80),
+            snippet: payload.reply.deleted ? "" : (payload.reply.content ?? "").slice(0, 80),
             deleted: payload.reply.deleted,
           } as ReplyPreview : undefined,
         });
@@ -333,7 +334,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
           id: payload.reply.id,
           authorUsername: payload.reply.authorUsername || payload.reply.authorId,
           rank: payload.reply.rank ?? "nobis",
-          snippet: payload.reply.deleted ? "" : payload.reply.content.slice(0, 80),
+          snippet: payload.reply.deleted ? "" : (payload.reply.content ?? "").slice(0, 80),
           deleted: payload.reply.deleted,
         } : undefined,
       };
@@ -413,7 +414,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
     retryDeadlinesRef.current.set(item.id, now + 2000);
     setRetryClock(now);
     send.mutate({
-      value: item.content,
+      value: item.content ?? "",
       clientMsgId,
       optimisticId: item.id,
       reply: replyTo,
@@ -472,7 +473,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
     authorUsername: m.sender?.username ?? m.authorUsername ?? (m.senderId === currentUser?.id ? currentUser.username : peer),
     rank: m.sender?.rank ?? m.rank ?? (m.senderId === currentUser?.id ? currentUser.rank : conv?.participant.rank) ?? "nobis",
     authorAvatar: m.sender?.avatar ?? m.authorAvatar,
-    content: m.text,
+    content: m.text ?? "",
     createdAt: m.createdAt,
     status: m.status,
     deleted: m.deleted,
@@ -548,6 +549,9 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
           return (
             <div key={m.id}>
               {showDay && <DaySeparator label={dayLabel(m.createdAt)} />}
+              <LocalErrorBoundary
+                fallback={<p className="px-2 py-1 text-sm italic text-muted">Message deleted</p>}
+              >
               <MessageRow
                 item={m}
                 currentUserId={currentUser?.id || "u1"}
@@ -570,6 +574,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
                 onReaction={(emoji, clientId) => react(m.id, emoji, clientId)}
                 onReactionUsers={(emoji, cursor) => api.listReactionUsers("dm", conversationId, m.id, emoji, cursor)}
               />
+              </LocalErrorBoundary>
             </div>
           );
         })}
@@ -588,7 +593,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
             <div className="min-w-0">
               <span className="text-muted">Replying to </span>
               <span className="font-medium">{replyTo.authorUsername ? `#${replyTo.authorUsername}` : "message"}</span>
-              <span className="text-muted"> — {replyTo.deleted ? "Original message deleted" : replyTo.content.slice(0, 60)}</span>
+              <span className="text-muted"> — {replyTo.deleted ? "Original message deleted" : (replyTo.content ?? "").slice(0, 60)}</span>
             </div>
             <button className="text-muted hover:text-text" onClick={() => setReplyTo(null)}>Cancel</button>
           </div>

@@ -23,17 +23,18 @@ export function toStoredUsername(displayOrInput: string): string {
   return (v.startsWith("#") ? v.slice(1) : v).toLowerCase();
 }
 
-export function toDisplayUsername(stored: string): string {
-  const clean = stored.replace(/^#+/, "");
+export function toDisplayUsername(stored?: string | null): string {
+  const clean = String(stored ?? "").replace(/^#+/, "");
   return `#${clean}`;
 }
 
-export function formatUsername(storedOrInput: string): string {
-  const clean = storedOrInput.replace(/^#+/, "");
+export function formatUsername(storedOrInput?: string | null): string {
+  const clean = String(storedOrInput ?? "").replace(/^#+/, "");
   return `#${clean}`;
 }
 
-export function getInitials(username: string): string {
+export function getInitials(username?: string | null): string {
+  if (typeof username !== "string" || username.length === 0) return "";
   const clean = username.startsWith("#") ? username.slice(1) : username;
   const parts = clean.split("-").filter(Boolean);
   // Use grapheme segmenter so multi-codepoint emoji are treated as one character.

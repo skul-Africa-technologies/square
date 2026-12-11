@@ -527,7 +527,7 @@ export const dmMessageSchema = z
       rank: z.string().min(1),
       avatar: avatarReferenceSchema.optional(),
     }).strict().optional(),
-    text: z.string().max(2000),
+    text: z.string().max(2000).default(''),
     createdAt: z.string(),
     status: z.enum(['sending', 'sent', 'failed', 'seen']).optional(),
     deleted: z.boolean().optional(),
@@ -682,7 +682,8 @@ export const dmConversationSchema = z
         avatar: avatarReferenceSchema.optional(),
       })
       .strict(),
-    lastMessage: z.string().optional(),
+    lastMessage: z.string().default(''),
+    lastMessagePreview: z.string().default(''),
     lastMessageAt: z.string().datetime().optional(),
     unreadCount: z.number().int().nonnegative(),
     presence: z.enum(['online', 'offline']).optional(),

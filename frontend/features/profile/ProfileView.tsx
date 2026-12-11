@@ -14,6 +14,7 @@ import { RankBadge } from "@/components/rank/RankBadge";
 import { Username } from "@/components/ui/Username";
 import { QueryError } from "@/components/ui/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LocalErrorBoundary } from "@/components/ui/error-boundary";
 import { ClientApiError } from "@/lib/api/errors";
 import { usePresence } from "@/lib/usePresence";
 import { useStartConversation } from "@/features/dm/useStartConversation";
@@ -481,7 +482,11 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
                 {communities.length === 0 ? (
                   <EmptyState title="No communities joined" line="Communities you join will show up here." />
                 ) : (
-                  <div className="flex flex-col gap-2">{communities.map((c) => <CommunityRow key={c.id} c={c} />)}</div>
+                  <div className="flex flex-col gap-2">{communities.map((c) => (
+                    <LocalErrorBoundary key={c.id} fallback={<div className="rounded-xl p-2.5" style={{ background: "var(--profile-card)", border: "1px solid var(--profile-line)" }} />}>
+                      <CommunityRow c={c} />
+                    </LocalErrorBoundary>
+                  ))}</div>
                 )}
               </section>
             </div>
@@ -497,10 +502,12 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
             ) : peopleQuery.data && peopleQuery.data.length > 0 ? (
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
                 {peopleQuery.data.map((p) => (
-                  <Link key={p.id} href={`/u/${p.username}`} className="flex items-center gap-2 rounded-xl p-2.5" style={{ background: "var(--profile-card)", border: "1px solid var(--profile-line)" }}>
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold" style={{ background: "var(--profile-chip)" }}>{p.avatar?.id ? <img src={`/avatars/thumb/${p.avatar.id}.webp`} alt="" className="h-full w-full rounded-full object-cover" /> : getInitials(p.username)}</span>
-                    <span className="min-w-0 truncate text-sm"><Username username={p.username} rank={p.rank} size={14} /></span>
-                  </Link>
+                  <LocalErrorBoundary key={p.id} fallback={<Skeleton className="h-16 rounded-xl" />}>
+                    <Link href={`/u/${p.username ?? ""}`} className="flex items-center gap-2 rounded-xl p-2.5" style={{ background: "var(--profile-card)", border: "1px solid var(--profile-line)" }}>
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold" style={{ background: "var(--profile-chip)" }}>{p.avatar?.id ? <img src={`/avatars/thumb/${p.avatar.id}.webp`} alt="" className="h-full w-full rounded-full object-cover" /> : getInitials(p.username)}</span>
+                      <span className="min-w-0 truncate text-sm"><Username username={p.username} rank={p.rank} size={14} /></span>
+                    </Link>
+                  </LocalErrorBoundary>
                 ))}
               </div>
             ) : (
@@ -529,7 +536,11 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
 
           {tab === "communities" && (
             communities.length > 0 ? (
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">{communities.map((c) => <CommunityRow key={c.id} c={c} />)}</div>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">{communities.map((c) => (
+                <LocalErrorBoundary key={c.id} fallback={<div className="rounded-xl p-2.5" style={{ background: "var(--profile-card)", border: "1px solid var(--profile-line)" }} />}>
+                  <CommunityRow c={c} />
+                </LocalErrorBoundary>
+              ))}</div>
             ) : (
               <EmptyState title="No communities joined" line="Communities you join will show up here." />
             )

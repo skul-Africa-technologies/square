@@ -9,6 +9,7 @@ import { prefetchIfNeeded } from "@/lib/query/prefetch";
 import { getInitials, type User } from "@square/shared";
 import { CreateCommunityModal } from "./CreateCommunityModal";
 import { HexBadge, HEX_POINTS } from "@/components/ui/redesign";
+import { LocalErrorBoundary } from "@/components/ui/error-boundary";
 import { Logo } from "@/components/brand/Logo";
 
 const ICON_SIZE = 36; // hex 36x40 (HexBadge derives height from the 52x58 ratio)
@@ -150,14 +151,18 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
               onTouchStart={() => prefetchIfNeeded(qc, ["community", c.slug], () => api.getCommunity(c.slug))}
               className="relative flex h-11 w-11 shrink-0 items-center justify-center"
             >
-              <HexBadge
-                label={c.name}
-                initials={c.avatar || getInitials(c.name)}
-                imageSrc={c.iconThumbUrl || c.iconUrl}
-                active={active}
-                unread={0}
-                size={ICON_SIZE}
-              />
+              <LocalErrorBoundary
+                fallback={<HexBadge label={c.name ?? ""} initials="" size={ICON_SIZE} />}
+              >
+                <HexBadge
+                  label={c.name}
+                  initials={c.avatar || getInitials(c.name)}
+                  imageSrc={c.iconThumbUrl || c.iconUrl}
+                  active={active}
+                  unread={0}
+                  size={ICON_SIZE}
+                />
+              </LocalErrorBoundary>
             </Link>
           );
         })}
