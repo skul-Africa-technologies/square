@@ -86,6 +86,244 @@ export interface Profile extends User {
   presence?: PresenceStatus;
 }
 
+export type ClusterRuleCategory = "conduct" | "content" | "promotion" | "safety" | "other";
+
+export type ClusterRuleSeverity = "low" | "medium" | "high";
+export type ClusterEnforcementType = "manual" | "rate" | "repeat" | "links" | "mentions";
+export type ClusterActionMode = "block" | "flag" | "auto";
+export type ClusterLadderAction = "reminder" | "warning" | "hide" | "restrict" | "flag";
+
+export interface ClusterLadderStep {
+  count: number;
+  action: ClusterLadderAction;
+  durationHours?: number;
+  message?: string;
+}
+
+export interface ClusterEnforcementConfig {
+  max?: number;
+  windowSeconds?: number;
+  windowMinutes?: number;
+  mode?: "no_links" | "allow" | "block";
+  domains?: string[];
+  newMemberDays?: number;
+}
+
+export interface ClusterRule {
+  id: string;
+  communityId: string;
+  title: string;
+  description: string;
+  category: ClusterRuleCategory;
+  position: number;
+  status: "active" | "archived";
+  version: number;
+  severity: ClusterRuleSeverity;
+  enforcementType: ClusterEnforcementType;
+  enforcementConfig: ClusterEnforcementConfig;
+  actionMode: ClusterActionMode;
+  ladderSteps: ClusterLadderStep[] | null;
+  ladderWindowDays: number | null;
+  severityJumpStep: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ClusterRuleInput {
+  title: string;
+  description: string;
+  category: ClusterRuleCategory;
+  notifyMembers?: boolean;
+  severity?: ClusterRuleSeverity;
+  enforcementType?: ClusterEnforcementType;
+  enforcementConfig?: ClusterEnforcementConfig;
+  actionMode?: ClusterActionMode;
+  ladderSteps?: ClusterLadderStep[];
+  ladderWindowDays?: number;
+  severityJumpStep?: number;
+}
+
+export interface ClusterLadder {
+  windowDays: number;
+  steps: ClusterLadderStep[];
+}
+
+export interface ClusterViolation {
+  id: string;
+  status: "suspected" | "reported" | "confirmed" | "dismissed" | "reversed";
+  detectionMethod: "manual" | "automatic";
+  createdAt: string;
+  activityKind: "message" | "member";
+  activityRef: string | null;
+  ruleVersion: number | null;
+  member: { id: string; username: string };
+  rule: { title: string; category: ClusterRuleCategory; severity: ClusterRuleSeverity } | null;
+  appealId: string | null;
+  appealStatus: string | null;
+}
+
+export interface ClusterModerationOverview {
+  openReports: number;
+  pendingReviews: number;
+  confirmedViolations: number;
+  activeRestrictions: number;
+  openAppeals: number;
+  recentActions: number;
+  latestActions: Array<{
+    id: string;
+    action: string;
+    reason: string;
+    targetUsername: string | null;
+    actorUsername: string;
+    createdAt: string;
+  }>;
+}
+
+export interface ClusterAppealSummary {
+  id: string;
+  status: "submitted" | "under_review" | "accepted" | "rejected" | "withdrawn";
+  reason: string;
+  createdAt: string;
+  decidedAt: string | null;
+  member: { id: string; username: string };
+  action: { id: string; action: string; reason: string; actorId: string; actorUsername: string };
+  reviewer: { id: string; username: string } | null;
+  canReview: boolean;
+}
+
+export interface ClusterAppealCase extends ClusterAppealSummary {
+  supportingText: string;
+  decisionExplanation: string | null;
+  action: { id: string; action: string; reason: string; actorId: string; actorUsername: string; createdAt: string; expiresAt: string | null };
+  rule: { id: string; title: string; version: number | null; severity: string | null } | null;
+  evidence: Record<string, unknown>;
+  history: Array<{ id: string; action: string; reason: string; createdAt: string; expiresAt: string | null; actorUsername: string }>;
+  violations: Array<{ id: string; status: string; detectionMethod: string; createdAt: string; ruleTitle: string | null; severity: string | null; ruleVersion: number | null }>;
+  reviewBlockedReason: string | null;
+}
+
+export interface ClusterMemberAppeal {
+  sanction: {
+    id: string;
+    action: string;
+    reason: string;
+    communityName: string;
+    communitySlug: string | null;
+    ruleTitle: string | null;
+    ruleVersion: number | null;
+    createdAt: string | null;
+    expiresAt: string | null;
+    revokedAt: string | null;
+    appealableUntil: string | null;
+  };
+  appeal: {
+    id: string;
+    status: string;
+    reason: string;
+    supportingText: string;
+    decisionExplanation: string | null;
+    createdAt: string | null;
+    decidedAt: string | null;
+  } | null;
+}
+
+export interface ClusterRulesResponse {
+  items: ClusterRule[];
+  canManage: boolean;
+  role: "owner" | "admin" | "member" | null;
+  agreementRequired: boolean;
+  rulesVersion: number;
+  acknowledged: boolean;
+}
+
+export interface ClusterReportInput {
+  targetKind: "message" | "user";
+  targetId: string;
+  reason: "spam" | "harassment" | "scam" | "off_topic" | "inappropriate" | "other";
+  note?: string;
+  ruleId?: string;
+}
+
+export interface ClusterReportSummary {
+  id: string;
+  targetKind: string;
+  targetId: string;
+  reportedUserId: string | null;
+  reportedUsername: string | null;
+  reasons: string[];
+  reportCount: number;
+  ruleId: string | null;
+  ruleTitle: string | null;
+  ruleVersion: number | null;
+  status: string;
+  note: string;
+  createdAt: string;
+}
+
+export interface ClusterReportCase {
+  id: string;
+  targetKind: string;
+  targetId: string;
+  reason: string;
+  note: string;
+  status: string;
+  createdAt: string;
+  reportedUser: { id: string; username: string } | null;
+  reporter: { id: string; username: string } | null;
+  rule: { id: string; title: string; version: number } | null;
+  snapshot: {
+    messageId?: string;
+    text?: string;
+    authorUsername?: string;
+    assetName?: string;
+    createdAt?: string;
+  };
+  context: Array<{ id: string; authorUsername: string; text: string; createdAt: string; seq: number }>;
+  history: Array<{ id: string; action: string; reason: string; createdAt: string; expiresAt: string | null; actorUsername: string }>;
+}
+
+export interface ClusterModerationAction {
+  action: "dismiss" | "hide" | "warn" | "restrict" | "remove" | "ban";
+  reason?: string;
+  durationHours?: number;
+  idempotencyKey?: string;
+}
+
+export interface ActiveClusterRestriction {
+  restriction: "timeout" | "banned";
+  expiresAt: string | null;
+  reason: string;
+  actionId: string | null;
+}
+
+export interface ClusterRestriction extends ActiveClusterRestriction {
+  userId: string;
+  username: string;
+  createdAt: string;
+  createdByUsername: string | null;
+}
+
+export interface ClusterAuditEntry {
+  id: string;
+  action: string;
+  targetKind: string | null;
+  targetId: string | null;
+  actorUsername: string;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface ClusterNotice {
+  id: string;
+  communityId: string | null;
+  kind: string;
+  title: string;
+  body: string;
+  data: Record<string, unknown>;
+  readAt: string | null;
+  createdAt: string;
+}
+
 export interface ApiClient {
   googleStart(mode: 'login' | 'signup'): Promise<void>;
   googleCallback(params: {
@@ -152,7 +390,7 @@ export interface ApiClient {
   previewCommunityInvite(code: string): Promise<CommunityInvitePreview>;
   acceptCommunityInvite(code: string): Promise<{ ok: true }>;
   // PROPOSED: not in backend doc
-  joinCommunity(id: string): Promise<{ ok: true }>;
+  joinCommunity(id: string, acceptRulesVersion?: number): Promise<{ ok: true }>;
   // PROPOSED: not in backend doc
   leaveCommunity(id: string): Promise<{ ok: true }>;
   // PROPOSED: not in backend doc
@@ -319,5 +557,37 @@ export interface ApiClient {
   discover(): Promise<DiscoverResponse>;
   // PROPOSED: not in backend doc
   dismissPerson(id: string): Promise<{ ok: true }>;
+
+  // Cluster rules and moderation
+  listClusterRules(slug: string): Promise<ClusterRulesResponse>;
+  createClusterRule(slug: string, data: ClusterRuleInput): Promise<ClusterRule>;
+  updateClusterRule(slug: string, ruleId: string, data: ClusterRuleInput): Promise<ClusterRule>;
+  archiveClusterRule(slug: string, ruleId: string): Promise<ClusterRule>;
+  restoreClusterRule(slug: string, ruleId: string): Promise<ClusterRule>;
+  reorderClusterRules(slug: string, ids: string[]): Promise<{ ok: true }>;
+  agreeClusterRules(slug: string, version: number): Promise<{ ok: true; rulesVersion: number }>;
+  updateClusterRulesSettings(slug: string, rulesRequired: boolean): Promise<{ ok: true }>;
+  reportClusterTarget(slug: string, data: ClusterReportInput): Promise<{ id: string; duplicate: boolean }>;
+  reportToSquare(slug: string, data: { reason: string; note?: string; targetKind?: "message" | "user" | "cluster"; targetId?: string }): Promise<{ id: string; ok: true }>;
+  listClusterReports(slug: string, status: "open" | "handled"): Promise<{ items: ClusterReportSummary[]; nextCursor: string | null }>;
+  getClusterReport(slug: string, reportId: string): Promise<ClusterReportCase>;
+  actOnClusterReport(slug: string, reportId: string, data: ClusterModerationAction): Promise<{ ok: true; action: string | null; duplicate: boolean; expiresAt?: string | null }>;
+  listClusterRestrictions(slug: string): Promise<{ items: ClusterRestriction[] }>;
+  revokeClusterRestriction(slug: string, userId: string, kind: "timeout" | "banned"): Promise<{ ok: true }>;
+  getMyClusterRestriction(slug: string): Promise<{ restriction: ActiveClusterRestriction | null }>;
+  listClusterAudit(slug: string, cursor?: string): Promise<{ items: ClusterAuditEntry[]; nextCursor: string | null }>;
+  listNotices(): Promise<{ items: ClusterNotice[] }>;
+  readNotice(id: string): Promise<{ ok: true }>;
+  getClusterModerationOverview(slug: string): Promise<ClusterModerationOverview>;
+  listClusterViolations(slug: string, filters?: { status?: string; severity?: string; detection?: string; cursor?: string }): Promise<{ items: ClusterViolation[]; nextCursor: string | null }>;
+  listClusterAppeals(slug: string, status: "open" | "decided" | "all", cursor?: string): Promise<{ items: ClusterAppealSummary[]; nextCursor: string | null }>;
+  getClusterAppeal(slug: string, appealId: string): Promise<ClusterAppealCase>;
+  claimClusterAppeal(slug: string, appealId: string): Promise<{ ok: true; status: string }>;
+  decideClusterAppeal(slug: string, appealId: string, data: { decision: "accept" | "reject"; explanation: string; idempotencyKey?: string }): Promise<{ duplicate: boolean; status: string; explanation: string }>;
+  getClusterLadder(slug: string): Promise<ClusterLadder>;
+  updateClusterLadder(slug: string, data: ClusterLadder & { notifyMembers?: boolean }): Promise<ClusterLadder>;
+  getMyClusterAppeal(actionId: string): Promise<ClusterMemberAppeal>;
+  submitClusterAppeal(actionId: string, data: { reason: string; supportingText?: string }): Promise<{ id: string; status: string }>;
+  withdrawClusterAppeal(appealId: string): Promise<{ ok: true; status: string }>;
   // PROPOSED: not in backend doc
 }

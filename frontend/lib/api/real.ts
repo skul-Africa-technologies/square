@@ -821,7 +821,11 @@ export const realApi: ApiClient = {
     return apiOkResponseSchema.parse(response);
   },
   // PROPOSED: not in backend doc
-  joinCommunity: (id) => req(`/communities/${id}/join`, { method: 'POST' }),
+  joinCommunity: (id, acceptRulesVersion) =>
+    req(`/communities/${encodeURIComponent(id)}/join`, {
+      method: 'POST',
+      body: JSON.stringify(acceptRulesVersion === undefined ? {} : { acceptRulesVersion }),
+    }),
   // PROPOSED: not in backend doc
   leaveCommunity: (id) =>
     req(`/communities/${encodeURIComponent(id)}/membership`, { method: 'DELETE' }),
@@ -1163,4 +1167,102 @@ export const realApi: ApiClient = {
     apiOkResponseSchema.parse(
       await req(`/discover/people/${encodeURIComponent(id)}/dismiss`, { method: 'POST' })
     ),
+
+  listClusterRules: (slug) => req(`/communities/${encodeURIComponent(slug)}/rules`),
+  createClusterRule: (slug, data) =>
+    req(`/communities/${encodeURIComponent(slug)}/rules`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updateClusterRule: (slug, ruleId, data) =>
+    req(`/communities/${encodeURIComponent(slug)}/rules/${encodeURIComponent(ruleId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+  archiveClusterRule: (slug, ruleId) =>
+    req(`/communities/${encodeURIComponent(slug)}/rules/${encodeURIComponent(ruleId)}/archive`, { method: 'POST' }),
+  restoreClusterRule: (slug, ruleId) =>
+    req(`/communities/${encodeURIComponent(slug)}/rules/${encodeURIComponent(ruleId)}/restore`, { method: 'POST' }),
+  reorderClusterRules: (slug, ids) =>
+    req(`/communities/${encodeURIComponent(slug)}/rules/reorder`, {
+      method: 'POST',
+      body: JSON.stringify({ ids }),
+    }),
+  agreeClusterRules: (slug, version) =>
+    req(`/communities/${encodeURIComponent(slug)}/rules/agree`, {
+      method: 'POST',
+      body: JSON.stringify({ version }),
+    }),
+  updateClusterRulesSettings: (slug, rulesRequired) =>
+    req(`/communities/${encodeURIComponent(slug)}/rules-settings`, {
+      method: 'PATCH',
+      body: JSON.stringify({ rulesRequired }),
+    }),
+  reportClusterTarget: (slug, data) =>
+    new Promise((resolve, reject) => {
+      const idempotencyKey = `report:${data.targetKind}:${data.targetId}`;
+      req<{ id: string; duplicate?: boolean }>(`/communities/${encodeURIComponent(slug)}/reports`, {
+        method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey },
+        body: JSON.stringify(data),
+      }).then((result) => resolve({ id: result.id, duplicate: result.duplicate === true }), reject);
+    }),
+  reportToSquare: (slug, data) =>
+    req(`/communities/${encodeURIComponent(slug)}/platform-reports`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  listClusterReports: (slug, status) =>
+    req(`/communities/${encodeURIComponent(slug)}/reports?status=${status}`),
+  getClusterReport: (slug, reportId) =>
+    req(`/communities/${encodeURIComponent(slug)}/reports/${encodeURIComponent(reportId)}`),
+  actOnClusterReport: (slug, reportId, data) =>
+    req(`/communities/${encodeURIComponent(slug)}/reports/${encodeURIComponent(reportId)}/actions`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  listClusterRestrictions: (slug) => req(`/communities/${encodeURIComponent(slug)}/restrictions`),
+  revokeClusterRestriction: (slug, userId, kind) =>
+    req(`/communities/${encodeURIComponent(slug)}/restrictions/${encodeURIComponent(userId)}?kind=${kind}`, {
+      method: 'DELETE',
+    }),
+  getMyClusterRestriction: (slug) => req(`/communities/${encodeURIComponent(slug)}/moderation/me`),
+  listClusterAudit: (slug, cursor) =>
+    req(`/communities/${encodeURIComponent(slug)}/moderation/audit${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`),
+  listNotices: () => req('/me/notices'),
+  readNotice: (id) => req(`/me/notices/${encodeURIComponent(id)}/read`, { method: 'POST' }),
+  getClusterModerationOverview: (slug) =>
+    req(`/communities/${encodeURIComponent(slug)}/moderation/overview`),
+  listClusterViolations: (slug, filters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.status) params.set('status', filters.status);
+    if (filters.severity) params.set('severity', filters.severity);
+    if (filters.detection) params.set('detection', filters.detection);
+    if (filters.cursor) params.set('cursor', filters.cursor);
+    const query = params.toString();
+    return req(`/communities/${encodeURIComponent(slug)}/violations${query ? `?${query}` : ''}`);
+  },
+  listClusterAppeals: (slug, status, cursor) =>
+    req(`/communities/${encodeURIComponent(slug)}/appeals?status=${status}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`),
+  getClusterAppeal: (slug, appealId) =>
+    req(`/communities/${encodeURIComponent(slug)}/appeals/${encodeURIComponent(appealId)}`),
+  claimClusterAppeal: (slug, appealId) =>
+    req(`/communities/${encodeURIComponent(slug)}/appeals/${encodeURIComponent(appealId)}/claim`, { method: 'POST' }),
+  decideClusterAppeal: (slug, appealId, data) =>
+    req(`/communities/${encodeURIComponent(slug)}/appeals/${encodeURIComponent(appealId)}/decision`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  getClusterLadder: (slug) =>
+    req(`/communities/${encodeURIComponent(slug)}/escalation-ladder`),
+  updateClusterLadder: (slug, data) =>
+    req(`/communities/${encodeURIComponent(slug)}/escalation-ladder`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  getMyClusterAppeal: (actionId) => req(`/appeals/${encodeURIComponent(actionId)}`),
+  submitClusterAppeal: (actionId, data) =>
+    req(`/appeals/${encodeURIComponent(actionId)}`, { method: 'POST', body: JSON.stringify(data) }),
+  withdrawClusterAppeal: (appealId) =>
+    req(`/appeals/${encodeURIComponent(appealId)}/withdraw`, { method: 'POST' }),
 };

@@ -45,6 +45,7 @@ type PlatformRequest = FastifyRequest & { user?: AuthenticatedUser };
 
 const MAX_COMMUNITY_ICON_PIXELS = 40_000_000;
 const joinRequestDecisionSchema = z.object({ approve: z.boolean() }).strict();
+const joinBodySchema = z.object({ acceptRulesVersion: z.number().int().min(0).optional() }).strict();
 const assetOrderSchema = z.object({ assetIds: z.array(z.string().min(1).max(128)).min(1).max(100) }).strict();
 const exploreQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
@@ -498,6 +499,7 @@ export class PlatformController {
 
   @Get("explore/communities")
   @Public()
+  @OptionalAuth()
   async exploreCommunities(@Req() request: PlatformRequest, @Query() query: Record<string, string | undefined>) {
     const input = exploreQuerySchema.parse(query);
     const result = await this.database.pool.query<Record<string, unknown>>(
@@ -520,6 +522,12 @@ export class PlatformController {
            OR lower(community.category)=lower($2)
          )
          AND ($3::text IS NULL OR community.school_name=$3)
+         AND NOT EXISTS (
+           SELECT 1 FROM communities.member_restrictions restriction
+           WHERE restriction.community_id=community.id AND restriction.user_id=$6
+             AND restriction.restriction='banned'
+             AND (restriction.expires_at IS NULL OR restriction.expires_at>now())
+         )
          AND (
            $5::text IS NULL
            OR ($4='new' AND (community.created_at,community.id) < (
@@ -574,8 +582,9 @@ export class PlatformController {
   }
 
   @Post("communities/:slug/join")
-  async join(@Param("slug") slug: string, @Req() request: PlatformRequest) {
+  async join(@Param("slug") slug: string, @Req() request: PlatformRequest, @Body() body?: unknown) {
     await this.limit(request.user!.id, "community-join", 10);
+    const acceptRulesVersion = body === undefined ? undefined : joinBodySchema.parse(body).acceptRulesVersion;
     const community = await this.database.pool.query<{ id: string; join_policy: string; is_public: boolean }>(
       "SELECT id,join_policy,is_public FROM communities.communities WHERE (slug=$1 OR id=$1) AND deleted_at IS NULL",
       [slug],
@@ -590,15 +599,19 @@ export class PlatformController {
       [row.id, request.user?.id],
     );
     if (restriction.rowCount) throw new ApiException(403, "community_restricted", "You cannot join this cluster");
+    await this.assertRulesAgreement(row.id, request.user!.id, acceptRulesVersion);
     if (row.join_policy === "invite-only" || (!row.is_public && row.join_policy === "open")) {
       throw new ApiException(403, "invite_required", "An invite is required");
     }
     if (row.join_policy === "request") {
-      await this.database.pool.query(
-        `INSERT INTO communities.join_requests (id,community_id,user_id,status)
-         VALUES ($1,$2,$3,'pending') ON CONFLICT (community_id,user_id,status) DO NOTHING`,
-        [randomUUID(), row.id, request.user?.id],
-      );
+      await this.database.transaction(async client => {
+        await client.query(
+          `INSERT INTO communities.join_requests (id,community_id,user_id,status)
+           VALUES ($1,$2,$3,'pending') ON CONFLICT (community_id,user_id,status) DO NOTHING`,
+          [randomUUID(), row.id, request.user?.id],
+        );
+        await this.recordRulesAgreement(client, row.id, request.user!.id, acceptRulesVersion);
+      });
       return { ok: true };
     }
     await this.database.transaction(async (client) => {
@@ -611,8 +624,52 @@ export class PlatformController {
         "UPDATE communities.communities SET member_count=member_count+1 WHERE id=$1",
         [row.id],
       );
+      await this.recordRulesAgreement(client, row.id, request.user!.id, acceptRulesVersion);
     });
     return { ok: true };
+  }
+
+  /** A cluster can require members to accept its current rules before they join. */
+  private async assertRulesAgreement(communityId: string, userId: string, acceptedVersion?: number): Promise<void> {
+    const state = await this.database.pool.query<{ rules_required: boolean; rules_version: number; active_rules: string }>(
+      `SELECT community.rules_required,community.rules_version,
+              (SELECT count(*)::text FROM communities.rules rule
+               WHERE rule.community_id=community.id AND rule.status='active') AS active_rules
+       FROM communities.communities community WHERE community.id=$1`,
+      [communityId],
+    );
+    const row = state.rows[0];
+    if (!row?.rules_required || Number(row.active_rules) === 0) return;
+    const version = Number(row.rules_version ?? 0);
+    if (acceptedVersion === version) return;
+    const acknowledgement = await this.database.pool.query<{ rules_version: number }>(
+      "SELECT rules_version FROM communities.rule_acknowledgements WHERE community_id=$1 AND user_id=$2",
+      [communityId, userId],
+    );
+    if (Number(acknowledgement.rows[0]?.rules_version ?? 0) >= version) return;
+    throw new ApiException(403, "RULES_AGREEMENT_REQUIRED", "Accept the cluster rules to join", null, undefined, { rulesVersion: version });
+  }
+
+  private async recordRulesAgreement(
+    client: { query: (text: string, values?: unknown[]) => Promise<unknown> },
+    communityId: string,
+    userId: string,
+    acceptedVersion?: number,
+  ): Promise<void> {
+    if (acceptedVersion === undefined) return;
+    const state = await this.database.pool.query<{ rules_version: number }>(
+      "SELECT rules_version FROM communities.communities WHERE id=$1",
+      [communityId],
+    );
+    if (acceptedVersion !== Number(state.rows[0]?.rules_version ?? 0)) {
+      throw new ApiException(409, "rules_version_changed", "The rules changed. Reload them and accept again.");
+    }
+    await client.query(
+      `INSERT INTO communities.rule_acknowledgements (community_id,user_id,rules_version)
+       VALUES ($1,$2,$3) ON CONFLICT (community_id,user_id) DO UPDATE
+       SET rules_version=EXCLUDED.rules_version,acknowledged_at=now()`,
+      [communityId, userId, acceptedVersion],
+    );
   }
 
   @Delete("communities/:slug/membership")
@@ -879,10 +936,11 @@ export class PlatformController {
   }
 
   @Post("invites/:code/accept")
-  async acceptInvite(@Param("code") code: string, @Req() request: PlatformRequest) {
+  async acceptInvite(@Param("code") code: string, @Req() request: PlatformRequest, @Body() body?: unknown) {
     await this.limit(request.user!.id, "invite-accept", 10);
     const userId = request.user?.id;
     if (!userId) throw new ApiException(401, "unauthenticated", "Sign in to continue");
+    const acceptRulesVersion = body === undefined ? undefined : joinBodySchema.parse(body).acceptRulesVersion;
     await this.database.transaction(async client => {
       const result = await client.query<{ id: string; community_id: string }>(
         `SELECT invite.id,invite.community_id
@@ -896,6 +954,7 @@ export class PlatformController {
       );
       const invite = result.rows[0];
       if (!invite) throw new ApiException(404, "not_found", "Invite not found or expired");
+      await this.assertRulesAgreement(invite.community_id, userId, acceptRulesVersion);
       const restriction = await client.query(
         `SELECT 1 FROM communities.member_restrictions
          WHERE community_id=$1 AND user_id=$2
@@ -912,6 +971,7 @@ export class PlatformController {
       if (inserted.rowCount) {
         await client.query("UPDATE communities.communities SET member_count=member_count+1 WHERE id=$1", [invite.community_id]);
         await client.query("UPDATE communities.invites SET uses=uses+1 WHERE id=$1", [invite.id]);
+        await this.recordRulesAgreement(client, invite.community_id, userId, acceptRulesVersion);
         await client.query(
           "DELETE FROM communities.join_requests WHERE community_id=$1 AND user_id=$2 AND status='pending'",
           [invite.community_id, userId],

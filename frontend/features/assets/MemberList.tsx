@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Empty } from "@/components/ui/empty";
 import { useStartConversation } from "@/features/dm/useStartConversation";
 import { usePresence } from "@/lib/usePresence";
+import { ReportDialog } from "@/features/moderation/ClusterModeration";
 
 function roleChip(role: CommunityMember["role"]) {
   if (role === "owner") return <span className="rounded bg-lime-tint px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-lime">Owner</span>;
@@ -31,8 +32,9 @@ function Group({ title, count, children }: { title: string; count: number; child
   );
 }
 
-export function MemberList({ communityId, onClose }: { communityId: string; onClose: () => void }) {
+export function MemberList({ communityId, communitySlug, onClose }: { communityId: string; communitySlug?: string; onClose: () => void }) {
   const [selected, setSelected] = useState<CommunityMember | null>(null);
+  const [reporting, setReporting] = useState(false);
   const [showOffline, setShowOffline] = useState(false);
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["members", communityId], queryFn: () => api.listCommunityMembers(communityId) }); // PROPOSED
   const { data: currentUser } = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
@@ -95,11 +97,21 @@ export function MemberList({ communityId, onClose }: { communityId: string; onCl
               <div className="text-[11px] capitalize text-muted">{selected.role}</div>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Link href={`/u/${selected.username}`} prefetch={false} className="flex-1 rounded-lg border px-2 py-1.5 text-center text-xs hover:border-lime hover:text-lime">View profile</Link>
             {currentUser && currentUser.id !== selected.id && <button type="button" disabled={startConversation.isPending} onClick={() => startConversation.mutate({ username: selected.username })} className="flex-1 rounded-lg bg-lime px-2 py-1.5 text-xs font-medium text-bg hover:bg-lime-hover disabled:cursor-not-allowed disabled:opacity-60">Message</button>}
+            {communitySlug && currentUser && currentUser.id !== selected.id && (
+              <button type="button" onClick={() => setReporting(true)} className="min-h-9 flex-1 rounded-lg border px-2 py-1.5 text-xs text-muted hover:text-text">Report</button>
+            )}
           </div>
         </div>
+      )}
+      {reporting && selected && communitySlug && (
+        <ReportDialog
+          slug={communitySlug}
+          target={{ kind: "user", targetId: selected.id, label: selected.username }}
+          onClose={() => setReporting(false)}
+        />
       )}
     </aside>
   );

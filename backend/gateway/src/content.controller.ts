@@ -5,6 +5,8 @@ import type { AuthenticatedUser } from "@square/kernel";
 import { ApiException, DatabaseService, RedisRateLimiter } from "@square/kernel";
 import { z } from "zod";
 import { PublicRankCacheService } from "./public-rank-cache.service";
+import { ClusterModerationService } from "./cluster-moderation.service";
+import { ClusterGovernanceService } from "./cluster-governance.service";
 
 type ContentRequest = FastifyRequest & { user?: AuthenticatedUser };
 
@@ -87,6 +89,8 @@ export class ContentController {
     private readonly database: DatabaseService,
     private readonly publicRanks: PublicRankCacheService,
     @Optional() private readonly limiter?: RedisRateLimiter,
+    @Optional() private readonly clusterModeration?: ClusterModerationService,
+    @Optional() private readonly clusterGovernance?: ClusterGovernanceService,
   ) {}
 
   private async limit(userId: string, family: string, limit: number): Promise<void> {
@@ -104,12 +108,13 @@ export class ContentController {
   ) {
     const result = await this.database.pool.query<{
       role: string | null;
+      community_id: string;
       can_read: boolean;
       can_post: boolean;
       can_pin: boolean;
       can_member: boolean;
     }>(
-      `SELECT membership.role,
+      `SELECT membership.role,community.id AS community_id,
               (
                 (membership.role IS NOT NULL AND membership.role=ANY(asset.can_read_roles))
                 OR (membership.role IS NULL AND community.is_public AND asset.is_public)
@@ -151,6 +156,9 @@ export class ContentController {
       if (access === "read") throw new ApiException(404, "not_found", "Asset not found");
       throw new ApiException(403, "asset_forbidden", "You cannot access this asset");
     }
+    if (access === "post") {
+      await this.clusterModeration?.assertCanInteract(row.community_id, userId);
+    }
     return row;
   }
 
@@ -164,15 +172,22 @@ export class ContentController {
     const pageCursor = cursor ?? after;
     await this.assetAccess(assetId, request.user!.id, "read");
     const result = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT p.*,u.username AS author_username
-       FROM feeds.posts p JOIN users.profiles u ON u.id=p.author_id
+      `SELECT p.*,
+              CASE WHEN p.moderator_hidden AND COALESCE(membership.role,'') NOT IN ('owner','admin')
+                   THEN '' ELSE p.body END AS body,
+              u.username AS author_username
+       FROM feeds.posts p
+       JOIN assets.assets asset ON asset.id=p.asset_id
+       JOIN users.profiles u ON u.id=p.author_id
+       LEFT JOIN communities.memberships membership
+         ON membership.community_id=asset.community_id AND membership.user_id=$3
        WHERE p.asset_id=$1 AND p.deleted_at IS NULL
          AND ($2::text IS NULL OR (p.pinned,p.created_at,p.id) < (
            SELECT previous.pinned,previous.created_at,previous.id
            FROM feeds.posts previous WHERE previous.id=$2 AND previous.asset_id=$1
          ))
        ORDER BY p.pinned DESC,p.created_at DESC,p.id DESC LIMIT 31`,
-      [assetId, pageCursor || null],
+      [assetId, pageCursor || null, request.user!.id],
     );
     const rows = result.rows.slice(0, 30);
     const ranks = await this.publicRanks.load(rows.map(row => String(row.author_id)));
@@ -190,11 +205,35 @@ export class ContentController {
     }
     const text = input.body ?? input.content!;
     const id = randomUUID();
+    const precheck =
+      (await this.clusterGovernance?.precheck({
+        communityId: access.community_id,
+        userId: request.user!.id,
+        role: access.role as "owner" | "admin" | "member" | null,
+        assetId,
+        messageId: id,
+        messageKind: "feed",
+        text,
+      })) ?? null;
+    if (precheck?.blocked) {
+      throw new ApiException(400, precheck.blocked.code, precheck.blocked.message);
+    }
     await this.database.pool.query(
       "INSERT INTO feeds.posts (id,asset_id,author_id,title,body,media_ids,pinned,comments_enabled,status) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
       [id, assetId, request.user!.id, input.title ?? null, text,
         input.mediaIds ?? [], input.pin ?? false, input.commentsEnabled ?? true, input.status ?? null],
     );
+    if (precheck && precheck.findings.length > 0) {
+      await this.clusterGovernance?.finalize(precheck.findings, {
+        communityId: access.community_id,
+        userId: request.user!.id,
+        role: access.role as "owner" | "admin" | "member" | null,
+        assetId,
+        messageId: id,
+        messageKind: "feed",
+        text,
+      });
+    }
     const ranks = await this.publicRanks.load([request.user!.id]);
     return {
       id,

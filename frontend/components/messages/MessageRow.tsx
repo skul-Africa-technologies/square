@@ -23,6 +23,7 @@ export type MessageItem = {
   createdAt?: string;
   status?: "sending" | "sent" | "failed" | "seen";
   deleted?: boolean;
+  moderatorHidden?: boolean;
   pinned?: boolean;
   replyToId?: string;
   replyPreview?: ReplyPreview;
@@ -100,6 +101,7 @@ export const MessageRow = forwardRef<HTMLDivElement, {
   flash?: boolean;
   onReply?: (item: MessageItem) => void;
   onDelete?: (item: MessageItem) => void;
+  onReport?: (item: MessageItem) => void;
   onRetry?: (item: MessageItem) => void;
   retryDisabled?: boolean;
   retryLabel?: string;
@@ -112,7 +114,7 @@ export const MessageRow = forwardRef<HTMLDivElement, {
   onFloatingUiChange?: (open: boolean) => void;
   onReaction?: (emoji: string, clientId: string) => Promise<void>;
   onReactionUsers?: (emoji: string, cursor?: string) => Promise<Paginated<ReactionUser>>;
-}>(function MessageRow({ item, currentUserId, grouped, showSeen, flash, onReply, onDelete, onRetry,
+}>(function MessageRow({ item, currentUserId, grouped, showSeen, flash, onReply, onDelete, onReport, onRetry,
 retryDisabled = false,
 retryLabel = "Retry",
 retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionDisabledReason, currentUsername = "amaka-eze", onFloatingUiChange, onReaction, onReactionUsers }, ref) {
@@ -237,7 +239,7 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
             </button>
           )}
           {item.deleted ? (
-            <p className="text-sm text-muted italic">Message deleted</p>
+            <p className="text-sm text-muted italic">{item.moderatorHidden ? "Message removed by a moderator" : "Message deleted"}</p>
           ) : (
             <p className="max-w-3xl whitespace-pre-wrap break-words text-sm text-text/95">{renderContent(item.content, currentUsername)}</p>
           )}
@@ -316,6 +318,9 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
           <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-start gap-1 shrink-0">
             {onReply && <button className="text-xs text-muted hover:text-text px-2 py-1 rounded border bg-bg" onClick={() => onReply(item)}>Reply</button>}
             {item.mine && onDelete && <button className="text-xs text-muted hover:text-text px-2 py-1 rounded border bg-bg" onClick={() => onDelete(item)}>Delete</button>}
+            {!item.mine && onReport && (
+              <button type="button" aria-label={`Report message by ${item.authorUsername ?? "member"}`} className="relative text-xs text-muted hover:text-text px-2 py-1 rounded border bg-bg before:absolute before:-inset-1 before:content-['']" onClick={() => onReport(item)}>Report</button>
+            )}
           </div>
         )}
       </div>

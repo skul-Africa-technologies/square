@@ -24,6 +24,8 @@ import { BACKEND_CONFIG } from "./tokens";
 import { PublicRankCacheService } from "./public-rank-cache.service";
 import { avatarReferenceForId } from "./avatar-media";
 import { PresenceService } from "./presence.service";
+import { ClusterModerationService } from "./cluster-moderation.service";
+import { ClusterGovernanceService, type PrecheckResult } from "./cluster-governance.service";
 
 type ConversationRequest = FastifyRequest & { user?: AuthenticatedUser };
 
@@ -68,6 +70,8 @@ export class ConversationController {
     private readonly publicRanks: PublicRankCacheService,
     @Optional() private readonly rateLimiter?: RedisRateLimiter,
     @Optional() private readonly presence?: PresenceService,
+    @Optional() private readonly clusterModeration?: ClusterModerationService,
+    @Optional() private readonly clusterGovernance?: ClusterGovernanceService,
   ) {}
 
   private assertDirectMessagesEnabled() {
@@ -206,19 +210,15 @@ export class ConversationController {
     const names = mentionRows(text);
     await this.consumeWriteLimit(String(request.user?.id ?? ""), "chat-send", 30);
     const clientMsgId = input.clientMsgId ?? randomUUID();
+    const pending: { result: PrecheckResult | null } = { result: null };
+    let communityId = "";
     const message = await this.database.transaction(async (client) => {
-      const access = await client.query<{ can_post_roles: string[]; role: string | null; hidden_from_members: boolean }>(
-        `SELECT a.can_post_roles,m.role,a.hidden_from_members
+      const access = await client.query<{ can_post_roles: string[]; role: string | null; hidden_from_members: boolean; community_id: string }>(
+        `SELECT a.can_post_roles,m.role,a.hidden_from_members,c.id AS community_id
          FROM assets.assets a
          JOIN communities.communities c ON c.id=a.community_id
          LEFT JOIN communities.memberships m ON m.community_id=c.id AND m.user_id=$2
-         WHERE a.id=$1 AND a.deleted_at IS NULL AND c.deleted_at IS NULL
-         AND NOT EXISTS (
-           SELECT 1 FROM communities.member_restrictions restriction
-           WHERE restriction.community_id=c.id AND restriction.user_id=$2
-             AND (restriction.restriction='banned'
-               OR (restriction.restriction='timeout' AND restriction.expires_at>now()))
-         )`,
+         WHERE a.id=$1 AND a.deleted_at IS NULL AND c.deleted_at IS NULL`,
         [assetId, request.user?.id],
       );
       const row = access.rows[0];
@@ -230,6 +230,8 @@ export class ConversationController {
       ) {
         throw new ApiException(403, "asset_forbidden", "You cannot post here");
       }
+      await this.clusterModeration?.assertCanInteract(row.community_id, String(request.user?.id ?? ""));
+      communityId = row.community_id;
 
       const existing = await client.query<Record<string, unknown>>(
         "SELECT * FROM chat.messages WHERE asset_id=$1 AND client_msg_id=$2",
@@ -248,6 +250,20 @@ export class ConversationController {
         );
         if (!reply.rowCount) throw new ApiException(404, "not_found", "Reply target not found");
       }
+      const precheck =
+        (await this.clusterGovernance?.precheck({
+          communityId: row.community_id,
+          userId: String(request.user?.id ?? ""),
+          role: row.role as "owner" | "admin" | "member" | null,
+          assetId,
+          messageId: clientMsgId,
+          messageKind: "chat",
+          text,
+        })) ?? null;
+      if (precheck?.blocked) {
+        throw new ApiException(400, precheck.blocked.code, precheck.blocked.message);
+      }
+      pending.result = precheck;
       const seq = Number(await this.redis.client.hincrby(`seq:${assetId}`, "seq", 1));
       const id = randomUUID();
       await client.query(
@@ -280,6 +296,17 @@ export class ConversationController {
       );
       return result.rows[0];
     });
+    if (pending.result && pending.result.findings.length > 0) {
+      await this.clusterGovernance?.finalize(pending.result.findings, {
+        communityId,
+        userId: String(request.user?.id ?? ""),
+        role: null,
+        assetId,
+        messageId: String(message.id ?? ""),
+        messageKind: "chat",
+        text,
+      });
+    }
     const authorId = String(message.author_id);
     const ranks = await this.publicRanks.load([authorId]);
     return { ...message, rank: ranks.get(authorId) ?? "nobis" };
@@ -288,6 +315,14 @@ export class ConversationController {
   @Patch("messages/:id")
   async editChat(@Param("id") id: string, @Req() request: ConversationRequest, @Body() body: unknown) {
     const input = z.object({ body: z.string().trim().min(1).max(2000) }).strict().parse(body);
+    const scope = await this.database.pool.query<{ community_id: string }>(
+      `SELECT asset.community_id FROM chat.messages message
+       JOIN assets.assets asset ON asset.id=message.asset_id
+       WHERE message.id=$1 AND message.author_id=$2 AND message.deleted_at IS NULL`,
+      [id, request.user?.id],
+    );
+    if (!scope.rows[0]) throw new ApiException(404, "not_found", "Message not found");
+    await this.clusterModeration?.assertCanInteract(scope.rows[0].community_id, String(request.user?.id ?? ""));
     const result = await this.database.pool.query(
       `UPDATE chat.messages message SET body=$1,content=$1,edited_at=now()
        FROM assets.assets asset
@@ -313,6 +348,22 @@ export class ConversationController {
       [id, request.user?.id],
     );
     if (!result.rowCount) throw new ApiException(404, "not_found", "Message not found");
+    return { ok: true };
+  }
+
+  @Post("assets/:id/typing")
+  async typing(@Param("id") assetId: string, @Req() request: ConversationRequest) {
+    const access = await this.database.pool.query<{ community_id: string; role: string | null }>(
+      `SELECT community.id AS community_id,membership.role
+       FROM assets.assets asset
+       JOIN communities.communities community ON community.id=asset.community_id
+       JOIN communities.memberships membership ON membership.community_id=community.id
+       WHERE asset.id=$1 AND membership.user_id=$2 AND asset.deleted_at IS NULL AND community.deleted_at IS NULL
+         AND membership.role=ANY(asset.can_read_roles)`,
+      [assetId, request.user?.id],
+    );
+    if (!access.rows[0]) throw new ApiException(404, "not_found", "Asset not found");
+    await this.clusterModeration?.assertCanInteract(access.rows[0].community_id, String(request.user?.id ?? ""));
     return { ok: true };
   }
 

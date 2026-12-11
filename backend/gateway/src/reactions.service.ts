@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
 import {
   ApiException,
   DatabaseService,
@@ -12,6 +12,7 @@ import {
 import { MAX_DISTINCT_REACTIONS_PER_MESSAGE, isAllowedReactionEmoji, normalizeReactionEmoji, type ReactionScope, type ReactionSummary } from "@square/shared";
 import type { PoolClient } from "pg";
 import { avatarReferenceForId } from "./avatar-media";
+import { ClusterModerationService } from "./cluster-moderation.service";
 
 type MessageContext = {
   roomId: string;
@@ -38,6 +39,7 @@ export class ReactionsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly rateLimiter: RedisRateLimiter,
+    @Optional() private readonly clusterModeration?: ClusterModerationService,
   ) {}
 
   async hydrateMessageReactions(
@@ -462,14 +464,20 @@ export class ReactionsService {
       throw new ApiException(403, "asset_forbidden", "Only admins can clear reactions");
     }
     if (access === "post") {
-      const restricted = await client.query(
-        `SELECT 1 FROM communities.member_restrictions
-         WHERE community_id = $1 AND user_id = $2
-           AND (restriction = 'banned' OR expires_at > now())
-         LIMIT 1`,
-        [row.community_id, userId],
-      );
-      if (restricted.rowCount) throw new ApiException(403, "asset_forbidden", "You cannot react in this asset");
+      if (this.clusterModeration) {
+        await this.clusterModeration.assertCanInteract(row.community_id, userId);
+      } else {
+        const restricted = await client.query(
+          `SELECT 1 FROM communities.member_restrictions
+           WHERE community_id = $1 AND user_id = $2
+             AND (restriction = 'banned' OR expires_at > now())
+           LIMIT 1`,
+          [row.community_id, userId],
+        );
+        if (restricted.rowCount) {
+          throw new ApiException(403, "MEMBER_RESTRICTED", "You cannot react in this cluster");
+        }
+      }
     }
     return { roomId: row.asset_id, deletedAt: row.deleted_at };
   }

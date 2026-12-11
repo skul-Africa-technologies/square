@@ -1,4 +1,4 @@
-import type { ApiClient, Profile, UploadSignRequest, UploadSignResponse } from './types';
+import type { ApiClient, ClusterAppealCase, ClusterEnforcementConfig, ClusterLadder, ClusterLadderStep, ClusterMemberAppeal, ClusterModerationOverview, Profile, UploadSignRequest, UploadSignResponse } from './types';
 import { ClientApiError } from './errors';
 import { withTimeout } from './timeout';
 import {
@@ -149,6 +149,103 @@ const mockCommunityInvites = new Map<string, {
   uses: number;
   revoked: boolean;
 }>();
+type MockRule = {
+  id: string;
+  communityId: string;
+  title: string;
+  description: string;
+  category: "conduct" | "content" | "promotion" | "safety" | "other";
+  position: number;
+  status: "active" | "archived";
+  version: number;
+  severity: "low" | "medium" | "high";
+  enforcementType: "manual" | "rate" | "repeat" | "links" | "mentions";
+  enforcementConfig: ClusterEnforcementConfig;
+  actionMode: "block" | "flag" | "auto";
+  ladderSteps: ClusterLadderStep[] | null;
+  ladderWindowDays: number | null;
+  severityJumpStep: number | null;
+  createdAt: string;
+  updatedAt: string;
+};
+type MockAppeal = {
+  id: string;
+  communityId: string;
+  actionId: string;
+  userId: string;
+  reason: string;
+  supportingText: string;
+  status: "submitted" | "under_review" | "accepted" | "rejected" | "withdrawn";
+  reviewerId: string | null;
+  decisionExplanation: string;
+  decidedAt: string | null;
+  createdAt: string;
+};
+type MockReport = {
+  id: string;
+  communityId: string;
+  reporterId: string;
+  targetKind: "message" | "user";
+  targetId: string;
+  reportedUserId: string | null;
+  reason: string;
+  note: string;
+  ruleId: string | null;
+  ruleVersion: number | null;
+  status: "open" | "resolved" | "dismissed";
+  createdAt: string;
+};
+type MockAction = {
+  id: string;
+  action: string;
+  reason: string;
+  communityId: string;
+  targetUserId: string | null;
+  createdAt: string;
+  expiresAt: string | null;
+};
+type MockRestriction = {
+  userIdKey: string;
+  userId: string;
+  username: string;
+  restriction: "timeout" | "banned";
+  expiresAt: string | null;
+  reason: string;
+  actionId: string;
+  createdAt: string;
+  createdByUsername: string | null;
+};
+const mockRules: Record<string, MockRule[]> = {};
+const mockRulesRequired: Record<string, boolean> = {};
+const mockRulesVersion: Record<string, number> = {};
+const mockRuleAgreements = new Map<string, number>();
+const mockReports: MockReport[] = [];
+const mockActions: MockAction[] = [];
+const mockAppeals: MockAppeal[] = [];
+const mockLadders: Record<string, ClusterLadder> = {};
+let mockRestrictions: MockRestriction[] = [];
+const mockNotices: Array<{
+  id: string;
+  communityId: string | null;
+  kind: string;
+  title: string;
+  body: string;
+  data: Record<string, unknown>;
+  readAt: string | null;
+  createdAt: string;
+}> = [];
+function requireMockAdmin(slug: string): Community {
+  const community = communityById(slug);
+  const role = community ? roleIn(community.id) : null;
+  if (!community) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Cluster not found' });
+  if (role !== 'owner' && role !== 'admin') {
+    throw new ClientApiError({ code: 'community_forbidden', message: 'Admin access is required' });
+  }
+  return community;
+}
+function roleInFor(communityId: string, userId: string): Role | null {
+  return memberships[communityId]?.find(member => member.userId === userId)?.role ?? null;
+}
 let currentUser: User = { ...users[0] };
 let conversationsState: Conversation[] = JSON.parse(
   JSON.stringify(seedConversations)
@@ -1428,10 +1525,18 @@ export const mockApi: ApiClient = withTimeout({
     return { ok: true };
   },
   // PROPOSED: not in backend doc
-  async joinCommunity(id) {
+  async joinCommunity(id, acceptRulesVersion) {
     await delay(120);
     const c = communityById(id);
     if (!c) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Cluster not found' });
+    if (mockRulesRequired[c.id]) {
+      const version = mockRulesVersion[c.id] ?? 0;
+      const agreed = mockRuleAgreements.get(`${c.id}:${currentUser.id}`) ?? 0;
+      if (acceptRulesVersion !== version && agreed < version) {
+        throw new ClientApiError({ code: 'RULES_AGREEMENT_REQUIRED', message: 'Accept the cluster rules to join' });
+      }
+      mockRuleAgreements.set(`${c.id}:${currentUser.id}`, version);
+    }
     if (!roleIn(c.id)) {
       memberships[c.id] = [
         ...(memberships[c.id] || []),
@@ -2447,6 +2552,571 @@ export const mockApi: ApiClient = withTimeout({
   async dismissPerson() {
     await delay(60);
     return { ok: true };
+  },
+
+  async listClusterRules(slug) {
+    await delay(80);
+    const community = communityById(slug);
+    if (!community) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Cluster not found' });
+    const role = roleIn(community.id);
+    const canManage = role === 'owner' || role === 'admin';
+    if (!mockRules[community.id]) {
+      const now = new Date().toISOString();
+      mockRules[community.id] = [
+        { id: `${community.id}_rule_1`, communityId: community.id, title: 'Be kind and constructive', description: 'Critique work, never people. Keep feedback specific.', category: 'conduct', position: 0, status: 'active', version: 1, severity: 'medium', enforcementType: 'manual', enforcementConfig: {}, actionMode: 'flag', ladderSteps: null, ladderWindowDays: null, severityJumpStep: null, createdAt: now, updatedAt: now },
+        { id: `${community.id}_rule_2`, communityId: community.id, title: 'Keep posts on topic', description: 'Use the right asset for each post. Move side chats to #general.', category: 'content', position: 1, status: 'active', version: 1, severity: 'low', enforcementType: 'manual', enforcementConfig: {}, actionMode: 'flag', ladderSteps: null, ladderWindowDays: null, severityJumpStep: null, createdAt: now, updatedAt: now },
+        { id: `${community.id}_rule_3`, communityId: community.id, title: 'No spam or self-promotion', description: 'Ask an admin before you share a product, event or referral link.', category: 'promotion', position: 2, status: 'active', version: 1, severity: 'medium', enforcementType: 'repeat', enforcementConfig: { max: 3, windowMinutes: 10 }, actionMode: 'flag', ladderSteps: null, ladderWindowDays: null, severityJumpStep: null, createdAt: now, updatedAt: now },
+      ];
+      mockRulesVersion[community.id] = Math.max(mockRulesVersion[community.id] ?? 0, 1);
+    }
+    const version = mockRulesVersion[community.id] ?? 0;
+    const agreed = mockRuleAgreements.get(`${community.id}:${currentUser.id}`) ?? 0;
+    return {
+      items: (mockRules[community.id] ?? []).filter(rule => canManage || rule.status === 'active'),
+      canManage,
+      role,
+      agreementRequired: Boolean(mockRulesRequired[community.id]),
+      rulesVersion: version,
+      acknowledged: version === 0 || agreed >= version,
+    };
+  },
+  async createClusterRule(slug, data) {
+    await delay(80);
+    const community = requireMockAdmin(slug);
+    const rules = (mockRules[community.id] ??= []);
+    if (rules.filter(rule => rule.status === 'active').length >= 20) {
+      throw new ClientApiError({ code: 'rule_limit_reached', message: 'A cluster can have at most 20 active rules' });
+    }
+    const now = new Date().toISOString();
+    const rule = {
+      id: `rule_${Date.now()}`,
+      communityId: community.id,
+      title: data.title,
+      description: data.description,
+      category: data.category,
+      position: rules.filter(item => item.status === 'active').length,
+      status: 'active' as const,
+      version: 1,
+      severity: data.severity ?? 'low' as const,
+      enforcementType: data.enforcementType ?? 'manual' as const,
+      enforcementConfig: data.enforcementConfig ?? {},
+      actionMode: data.actionMode ?? 'flag' as const,
+      ladderSteps: data.ladderSteps ?? null,
+      ladderWindowDays: data.ladderWindowDays ?? null,
+      severityJumpStep: data.severityJumpStep ?? null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    rules.push(rule);
+    return rule;
+  },
+  async updateClusterRule(slug, ruleId, data) {
+    await delay(80);
+    const community = requireMockAdmin(slug);
+    const rule = (mockRules[community.id] ?? []).find(item => item.id === ruleId);
+    if (!rule) throw new ClientApiError({ code: 'not_found', message: 'Rule not found' });
+    Object.assign(rule, {
+      title: data.title,
+      description: data.description,
+      category: data.category,
+      severity: data.severity ?? rule.severity,
+      enforcementType: data.enforcementType ?? rule.enforcementType,
+      enforcementConfig: data.enforcementConfig ?? rule.enforcementConfig,
+      actionMode: data.actionMode ?? rule.actionMode,
+      ladderSteps: data.ladderSteps ?? rule.ladderSteps,
+      ladderWindowDays: data.ladderWindowDays ?? rule.ladderWindowDays,
+      severityJumpStep: data.severityJumpStep ?? rule.severityJumpStep,
+      version: rule.version + 1,
+      updatedAt: new Date().toISOString(),
+    });
+    if (data.notifyMembers) {
+      mockRulesVersion[community.id] = (mockRulesVersion[community.id] ?? 0) + 1;
+    }
+    return { ...rule };
+  },
+  async archiveClusterRule(slug, ruleId) {
+    await delay(60);
+    const community = requireMockAdmin(slug);
+    const rule = (mockRules[community.id] ?? []).find(item => item.id === ruleId);
+    if (!rule) throw new ClientApiError({ code: 'not_found', message: 'Rule not found' });
+    rule.status = 'archived';
+    rule.version += 1;
+    return { ...rule };
+  },
+  async restoreClusterRule(slug, ruleId) {
+    await delay(60);
+    const community = requireMockAdmin(slug);
+    const rule = (mockRules[community.id] ?? []).find(item => item.id === ruleId);
+    if (!rule) throw new ClientApiError({ code: 'not_found', message: 'Rule not found' });
+    rule.status = 'active';
+    rule.version += 1;
+    return { ...rule };
+  },
+  async reorderClusterRules(slug, ids) {
+    await delay(60);
+    const community = requireMockAdmin(slug);
+    const rules = mockRules[community.id] ?? [];
+    ids.forEach((id, index) => {
+      const rule = rules.find(item => item.id === id);
+      if (rule) rule.position = index;
+    });
+    return { ok: true };
+  },
+  async agreeClusterRules(slug, version) {
+    await delay(60);
+    const community = communityById(slug);
+    if (!community || !roleIn(community.id)) throw new ClientApiError({ code: 'community_forbidden', message: 'You must be a member of this cluster' });
+    mockRuleAgreements.set(`${community.id}:${currentUser.id}`, version);
+    return { ok: true, rulesVersion: version };
+  },
+  async updateClusterRulesSettings(slug, rulesRequired) {
+    await delay(60);
+    const community = requireMockAdmin(slug);
+    mockRulesRequired[community.id] = rulesRequired;
+    return { ok: true };
+  },
+  async reportClusterTarget(slug, data) {
+    await delay(100);
+    const community = communityById(slug);
+    if (!community) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Cluster not found' });
+    if (!roleIn(community.id)) throw new ClientApiError({ code: 'community_forbidden', message: 'You must be a member of this cluster' });
+    const existing = mockReports.find(report =>
+      report.communityId === community.id && report.reporterId === currentUser.id &&
+      report.targetKind === data.targetKind && report.targetId === data.targetId,
+    );
+    if (existing) return { id: existing.id, duplicate: true };
+    if (data.targetKind === 'user' && data.targetId === currentUser.id) {
+      throw new ClientApiError({ code: 'validation_failed', message: 'You cannot report yourself' });
+    }
+    if (data.targetKind === 'message') {
+      const message = posts.find(item => item.id === data.targetId);
+      if (!message) throw new ClientApiError({ code: 'not_found', message: 'Message not found in this cluster' });
+      if (message.authorId === currentUser.id) throw new ClientApiError({ code: 'validation_failed', message: 'You cannot report yourself' });
+    }
+    const rule = (mockRules[community.id] ?? []).find(item => item.id === data.ruleId);
+    const report = {
+      id: `report_${Date.now()}`,
+      communityId: community.id,
+      reporterId: currentUser.id,
+      targetKind: data.targetKind,
+      targetId: data.targetId,
+      reportedUserId: data.targetKind === 'user'
+        ? data.targetId
+        : posts.find(item => item.id === data.targetId)?.authorId ?? null,
+      reason: data.reason,
+      note: data.note ?? '',
+      ruleId: rule?.id ?? null,
+      ruleVersion: rule?.version ?? null,
+      status: 'open' as const,
+      createdAt: new Date().toISOString(),
+    };
+    mockReports.push(report);
+    return { id: report.id, duplicate: false };
+  },
+  async reportToSquare(slug, data) {
+    await delay(80);
+    const community = communityById(slug);
+    if (!community) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Cluster not found' });
+    return { id: `platform_${Date.now()}`, ok: true };
+  },
+  async listClusterReports(slug, status) {
+    await delay(80);
+    const community = requireMockAdmin(slug);
+    const rows = mockReports.filter(report => report.communityId === community.id && report.status === status);
+    const grouped = new Map<string, typeof rows>();
+    rows.forEach(report => {
+      const key = `${report.targetKind}:${report.targetId}`;
+      grouped.set(key, [...(grouped.get(key) ?? []), report]);
+    });
+    return {
+      items: [...grouped.values()].map(group => {
+        const first = group[0];
+        const user = first.reportedUserId ? users.find(item => item.id === first.reportedUserId) : undefined;
+        return {
+          id: first.id,
+          targetKind: first.targetKind,
+          targetId: first.targetId,
+          reportedUserId: first.reportedUserId,
+          reportedUsername: user?.username ?? null,
+          reasons: [...new Set(group.map(item => item.reason))],
+          reportCount: group.length,
+          ruleId: first.ruleId,
+          ruleTitle: first.ruleId ? (mockRules[community.id] ?? []).find(item => item.id === first.ruleId)?.title ?? null : null,
+          ruleVersion: first.ruleVersion,
+          status: first.status,
+          note: first.note,
+          createdAt: first.createdAt,
+        };
+      }),
+      nextCursor: null,
+    };
+  },
+  async getClusterReport(slug, reportId) {
+    await delay(80);
+    const community = requireMockAdmin(slug);
+    const report = mockReports.find(item => item.id === reportId && item.communityId === community.id);
+    if (!report) throw new ClientApiError({ code: 'not_found', message: 'Report not found' });
+    const reportUser = report.reportedUserId ? users.find(item => item.id === report.reportedUserId) : undefined;
+    const message = report.targetKind === 'message' ? posts.find(item => item.id === report.targetId) : undefined;
+    return {
+      id: report.id,
+      targetKind: report.targetKind,
+      targetId: report.targetId,
+      reason: report.reason,
+      note: report.note,
+      status: report.status,
+      createdAt: report.createdAt,
+      reportedUser: report.reportedUserId ? { id: report.reportedUserId, username: reportUser?.username ?? '' } : null,
+      reporter: roleIn(community.id) === 'owner' ? { id: report.reporterId, username: currentUser.username } : null,
+      rule: report.ruleId
+        ? { id: report.ruleId, title: (mockRules[community.id] ?? []).find(item => item.id === report.ruleId)?.title ?? 'Rule', version: report.ruleVersion ?? 1 }
+        : null,
+      snapshot: message
+        ? { messageId: message.id, text: message.content ?? '', authorUsername: message.authorUsername, createdAt: message.createdAt }
+        : { text: report.note },
+      context: message ? [{ id: message.id, authorUsername: message.authorUsername ?? '', text: message.content ?? '', createdAt: message.createdAt, seq: 0 }] : [],
+      history: mockActions
+        .filter(action => action.communityId === community.id && action.targetUserId === report.reportedUserId)
+        .map(action => ({ ...action, expiresAt: action.expiresAt, actorUsername: currentUser.username })),
+    };
+  },
+  async actOnClusterReport(slug, reportId, data) {
+    await delay(120);
+    const community = requireMockAdmin(slug);
+    const report = mockReports.find(item => item.id === reportId && item.communityId === community.id);
+    if (!report) throw new ClientApiError({ code: 'not_found', message: 'Report not found' });
+    if (report.status !== 'open') return { ok: true, action: null, duplicate: true };
+    const actorRole = roleIn(community.id);
+    const targetRole = report.reportedUserId ? roleInFor(community.id, report.reportedUserId) : null;
+    if (targetRole === 'owner') throw new ClientApiError({ code: 'community_forbidden', message: 'Nobody can act on the owner' });
+    if (actorRole === 'admin' && targetRole !== 'member') {
+      throw new ClientApiError({ code: 'community_forbidden', message: 'Only the owner can act on an admin' });
+    }
+    if (data.action === 'ban' || data.action === 'remove') {
+      memberships[community.id] = (memberships[community.id] ?? []).filter(member => member.userId !== report.reportedUserId);
+      community.memberCount = Math.max(0, community.memberCount - 1);
+    }
+    if (data.action === 'restrict') {
+      mockRestrictions.push({
+        userId: report.reportedUserId ?? '',
+        username: users.find(item => item.id === report.reportedUserId)?.username ?? '',
+        restriction: 'timeout',
+        expiresAt: new Date(Date.now() + (data.durationHours ?? 24) * 60 * 60_000).toISOString(),
+        reason: data.reason ?? '',
+        actionId: `action_${Date.now()}`,
+        userIdKey: `${community.id}:${report.reportedUserId ?? ''}`,
+        createdAt: new Date().toISOString(),
+        createdByUsername: currentUser.username,
+      });
+    }
+    if (data.action === 'ban') {
+      mockRestrictions.push({
+        userId: report.reportedUserId ?? '',
+        username: users.find(item => item.id === report.reportedUserId)?.username ?? '',
+        restriction: 'banned',
+        expiresAt: null,
+        reason: data.reason ?? '',
+        actionId: `action_${Date.now()}`,
+        userIdKey: `${community.id}:${report.reportedUserId ?? ''}`,
+        createdAt: new Date().toISOString(),
+        createdByUsername: currentUser.username,
+      });
+    }
+    mockReports.filter(item => item.communityId === community.id && item.targetKind === report.targetKind && item.targetId === report.targetId)
+      .forEach(item => { item.status = data.action === 'dismiss' ? 'dismissed' : 'resolved'; });
+    mockActions.push({
+      id: `action_${Date.now()}`,
+      action: data.action,
+      reason: data.reason ?? '',
+      communityId: community.id,
+      targetUserId: report.reportedUserId,
+      createdAt: new Date().toISOString(),
+      expiresAt: data.action === 'restrict' ? new Date(Date.now() + (data.durationHours ?? 24) * 60 * 60_000).toISOString() : null,
+    });
+    return { ok: true, action: data.action, duplicate: false };
+  },
+  async listClusterRestrictions(slug) {
+    await delay(60);
+    const community = requireMockAdmin(slug);
+    return { items: mockRestrictions.filter(item => item.userIdKey.startsWith(`${community.id}:`)) };
+  },
+  async revokeClusterRestriction(slug, userId, kind) {
+    await delay(60);
+    const community = requireMockAdmin(slug);
+    mockRestrictions = mockRestrictions.filter(item => !(item.userIdKey === `${community.id}:${userId}` && item.restriction === kind));
+    return { ok: true };
+  },
+  async getMyClusterRestriction(slug) {
+    await delay(40);
+    const community = communityById(slug);
+    if (!community) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Cluster not found' });
+    const restriction = mockRestrictions.find(item => item.userIdKey === `${community.id}:${currentUser.id}` &&
+      (!item.expiresAt || Date.parse(item.expiresAt) > Date.now()));
+    return {
+      restriction: restriction
+        ? { restriction: restriction.restriction, expiresAt: restriction.expiresAt, reason: restriction.reason, actionId: restriction.actionId }
+        : null,
+    };
+  },
+  async listClusterAudit(slug) {
+    await delay(60);
+    const community = requireMockAdmin(slug);
+    return {
+      items: mockActions.filter(item => item.communityId === community.id).map(item => ({
+        id: item.id,
+        action: item.action,
+        targetKind: 'user',
+        targetId: item.targetUserId,
+        actorUsername: currentUser.username,
+        metadata: { reason: item.reason },
+        createdAt: item.createdAt,
+      })),
+      nextCursor: null,
+    };
+  },
+  async listNotices() {
+    await delay(40);
+    return { items: mockNotices.slice().reverse() };
+  },
+  async readNotice(id) {
+    await delay(30);
+    const notice = mockNotices.find(item => item.id === id);
+    if (notice) notice.readAt = new Date().toISOString();
+    return { ok: true };
+  },
+  async getClusterModerationOverview(slug) {
+    await delay(60);
+    const community = requireMockAdmin(slug);
+    const latest = mockActions.filter(item => item.communityId === community.id).slice().reverse();
+    const overview: ClusterModerationOverview = {
+      openReports: mockReports.filter(item => item.communityId === community.id && item.status === 'open').length,
+      pendingReviews: mockReports.filter(item => item.communityId === community.id && item.status === 'open' && item.ruleId).length,
+      confirmedViolations: mockActions.filter(item => item.communityId === community.id).length,
+      activeRestrictions: mockRestrictions.filter(item => item.userIdKey.startsWith(`${community.id}:`)).length,
+      openAppeals: mockAppeals.filter(item => item.communityId === community.id && (item.status === 'submitted' || item.status === 'under_review')).length,
+      recentActions: latest.length,
+      latestActions: latest.slice(0, 5).map(item => ({
+        id: item.id,
+        action: item.action,
+        reason: item.reason,
+        targetUsername: item.targetUserId ? users.find(user => user.id === item.targetUserId)?.username ?? null : null,
+        actorUsername: currentUser.username,
+        createdAt: item.createdAt,
+      })),
+    };
+    return overview;
+  },
+  async listClusterViolations(slug, filters = {}) {
+    await delay(60);
+    const community = requireMockAdmin(slug);
+    const rules = mockRules[community.id] ?? [];
+    return {
+      items: mockReports
+        .filter(report => report.communityId === community.id && report.status === 'open')
+        .filter(report => !filters.status || filters.status === 'suspected')
+        .filter(report => !filters.detection || filters.detection === 'manual')
+        .map(report => {
+          const rule = rules.find(item => item.id === report.ruleId);
+          return {
+            id: `violation_${report.id}`,
+            status: 'suspected' as const,
+            detectionMethod: 'manual' as const,
+            createdAt: report.createdAt,
+            activityKind: report.targetKind === 'message' ? 'message' as const : 'member' as const,
+            activityRef: report.targetId,
+            ruleVersion: report.ruleVersion,
+            member: { id: report.reportedUserId ?? '', username: users.find(user => user.id === report.reportedUserId)?.username ?? '' },
+            rule: rule ? { title: rule.title, category: rule.category, severity: rule.severity } : null,
+            appealId: null,
+            appealStatus: null,
+          };
+        })
+        .filter(item => !filters.severity || item.rule?.severity === filters.severity),
+      nextCursor: null,
+    };
+  },
+  async listClusterAppeals(slug, status) {
+    await delay(60);
+    const community = requireMockAdmin(slug);
+    const open = (value: string) => value === 'submitted' || value === 'under_review';
+    return {
+      items: mockAppeals
+        .filter(item => item.communityId === community.id)
+        .filter(item => status === 'all' || (status === 'open' ? open(item.status) : !open(item.status)))
+        .map(item => {
+          const action = mockActions.find(entry => entry.id === item.actionId);
+          return {
+            id: item.id,
+            status: item.status,
+            reason: item.reason,
+            createdAt: item.createdAt,
+            decidedAt: item.decidedAt,
+            member: { id: item.userId, username: users.find(user => user.id === item.userId)?.username ?? '' },
+            action: {
+              id: item.actionId,
+              action: action?.action ?? 'warn',
+              reason: action?.reason ?? '',
+              actorId: currentUser.id,
+              actorUsername: currentUser.username,
+            },
+            reviewer: item.reviewerId ? { id: item.reviewerId, username: currentUser.username } : null,
+            canReview: open(item.status),
+          };
+        }),
+      nextCursor: null,
+    };
+  },
+  async getClusterAppeal(slug, appealId): Promise<ClusterAppealCase> {
+    await delay(60);
+    const community = requireMockAdmin(slug);
+    const appeal = mockAppeals.find(item => item.id === appealId && item.communityId === community.id);
+    if (!appeal) throw new ClientApiError({ code: 'not_found', message: 'Appeal not found' });
+    const action = mockActions.find(entry => entry.id === appeal.actionId);
+    const rule = (mockRules[community.id] ?? []).find(item => item.title === action?.reason);
+    return {
+      id: appeal.id,
+      status: appeal.status,
+      reason: appeal.reason,
+      supportingText: appeal.supportingText,
+      decisionExplanation: appeal.decisionExplanation || null,
+      createdAt: appeal.createdAt,
+      decidedAt: appeal.decidedAt,
+      member: { id: appeal.userId, username: users.find(user => user.id === appeal.userId)?.username ?? '' },
+      action: {
+        id: appeal.actionId,
+        action: action?.action ?? 'warn',
+        reason: action?.reason ?? '',
+        actorId: currentUser.id,
+        actorUsername: currentUser.username,
+        createdAt: action?.createdAt ?? appeal.createdAt,
+        expiresAt: action?.expiresAt ?? null,
+      },
+      rule: rule ? { id: rule.id, title: rule.title, version: rule.version, severity: rule.severity } : null,
+      evidence: {},
+      history: action
+        ? [{ id: action.id, action: action.action, reason: action.reason, createdAt: action.createdAt, expiresAt: action.expiresAt, actorUsername: currentUser.username }]
+        : [],
+      violations: [],
+      reviewer: appeal.reviewerId ? { id: appeal.reviewerId, username: currentUser.username } : null,
+      canReview: appeal.status === 'submitted' || appeal.status === 'under_review',
+      reviewBlockedReason: null,
+    };
+  },
+  async claimClusterAppeal(slug, appealId) {
+    await delay(60);
+    const community = requireMockAdmin(slug);
+    const appeal = mockAppeals.find(item => item.id === appealId && item.communityId === community.id);
+    if (!appeal) throw new ClientApiError({ code: 'not_found', message: 'Appeal not found' });
+    if (appeal.status !== 'submitted' && appeal.status !== 'under_review') {
+      throw new ClientApiError({ code: 'appeal_decided', message: 'This appeal is already decided' });
+    }
+    appeal.reviewerId = currentUser.id;
+    appeal.status = 'under_review';
+    return { ok: true, status: appeal.status };
+  },
+  async decideClusterAppeal(slug, appealId, data) {
+    await delay(80);
+    const community = requireMockAdmin(slug);
+    const appeal = mockAppeals.find(item => item.id === appealId && item.communityId === community.id);
+    if (!appeal) throw new ClientApiError({ code: 'not_found', message: 'Appeal not found' });
+    if (appeal.status === 'accepted' || appeal.status === 'rejected' || appeal.status === 'withdrawn') {
+      return { duplicate: true, status: appeal.status, explanation: appeal.decisionExplanation };
+    }
+    const accepted = data.decision === 'accept';
+    appeal.status = accepted ? 'accepted' : 'rejected';
+    appeal.decisionExplanation = data.explanation;
+    appeal.decidedAt = new Date().toISOString();
+    appeal.reviewerId = currentUser.id;
+    if (accepted) {
+      mockRestrictions = mockRestrictions.filter(item => !(item.userIdKey === `${community.id}:${appeal.userId}` && item.actionId === appeal.actionId));
+    }
+    return { duplicate: false, status: appeal.status, explanation: appeal.decisionExplanation };
+  },
+  async getClusterLadder(slug) {
+    await delay(50);
+    const community = requireMockAdmin(slug);
+    mockLadders[community.id] ??= {
+      windowDays: 30,
+      steps: [
+        { count: 1, action: 'warning', message: 'This is a reminder of the cluster rules.' },
+        { count: 2, action: 'restrict', durationHours: 24, message: 'Posting is paused for 24 hours.' },
+        { count: 3, action: 'restrict', durationHours: 168, message: 'Posting is paused for 7 days.' },
+        { count: 4, action: 'flag', message: 'A moderator will review your next step.' },
+      ],
+    };
+    return mockLadders[community.id];
+  },
+  async updateClusterLadder(slug, data) {
+    await delay(60);
+    const community = requireMockAdmin(slug);
+    mockLadders[community.id] = { windowDays: data.windowDays, steps: data.steps };
+    return mockLadders[community.id];
+  },
+  async getMyClusterAppeal(actionId): Promise<ClusterMemberAppeal> {
+    await delay(50);
+    const action = mockActions.find(item => item.id === actionId && item.targetUserId === currentUser.id);
+    if (!action) throw new ClientApiError({ code: 'not_found', message: 'Sanction not found' });
+    const community = communityById(action.communityId);
+    const appeal = mockAppeals.find(item => item.actionId === actionId);
+    return {
+      sanction: {
+        id: action.id,
+        action: action.action,
+        reason: action.reason,
+        communityName: community?.name ?? '',
+        communitySlug: community?.slug ?? null,
+        ruleTitle: null,
+        ruleVersion: null,
+        createdAt: action.createdAt,
+        expiresAt: action.expiresAt,
+        revokedAt: null,
+        appealableUntil: new Date(Date.parse(action.createdAt) + 14 * 86_400_000).toISOString(),
+      },
+      appeal: appeal
+        ? {
+            id: appeal.id,
+            status: appeal.status,
+            reason: appeal.reason,
+            supportingText: appeal.supportingText,
+            decisionExplanation: appeal.decisionExplanation || null,
+            createdAt: appeal.createdAt,
+            decidedAt: appeal.decidedAt,
+          }
+        : null,
+    };
+  },
+  async submitClusterAppeal(actionId, data) {
+    await delay(80);
+    const action = mockActions.find(item => item.id === actionId && item.targetUserId === currentUser.id);
+    if (!action) throw new ClientApiError({ code: 'not_found', message: 'Sanction not found' });
+    if (mockAppeals.some(item => item.actionId === actionId)) {
+      throw new ClientApiError({ code: 'appeal_exists', message: 'You already appealed this sanction' });
+    }
+    const appeal: MockAppeal = {
+      id: `appeal_${Date.now()}`,
+      communityId: action.communityId,
+      actionId,
+      userId: currentUser.id,
+      reason: data.reason,
+      supportingText: data.supportingText ?? '',
+      status: 'submitted',
+      reviewerId: null,
+      decisionExplanation: '',
+      decidedAt: null,
+      createdAt: new Date().toISOString(),
+    };
+    mockAppeals.push(appeal);
+    return { id: appeal.id, status: appeal.status };
+  },
+  async withdrawClusterAppeal(appealId) {
+    await delay(60);
+    const appeal = mockAppeals.find(item => item.id === appealId && item.userId === currentUser.id);
+    if (!appeal) throw new ClientApiError({ code: 'not_found', message: 'Appeal not found' });
+    if (appeal.status !== 'submitted' && appeal.status !== 'under_review') {
+      throw new ClientApiError({ code: 'appeal_decided', message: 'This appeal is already decided' });
+    }
+    appeal.status = 'withdrawn';
+    return { ok: true, status: 'withdrawn' };
   },
 });
 

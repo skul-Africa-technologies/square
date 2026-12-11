@@ -5,6 +5,7 @@ import { createQueryClient } from "@/lib/query/client";
 import { QueryCachePersistence } from "@/lib/query/QueryCachePersistence";
 import { PwaManager } from "@/components/pwa/PwaManager";
 import { InstallProvider } from "@/components/pwa/InstallProvider";
+import { ClusterNoticeToasts } from "@/features/moderation/ClusterModeration";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(() => createQueryClient());
@@ -12,7 +13,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={client}>
       <QueryCachePersistence />
       <InstallProvider>
-        <PwaManager>{children}</PwaManager>
+        <PwaManager>
+          <ClusterNoticeToasts />
+          {children}
+        </PwaManager>
       </InstallProvider>
     </QueryClientProvider>
   );

@@ -3,9 +3,11 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search } from "lucide-react";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus, Search, X } from "lucide-react";
 import { api } from "@/lib/api";
+import { ClientApiError } from "@/lib/api/errors";
+import { OverlayPortal } from "@/components/ui/OverlayPortal";
 import { compactNumber } from "@/lib/format";
 import type { ExploreCommunity } from "@square/shared";
 import { plural } from "@square/shared";
@@ -37,6 +39,7 @@ function ExploreInner() {
   const q = params.get("q") || "";
   const [term, setTerm] = useState(q);
   const [creating, setCreating] = useState(false);
+  const [rulesGate, setRulesGate] = useState<ExploreCommunity | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const sentinel = useRef<HTMLDivElement>(null);
 
@@ -84,7 +87,10 @@ function ExploreInner() {
       } : old);
       return { prev, key };
     },
-    onError: (_e, _c, ctx) => { if (ctx?.prev) qc.setQueryData(ctx.key, ctx.prev); },
+    onError: (error, c, ctx) => {
+      if (ctx?.prev) qc.setQueryData(ctx.key, ctx.prev);
+      if (error instanceof ClientApiError && error.code === "RULES_AGREEMENT_REQUIRED") setRulesGate(c);
+    },
     onSuccess: (_d, c) => {
       setToast(`Joined ${c.name}`);
       setTimeout(() => setToast(null), 2600);
@@ -208,7 +214,49 @@ function ExploreInner() {
       )}
 
       <CreateCommunityModal open={creating} onClose={() => setCreating(false)} />
+      {rulesGate && <RulesGate cluster={rulesGate} onClose={() => setRulesGate(null)} onJoined={(name) => { setRulesGate(null); setToast(`Joined ${name}`); setTimeout(() => setToast(null), 2600); void qc.invalidateQueries({ queryKey: ["explore-communities"] }); void qc.invalidateQueries({ queryKey: ["my-communities"] }); }} />}
     </div>
+  );
+}
+
+function RulesGate({ cluster, onClose, onJoined }: { cluster: ExploreCommunity; onClose: () => void; onJoined: (name: string) => void }) {
+  const rules = useQuery({ queryKey: ["cluster-rules", cluster.slug], queryFn: () => api.listClusterRules(cluster.slug) });
+  const accept = useMutation({
+    mutationFn: async () => {
+      const version = rules.data?.rulesVersion ?? 0;
+      await api.agreeClusterRules(cluster.slug, version);
+      await api.joinCommunity(cluster.slug, version);
+    },
+    onSuccess: () => onJoined(cluster.name),
+  });
+  return (
+    <OverlayPortal>
+      <div className="flex min-h-0 flex-1 items-end justify-center bg-black/55 sm:items-center" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+        <section role="dialog" aria-modal="true" aria-labelledby="rules-gate-title" className="flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-[var(--sheet-radius)] border border-border bg-bg-2 pb-[env(safe-area-inset-bottom)] sm:max-w-md sm:rounded-2xl">
+          <header className="flex items-center gap-3 border-b border-border px-4 py-3">
+            <h2 id="rules-gate-title" className="min-w-0 flex-1 truncate font-heading text-base font-semibold">Accept the rules</h2>
+            <button type="button" aria-label="Close" onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-surface"><X className="h-4 w-4" aria-hidden="true" /></button>
+          </header>
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
+            <p className="text-sm text-muted">{cluster.name} requires you to accept its rules before joining.</p>
+            {rules.isLoading && <Skeleton className="h-16" />}
+            {rules.isError && <p className="text-sm text-red-300">Could not load the rules.</p>}
+            {(rules.data?.items ?? []).filter(rule => rule.status === "active").map((rule, index) => (
+              <div key={rule.id} className="rounded-xl border border-border bg-[#121a16] p-3">
+                <p className="text-sm font-semibold">{index + 1}. {rule.title}</p>
+                {rule.description && <p className="mt-1 break-words text-xs text-muted">{rule.description}</p>}
+              </div>
+            ))}
+            {accept.isError && <p className="text-sm text-red-300">Could not join. Try again.</p>}
+          </div>
+          <footer className="border-t border-border px-4 py-3">
+            <button type="button" disabled={accept.isPending || rules.isLoading || rules.isError} onClick={() => accept.mutate()} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-lime px-4 text-sm font-semibold text-bg hover:bg-lime-hover disabled:opacity-50">
+              {accept.isPending ? "Joining…" : "Accept and join"}
+            </button>
+          </footer>
+        </section>
+      </div>
+    </OverlayPortal>
   );
 }
 

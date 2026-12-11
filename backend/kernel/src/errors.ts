@@ -16,7 +16,7 @@ export class ApiException extends Error {
     message: string,
     readonly field: string | null = null,
     readonly retryAfterSeconds?: number,
-    readonly details?: { rankRequired?: string },
+    readonly details?: { rankRequired?: string } & Record<string, unknown>,
   ) {
     super(message);
     this.name = "ApiException";

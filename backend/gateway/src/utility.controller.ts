@@ -587,8 +587,37 @@ export class UtilityController {
     const heartbeat = setInterval(() => {
       if (!reply.raw.destroyed) reply.raw.write(": heartbeat\n\n");
     }, 25_000);
+    let noticeCursor = new Date().toISOString();
+    const sendNotices = async () => {
+      if (reply.raw.destroyed) return;
+      try {
+        const notices = await this.database.pool.query<Record<string, unknown>>(
+          `SELECT id,community_id,kind,title,body,data,created_at
+           FROM notifications.notices
+           WHERE user_id=$1 AND created_at>$2
+           ORDER BY created_at,id LIMIT 20`,
+          [userId, noticeCursor],
+        );
+        for (const notice of notices.rows) {
+          noticeCursor = notice.created_at instanceof Date ? notice.created_at.toISOString() : String(notice.created_at);
+          reply.raw.write(`event: notice\ndata: ${JSON.stringify({
+            id: String(notice.id),
+            communityId: notice.community_id ? String(notice.community_id) : null,
+            kind: String(notice.kind),
+            title: String(notice.title),
+            body: String(notice.body ?? ""),
+            data: notice.data ?? {},
+            createdAt: noticeCursor,
+          })}\n\n`);
+        }
+      } catch {
+        // A notice poll failure must not close the stream.
+      }
+    };
+    const noticeTimer = setInterval(() => void sendNotices(), 15_000);
     reply.raw.on("close", () => {
       clearInterval(heartbeat);
+      clearInterval(noticeTimer);
       void this.redis.client.decr(connectionKey);
     });
     await reply.raw.flushHeaders?.();

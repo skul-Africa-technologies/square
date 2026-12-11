@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { HexBadge } from "@/components/ui/redesign";
 import { RoomHeader } from "@/components/shell/RoomHeader";
 import { CommunitySettingsModal } from "@/components/communities/CommunitySettingsModal";
+import { ReportDialog, RestrictedComposerBar, RulesList } from "@/features/moderation/ClusterModeration";
 import { QueryError } from "@/components/ui/query-error";
 import { Empty } from "@/components/ui/empty";
 import clsx from "clsx";
@@ -40,6 +41,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   const now = useNow();
   const [membersOpen, setMembersOpen] = useState(false);
   const [communitySettingsOpen, setCommunitySettingsOpen] = useState(false);
+  const [reportTarget, setReportTarget] = useState<{ kind: "message" | "user"; targetId: string; label: string } | null>(null);
   const [replyTo, setReplyTo] = useState<MessageItem | null>(null);
   const [flashId, setFlashId] = useState<string | null>(null);
   const [messageText, setMessageText] = useState("");
@@ -61,6 +63,13 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     queryFn: () => api.getCommunity(community),
     });
   const currentAsset = communityDetail?.assets?.find(a => a.slug === asset);
+  const restrictionQuery = useQuery({
+    queryKey: ["cluster-restriction", community],
+    queryFn: () => api.getMyClusterRestriction(community),
+    enabled: !commLoading && !!communityDetail?.community?.role,
+    staleTime: 30_000,
+  });
+  const activeRestriction = restrictionQuery.data?.restriction ?? null;
   const myRole = communityDetail?.community?.role;
   const canManageCommunity = myRole === "owner" || myRole === "admin";
   const requireAssetId = () => {
@@ -189,7 +198,8 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     pinned: p.pinned,
     replyToId: p.replyToId,
     replyPreview: p.replyPreview,
-    deleted: p.deleted,
+    deleted: p.deleted || ((p as { moderator_hidden?: boolean }).moderator_hidden === true && !canManageCommunity),
+    moderatorHidden: (p as { moderator_hidden?: boolean }).moderator_hidden === true,
     reactions: p.reactions || [],
     mentionedUserIds: p.mentionedUserIds,
     mine: p.authorId === "u1",
@@ -201,6 +211,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   const isFeed = currentAsset?.kind === "feed";
   const isBoard = currentAsset?.kind === "board";
   const isList = currentAsset?.kind === "list";
+  const isRules = currentAsset?.kind === "rules";
 
   async function react(messageId: string, selectedEmoji: string, clientId: string) {
     if (!currentAsset) throw new Error("Asset is no longer available");
@@ -333,6 +344,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
                       flash={flashId === p.id || mentionJump.flashId === p.id}
                       onReply={canPost ? setReplyTo : undefined}
                       onDelete={p.mine ? (it) => qc.invalidateQueries({ queryKey: ["posts", community, asset] }) : undefined}
+                      onReport={myRole ? () => setReportTarget({ kind: "message", targetId: p.id, label: (p.content ?? "").slice(0, 120) }) : undefined}
                       onJumpToReply={jumpTo}
                       showReactions={isChat}
                       canReact={canPost}
@@ -349,6 +361,8 @@ export function CommunityAssetView({ community, asset }: { community: string; as
               </>
             )}
           </div>
+        ) : isRules ? (
+          <RulesList slug={community} guidelines={communityDetail?.community?.guidelines} />
         ) : isList ? (
           <div className="p-3">
             {itemsError ? (
@@ -432,7 +446,9 @@ export function CommunityAssetView({ community, asset }: { community: string; as
             <button className="text-muted hover:text-text" onClick={() => setReplyTo(null)}>Cancel</button>
           </div>
         )}
-        {!canPost && canRead && currentAsset ? (
+        {activeRestriction ? (
+          <RestrictedComposerBar restriction={activeRestriction} />
+        ) : !canPost && canRead && currentAsset ? (
           <div className="p-3 text-center text-sm text-muted">
             {myRole ? "You do not have permission to send messages in this asset." : `Join ${communityDetail?.community?.name || `this ${copy.unit.name}`} to chat`}
             {!myRole && <Button size="sm" className="ml-2" onClick={() => api.joinCommunity(communityDetail?.community?.id || community)}>Join</Button>}
@@ -464,13 +480,16 @@ export function CommunityAssetView({ community, asset }: { community: string; as
       </div>
 
       {membersOpen && (
-        <MemberList communityId={communityDetail?.community?.id || community} onClose={() => setMembersOpen(false)} />
+        <MemberList communityId={communityDetail?.community?.id || community} communitySlug={community} onClose={() => setMembersOpen(false)} />
       )}
       {communitySettingsOpen && canManageCommunity && communityDetail?.community && (
         <CommunitySettingsModal
           community={communityDetail.community}
           onClose={() => setCommunitySettingsOpen(false)}
         />
+      )}
+      {reportTarget && (
+        <ReportDialog slug={community} target={reportTarget} onClose={() => setReportTarget(null)} />
       )}
     </div>
   );

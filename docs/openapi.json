@@ -6604,6 +6604,147 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/v1/appeals/{actionId}": {
+      "get": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterGovernance_memberAppeal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "actionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Member Appeal",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      },
+      "post": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterGovernance_submitAppeal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "actionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Submit Appeal",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": [
+          "this.rateLimiter.consume(\"appeal-submit\", userId, { limit: 3, windowMs: 24 * 60 * 60_000 })"
+        ]
+      }
+    },
+    "/v1/appeals/{appealId}/withdraw": {
+      "post": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterGovernance_withdrawAppeal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "appealId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Withdraw Appeal",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
     "/v1/asset-catalog": {
       "get": {
         "description": "Requires an authenticated cookie session.",
@@ -7773,6 +7914,56 @@
         "x-rate-limit": "No route-local limiter detected."
       }
     },
+    "/v1/assets/{id}/typing": {
+      "post": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "Conversation_typing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Typing",
+        "tags": [
+          "chat/dm/mentions/unread"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
     "/v1/auth/google/callback": {
       "get": {
         "description": "Exchanges the authorization code server-side, verifies the ID token and redirects without exposing tokens.",
@@ -8790,6 +8981,228 @@
         "x-rate-limit": "No route-local limiter detected."
       }
     },
+    "/v1/communities/{slug}/appeals": {
+      "get": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterGovernance_listAppeals",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "List Appeals",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/communities/{slug}/appeals/{id}": {
+      "get": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterGovernance_appealCase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Appeal Case",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/communities/{slug}/appeals/{id}/claim": {
+      "post": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterGovernance_claimAppeal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Claim Appeal",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/communities/{slug}/appeals/{id}/decision": {
+      "post": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterGovernance_decideAppeal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Decide Appeal",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
     "/v1/communities/{slug}/assets": {
       "get": {
         "description": "Requires an authenticated cookie session.",
@@ -9187,6 +9600,95 @@
         "summary": "Remove Ban",
         "tags": [
           "moderation"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/communities/{slug}/escalation-ladder": {
+      "get": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterGovernance_getLadder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Get Ladder",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      },
+      "put": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterGovernance_updateLadder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Update Ladder",
+        "tags": [
+          "gateway"
         ],
         "x-rate-limit": "No route-local limiter detected."
       }
@@ -9828,10 +10330,193 @@
         "x-rate-limit": "No route-local limiter detected."
       }
     },
+    "/v1/communities/{slug}/moderation/audit": {
+      "get": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterModeration_auditLog",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Audit Log",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/communities/{slug}/moderation/me": {
+      "get": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterModeration_myRestriction",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "My Restriction",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/communities/{slug}/moderation/overview": {
+      "get": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterGovernance_overview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Overview",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/communities/{slug}/platform-reports": {
+      "post": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterModeration_platformReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Platform Report",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": [
+          "this.rateLimiter.consume(\"platform-report\", reporterId, { limit: 10, windowMs: 60 * 60_000 })"
+        ]
+      }
+    },
     "/v1/communities/{slug}/reports": {
       "get": {
         "description": "Requires an authenticated cookie session.",
-        "operationId": "Moderation_listReports",
+        "operationId": "ClusterModeration_listReports",
         "parameters": [
           {
             "in": "path",
@@ -9880,7 +10565,680 @@
         ],
         "summary": "List Reports",
         "tags": [
-          "moderation"
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      },
+      "post": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterModeration_createReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Create Report",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": [
+          "this.rateLimiter.consume(`cluster-report:${membership.communityId}`, reporterId, {\n      limit: 10,\n      windowMs: 60 * 60_000,\n    })"
+        ]
+      }
+    },
+    "/v1/communities/{slug}/reports/{id}": {
+      "get": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterModeration_reportCase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Report Case",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/communities/{slug}/reports/{id}/actions": {
+      "post": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterModeration_actOnReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Act On Report",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/communities/{slug}/restrictions": {
+      "get": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterModeration_listRestrictions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "List Restrictions",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/communities/{slug}/restrictions/{userId}": {
+      "delete": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterModeration_revokeRestriction",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Revoke Restriction",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/communities/{slug}/rules": {
+      "get": {
+        "description": "No session cookie required.",
+        "operationId": "ClusterModeration_listRules",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [],
+        "summary": "List Rules",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      },
+      "post": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterModeration_createRule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Create Rule",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/communities/{slug}/rules-settings": {
+      "patch": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterModeration_updateRulesSettings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Update Rules Settings",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/communities/{slug}/rules/{ruleId}": {
+      "patch": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterModeration_updateRule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ruleId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Update Rule",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/communities/{slug}/rules/{ruleId}/archive": {
+      "post": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterModeration_archiveRule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ruleId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Archive Rule",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/communities/{slug}/rules/{ruleId}/restore": {
+      "post": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterModeration_restoreRule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ruleId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Restore Rule",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/communities/{slug}/rules/agree": {
+      "post": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterModeration_agreeToRules",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Agree To Rules",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/communities/{slug}/rules/reorder": {
+      "post": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterModeration_reorderRules",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Reorder Rules",
+        "tags": [
+          "gateway"
         ],
         "x-rate-limit": "No route-local limiter detected."
       }
@@ -10103,6 +11461,119 @@
         "summary": "Transfer Community Ownership",
         "tags": [
           "communities/assets"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/communities/{slug}/violations": {
+      "get": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterGovernance_listViolations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ruleId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "detection",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "member",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "List Violations",
+        "tags": [
+          "gateway"
         ],
         "x-rate-limit": "No route-local limiter detected."
       }
@@ -12053,6 +13524,88 @@
         "x-rate-limit": [
           "this.consumeLimit('email_change_verify', userId, 10, 10 * 60 * 1000)"
         ]
+      }
+    },
+    "/v1/me/notices": {
+      "get": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterModeration_listNotices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "List Notices",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/me/notices/{id}/read": {
+      "post": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "ClusterModeration_readNotice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Read Notice",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
       }
     },
     "/v1/me/presence": {

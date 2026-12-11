@@ -3,14 +3,14 @@
   "runtime": {
     "introspection": "Nest controller/method PATH_METADATA and METHOD_METADATA",
     "compiledModule": "backend/gateway/dist/app.module.js",
-    "controllerCount": 10,
-    "routeCount": 137,
+    "controllerCount": 12,
+    "routeCount": 168,
     "prefix": "/v1 except /healthz, /readyz, /metrics"
   },
   "services": [
     {
       "name": "gateway",
-      "routeCount": 137,
+      "routeCount": 168,
       "ownsControllers": [
         "HealthController",
         "GatewayController",
@@ -19,6 +19,8 @@
         "ConversationController",
         "ContentController",
         "ModerationController",
+        "ClusterModerationController",
+        "ClusterGovernanceController",
         "ReactionsController",
         "ReputationController",
         "UtilityController"
@@ -139,9 +141,9 @@
           "userId",
           "spread"
         ],
-        "source": "backend/gateway/src/reactions.service.ts:232",
+        "source": "backend/gateway/src/reactions.service.ts:234",
         "sources": [
-          "backend/gateway/src/reactions.service.ts:232"
+          "backend/gateway/src/reactions.service.ts:234"
         ]
       },
       {
@@ -157,9 +159,9 @@
           "userId",
           "spread"
         ],
-        "source": "backend/gateway/src/reactions.service.ts:528",
+        "source": "backend/gateway/src/reactions.service.ts:536",
         "sources": [
-          "backend/gateway/src/reactions.service.ts:528"
+          "backend/gateway/src/reactions.service.ts:536"
         ]
       }
     ],
@@ -8234,7 +8236,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:83"
+      "source": "backend/gateway/src/platform.controller.ts:84"
     },
     {
       "method": "POST",
@@ -8304,7 +8306,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:89"
+      "source": "backend/gateway/src/platform.controller.ts:90"
     },
     {
       "method": "GET",
@@ -8357,7 +8359,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:214"
+      "source": "backend/gateway/src/platform.controller.ts:215"
     },
     {
       "method": "POST",
@@ -8427,7 +8429,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:232"
+      "source": "backend/gateway/src/platform.controller.ts:233"
     },
     {
       "method": "PATCH",
@@ -8509,7 +8511,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:370"
+      "source": "backend/gateway/src/platform.controller.ts:371"
     },
     {
       "method": "POST",
@@ -8581,7 +8583,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:425"
+      "source": "backend/gateway/src/platform.controller.ts:426"
     },
     {
       "method": "DELETE",
@@ -8635,7 +8637,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:469"
+      "source": "backend/gateway/src/platform.controller.ts:470"
     },
     {
       "method": "GET",
@@ -8691,7 +8693,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:499"
+      "source": "backend/gateway/src/platform.controller.ts:500"
     },
     {
       "method": "POST",
@@ -8724,9 +8726,28 @@
               "name": "Req"
             }
           ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
         }
       ],
-      "requestSchemas": [],
+      "requestSchemas": [
+        {
+          "name": "joinBodySchema",
+          "direction": "request",
+          "shared": false,
+          "input": "body",
+          "fields": [
+            "acceptRulesVersion"
+          ]
+        }
+      ],
       "responseSchemas": [],
       "eventSchemas": [],
       "rateLimits": [],
@@ -8734,7 +8755,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:576"
+      "source": "backend/gateway/src/platform.controller.ts:584"
     },
     {
       "method": "DELETE",
@@ -8777,7 +8798,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:618"
+      "source": "backend/gateway/src/platform.controller.ts:675"
     },
     {
       "method": "DELETE",
@@ -8820,7 +8841,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:644"
+      "source": "backend/gateway/src/platform.controller.ts:701"
     },
     {
       "method": "GET",
@@ -8862,7 +8883,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:658"
+      "source": "backend/gateway/src/platform.controller.ts:715"
     },
     {
       "method": "POST",
@@ -8934,7 +8955,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:684"
+      "source": "backend/gateway/src/platform.controller.ts:741"
     },
     {
       "method": "GET",
@@ -8986,7 +9007,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:747"
+      "source": "backend/gateway/src/platform.controller.ts:804"
     },
     {
       "method": "POST",
@@ -9062,7 +9083,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:781"
+      "source": "backend/gateway/src/platform.controller.ts:838"
     },
     {
       "method": "DELETE",
@@ -9125,7 +9146,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:819"
+      "source": "backend/gateway/src/platform.controller.ts:876"
     },
     {
       "method": "GET",
@@ -9179,7 +9200,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:851"
+      "source": "backend/gateway/src/platform.controller.ts:908"
     },
     {
       "method": "POST",
@@ -9212,9 +9233,28 @@
               "name": "Req"
             }
           ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
         }
       ],
-      "requestSchemas": [],
+      "requestSchemas": [
+        {
+          "name": "joinBodySchema",
+          "direction": "request",
+          "shared": false,
+          "input": "body",
+          "fields": [
+            "acceptRulesVersion"
+          ]
+        }
+      ],
       "responseSchemas": [
         {
           "name": "apiOkResponseSchema",
@@ -9232,7 +9272,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:881"
+      "source": "backend/gateway/src/platform.controller.ts:938"
     },
     {
       "method": "GET",
@@ -9298,7 +9338,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:930"
+      "source": "backend/gateway/src/platform.controller.ts:990"
     },
     {
       "method": "GET",
@@ -9392,7 +9432,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:968"
+      "source": "backend/gateway/src/platform.controller.ts:1028"
     },
     {
       "method": "PATCH",
@@ -9474,7 +9514,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1026"
+      "source": "backend/gateway/src/platform.controller.ts:1086"
     },
     {
       "method": "DELETE",
@@ -9537,7 +9577,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1051"
+      "source": "backend/gateway/src/platform.controller.ts:1111"
     },
     {
       "method": "GET",
@@ -9579,7 +9619,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1091"
+      "source": "backend/gateway/src/platform.controller.ts:1151"
     },
     {
       "method": "PUT",
@@ -9641,7 +9681,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1121"
+      "source": "backend/gateway/src/platform.controller.ts:1181"
     },
     {
       "method": "PATCH",
@@ -9729,7 +9769,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1159"
+      "source": "backend/gateway/src/platform.controller.ts:1219"
     },
     {
       "method": "PATCH",
@@ -9818,7 +9858,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1200"
+      "source": "backend/gateway/src/platform.controller.ts:1260"
     },
     {
       "method": "POST",
@@ -9904,7 +9944,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1264"
+      "source": "backend/gateway/src/platform.controller.ts:1324"
     },
     {
       "method": "GET",
@@ -9956,7 +9996,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1347"
+      "source": "backend/gateway/src/platform.controller.ts:1407"
     },
     {
       "method": "DELETE",
@@ -9999,7 +10039,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1369"
+      "source": "backend/gateway/src/platform.controller.ts:1429"
     },
     {
       "method": "GET",
@@ -10042,7 +10082,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:111"
+      "source": "backend/gateway/src/conversation.controller.ts:115"
     },
     {
       "method": "GET",
@@ -10104,7 +10144,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:169"
+      "source": "backend/gateway/src/conversation.controller.ts:173"
     },
     {
       "method": "POST",
@@ -10156,7 +10196,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:201"
+      "source": "backend/gateway/src/conversation.controller.ts:205"
     },
     {
       "method": "PATCH",
@@ -10208,7 +10248,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:288"
+      "source": "backend/gateway/src/conversation.controller.ts:315"
     },
     {
       "method": "DELETE",
@@ -10251,7 +10291,50 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:304"
+      "source": "backend/gateway/src/conversation.controller.ts:339"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/assets/:id/typing"
+      ],
+      "handler": "typing",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ConversationRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "chat/dm/mentions/unread",
+      "controller": "ConversationController",
+      "source": "backend/gateway/src/conversation.controller.ts:354"
     },
     {
       "method": "POST",
@@ -10313,7 +10396,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:319"
+      "source": "backend/gateway/src/conversation.controller.ts:370"
     },
     {
       "method": "GET",
@@ -10367,7 +10450,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:345"
+      "source": "backend/gateway/src/conversation.controller.ts:396"
     },
     {
       "method": "POST",
@@ -10437,7 +10520,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:368"
+      "source": "backend/gateway/src/conversation.controller.ts:419"
     },
     {
       "method": "GET",
@@ -10532,7 +10615,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:397"
+      "source": "backend/gateway/src/conversation.controller.ts:448"
     },
     {
       "method": "GET",
@@ -10627,7 +10710,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:437"
+      "source": "backend/gateway/src/conversation.controller.ts:488"
     },
     {
       "method": "GET",
@@ -10680,7 +10763,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:473"
+      "source": "backend/gateway/src/conversation.controller.ts:524"
     },
     {
       "method": "POST",
@@ -10742,7 +10825,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:526"
+      "source": "backend/gateway/src/conversation.controller.ts:577"
     },
     {
       "method": "GET",
@@ -10842,7 +10925,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:558"
+      "source": "backend/gateway/src/conversation.controller.ts:609"
     },
     {
       "method": "POST",
@@ -10926,7 +11009,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:639"
+      "source": "backend/gateway/src/conversation.controller.ts:690"
     },
     {
       "method": "GET",
@@ -10968,7 +11051,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:763"
+      "source": "backend/gateway/src/conversation.controller.ts:814"
     },
     {
       "method": "DELETE",
@@ -11021,7 +11104,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:796"
+      "source": "backend/gateway/src/conversation.controller.ts:847"
     },
     {
       "method": "PATCH",
@@ -11073,7 +11156,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:811"
+      "source": "backend/gateway/src/conversation.controller.ts:862"
     },
     {
       "method": "DELETE",
@@ -11116,7 +11199,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:823"
+      "source": "backend/gateway/src/conversation.controller.ts:874"
     },
     {
       "method": "POST",
@@ -11178,7 +11261,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:837"
+      "source": "backend/gateway/src/conversation.controller.ts:888"
     },
     {
       "method": "GET",
@@ -11237,10 +11320,10 @@
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
-      "inlineAuthorizationPresent": false,
+      "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:157"
+      "source": "backend/gateway/src/content.controller.ts:165"
     },
     {
       "method": "POST",
@@ -11289,10 +11372,10 @@
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
-      "inlineAuthorizationPresent": false,
+      "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:183"
+      "source": "backend/gateway/src/content.controller.ts:198"
     },
     {
       "method": "GET",
@@ -11334,7 +11417,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:209"
+      "source": "backend/gateway/src/content.controller.ts:248"
     },
     {
       "method": "POST",
@@ -11386,7 +11469,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:219"
+      "source": "backend/gateway/src/content.controller.ts:258"
     },
     {
       "method": "PUT",
@@ -11438,7 +11521,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:235"
+      "source": "backend/gateway/src/content.controller.ts:274"
     },
     {
       "method": "GET",
@@ -11480,7 +11563,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:253"
+      "source": "backend/gateway/src/content.controller.ts:292"
     },
     {
       "method": "POST",
@@ -11532,7 +11615,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:263"
+      "source": "backend/gateway/src/content.controller.ts:302"
     },
     {
       "method": "PUT",
@@ -11575,7 +11658,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:277"
+      "source": "backend/gateway/src/content.controller.ts:316"
     },
     {
       "method": "GET",
@@ -11617,7 +11700,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:292"
+      "source": "backend/gateway/src/content.controller.ts:331"
     },
     {
       "method": "POST",
@@ -11669,7 +11752,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:302"
+      "source": "backend/gateway/src/content.controller.ts:341"
     },
     {
       "method": "DELETE",
@@ -11722,7 +11805,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:316"
+      "source": "backend/gateway/src/content.controller.ts:355"
     },
     {
       "method": "GET",
@@ -11764,7 +11847,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:338"
+      "source": "backend/gateway/src/content.controller.ts:377"
     },
     {
       "method": "POST",
@@ -11816,7 +11899,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:348"
+      "source": "backend/gateway/src/content.controller.ts:387"
     },
     {
       "method": "POST",
@@ -11868,7 +11951,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:375"
+      "source": "backend/gateway/src/content.controller.ts:414"
     },
     {
       "method": "GET",
@@ -11910,7 +11993,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:398"
+      "source": "backend/gateway/src/content.controller.ts:437"
     },
     {
       "method": "POST",
@@ -11953,7 +12036,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:408"
+      "source": "backend/gateway/src/content.controller.ts:447"
     },
     {
       "method": "POST",
@@ -12005,7 +12088,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:423"
+      "source": "backend/gateway/src/content.controller.ts:462"
     },
     {
       "method": "POST",
@@ -12530,6 +12613,1644 @@
       "owningService": "moderation",
       "controller": "ModerationController",
       "source": "backend/gateway/src/moderation.controller.ts:441"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/rules"
+      ],
+      "handler": "listRules",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterModerationController",
+      "source": "backend/gateway/src/cluster-moderation.controller.ts:181"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/communities/:slug/rules"
+      ],
+      "handler": "createRule",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterModerationController",
+      "source": "backend/gateway/src/cluster-moderation.controller.ts:211"
+    },
+    {
+      "method": "PATCH",
+      "paths": [
+        "/v1/communities/:slug/rules/:ruleId"
+      ],
+      "handler": "updateRule",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "ruleId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "ruleId"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterModerationController",
+      "source": "backend/gateway/src/cluster-moderation.controller.ts:276"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/communities/:slug/rules/:ruleId/archive"
+      ],
+      "handler": "archiveRule",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "ruleId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "ruleId"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "gateway",
+      "controller": "ClusterModerationController",
+      "source": "backend/gateway/src/cluster-moderation.controller.ts:356"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/communities/:slug/rules/:ruleId/restore"
+      ],
+      "handler": "restoreRule",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "ruleId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "ruleId"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "gateway",
+      "controller": "ClusterModerationController",
+      "source": "backend/gateway/src/cluster-moderation.controller.ts:361"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/communities/:slug/rules/reorder"
+      ],
+      "handler": "reorderRules",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterModerationController",
+      "source": "backend/gateway/src/cluster-moderation.controller.ts:403"
+    },
+    {
+      "method": "PATCH",
+      "paths": [
+        "/v1/communities/:slug/rules-settings"
+      ],
+      "handler": "updateRulesSettings",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterModerationController",
+      "source": "backend/gateway/src/cluster-moderation.controller.ts:435"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/communities/:slug/rules/agree"
+      ],
+      "handler": "agreeToRules",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterModerationController",
+      "source": "backend/gateway/src/cluster-moderation.controller.ts:457"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/communities/:slug/reports"
+      ],
+      "handler": "createReport",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Headers",
+              "argument": "idempotency-key"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [
+        {
+          "expression": "this.rateLimiter.consume(`cluster-report:${membership.communityId}`, reporterId, {\n      limit: 10,\n      windowMs: 60 * 60_000,\n    })"
+        }
+      ],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterModerationController",
+      "source": "backend/gateway/src/cluster-moderation.controller.ts:480"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/reports"
+      ],
+      "handler": "listReports",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "statusValue",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "status"
+            }
+          ]
+        },
+        {
+          "name": "cursor",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "cursor"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterModerationController",
+      "source": "backend/gateway/src/cluster-moderation.controller.ts:718"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/reports/:id"
+      ],
+      "handler": "reportCase",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "reportId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterModerationController",
+      "source": "backend/gateway/src/cluster-moderation.controller.ts:794"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/communities/:slug/reports/:id/actions"
+      ],
+      "handler": "actOnReport",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "reportId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterModerationController",
+      "source": "backend/gateway/src/cluster-moderation.controller.ts:875"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/restrictions"
+      ],
+      "handler": "listRestrictions",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterModerationController",
+      "source": "backend/gateway/src/cluster-moderation.controller.ts:1084"
+    },
+    {
+      "method": "DELETE",
+      "paths": [
+        "/v1/communities/:slug/restrictions/:userId"
+      ],
+      "handler": "revokeRestriction",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "targetUserId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "userId"
+            }
+          ]
+        },
+        {
+          "name": "kindValue",
+          "type": "string | undefined",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "kind"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterModerationController",
+      "source": "backend/gateway/src/cluster-moderation.controller.ts:1114"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/moderation/me"
+      ],
+      "handler": "myRestriction",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterModerationController",
+      "source": "backend/gateway/src/cluster-moderation.controller.ts:1177"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/moderation/audit"
+      ],
+      "handler": "auditLog",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "cursor",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "cursor"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterModerationController",
+      "source": "backend/gateway/src/cluster-moderation.controller.ts:1185"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/me/notices"
+      ],
+      "handler": "listNotices",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "gateway",
+      "controller": "ClusterModerationController",
+      "source": "backend/gateway/src/cluster-moderation.controller.ts:1218"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/me/notices/:id/read"
+      ],
+      "handler": "readNotice",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "noticeId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "gateway",
+      "controller": "ClusterModerationController",
+      "source": "backend/gateway/src/cluster-moderation.controller.ts:1241"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/communities/:slug/platform-reports"
+      ],
+      "handler": "platformReport",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [
+        {
+          "expression": "this.rateLimiter.consume(\"platform-report\", reporterId, { limit: 10, windowMs: 60 * 60_000 })"
+        }
+      ],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterModerationController",
+      "source": "backend/gateway/src/cluster-moderation.controller.ts:1252"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/appeals/:actionId"
+      ],
+      "handler": "memberAppeal",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "actionId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "actionId"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "gateway",
+      "controller": "ClusterGovernanceController",
+      "source": "backend/gateway/src/cluster-governance.controller.ts:121"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/appeals/:actionId"
+      ],
+      "handler": "submitAppeal",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "actionId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "actionId"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Headers",
+              "argument": "idempotency-key"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [
+        {
+          "expression": "this.rateLimiter.consume(\"appeal-submit\", userId, { limit: 3, windowMs: 24 * 60 * 60_000 })"
+        }
+      ],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterGovernanceController",
+      "source": "backend/gateway/src/cluster-governance.controller.ts:171"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/appeals/:appealId/withdraw"
+      ],
+      "handler": "withdrawAppeal",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "appealId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "appealId"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "gateway",
+      "controller": "ClusterGovernanceController",
+      "source": "backend/gateway/src/cluster-governance.controller.ts:264"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/appeals"
+      ],
+      "handler": "listAppeals",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "statusValue",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "status"
+            }
+          ]
+        },
+        {
+          "name": "cursorValue",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "cursor"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterGovernanceController",
+      "source": "backend/gateway/src/cluster-governance.controller.ts:299"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/appeals/:id"
+      ],
+      "handler": "appealCase",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "appealId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterGovernanceController",
+      "source": "backend/gateway/src/cluster-governance.controller.ts:356"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/communities/:slug/appeals/:id/claim"
+      ],
+      "handler": "claimAppeal",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "appealId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "gateway",
+      "controller": "ClusterGovernanceController",
+      "source": "backend/gateway/src/cluster-governance.controller.ts:455"
+    },
+    {
+      "method": "POST",
+      "paths": [
+        "/v1/communities/:slug/appeals/:id/decision"
+      ],
+      "handler": "decideAppeal",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "appealId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterGovernanceController",
+      "source": "backend/gateway/src/cluster-governance.controller.ts:497"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/escalation-ladder"
+      ],
+      "handler": "getLadder",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "gateway",
+      "controller": "ClusterGovernanceController",
+      "source": "backend/gateway/src/cluster-governance.controller.ts:647"
+    },
+    {
+      "method": "PUT",
+      "paths": [
+        "/v1/communities/:slug/escalation-ladder"
+      ],
+      "handler": "updateLadder",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterGovernanceController",
+      "source": "backend/gateway/src/cluster-governance.controller.ts:653"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/moderation/overview"
+      ],
+      "handler": "overview",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterGovernanceController",
+      "source": "backend/gateway/src/cluster-governance.controller.ts:706"
+    },
+    {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/violations"
+      ],
+      "handler": "listViolations",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ClusterRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "ruleId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "ruleId"
+            }
+          ]
+        },
+        {
+          "name": "category",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "category"
+            }
+          ]
+        },
+        {
+          "name": "severity",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "severity"
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "status"
+            }
+          ]
+        },
+        {
+          "name": "detection",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "detection"
+            }
+          ]
+        },
+        {
+          "name": "member",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "member"
+            }
+          ]
+        },
+        {
+          "name": "from",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "from"
+            }
+          ]
+        },
+        {
+          "name": "to",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "to"
+            }
+          ]
+        },
+        {
+          "name": "cursorValue",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Query",
+              "argument": "cursor"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "gateway",
+      "controller": "ClusterGovernanceController",
+      "source": "backend/gateway/src/cluster-governance.controller.ts:771"
     },
     {
       "method": "PUT",
@@ -14344,7 +16065,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:597"
+      "source": "backend/gateway/src/utility.controller.ts:626"
     },
     {
       "method": "DELETE",
@@ -14396,7 +16117,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:605"
+      "source": "backend/gateway/src/utility.controller.ts:634"
     },
     {
       "method": "POST",
@@ -14439,7 +16160,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:612"
+      "source": "backend/gateway/src/utility.controller.ts:641"
     }
   ]
 }

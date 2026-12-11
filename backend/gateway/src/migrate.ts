@@ -7,10 +7,15 @@ import { parseBackendConfig } from "@square/kernel";
 async function migrate(): Promise<void> {
   loadDotEnv({ path: resolve(__dirname, "../../.env"), quiet: true });
   const config = parseBackendConfig(process.env);
+  // Remote poolers (for example Supabase) can take longer than 5 seconds to accept a connection.
+  const connectionTimeoutMs = Number(process.env.DB_CONNECT_TIMEOUT_MS ?? 30_000);
+  if (!Number.isSafeInteger(connectionTimeoutMs) || connectionTimeoutMs < 1 || connectionTimeoutMs > 120_000) {
+    throw new Error("DB_CONNECT_TIMEOUT_MS must be an integer between 1 and 120000 milliseconds");
+  }
   const pool = new Pool({
     connectionString: config.DIRECT_URL ?? config.DATABASE_URL,
     max: 1,
-    connectionTimeoutMillis: 5_000,
+    connectionTimeoutMillis: connectionTimeoutMs,
     application_name: "square-migrations",
   });
   const migrationsPath = resolve(__dirname, "../../db/migrations");

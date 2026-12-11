@@ -12,6 +12,8 @@ import { Username } from "@/components/ui/Username";
 import { HexBadge } from "@/components/ui/redesign";
 import { Select } from "@/components/ui/dropdown";
 import { OverlayPortal } from "@/components/ui/OverlayPortal";
+import { ClusterModerationModal } from "@/features/moderation/ClusterModeration";
+import { Shield } from "lucide-react";
 
 type SettingsForm = {
   name: string;
@@ -98,6 +100,7 @@ export function CommunitySettingsModal({ community, onClose }: {
   const [leaveAfterDiscard, setLeaveAfterDiscard] = useState(false);
   const [typedCommunityName, setTypedCommunityName] = useState("");
   const [settingsPage, setSettingsPage] = useState<"settings" | "members">("settings");
+  const [moderationOpen, setModerationOpen] = useState(false);
   const [nextOwnerId, setNextOwnerId] = useState("");
   const [newInviteLink, setNewInviteLink] = useState("");
   const [assetNames, setAssetNames] = useState<Record<string, string>>({});
@@ -401,6 +404,15 @@ export function CommunitySettingsModal({ community, onClose }: {
                   <GrowingTextarea label="Guidelines" value={form.guidelines} maxLength={2000} onChange={(value) => updateForm("guidelines", value)} />
                 </section>
 
+                <button type="button" onClick={() => setModerationOpen(true)} className={`${cardClass} flex w-full items-center gap-3 text-left hover:border-blue-border`}>
+                  <Shield className="h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-text">Moderation</span>
+                    <span className="mt-1 block text-xs text-muted">Reports, restrictions, history and structured rules.</span>
+                  </span>
+                  <span aria-hidden="true" className="text-lg text-muted">›</span>
+                </button>
+
                 <section aria-labelledby="community-privacy-title" className={cardClass}>
                   <h3 id="community-privacy-title" className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">Privacy</h3>
                   <div className="flex items-center justify-between gap-4 border-b border-border/70 pb-3">
@@ -549,6 +561,10 @@ export function CommunitySettingsModal({ community, onClose }: {
           </footer>
         </div>
       </div>
+
+      {moderationOpen && (
+        <ClusterModerationModal slug={community.slug} onClose={() => setModerationOpen(false)} />
+      )}
 
       {previewFile && (
         <CommunityPhotoPreview
