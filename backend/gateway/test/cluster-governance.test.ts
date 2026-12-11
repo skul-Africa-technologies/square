@@ -13,7 +13,7 @@ import {
 
 function makeRedis(overrides: Partial<Record<string, unknown>> = {}) {
   const client = {
-    get: vi.fn(async () => null),
+    get: vi.fn(async (): Promise<string | null> => null),
     set: vi.fn(async () => "OK"),
     del: vi.fn(async () => 1),
     zadd: vi.fn(async () => 1),
