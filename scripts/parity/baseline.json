@@ -33,6 +33,7 @@
       "{endpoint:\"POST /v1/assets/:id/entries\",handler:\"createEntry\"}",
       "{endpoint:\"POST /v1/assets/:id/events\",handler:\"createEvent\"}",
       "{endpoint:\"POST /v1/assets/:id/messages\",handler:\"sendChat\"}",
+      "{endpoint:\"POST /v1/assets/:id/typing\",handler:\"typing\"}",
       "{endpoint:\"POST /v1/campaigns/:id/join\",handler:\"joinCampaign\"}",
       "{endpoint:\"POST /v1/client-errors\",handler:\"clientError\"}",
       "{endpoint:\"POST /v1/communities/:slug/bans\",handler:\"createBan\"}",
@@ -54,7 +55,9 @@
       "{backendSchemas:[],clientMethod:\"markMentionsSeen\",clientSchemas:[\"mentionSeenRequestSchema\"],direction:\"request\",endpoint:\"POST /assets/:roomId/mentions/seen\",reason:\"Only one side has a shared Zod schema.\"}",
       "{backendSchemas:[],clientMethod:\"me\",clientSchemas:[\"userSchema\"],direction:\"response\",endpoint:\"GET /me\",reason:\"Only one side has a shared Zod schema.\"}"
     ],
-    "authMismatch": [],
+    "authMismatch": [
+      "{backendAuth:\"public\",clientMethod:\"listClusterRules\",endpoint:\"GET /communities/:slug/rules\",expectedAuth:\"authenticated cookie session\"}"
+    ],
     "paginationMismatch": [],
     "errorShapeMismatch": []
   }

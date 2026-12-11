@@ -14,7 +14,7 @@
       "field": "string|null|optional"
     }
   },
-  "apiMethodCount": 95,
+  "apiMethodCount": 125,
   "internalOperations": [
     {
       "transport": "http",
@@ -2223,13 +2223,19 @@
                 "type": "string"
               },
               "lastMessage": {
-                "type": "optional",
+                "type": "default",
                 "inner": {
                   "type": "string"
                 }
               },
               "lastMessageAt": {
                 "type": "optional",
+                "inner": {
+                  "type": "string"
+                }
+              },
+              "lastMessagePreview": {
+                "type": "default",
                 "inner": {
                   "type": "string"
                 }
@@ -2522,7 +2528,10 @@
           }
         },
         "text": {
-          "type": "string"
+          "type": "default",
+          "inner": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false
@@ -2725,7 +2734,10 @@
                 }
               },
               "text": {
-                "type": "string"
+                "type": "default",
+                "inner": {
+                  "type": "string"
+                }
               }
             },
             "additionalProperties": false
@@ -4635,7 +4647,37 @@
       "getPresence",
       "setPresence",
       "setConversationMuted",
-      "hideConversation"
+      "hideConversation",
+      "listClusterRules",
+      "createClusterRule",
+      "updateClusterRule",
+      "archiveClusterRule",
+      "restoreClusterRule",
+      "reorderClusterRules",
+      "agreeClusterRules",
+      "updateClusterRulesSettings",
+      "reportClusterTarget",
+      "reportToSquare",
+      "listClusterReports",
+      "getClusterReport",
+      "actOnClusterReport",
+      "listClusterRestrictions",
+      "revokeClusterRestriction",
+      "getMyClusterRestriction",
+      "listClusterAudit",
+      "listNotices",
+      "readNotice",
+      "getClusterModerationOverview",
+      "listClusterViolations",
+      "listClusterAppeals",
+      "getClusterAppeal",
+      "claimClusterAppeal",
+      "decideClusterAppeal",
+      "getClusterLadder",
+      "updateClusterLadder",
+      "getMyClusterAppeal",
+      "submitClusterAppeal",
+      "withdrawClusterAppeal"
     ]
   },
   "methods": [
@@ -5973,6 +6015,11 @@
           "name": "id",
           "type": "string",
           "optional": false
+        },
+        {
+          "name": "acceptRulesVersion",
+          "type": "number",
+          "optional": true
         }
       ],
       "response": "Promise<{ ok: true }>",
@@ -5980,7 +6027,7 @@
         {
           "transport": "http",
           "method": "POST",
-          "hasBody": false,
+          "hasBody": true,
           "paths": [
             "/communities/:id/join"
           ],
@@ -8018,21 +8065,984 @@
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
       "proposed": true,
       "mockBehaviors": []
+    },
+    {
+      "method": "listClusterRules",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<ClusterRulesResponse>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/communities/:slug/rules"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "createClusterRule",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "ClusterRuleInput",
+          "optional": false
+        }
+      ],
+      "response": "Promise<ClusterRule>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/communities/:slug/rules"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "pagination-or-limit",
+        "ordered-results",
+        "mutates-mock-state"
+      ]
+    },
+    {
+      "method": "updateClusterRule",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "ruleId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "ClusterRuleInput",
+          "optional": false
+        }
+      ],
+      "response": "Promise<ClusterRule>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "PATCH",
+          "hasBody": true,
+          "paths": [
+            "/communities/:slug/rules/:ruleId"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "archiveClusterRule",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "ruleId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<ClusterRule>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": false,
+          "paths": [
+            "/communities/:slug/rules/:ruleId/archive"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "restoreClusterRule",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "ruleId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<ClusterRule>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": false,
+          "paths": [
+            "/communities/:slug/rules/:ruleId/restore"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "reorderClusterRules",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "ids",
+          "type": "string[]",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/communities/:slug/rules/reorder"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "agreeClusterRules",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "version",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true; rulesVersion: number }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/communities/:slug/rules/agree"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "updateClusterRulesSettings",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "rulesRequired",
+          "type": "boolean",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "PATCH",
+          "hasBody": true,
+          "paths": [
+            "/communities/:slug/rules-settings"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "reportClusterTarget",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "ClusterReportInput",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ id: string; duplicate: boolean }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/communities/:slug/reports"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "ordered-results",
+        "mutates-mock-state"
+      ]
+    },
+    {
+      "method": "reportToSquare",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "{ reason: string; note?: string; targetKind?: \"message\" | \"user\" | \"cluster\"; targetId?: string }",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ id: string; ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/communities/:slug/platform-reports"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "listClusterReports",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "status",
+          "type": "\"open\" | \"handled\"",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ items: ClusterReportSummary[]; nextCursor: string | null }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/communities/:slug/reports?status=:status"
+          ],
+          "queryParameters": [
+            "status"
+          ]
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "pagination-or-limit",
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "getClusterReport",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "reportId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<ClusterReportCase>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/communities/:slug/reports/:reportId"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "actOnClusterReport",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "reportId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "ClusterModerationAction",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true; action: string | null; duplicate: boolean; expiresAt?: string | null }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/communities/:slug/reports/:reportId/actions"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "ordered-results",
+        "mutates-mock-state"
+      ]
+    },
+    {
+      "method": "listClusterRestrictions",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ items: ClusterRestriction[] }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/communities/:slug/restrictions"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "revokeClusterRestriction",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "userId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "kind",
+          "type": "\"timeout\" | \"banned\"",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "DELETE",
+          "hasBody": false,
+          "paths": [
+            "/communities/:slug/restrictions/:userId?kind=:kind"
+          ],
+          "queryParameters": [
+            "kind"
+          ]
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "getMyClusterRestriction",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ restriction: ActiveClusterRestriction | null }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/communities/:slug/moderation/me"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "listClusterAudit",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "cursor",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "response": "Promise<{ items: ClusterAuditEntry[]; nextCursor: string | null }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/communities/:slug/moderation/audit?cursor=:cursor",
+            "/communities/:slug/moderation/audit"
+          ],
+          "queryParameters": [
+            "cursor"
+          ]
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "pagination-or-limit",
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "listNotices",
+      "request": [],
+      "response": "Promise<{ items: ClusterNotice[] }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/me/notices"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "readNotice",
+      "request": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": false,
+          "paths": [
+            "/me/notices/:id/read"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "getClusterModerationOverview",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<ClusterModerationOverview>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/communities/:slug/moderation/overview"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "listClusterViolations",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "filters",
+          "type": "{ status?: string; severity?: string; detection?: string; cursor?: string }",
+          "optional": true
+        }
+      ],
+      "response": "Promise<{ items: ClusterViolation[]; nextCursor: string | null }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/communities/:slug/violations?{query}",
+            "/communities/:slug/violations"
+          ],
+          "queryParameters": [
+            "cursor",
+            "detection",
+            "severity",
+            "status"
+          ]
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "pagination-or-limit",
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "listClusterAppeals",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "status",
+          "type": "\"open\" | \"decided\" | \"all\"",
+          "optional": false
+        },
+        {
+          "name": "cursor",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "response": "Promise<{ items: ClusterAppealSummary[]; nextCursor: string | null }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/communities/:slug/appeals?status=:status&cursor=:cursor",
+            "/communities/:slug/appeals?status=:status"
+          ],
+          "queryParameters": [
+            "cursor",
+            "status"
+          ]
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "pagination-or-limit",
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "getClusterAppeal",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "appealId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<ClusterAppealCase>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/communities/:slug/appeals/:appealId"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "claimClusterAppeal",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "appealId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true; status: string }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": false,
+          "paths": [
+            "/communities/:slug/appeals/:appealId/claim"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "decideClusterAppeal",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "appealId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "{ decision: \"accept\" | \"reject\"; explanation: string; idempotencyKey?: string }",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ duplicate: boolean; status: string; explanation: string }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/communities/:slug/appeals/:appealId/decision"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "getClusterLadder",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<ClusterLadder>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/communities/:slug/escalation-ladder"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "updateClusterLadder",
+      "request": [
+        {
+          "name": "slug",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "ClusterLadder & { notifyMembers?: boolean }",
+          "optional": false
+        }
+      ],
+      "response": "Promise<ClusterLadder>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "PUT",
+          "hasBody": true,
+          "paths": [
+            "/communities/:slug/escalation-ladder"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "getMyClusterAppeal",
+      "request": [
+        {
+          "name": "actionId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<ClusterMemberAppeal>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/appeals/:actionId"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "submitClusterAppeal",
+      "request": [
+        {
+          "name": "actionId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "{ reason: string; supportingText?: string }",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ id: string; status: string }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/appeals/:actionId"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "ordered-results",
+        "mutates-mock-state"
+      ]
+    },
+    {
+      "method": "withdrawClusterAppeal",
+      "request": [
+        {
+          "name": "appealId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true; status: string }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": false,
+          "paths": [
+            "/appeals/:appealId/withdraw"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
     }
   ],
   "uiBehaviors": {
     "optimisticUpdateFiles": [
+      "frontend/components/shell/CommunityStrip.test.tsx",
       "frontend/components/shell/UserPanel.tsx",
       "frontend/features/assets/AddAssetDialog.tsx",
       "frontend/features/communities/CommunityAssetView.tsx",
       "frontend/features/communities/ExploreView.tsx",
       "frontend/features/dm/ThreadView.tsx",
-      "frontend/features/settings/SettingsScreens.tsx"
+      "frontend/features/settings/SettingsScreens.tsx",
+      "frontend/lib/query/QueryCachePersistence.tsx",
+      "frontend/lib/query/client.ts"
     ],
     "cacheInvalidationFiles": [
+      "frontend/app/appeal/[actionId]/page.tsx",
       "frontend/app/invite/[code]/page.tsx",
       "frontend/components/communities/CommunitySettingsModal.tsx",
       "frontend/components/messages/useMentionJump.tsx",
+      "frontend/components/shell/CommunityStrip.test.tsx",
       "frontend/components/shell/CreateCommunityModal.tsx",
       "frontend/components/shell/UserPanel.tsx",
       "frontend/features/assets/AddAssetDialog.tsx",
@@ -8045,9 +9055,12 @@
       "frontend/features/dm/useStartConversation.ts",
       "frontend/features/home/HomeHub.tsx",
       "frontend/features/home/MobileHomeHub.tsx",
+      "frontend/features/moderation/ClusterModeration.tsx",
       "frontend/features/profile/EditProfileView.tsx",
       "frontend/features/profile/SettingsView.tsx",
-      "frontend/features/settings/SettingsScreens.tsx"
+      "frontend/features/settings/SettingsScreens.tsx",
+      "frontend/lib/query/QueryCachePersistence.tsx",
+      "frontend/lib/query/client.ts"
     ],
     "sseEndpoints": [
       {

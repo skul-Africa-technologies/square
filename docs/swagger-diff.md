@@ -3,11 +3,11 @@
 Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-gateway.onrender.com/docs/openapi.json (Swagger UI: https://square-gateway.onrender.com/docs).
 
 - OpenAPI version: 3.1.0
-- Published paths / operations: 107 / 134
-- Typed client methods / HTTP or SSE operations: 95 / 95
-- Client operations with a matching route and method: 95 / 95
-- Client operations that send JSON bodies / with a documented request body: 36 / 24
-- Operations with a documented response schema: 134 / 134
+- Published paths / operations: 133 / 164
+- Typed client methods / HTTP or SSE operations: 125 / 125
+- Client operations with a matching route and method: 125 / 125
+- Client operations that send JSON bodies / with a documented request body: 48 / 24
+- Operations with a documented response schema: 164 / 164
 
 ## Typed client operations
 
@@ -50,7 +50,7 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `revokeCommunityInvite` | `DELETE /v1/communities/:id/invites/:inviteId` | OK | — | OK | `apiOkResponseSchema` |
 | `previewCommunityInvite` | `GET /v1/invites/:code` | OK | — | OK | `communityInvitePreviewSchema` |
 | `acceptCommunityInvite` | `POST /v1/invites/:code/accept` | OK | — | OK | `apiOkResponseSchema` |
-| `joinCommunity` | `POST /v1/communities/:id/join` | OK | — | OK | — |
+| `joinCommunity` | `POST /v1/communities/:id/join` | MISSING IN SPEC | — | OK | — |
 | `leaveCommunity` | `DELETE /v1/communities/:id/membership` | OK | — | OK | — |
 | `listCommunityMembers` | `GET /v1/communities/:id/members` | FIELD MISMATCH | — | OK | `communityMembersSchema` |
 | `myCommunities` | `GET /v1/me/communities` | OK | — | OK | `communitySchema` |
@@ -108,6 +108,36 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `hideConversation` | `DELETE /v1/dm/conversations/:conversationId` | OK | — | OK | — |
 | `discover` | `GET /v1/discover` | OK | — | OK | `discoverResponseSchema` |
 | `dismissPerson` | `POST /v1/discover/people/:id/dismiss` | OK | — | OK | `apiOkResponseSchema` |
+| `listClusterRules` | `GET /v1/communities/:slug/rules` | OK | — | OK | — |
+| `createClusterRule` | `POST /v1/communities/:slug/rules` | MISSING IN SPEC | — | OK | — |
+| `updateClusterRule` | `PATCH /v1/communities/:slug/rules/:ruleId` | MISSING IN SPEC | — | OK | — |
+| `archiveClusterRule` | `POST /v1/communities/:slug/rules/:ruleId/archive` | OK | — | OK | — |
+| `restoreClusterRule` | `POST /v1/communities/:slug/rules/:ruleId/restore` | OK | — | OK | — |
+| `reorderClusterRules` | `POST /v1/communities/:slug/rules/reorder` | MISSING IN SPEC | — | OK | — |
+| `agreeClusterRules` | `POST /v1/communities/:slug/rules/agree` | MISSING IN SPEC | — | OK | — |
+| `updateClusterRulesSettings` | `PATCH /v1/communities/:slug/rules-settings` | MISSING IN SPEC | — | OK | — |
+| `reportClusterTarget` | `POST /v1/communities/:slug/reports` | MISSING IN SPEC | — | OK | — |
+| `reportToSquare` | `POST /v1/communities/:slug/platform-reports` | MISSING IN SPEC | — | OK | — |
+| `listClusterReports` | `GET /v1/communities/:slug/reports` | FIELD MISMATCH | — | OK | — |
+| `getClusterReport` | `GET /v1/communities/:slug/reports/:reportId` | OK | — | OK | — |
+| `actOnClusterReport` | `POST /v1/communities/:slug/reports/:reportId/actions` | MISSING IN SPEC | — | OK | — |
+| `listClusterRestrictions` | `GET /v1/communities/:slug/restrictions` | OK | — | OK | — |
+| `revokeClusterRestriction` | `DELETE /v1/communities/:slug/restrictions/:userId` | OK | — | OK | — |
+| `getMyClusterRestriction` | `GET /v1/communities/:slug/moderation/me` | OK | — | OK | — |
+| `listClusterAudit` | `GET /v1/communities/:slug/moderation/audit` | OK | — | OK | — |
+| `listNotices` | `GET /v1/me/notices` | OK | — | OK | — |
+| `readNotice` | `POST /v1/me/notices/:id/read` | OK | — | OK | — |
+| `getClusterModerationOverview` | `GET /v1/communities/:slug/moderation/overview` | OK | — | OK | — |
+| `listClusterViolations` | `GET /v1/communities/:slug/violations` | FIELD MISMATCH | — | OK | — |
+| `listClusterAppeals` | `GET /v1/communities/:slug/appeals` | OK | — | OK | — |
+| `getClusterAppeal` | `GET /v1/communities/:slug/appeals/:appealId` | OK | — | OK | — |
+| `claimClusterAppeal` | `POST /v1/communities/:slug/appeals/:appealId/claim` | OK | — | OK | — |
+| `decideClusterAppeal` | `POST /v1/communities/:slug/appeals/:appealId/decision` | MISSING IN SPEC | — | OK | — |
+| `getClusterLadder` | `GET /v1/communities/:slug/escalation-ladder` | OK | — | OK | — |
+| `updateClusterLadder` | `PUT /v1/communities/:slug/escalation-ladder` | MISSING IN SPEC | — | OK | — |
+| `getMyClusterAppeal` | `GET /v1/appeals/:actionId` | OK | — | OK | — |
+| `submitClusterAppeal` | `POST /v1/appeals/:actionId` | MISSING IN SPEC | — | OK | — |
+| `withdrawClusterAppeal` | `POST /v1/appeals/:appealId/withdraw` | OK | — | OK | — |
 
 ## Published operations not used by the typed client
 
@@ -120,6 +150,7 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `POST /v1/assets/{id}/events` | `Content_createEvent` |
 | `GET /v1/assets/{id}/messages` | `Conversation_chatMessages` |
 | `POST /v1/assets/{id}/messages` | `Conversation_sendChat` |
+| `POST /v1/assets/{id}/typing` | `Conversation_typing` |
 | `GET /v1/auth/google/reauth` | `Identity_startGoogleReauthentication` |
 | `POST /v1/auth/refresh` | `Identity_refresh` |
 | `POST /v1/campaigns/{id}/join` | `Content_joinCampaign` |
@@ -132,7 +163,6 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `DELETE /v1/communities/{slug}/join-request` | `Platform_cancelJoinRequest` |
 | `GET /v1/communities/{slug}/join-requests` | `Platform_listJoinRequests` |
 | `POST /v1/communities/{slug}/join-requests/{id}/decision` | `Platform_decideJoinRequest` |
-| `GET /v1/communities/{slug}/reports` | `Moderation_listReports` |
 | `GET /v1/communities/{slug}/timeouts` | `Moderation_listTimeouts` |
 | `DELETE /v1/communities/{slug}/timeouts/{userId}` | `Moderation_removeTimeout` |
 | `POST /v1/communities/{slug}/timeouts/{userId}` | `Moderation_createTimeout` |
@@ -152,6 +182,6 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 ## Backend contract gaps
 
 - The live document publishes no component schemas and no response-content schemas. All typed-client response shapes therefore remain unverified against Swagger; the shared Zod schema names above are client-side evidence, not a substitute for published response schemas.
-- The typed client sends JSON bodies for 36 operations; 12 have no documented request-body schema.
+- The typed client sends JSON bodies for 48 operations; 24 have no documented request-body schema.
 - The single-use cross-site stream ticket endpoint is missing. Per the integration requirements, use unread polling every 30 seconds until that endpoint is published.
 - Do not enable a real-API feature until its request and response contract is published and validated.

@@ -569,6 +569,187 @@
       "endpoints": [
         "POST /v1/discover/people/:id/dismiss"
       ]
+    },
+    {
+      "clientMethod": "listClusterRules",
+      "endpoints": [
+        "GET /v1/communities/:slug/rules"
+      ]
+    },
+    {
+      "clientMethod": "createClusterRule",
+      "endpoints": [
+        "POST /v1/communities/:slug/rules"
+      ]
+    },
+    {
+      "clientMethod": "updateClusterRule",
+      "endpoints": [
+        "PATCH /v1/communities/:slug/rules/:ruleId"
+      ]
+    },
+    {
+      "clientMethod": "archiveClusterRule",
+      "endpoints": [
+        "POST /v1/communities/:slug/rules/:ruleId/archive"
+      ]
+    },
+    {
+      "clientMethod": "restoreClusterRule",
+      "endpoints": [
+        "POST /v1/communities/:slug/rules/:ruleId/restore"
+      ]
+    },
+    {
+      "clientMethod": "reorderClusterRules",
+      "endpoints": [
+        "POST /v1/communities/:slug/rules/reorder"
+      ]
+    },
+    {
+      "clientMethod": "agreeClusterRules",
+      "endpoints": [
+        "POST /v1/communities/:slug/rules/agree"
+      ]
+    },
+    {
+      "clientMethod": "updateClusterRulesSettings",
+      "endpoints": [
+        "PATCH /v1/communities/:slug/rules-settings"
+      ]
+    },
+    {
+      "clientMethod": "reportClusterTarget",
+      "endpoints": [
+        "POST /v1/communities/:slug/reports"
+      ]
+    },
+    {
+      "clientMethod": "reportToSquare",
+      "endpoints": [
+        "POST /v1/communities/:slug/platform-reports"
+      ]
+    },
+    {
+      "clientMethod": "listClusterReports",
+      "endpoints": [
+        "GET /v1/communities/:slug/reports",
+        "GET /v1/communities/:slug/reports"
+      ]
+    },
+    {
+      "clientMethod": "getClusterReport",
+      "endpoints": [
+        "GET /v1/communities/:slug/reports/:id"
+      ]
+    },
+    {
+      "clientMethod": "actOnClusterReport",
+      "endpoints": [
+        "POST /v1/communities/:slug/reports/:id/actions"
+      ]
+    },
+    {
+      "clientMethod": "listClusterRestrictions",
+      "endpoints": [
+        "GET /v1/communities/:slug/restrictions"
+      ]
+    },
+    {
+      "clientMethod": "revokeClusterRestriction",
+      "endpoints": [
+        "DELETE /v1/communities/:slug/restrictions/:userId"
+      ]
+    },
+    {
+      "clientMethod": "getMyClusterRestriction",
+      "endpoints": [
+        "GET /v1/communities/:slug/moderation/me"
+      ]
+    },
+    {
+      "clientMethod": "listClusterAudit",
+      "endpoints": [
+        "GET /v1/communities/:slug/moderation/audit"
+      ]
+    },
+    {
+      "clientMethod": "listNotices",
+      "endpoints": [
+        "GET /v1/me/notices"
+      ]
+    },
+    {
+      "clientMethod": "readNotice",
+      "endpoints": [
+        "POST /v1/me/notices/:id/read"
+      ]
+    },
+    {
+      "clientMethod": "getClusterModerationOverview",
+      "endpoints": [
+        "GET /v1/communities/:slug/moderation/overview"
+      ]
+    },
+    {
+      "clientMethod": "listClusterViolations",
+      "endpoints": [
+        "GET /v1/communities/:slug/violations"
+      ]
+    },
+    {
+      "clientMethod": "listClusterAppeals",
+      "endpoints": [
+        "GET /v1/communities/:slug/appeals"
+      ]
+    },
+    {
+      "clientMethod": "getClusterAppeal",
+      "endpoints": [
+        "GET /v1/communities/:slug/appeals/:id"
+      ]
+    },
+    {
+      "clientMethod": "claimClusterAppeal",
+      "endpoints": [
+        "POST /v1/communities/:slug/appeals/:id/claim"
+      ]
+    },
+    {
+      "clientMethod": "decideClusterAppeal",
+      "endpoints": [
+        "POST /v1/communities/:slug/appeals/:id/decision"
+      ]
+    },
+    {
+      "clientMethod": "getClusterLadder",
+      "endpoints": [
+        "GET /v1/communities/:slug/escalation-ladder"
+      ]
+    },
+    {
+      "clientMethod": "updateClusterLadder",
+      "endpoints": [
+        "PUT /v1/communities/:slug/escalation-ladder"
+      ]
+    },
+    {
+      "clientMethod": "getMyClusterAppeal",
+      "endpoints": [
+        "GET /v1/appeals/:actionId"
+      ]
+    },
+    {
+      "clientMethod": "submitClusterAppeal",
+      "endpoints": [
+        "POST /v1/appeals/:actionId"
+      ]
+    },
+    {
+      "clientMethod": "withdrawClusterAppeal",
+      "endpoints": [
+        "POST /v1/appeals/:appealId/withdraw"
+      ]
     }
   ],
   "matchedInternalOperations": [
@@ -587,92 +768,92 @@
     {
       "endpoint": "DELETE /v1/communities/:slug/join-request",
       "handler": "cancelJoinRequest",
-      "source": "backend/gateway/src/platform.controller.ts:656"
+      "source": "backend/gateway/src/platform.controller.ts:701"
     },
     {
       "endpoint": "GET /v1/communities/:slug/join-requests",
       "handler": "listJoinRequests",
-      "source": "backend/gateway/src/platform.controller.ts:670"
+      "source": "backend/gateway/src/platform.controller.ts:715"
     },
     {
       "endpoint": "POST /v1/communities/:slug/join-requests/:id/decision",
       "handler": "decideJoinRequest",
-      "source": "backend/gateway/src/platform.controller.ts:696"
+      "source": "backend/gateway/src/platform.controller.ts:741"
     },
     {
       "endpoint": "GET /v1/communities/:slug/assets/:key",
       "handler": "resolveAsset",
-      "source": "backend/gateway/src/platform.controller.ts:1359"
+      "source": "backend/gateway/src/platform.controller.ts:1407"
     },
     {
       "endpoint": "GET /v1/assets/:id/messages",
       "handler": "chatMessages",
-      "source": "backend/gateway/src/conversation.controller.ts:169"
+      "source": "backend/gateway/src/conversation.controller.ts:173"
     },
     {
       "endpoint": "POST /v1/assets/:id/messages",
       "handler": "sendChat",
-      "source": "backend/gateway/src/conversation.controller.ts:201"
+      "source": "backend/gateway/src/conversation.controller.ts:205"
     },
     {
       "endpoint": "PATCH /v1/messages/:id",
       "handler": "editChat",
-      "source": "backend/gateway/src/conversation.controller.ts:288"
+      "source": "backend/gateway/src/conversation.controller.ts:315"
     },
     {
       "endpoint": "DELETE /v1/messages/:id",
       "handler": "deleteChat",
-      "source": "backend/gateway/src/conversation.controller.ts:304"
+      "source": "backend/gateway/src/conversation.controller.ts:339"
+    },
+    {
+      "endpoint": "POST /v1/assets/:id/typing",
+      "handler": "typing",
+      "source": "backend/gateway/src/conversation.controller.ts:354"
     },
     {
       "endpoint": "GET /v1/assets/:id/events",
       "handler": "listEvents",
-      "source": "backend/gateway/src/content.controller.ts:209"
+      "source": "backend/gateway/src/content.controller.ts:248"
     },
     {
       "endpoint": "POST /v1/assets/:id/events",
       "handler": "createEvent",
-      "source": "backend/gateway/src/content.controller.ts:219"
+      "source": "backend/gateway/src/content.controller.ts:258"
     },
     {
       "endpoint": "PUT /v1/events/:id/rsvp",
       "handler": "rsvp",
-      "source": "backend/gateway/src/content.controller.ts:235"
+      "source": "backend/gateway/src/content.controller.ts:274"
     },
     {
       "endpoint": "GET /v1/assets/:id/entries",
       "handler": "listEntries",
-      "source": "backend/gateway/src/content.controller.ts:253"
+      "source": "backend/gateway/src/content.controller.ts:292"
     },
     {
       "endpoint": "POST /v1/assets/:id/entries",
       "handler": "createEntry",
-      "source": "backend/gateway/src/content.controller.ts:263"
+      "source": "backend/gateway/src/content.controller.ts:302"
     },
     {
       "endpoint": "PUT /v1/entries/:id/save",
       "handler": "saveEntry",
-      "source": "backend/gateway/src/content.controller.ts:277"
+      "source": "backend/gateway/src/content.controller.ts:316"
     },
     {
       "endpoint": "POST /v1/assets/:id/campaigns",
       "handler": "createCampaign",
-      "source": "backend/gateway/src/content.controller.ts:375"
+      "source": "backend/gateway/src/content.controller.ts:414"
     },
     {
       "endpoint": "POST /v1/campaigns/:id/join",
       "handler": "joinCampaign",
-      "source": "backend/gateway/src/content.controller.ts:408"
+      "source": "backend/gateway/src/content.controller.ts:447"
     },
     {
       "endpoint": "POST /v1/tasks/:id/complete",
       "handler": "completeTask",
-      "source": "backend/gateway/src/content.controller.ts:423"
-    },
-    {
-      "endpoint": "GET /v1/communities/:slug/reports",
-      "handler": "listReports",
-      "source": "backend/gateway/src/moderation.controller.ts:162"
+      "source": "backend/gateway/src/content.controller.ts:462"
     },
     {
       "endpoint": "POST /v1/reports/:id/resolve",
@@ -742,17 +923,24 @@
     {
       "endpoint": "PUT /v1/stream/rooms",
       "handler": "subscribeRoom",
-      "source": "backend/gateway/src/utility.controller.ts:597"
+      "source": "backend/gateway/src/utility.controller.ts:626"
     },
     {
       "endpoint": "DELETE /v1/stream/rooms",
       "handler": "unsubscribeRoom",
-      "source": "backend/gateway/src/utility.controller.ts:605"
+      "source": "backend/gateway/src/utility.controller.ts:634"
     }
   ],
   "pathMethodMismatch": [],
   "shapeMismatch": [],
-  "authMismatch": [],
+  "authMismatch": [
+    {
+      "clientMethod": "listClusterRules",
+      "endpoint": "GET /communities/:slug/rules",
+      "expectedAuth": "authenticated cookie session",
+      "backendAuth": "public"
+    }
+  ],
   "paginationMismatch": [],
   "errorShapeMismatch": [],
   "unverifiedShapes": [
@@ -778,6 +966,12 @@
       "clientMethod": "uploadCommunityImage",
       "direction": "request",
       "endpoint": "POST /communities/:id/media/:kind",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "joinCommunity",
+      "direction": "request",
+      "endpoint": "POST /communities/:id/join",
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
     },
     {
@@ -1043,6 +1237,276 @@
       "direction": "response",
       "endpoint": "DELETE /dm/conversations/:conversationId",
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listClusterRules",
+      "direction": "response",
+      "endpoint": "GET /communities/:slug/rules",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "createClusterRule",
+      "direction": "request",
+      "endpoint": "POST /communities/:slug/rules",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "createClusterRule",
+      "direction": "response",
+      "endpoint": "POST /communities/:slug/rules",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "updateClusterRule",
+      "direction": "request",
+      "endpoint": "PATCH /communities/:slug/rules/:ruleId",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "updateClusterRule",
+      "direction": "response",
+      "endpoint": "PATCH /communities/:slug/rules/:ruleId",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "archiveClusterRule",
+      "direction": "response",
+      "endpoint": "POST /communities/:slug/rules/:ruleId/archive",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "restoreClusterRule",
+      "direction": "response",
+      "endpoint": "POST /communities/:slug/rules/:ruleId/restore",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "reorderClusterRules",
+      "direction": "request",
+      "endpoint": "POST /communities/:slug/rules/reorder",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "reorderClusterRules",
+      "direction": "response",
+      "endpoint": "POST /communities/:slug/rules/reorder",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "agreeClusterRules",
+      "direction": "request",
+      "endpoint": "POST /communities/:slug/rules/agree",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "agreeClusterRules",
+      "direction": "response",
+      "endpoint": "POST /communities/:slug/rules/agree",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "updateClusterRulesSettings",
+      "direction": "request",
+      "endpoint": "PATCH /communities/:slug/rules-settings",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "updateClusterRulesSettings",
+      "direction": "response",
+      "endpoint": "PATCH /communities/:slug/rules-settings",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "reportClusterTarget",
+      "direction": "request",
+      "endpoint": "POST /communities/:slug/reports",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "reportClusterTarget",
+      "direction": "response",
+      "endpoint": "POST /communities/:slug/reports",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "reportToSquare",
+      "direction": "request",
+      "endpoint": "POST /communities/:slug/platform-reports",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "reportToSquare",
+      "direction": "response",
+      "endpoint": "POST /communities/:slug/platform-reports",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listClusterReports",
+      "direction": "response",
+      "endpoint": "GET /communities/:slug/reports?status=:status",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listClusterReports",
+      "direction": "response",
+      "endpoint": "GET /communities/:slug/reports?status=:status",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "getClusterReport",
+      "direction": "response",
+      "endpoint": "GET /communities/:slug/reports/:reportId",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "actOnClusterReport",
+      "direction": "request",
+      "endpoint": "POST /communities/:slug/reports/:reportId/actions",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "actOnClusterReport",
+      "direction": "response",
+      "endpoint": "POST /communities/:slug/reports/:reportId/actions",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listClusterRestrictions",
+      "direction": "response",
+      "endpoint": "GET /communities/:slug/restrictions",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "revokeClusterRestriction",
+      "direction": "response",
+      "endpoint": "DELETE /communities/:slug/restrictions/:userId?kind=:kind",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "getMyClusterRestriction",
+      "direction": "response",
+      "endpoint": "GET /communities/:slug/moderation/me",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listClusterAudit",
+      "direction": "response",
+      "endpoint": "GET /communities/:slug/moderation/audit?cursor=:cursor",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listClusterAudit",
+      "direction": "response",
+      "endpoint": "GET /communities/:slug/moderation/audit",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listNotices",
+      "direction": "response",
+      "endpoint": "GET /me/notices",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "readNotice",
+      "direction": "response",
+      "endpoint": "POST /me/notices/:id/read",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "getClusterModerationOverview",
+      "direction": "response",
+      "endpoint": "GET /communities/:slug/moderation/overview",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listClusterViolations",
+      "direction": "response",
+      "endpoint": "GET /communities/:slug/violations?{query}",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listClusterViolations",
+      "direction": "response",
+      "endpoint": "GET /communities/:slug/violations",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listClusterAppeals",
+      "direction": "response",
+      "endpoint": "GET /communities/:slug/appeals?status=:status&cursor=:cursor",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listClusterAppeals",
+      "direction": "response",
+      "endpoint": "GET /communities/:slug/appeals?status=:status",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "getClusterAppeal",
+      "direction": "response",
+      "endpoint": "GET /communities/:slug/appeals/:appealId",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "claimClusterAppeal",
+      "direction": "response",
+      "endpoint": "POST /communities/:slug/appeals/:appealId/claim",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "decideClusterAppeal",
+      "direction": "request",
+      "endpoint": "POST /communities/:slug/appeals/:appealId/decision",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "decideClusterAppeal",
+      "direction": "response",
+      "endpoint": "POST /communities/:slug/appeals/:appealId/decision",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "getClusterLadder",
+      "direction": "response",
+      "endpoint": "GET /communities/:slug/escalation-ladder",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "updateClusterLadder",
+      "direction": "request",
+      "endpoint": "PUT /communities/:slug/escalation-ladder",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "updateClusterLadder",
+      "direction": "response",
+      "endpoint": "PUT /communities/:slug/escalation-ladder",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "getMyClusterAppeal",
+      "direction": "response",
+      "endpoint": "GET /appeals/:actionId",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "submitClusterAppeal",
+      "direction": "request",
+      "endpoint": "POST /appeals/:actionId",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "submitClusterAppeal",
+      "direction": "response",
+      "endpoint": "POST /appeals/:actionId",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "withdrawClusterAppeal",
+      "direction": "response",
+      "endpoint": "POST /appeals/:appealId/withdraw",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
     }
   ],
   "realtime": {
@@ -1090,9 +1554,9 @@
             "userId",
             "spread"
           ],
-          "source": "backend/gateway/src/reactions.service.ts:232",
+          "source": "backend/gateway/src/reactions.service.ts:234",
           "sources": [
-            "backend/gateway/src/reactions.service.ts:232"
+            "backend/gateway/src/reactions.service.ts:234"
           ]
         },
         {
@@ -1108,9 +1572,9 @@
             "userId",
             "spread"
           ],
-          "source": "backend/gateway/src/reactions.service.ts:528",
+          "source": "backend/gateway/src/reactions.service.ts:536",
           "sources": [
-            "backend/gateway/src/reactions.service.ts:528"
+            "backend/gateway/src/reactions.service.ts:536"
           ]
         }
       ],
