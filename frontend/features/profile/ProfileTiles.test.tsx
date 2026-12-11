@@ -97,7 +97,7 @@ afterEach(async () => {
 
 describe("ProfileView tiles with missing data", () => {
   it("renders community and people tiles without crashing", async () => {
-    await waitFor(() => expect(container.textContent).toContain("Communities"));
+    await waitFor(() => expect(container.textContent).toContain("Clusters"));
     expect(container.textContent).toContain("People");
     expect(container.textContent).not.toContain("undefined");
   });

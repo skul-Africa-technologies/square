@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { copy } from "@/lib/copy";
 import { Username } from "@/components/ui/Username";
 import { formatUsername, getInitials, plural, type SearchResult } from "@square/shared";
 import { relativeTime, useNow } from "@/lib/time";
@@ -19,7 +20,7 @@ const FILTER_CHIPS: Chip[] = [
   { label: "All", types: ["people", "chats", "communities"] },
   { label: "People", types: ["people"] },
   { label: "Chats", types: ["chats"] },
-  { label: "Communities", types: ["communities"] },
+  { label: copy.unit.titlePlural, types: ["communities"] },
 ];
 
 const RECENT_KEY = "square:recent-searches";
@@ -183,7 +184,7 @@ export function SearchScreen() {
       loadMore: () => { void peopleSearch.fetchNextPage(); },
     });
     if (filteredCommunities.length) out.push({
-      key: "communities", title: "Communities", items: filteredCommunities,
+      key: "communities", title: copy.unit.titlePlural, items: filteredCommunities,
       hasMore: communitySearch.hasNextPage,
       isLoadingMore: communitySearch.isFetchingNextPage,
       loadMore: () => { void communitySearch.fetchNextPage(); },
@@ -259,7 +260,7 @@ export function SearchScreen() {
   const renderPerson = (r: SearchResult, i: number) => {
     if (r.kind !== "person") return null;
     const active = i === index;
-    const sub = r.schoolName || (r.sharedCommunities ? `${r.sharedCommunities} mutual communities` : "");
+    const sub = r.schoolName || (r.sharedCommunities ? `${r.sharedCommunities} mutual ${copy.unit.plural}` : "");
     return (
       <li key={`person-${r.id}`}>
         <button
@@ -363,10 +364,10 @@ export function SearchScreen() {
           <input
             ref={inputRef}
             role="searchbox"
-            aria-label="Search people, chats and communities"
+            aria-label={`Search people, chats and ${copy.unit.plural}`}
             value={q}
             onChange={e => setQ(e.target.value)}
-            placeholder="Search people, chats and communities"
+            placeholder={`Search people, chats and ${copy.unit.plural}`}
             className="h-10 w-full rounded-xl border border-[#222c27] bg-[#18211c] pl-10 pr-10 text-[13px] text-text outline-none placeholder:text-muted focus:border-blue md:h-11"
           />
           {q.length > 0 && (
@@ -447,7 +448,7 @@ export function SearchScreen() {
           <div className="flex flex-col items-center px-6 py-16 text-center">
             <HexBadge label="?" initials="?" size={40} />
             <p className="mt-4 text-[13px] text-text">No results for “{term}”</p>
-            <p className="mt-1 text-[13px] text-muted">Try a different name or community.</p>
+            <p className="mt-1 text-[13px] text-muted">Try a different name or {copy.unit.name}.</p>
           </div>
         )}
 

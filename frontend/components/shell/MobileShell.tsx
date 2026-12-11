@@ -5,6 +5,7 @@ import type { TouchEvent as ReactTouchEvent } from "react";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { copy } from "@/lib/copy";
 import { getInitials } from "@square/shared";
 import { useBack } from "@/lib/navigation";
 import { CommunityStrip } from "./CommunityStrip";
@@ -193,7 +194,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
         className="mobile-strip"
         role={open ? "dialog" : undefined}
         aria-modal={open ? true : undefined}
-        aria-label={open ? "Communities" : undefined}
+        aria-label={open ? copy.unit.titlePlural : undefined}
         style={
           isRoom
             ? { transform: `translateX(${-stripW + offset}px)`, transition, zIndex: "var(--z-strip)" }

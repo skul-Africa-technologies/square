@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { copy } from "@/lib/copy";
 import { prefetchIfNeeded } from "@/lib/query/prefetch";
 import { getInitials, type User } from "@square/shared";
 import { CreateCommunityModal } from "./CreateCommunityModal";
@@ -103,7 +104,7 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
   };
 
   return (
-    <nav aria-label="Communities" className="strip-fixed" data-testid="strip">
+    <nav aria-label={copy.unit.titlePlural} className="strip-fixed" data-testid="strip">
       {/* ── Pinned header: Home button ─────────────────────────── */}
       <div className="strip-header flex flex-col items-center pt-3">
         <Link
@@ -174,7 +175,7 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
         <button
           type="button"
           onClick={() => setCreating(true)}
-          aria-label="Create a community"
+          aria-label={copy.unit.create}
           data-testid="strip-icon"
           className="relative flex h-11 w-11 items-center justify-center"
         >

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Controller, useForm } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { copy } from '@/lib/copy';
 import { formatUsername, getInitials } from '@square/shared';
 import type { Community, User, UserSettings } from '@square/shared';
 import { useBack } from '@/lib/navigation';
@@ -371,8 +372,8 @@ const NAV: {
       ],
     },
     {
-      label: 'Communities',
-      rows: [{ icon: 'users', label: 'Your communities', href: '/settings/communities' }],
+      label: copy.unit.titlePlural,
+      rows: [{ icon: 'users', label: `Your ${copy.unit.plural}`, href: '/settings/communities' }],
     },
     {
       label: 'Privacy & safety',
@@ -535,7 +536,7 @@ export function SettingsHub() {
                               ? 'Everyone'
                               : settings?.dmPolicy === 'none'
                                 ? 'No one'
-                                : 'Everyone in my communities'
+                                : `Everyone in my ${copy.unit.plural}`
                             : undefined
                     }
                   />
@@ -691,7 +692,7 @@ export function PersonalInfoPage() {
         </Field>
         <div className="flex items-center gap-3 border-t border-[#222c27] px-4 py-3">
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px]">Show my birthday to people in my communities</span>
+            <span className="block text-[15px]">Show my birthday to people in my {copy.unit.plural}</span>
             <span className="text-muted block text-[13px]">
               Your date of birth is never exposed.
             </span>
@@ -822,7 +823,7 @@ export function CommunitiesPage() {
     onSuccess: async () => {
       setLeave(null);
       await qc.invalidateQueries({ queryKey: ['communities'] });
-      showInfoToast('Left community');
+      showInfoToast(`Left ${copy.unit.name}`);
     },
   });
   const notify = useMutation({
@@ -831,10 +832,10 @@ export function CommunitiesPage() {
     onSuccess: () => showInfoToast('Saved'),
   });
   return (
-    <SettingsSubPage title="Your communities">
+    <SettingsSubPage title={`Your ${copy.unit.plural}`}>
       <Group label="Joined">
         {(communities || []).length === 0 && (
-          <p className="text-muted p-4 text-[13px]">No communities yet.</p>
+          <p className="text-muted p-4 text-[13px]">No {copy.unit.plural} yet.</p>
         )}
         {(communities || []).map((c, i) => (
           <div key={c.id} className={i ? 'border-t border-[#222c27]' : ''}>
@@ -887,7 +888,7 @@ export function CommunitiesPage() {
       </Group>
       {leave && (
         <Dialog title={`Leave ${leave.name}?`} onClose={() => setLeave(null)}>
-          <p className="text-muted text-[13px]">You will stop seeing this community.</p>
+          <p className="text-muted text-[13px]">You will stop seeing this {copy.unit.name}.</p>
           <div className="mt-4 flex justify-end gap-2">
             <button
               type="button"
@@ -936,7 +937,7 @@ export function PrivacyPage() {
     },
   });
   const options: { value: 'communities' | 'everyone' | 'none'; label: string }[] = [
-    { value: 'communities', label: 'Everyone in my communities' },
+    { value: 'communities', label: `Everyone in my ${copy.unit.plural}` },
     { value: 'everyone', label: 'Everyone' },
     { value: 'none', label: 'No one' },
   ];
@@ -1052,8 +1053,8 @@ export function NotificationsPage() {
     { key: 'mentions', label: 'Mentions' },
     { key: 'replies', label: 'Replies' },
     { key: 'eventReminders', label: 'Event reminders' },
-    { key: 'communityAnnouncements', label: 'Community announcements' },
-    { key: 'birthdays', label: 'Birthdays in my communities' },
+    { key: 'communityAnnouncements', label: `${copy.unit.title} announcements` },
+    { key: 'birthdays', label: `Birthdays in my ${copy.unit.plural}` },
     { key: 'reactions', label: 'Reactions' },
   ];
   return (

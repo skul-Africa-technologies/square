@@ -87,7 +87,7 @@ for (const vp of VIEWPORTS) {
     test("keyboard focus ring reaches profile and settings buttons", async ({ page }) => {
       await auth(page);
       await page.goto("/explore");
-      const createBtn = strip(page).getByRole("button", { name: "Create a community" });
+      const createBtn = strip(page).getByRole("button", { name: "Create cluster" });
       await createBtn.focus();
       await page.keyboard.press("Tab");
       await expect(profileBtn(page)).toBeFocused();

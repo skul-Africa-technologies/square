@@ -44,9 +44,9 @@ const centerCropPng = async () =>
     .toBuffer();
 
 async function openPhotoPreview(page: Page, file: { name: string; mimeType: string; buffer: Buffer }) {
-  const createDialog = page.getByRole("dialog", { name: "Create a community" });
+  const createDialog = page.getByRole("dialog", { name: "Create cluster" });
   if (!(await createDialog.count())) {
-    await page.locator('[aria-label="Create a community"]').click();
+    await page.locator('[aria-label="Create cluster"]').click();
   }
   await page.locator('input[type="file"]:visible').first().setInputFiles(file);
   await expect(page.getByRole("heading", { name: "How it will look" })).toBeVisible();
@@ -76,7 +76,7 @@ test("square, wide, tall, and transparent images can be selected", async ({ page
       await expect(photoPage.getByText("Use an image at least 256px on its shortest side; 512px or more looks best.")).toBeVisible();
       await expect(photoPage.getByRole("dialog", { name: "Photo overview" }).locator('p[role="alert"]')).toHaveCount(0);
       await photoPage.keyboard.press("Escape");
-      await expect(photoPage.getByRole("heading", { name: "Create a community" })).toBeVisible();
+      await expect(photoPage.getByRole("heading", { name: "Create cluster" })).toBeVisible();
       await photoPage.close();
     }
   }
@@ -108,7 +108,7 @@ test("invalid photos fail their measured checks and never start an upload", asyn
     if (file.name === "too-heavy.png") await expect(photoPage.getByText(/maximum is 5 MB/)).toBeVisible();
     if (file.name === "wrong-type.jpg") await expect(photoPage.getByText("This file isn't a supported image.")).toBeVisible();
     await photoPage.keyboard.press("Escape");
-    await expect(photoPage.getByRole("heading", { name: "Create a community" })).toBeVisible();
+    await expect(photoPage.getByRole("heading", { name: "Create cluster" })).toBeVisible();
     await photoPage.close();
   }
 
@@ -154,7 +154,7 @@ test("settings photo preview can be cancelled without uploading", async ({ page 
   await page.request.post("/api/session", { data: { userId: "nobis" } });
   await page.goto("/settings/communities");
   await page.getByRole("button", { name: "Manage" }).first().click();
-  await expect(page.getByRole("heading", { name: "Community settings" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cluster settings" })).toBeVisible();
 
   const uploadRequests: string[] = [];
   page.on("request", (request) => {
@@ -162,7 +162,7 @@ test("settings photo preview can be cancelled without uploading", async ({ page 
       uploadRequests.push(request.url());
     }
   });
-  await page.locator('input[aria-label="Choose community photo"]').setInputFiles({
+  await page.locator('input[aria-label="Choose cluster photo"]').setInputFiles({
     name: "settings-preview.png",
     mimeType: "image/png",
     buffer: await basePng(512, 512),
@@ -170,7 +170,7 @@ test("settings photo preview can be cancelled without uploading", async ({ page 
   await expect(page.getByRole("heading", { name: "Photo overview" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Use this photo" })).toBeEnabled();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("heading", { name: "Community settings" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cluster settings" })).toBeVisible();
   expect(uploadRequests).toEqual([]);
 });
 
@@ -181,12 +181,12 @@ test("community settings are reachable from desktop and mobile community headers
     await page.setViewportSize(viewport);
     await page.goto(viewport.width >= 768 ? "/c/web3-club/general" : "/c/web3-club");
     const settingsButton = viewport.width >= 768
-      ? page.locator(".left-panel-fixed").getByRole("button", { name: "Community settings" })
-      : page.getByRole("button", { name: "Community settings" });
+      ? page.locator(".left-panel-fixed").getByRole("button", { name: "Cluster settings" })
+      : page.getByRole("button", { name: "Cluster settings" });
     await expect(settingsButton).toBeVisible();
     await settingsButton.click();
-    await expect(page.getByRole("heading", { name: "Community settings" })).toBeVisible();
-    await expect(page.getByRole("dialog", { name: "Community settings" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Cluster settings" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Cluster settings" })).toBeVisible();
     const joinPolicy = page.getByRole("button", { name: "Join policy" });
     await joinPolicy.click();
     await expect(page.getByRole("listbox", { name: "Join policy" })).toHaveCSS("opacity", "1");
@@ -202,7 +202,7 @@ test("community settings stay above the mobile shell and guard unsaved changes",
   await page.goto("/settings/communities");
   await page.getByRole("button", { name: "Manage" }).first().click();
 
-  const settingsDialog = page.getByRole("dialog", { name: "Community settings" });
+  const settingsDialog = page.getByRole("dialog", { name: "Cluster settings" });
   await expect(settingsDialog).toBeVisible();
   await expect(page.locator(".mobile-shell")).toHaveJSProperty("inert", true);
   await expect(page.locator(".mobile-strip")).toBeHidden();
@@ -216,7 +216,7 @@ test("community settings stay above the mobile shell and guard unsaved changes",
   await expect(page.getByRole("alertdialog", { name: "Discard unsaved changes?" })).toBeVisible();
   await page.getByRole("button", { name: "Keep editing" }).click();
 
-  const visibilityToggle = page.getByRole("switch", { name: "Public community" });
+  const visibilityToggle = page.getByRole("switch", { name: "Public cluster" });
   const originalToggleState = await visibilityToggle.getAttribute("aria-checked");
   await visibilityToggle.focus();
   await page.keyboard.press("Space");
@@ -237,7 +237,7 @@ test("community settings stay above the mobile shell and guard unsaved changes",
   await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
 
   await page.getByRole("button", { name: "Change photo" }).click();
-  await page.locator('input[aria-label="Choose community photo"]').setInputFiles({
+  await page.locator('input[aria-label="Choose cluster photo"]').setInputFiles({
     name: "keyboard-preview.png",
     mimeType: "image/png",
     buffer: await basePng(512, 512),

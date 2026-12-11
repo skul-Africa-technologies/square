@@ -115,8 +115,8 @@ test("mobile sheets keep the curved corner across app screens at 3x DPR", async 
         await expect(searchDialog).toHaveCSS("border-top-right-radius", "24px");
         await page.keyboard.press("Escape");
 
-        await page.getByRole("button", { name: "Create a community" }).click();
-        const createDialog = page.getByRole("dialog", { name: "Create a community" });
+        await page.getByRole("button", { name: "Create cluster" }).click();
+        const createDialog = page.getByRole("dialog", { name: "Create cluster" });
         const createForm = createDialog.locator("form").first();
         await expect(createForm).toHaveCSS("border-top-left-radius", "24px");
         await expect(createForm).toHaveCSS("border-top-right-radius", "24px");

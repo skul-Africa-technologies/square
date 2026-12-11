@@ -59,7 +59,7 @@ test("long selects use a mobile sheet and anchored desktop popover", async ({ pa
     { width: 1280, height: 800 },
   ]) {
     await page.setViewportSize(viewport);
-    await page.getByRole("button", { name: "Create a community" }).last().click();
+    await page.getByRole("button", { name: "Create cluster" }).last().click();
     const category = page.getByRole("button", { name: "Interest category" });
     await category.click();
 

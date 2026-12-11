@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { copy } from "@/lib/copy";
 import { UserPanel } from "./UserPanel";
 import { HexBadge } from "@/components/ui/redesign";
 import { UnreadBadge } from "@/components/messages/UnreadBadge";
@@ -71,7 +72,7 @@ export function AppSidebar() {
               <div className="flex items-center gap-2">
                 <HexBadge label={communityDetail.community.name} initials={communityDetail.community.avatar} imageSrc={communityDetail.community.iconThumbUrl || communityDetail.community.iconUrl} size={28} />
                 <span className="font-heading text-sm font-semibold">{communityDetail.community.name}</span>
-                <button type="button" aria-label="Community menu" title="Community menu" className="rounded p-0.5 text-muted hover:bg-surface hover:text-text">
+                <button type="button" aria-label={`${copy.unit.title} menu`} title={`${copy.unit.title} menu`} className="rounded p-0.5 text-muted hover:bg-surface hover:text-text">
                   <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
@@ -90,7 +91,7 @@ export function AppSidebar() {
                 </button>
               )}
               {(myRole === "owner" || myRole === "admin") && (
-                <button type="button" onClick={() => setCommunitySettingsOpen(true)} aria-label="Community settings" title="Community settings" className="flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
+                <button type="button" onClick={() => setCommunitySettingsOpen(true)} aria-label={copy.unit.settings} title={copy.unit.settings} className="flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
                   <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               )}
@@ -182,10 +183,10 @@ export function AppSidebar() {
           {/* Fixed header */}
           <div className="left-panel-header flex items-center justify-between gap-2 border-b p-4">
             <div>
-              <div className="font-heading text-sm font-semibold">Your communities</div>
-              <div className="text-[11px] text-muted">Click a community on the strip to view its assets</div>
+              <div className="font-heading text-sm font-semibold">Your {copy.unit.plural}</div>
+              <div className="text-[11px] text-muted">Click a {copy.unit.name} on the strip to view its assets</div>
             </div>
-            <Link href="/explore" prefetch={false} aria-label="Explore communities" className="flex h-8 w-8 items-center justify-center rounded-lg border text-muted hover:border-lime hover:text-lime">
+            <Link href="/explore" prefetch={false} aria-label={`Explore ${copy.unit.plural}`} className="flex h-8 w-8 items-center justify-center rounded-lg border text-muted hover:border-lime hover:text-lime">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m15 9-2 6-6 2 2-6 6-2Z" /></svg>
             </Link>
           </div>
@@ -193,7 +194,7 @@ export function AppSidebar() {
           <div className="left-panel-content min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-2">
             {(!myCommunities || myCommunities.length === 0) && (
               <div className="p-2 text-sm text-muted">
-                No communities yet. <Link href="/explore" prefetch={false} className="text-lime hover:underline">Explore communities</Link> to join one.
+                No {copy.unit.plural} yet. <Link href="/explore" prefetch={false} className="text-lime hover:underline">Explore {copy.unit.plural}</Link> to join one.
               </div>
             )}
           </div>

@@ -33,6 +33,7 @@
     "openapi:types:generate": "openapi-typescript docs/openapi.json -o frontend/lib/api/generated/openapi.d.ts",
     "openapi:types:check": "pnpm exec openapi-typescript docs/openapi.json | diff -u frontend/lib/api/generated/openapi.d.ts -",
     "check:no-demo": "node scripts/check-no-demo.mjs",
+    "check:copy": "node scripts/check-visible-copy.mjs",
     "parity:contracts": "pnpm --filter @square/shared build && pnpm --filter @square/kernel build && pnpm run openapi:check && node scripts/parity/frontend-contract.mjs && node scripts/swagger-diff.mjs && pnpm --filter @square/gateway build && backend/gateway/node_modules/.bin/tsx --tsconfig backend/gateway/tsconfig.json scripts/parity/backend-contract.ts && backend/gateway/node_modules/.bin/tsx --tsconfig backend/gateway/tsconfig.json scripts/parity/diff.ts --check-baseline && node scripts/parity/report.mjs",
     "parity:baseline:update": "node scripts/parity/baseline.mjs",
     "parity": "pnpm run parity:contracts && pnpm run parity:integration",

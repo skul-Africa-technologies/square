@@ -10,12 +10,12 @@ test.beforeEach(async ({ page }) => { await signIn(page); });
 test.describe("home hub and strip", () => {
   test("home shows Discover dashboard with sections", async ({ page }) => {
     await page.goto("/home");
-    const strip = page.getByRole("navigation", { name: "Communities" });
+    const strip = page.getByRole("navigation", { name: "Clusters" });
     await expect(strip).toBeVisible();
     await expect(strip.getByRole("link")).toHaveCount(10);
     await expect(page.getByRole("heading", { name: "Discover" })).toBeVisible();
     await expect(page.getByText("Good")).toBeVisible(); // time-aware greeting (morning/afternoon/evening)
-    await expect(page.getByText("Top communities to join")).toBeVisible();
+    await expect(page.getByText("Top clusters to join")).toBeVisible();
     await expect(page.getByText("Connect with other creatives")).toBeVisible();
     await expect(page.getByText("Celebrating today")).toBeVisible();
     await expect(page.getByText("Upcoming events")).toBeVisible();
@@ -51,14 +51,14 @@ test.describe("explore", () => {
 
     const card = page.getByRole("article").filter({ hasText: "Campus Builders" });
     await expect(card).toBeVisible();
-    await card.getByRole("button", { name: "Join community" }).click();
+    await card.getByRole("button", { name: "Join" }).click();
     await expect(page.getByText("Joined Campus Builders")).toBeVisible();
-    await expect(card.getByText("Joined")).toBeVisible();
+    await expect(card.getByText("Open")).toBeVisible();
   });
 
   test("search and category filters write to the URL", async ({ page }) => {
     await page.goto("/explore");
-    await page.getByPlaceholder("Search public communities").fill("robotics");
+    await page.getByPlaceholder("Search clusters").fill("robotics");
     await expect(page).toHaveURL(/q=robotics/);
     await expect(page.getByText("Robotics")).toBeVisible();
 
@@ -68,7 +68,7 @@ test.describe("explore", () => {
 
   test("empty result state is reachable", async ({ page }) => {
     await page.goto("/explore?q=zzzzzz");
-    await expect(page.getByText(/no communities match/i)).toBeVisible();
+    await expect(page.getByText(/no clusters match/i)).toBeVisible();
   });
 });
 
@@ -83,7 +83,7 @@ test.describe("community asset view", () => {
 
   test("the strip contains icons only", async ({ page }) => {
     await page.goto("/home");
-    const strip = page.getByRole("navigation", { name: "Communities" });
+    const strip = page.getByRole("navigation", { name: "Clusters" });
     const links = strip.getByRole("link");
     const count = await links.count();
     for (let i = 0; i < count; i++) {
@@ -157,7 +157,7 @@ test.describe("mobile shell", () => {
     await expect(page.getByRole("button", { name: "Messages" })).toBeVisible();
     // Mobile discover view has section headings, not a top-level "Discover" heading
     await expect(page.getByText("Good")).toBeVisible();
-    await expect(page.getByText("Top communities to join")).toBeVisible();
+    await expect(page.getByText("Top clusters to join")).toBeVisible();
   });
 
   test("mobile messages tab shows conversations", async ({ page }) => {

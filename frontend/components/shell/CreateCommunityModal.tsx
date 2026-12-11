@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { copy } from "@/lib/copy";
 import { communityPhotoError, communityPhotoPassed, inspectCommunityPhoto } from "@/lib/community-photo";
 import { validateUpload } from "@/lib/upload";
 import type { CommunityDetail } from "@square/shared";
@@ -46,11 +47,11 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) { setError("Give your community a name."); return; }
+    if (!name.trim()) { setError(`Give your ${copy.unit.name} a name.`); return; }
     if (icon) {
       const checks = await inspectCommunityPhoto(icon);
       if (!communityPhotoPassed(checks)) {
-        setError(communityPhotoError(checks, icon.size) ?? "Choose a valid community photo.");
+        setError(communityPhotoError(checks, icon.size) ?? `Choose a valid ${copy.unit.name} photo.`);
         return;
       }
     }
@@ -87,8 +88,8 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
       onClose();
     } catch {
       setError(createdCommunity.current
-        ? "The community was created, but its image could not be uploaded. Try again to finish the upload."
-        : "Could not create the community. Try again.");
+        ? `The ${copy.unit.name} was created, but its image could not be uploaded. Try again to finish the upload.`
+        : `Could not create the ${copy.unit.name}. Try again.`);
     } finally {
       setSaving(false);
       setUploadStatus(null);
@@ -168,20 +169,20 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
       <div className="fixed bottom-0 left-0 right-0 z-modal md:hidden">
         <form onSubmit={submit} className="rounded-t-[var(--sheet-radius)] border-t border-b border-border bg-bg-2 shadow-2xl p-6 sm:p-8 animate-in slide-in-from-bottom duration-300">
           <div className="flex items-center justify-between gap-3 mb-5">
-            <h2 id="create-community-title" className="font-heading text-lg font-semibold">Create a community</h2>
+            <h2 id="create-community-title" className="font-heading text-lg font-semibold">{copy.unit.createTitle}</h2>
             <button type="button" onClick={onClose} aria-label="Close" className="h-9 w-9 rounded-full bg-surface flex items-center justify-center text-muted hover:bg-surface-hi hover:text-text">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
             </button>
           </div>
           <div className="space-y-5">
             <label className="block text-[11px] font-medium text-muted uppercase tracking-wider mb-1">
-              Community name
+              {copy.unit.nameLabel}
             </label>
             <Input ref={first} value={name} onChange={e => { setName(e.target.value); setError(null); }} placeholder="e.g. Robotics Club" className="mt-1 w-full rounded-lg border bg-bg-2 px-3.5 py-3 text-sm text-text placeholder:text-muted focus:border-blue-strong focus:outline-none" maxLength={60} />
             <label className="block text-[11px] font-medium text-muted uppercase tracking-wider mb-1">
               Description <span className="text-muted/60 font-normal ml-1">(optional)</span>
             </label>
-            <textarea value={blurb} onChange={e => setBlurb(e.target.value)} rows={3} maxLength={200} placeholder="What is this community about?" className="mt-1 w-full rounded-lg border bg-bg-2 px-3.5 py-3 text-sm text-text placeholder:text-muted focus:border-blue-strong focus:outline-none resize-none" />
+            <textarea value={blurb} onChange={e => setBlurb(e.target.value)} rows={3} maxLength={200} placeholder={`What is this ${copy.unit.name} about?`} className="mt-1 w-full rounded-lg border bg-bg-2 px-3.5 py-3 text-sm text-text placeholder:text-muted focus:border-blue-strong focus:outline-none resize-none" />
             <label className="block text-[11px] font-medium text-muted uppercase tracking-wider mb-1">
               Interest category
             </label>
@@ -198,7 +199,7 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
           </div>
           <div className="mt-7 flex flex-col gap-3">
             <button type="submit" disabled={saving} className="w-full h-11 rounded-lg bg-lime text-bg font-semibold text-sm flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-blue-strong focus:ring-offset-1 disabled:opacity-60">
-              {saving ? uploadStatus ? `Uploading ${uploadStatus.kind}… ${uploadStatus.percent}%` : "Creating…" : "Create community"}
+              {saving ? uploadStatus ? `Uploading ${uploadStatus.kind}… ${uploadStatus.percent}%` : "Creating…" : copy.unit.create}
             </button>
             <button type="button" onClick={onClose} className="w-full h-10 rounded-lg border border-border/60 bg-transparent text-text font-medium text-sm hover:bg-surface-hi focus:outline-none focus:ring-2 focus:ring-blue-strong focus:ring-offset-1">
               Cancel
@@ -212,7 +213,7 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
         <form onSubmit={submit} className="w-full max-w-md rounded-[20px] border border-border bg-bg-2 p-6 shadow-2xl animate-in fade-in zoom-in duration-200">
           <div className="flex items-start justify-between gap-4 mb-5">
             <div>
-              <h2 id="create-community-title" className="font-heading text-lg font-semibold">Create a community</h2>
+              <h2 id="create-community-title" className="font-heading text-lg font-semibold">{copy.unit.createTitle}</h2>
               <p className="mt-1 text-xs text-muted">A home for a club, class, or idea on campus.</p>
             </div>
             <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-muted hover:bg-surface hover:text-text">
@@ -221,12 +222,12 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
           </div>
           <div className="space-y-4">
             <label className="block text-xs text-muted">
-              Community name
+              {copy.unit.nameLabel}
               <Input ref={first} value={name} onChange={e => { setName(e.target.value); setError(null); }} placeholder="e.g. Robotics Club" className="mt-1" maxLength={60} />
             </label>
             <label className="block text-xs text-muted">
               Description <span className="text-muted/70">(optional)</span>
-              <textarea value={blurb} onChange={e => setBlurb(e.target.value)} rows={3} maxLength={200} placeholder="What is this community about?" className="mt-1 w-full resize-none rounded-lg border bg-bg-2 px-3 py-2.5 text-sm text-text placeholder:text-muted focus:border-blue-strong focus:outline-none" />
+              <textarea value={blurb} onChange={e => setBlurb(e.target.value)} rows={3} maxLength={200} placeholder={`What is this ${copy.unit.name} about?`} className="mt-1 w-full resize-none rounded-lg border bg-bg-2 px-3 py-2.5 text-sm text-text placeholder:text-muted focus:border-blue-strong focus:outline-none" />
             </label>
             <label className="block text-xs text-muted">
               Interest category
@@ -244,7 +245,7 @@ export function CreateCommunityModal({ open, onClose }: { open: boolean; onClose
           </div>
           <div className="mt-6 flex justify-end gap-3">
             <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={saving}>{saving ? uploadStatus ? `Uploading ${uploadStatus.kind}… ${uploadStatus.percent}%` : "Creating…" : "Create community"}</Button>
+            <Button type="submit" disabled={saving}>{saving ? uploadStatus ? `Uploading ${uploadStatus.kind}… ${uploadStatus.percent}%` : "Creating…" : copy.unit.create}</Button>
           </div>
         </form>
       </div>

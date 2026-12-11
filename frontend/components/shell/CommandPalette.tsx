@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { copy } from "@/lib/copy";
 import { getInitials, toDisplayUsername, plural } from "@square/shared";
 import type { SearchResult } from "@square/shared";
 import clsx from "clsx";
@@ -17,7 +18,7 @@ const FILTER_CHIPS: Chip[] = [
   { label: "All", types: ["people", "chats", "communities"] },
   { label: "People", types: ["people"] },
   { label: "Chats", types: ["chats"] },
-  { label: "Communities", types: ["communities"] },
+  { label: copy.unit.titlePlural, types: ["communities"] },
 ];
 
 function hrefFor(r: SearchResult): string {
@@ -155,7 +156,7 @@ export function CommandPalette({
     const out: { title: string; items: SearchResult[]; count: number }[] = [];
     if (people.length) out.push({ title: "People", items: people, count: people.length });
     if (chats.length) out.push({ title: "Chats", items: chats, count: chats.length });
-    if (communities.length) out.push({ title: "Communities", items: communities, count: communities.length });
+    if (communities.length) out.push({ title: copy.unit.titlePlural, items: communities, count: communities.length });
     return out;
   }, [people, communities, chats]);
 
@@ -240,7 +241,7 @@ export function CommandPalette({
                 autoFocus
                 value={q}
                 onChange={e => setQ(e.target.value)}
-                placeholder={mode === "new-message" ? "Search people" : "Search people, chats and communities"}
+                placeholder={mode === "new-message" ? "Search people" : `Search people, chats and ${copy.unit.plural}`}
                 className="w-full h-12 pl-10 pr-10 rounded-lg border border-border bg-surface text-text text-base placeholder:text-muted focus:outline-none focus:border-blue-strong"
                 style={{ fontSize: 16 }}
               />
@@ -436,7 +437,7 @@ export function CommandPalette({
               autoFocus
               value={q}
               onChange={e => setQ(e.target.value)}
-              placeholder={mode === "new-message" ? "Search people" : "Find people, chats and communities"}
+              placeholder={mode === "new-message" ? "Search people" : `Find people, chats and ${copy.unit.plural}`}
               className="w-full pl-10 pr-10 py-2.5 bg-transparent text-sm text-text placeholder:text-muted focus:outline-none"
             />
             <kbd className="absolute right-3 top-1/2 -translate-y-1/2 rounded border border-border/60 px-1.5 py-0.5 text-[10px] text-muted">Esc</kbd>

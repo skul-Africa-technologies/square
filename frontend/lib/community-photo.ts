@@ -103,7 +103,7 @@ export async function createCommunityPhotoCrop(sourceUrl: string): Promise<Blob>
   resizedCanvas.width = resizedWidth;
   resizedCanvas.height = resizedHeight;
   const resizedContext = resizedCanvas.getContext("2d");
-  if (!resizedContext) throw new Error("Could not prepare the community photo preview.");
+  if (!resizedContext) throw new Error("Could not prepare the cluster photo preview.");
   resizedContext.drawImage(image, 0, 0, resizedWidth, resizedHeight);
 
   const side = Math.min(resizedWidth, resizedHeight);
@@ -113,12 +113,12 @@ export async function createCommunityPhotoCrop(sourceUrl: string): Promise<Blob>
   cropCanvas.width = side;
   cropCanvas.height = side;
   const cropContext = cropCanvas.getContext("2d");
-  if (!cropContext) throw new Error("Could not prepare the community photo preview.");
+  if (!cropContext) throw new Error("Could not prepare the cluster photo preview.");
   cropContext.drawImage(resizedCanvas, left, top, side, side, 0, 0, side, side);
 
   return new Promise((resolve, reject) => {
     cropCanvas.toBlob(
-      (blob) => blob ? resolve(blob) : reject(new Error("Could not prepare the community photo preview.")),
+      (blob) => blob ? resolve(blob) : reject(new Error("Could not prepare the cluster photo preview.")),
       "image/webp",
       0.9,
     );

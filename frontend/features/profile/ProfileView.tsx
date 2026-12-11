@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useBack, canGoBack } from "@/lib/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { copy } from "@/lib/copy";
 import { formatUsername, getInitials, plural } from "@square/shared";
 import type { Badge, Community } from "@square/shared";
 import type { Profile } from "@/lib/api/types";
@@ -27,7 +28,7 @@ const TABS: { key: TabKey; label: string; count?: boolean }[] = [
   { key: "people", label: "People" },
   { key: "awards", label: "Awards", count: true },
   { key: "badges", label: "Badges", count: true },
-  { key: "communities", label: "Communities" },
+  { key: "communities", label: copy.unit.titlePlural },
 ];
 
 function monthYear(iso: string): string {
@@ -192,7 +193,7 @@ function BadgeTile({ b, locked }: { b: Badge; locked: boolean }) {
         <HexIcon className="h-5 w-5" filled />
       </div>
       <div className="truncate text-sm font-semibold">{b.name}</div>
-      <div className="mt-1 line-clamp-2 text-[11px]" style={{ color: "var(--profile-muted)" }}>{locked ? "How to earn: complete related tasks." : "Awarded for community contribution."}</div>
+      <div className="mt-1 line-clamp-2 text-[11px]" style={{ color: "var(--profile-muted)" }}>{locked ? "How to earn: complete related tasks." : "Awarded for cluster contribution."}</div>
       {b.earnedAt && !locked && <div className="mt-1 text-[11px]" style={{ color: "var(--profile-muted)" }}>Earned {monthYear(b.earnedAt)}</div>}
     </div>
   );
@@ -400,7 +401,7 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
 
         <div data-testid="profile-stats" className="mt-5 grid grid-cols-4 md:mt-3.5 md:gap-3" style={{ gap: 6 }}>
           {[
-            { label: "Communities", value: stats.communities },
+            { label: copy.unit.titlePlural, value: stats.communities },
             { label: "Badges", value: stats.badges },
             { label: "Projects", value: stats.projects },
             { label: "Joined", value: joinedShort },
@@ -478,9 +479,9 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
                 )}
               </section>
               <section className="h-full md:col-span-5" style={{ background: "var(--profile-card)", border: "1px solid var(--profile-line)", borderRadius: 16, padding: 14 }}>
-                <h4 className="font-heading" style={{ margin: "0 0 6px", fontSize: 14 }}>Communities</h4>
+                <h4 className="font-heading" style={{ margin: "0 0 6px", fontSize: 14 }}>{copy.unit.titlePlural}</h4>
                 {communities.length === 0 ? (
-                  <EmptyState title="No communities joined" line="Communities you join will show up here." />
+                  <EmptyState title={`No ${copy.unit.plural} joined`} line={`${copy.unit.titlePlural} you join will show up here.`} />
                 ) : (
                   <div className="flex flex-col gap-2">{communities.map((c) => (
                     <LocalErrorBoundary key={c.id} fallback={<div className="rounded-xl p-2.5" style={{ background: "var(--profile-card)", border: "1px solid var(--profile-line)" }} />}>
@@ -519,7 +520,7 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
             earnedBadges.length > 0 ? (
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">{earnedBadges.map((b) => <BadgeTile key={b.id} b={b} locked={false} />)}</div>
             ) : (
-              <EmptyState title="No awards yet" line="Awards earned in communities will show up here." />
+              <EmptyState title="No awards yet" line={`Awards earned in ${copy.unit.plural} will show up here.`} />
             )
           )}
 
@@ -542,7 +543,7 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
                 </LocalErrorBoundary>
               ))}</div>
             ) : (
-              <EmptyState title="No communities joined" line="Communities you join will show up here." />
+              <EmptyState title={`No ${copy.unit.plural} joined`} line={`${copy.unit.titlePlural} you join will show up here.`} />
             )
           )}
         </div>

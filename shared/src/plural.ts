@@ -2,8 +2,8 @@
  * Plural helper using Intl.PluralRules.
  *
  * Usage:
- *   plural(1, "community", "communities")  → "1 community"
- *   plural(4, "community", "communities")  → "4 communities"
+ *   plural(1, "cluster", "clusters")  → "1 cluster"
+ *   plural(4, "cluster", "clusters")  → "4 clusters"
  *   plural(1, "member")                    → "1 member"  (adds "s" for plural)
  *   plural(2, "member")                    → "2 members"
  */

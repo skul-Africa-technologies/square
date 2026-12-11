@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatUsername, type Asset, type Community, type CommunityMember } from "@square/shared";
 import { api } from "@/lib/api";
+import { copy } from "@/lib/copy";
 import { showErrorToast, showInfoToast, friendlyErrorMessage } from "@/lib/errors";
 import { CommunityPhotoPreview } from "@/components/communities/CommunityPhotoPreview";
 import { Username } from "@/components/ui/Username";
@@ -221,7 +222,7 @@ export function CommunitySettingsModal({ community, onClose }: {
         queryClient.invalidateQueries({ queryKey: ["communities"] }),
         queryClient.invalidateQueries({ queryKey: ["my-communities"] }),
       ]);
-      showInfoToast("Community settings saved");
+      showInfoToast(`${copy.unit.settings} saved`);
     },
     onError: (error) => showErrorToast(friendlyErrorMessage(error)),
   });
@@ -298,7 +299,7 @@ export function CommunitySettingsModal({ community, onClose }: {
     mutationFn: () => api.deleteCommunity(community.slug),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["communities"] });
-      showInfoToast("Community deletion scheduled");
+      showInfoToast(`${copy.unit.title} deletion scheduled`);
       onClose();
       router.push("/settings/communities");
     },
@@ -330,7 +331,7 @@ export function CommunitySettingsModal({ community, onClose }: {
   }
 
   const customAssets = (detailQuery.data?.assets ?? []).filter((asset) => !asset.isDefault);
-  const title = settingsPage === "settings" ? "Community settings" : "Members & roles";
+  const title = settingsPage === "settings" ? copy.unit.settings : "Members & roles";
 
   return (
     <OverlayPortal>
@@ -348,7 +349,7 @@ export function CommunitySettingsModal({ community, onClose }: {
           className="flex min-h-0 w-full flex-col overflow-hidden bg-bg md:my-auto md:h-[min(90%,800px)] md:max-w-3xl md:rounded-2xl md:border md:border-border md:bg-bg-2"
         >
           <header className="sticky top-0 z-sticky flex shrink-0 items-center gap-3 border-b border-border bg-bg-2 px-4 py-2 md:px-6">
-            <button type="button" onClick={settingsPage === "members" ? () => setSettingsPage("settings") : requestLeave} aria-label={settingsPage === "members" ? "Back to community settings" : "Back"} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
+            <button type="button" onClick={settingsPage === "members" ? () => setSettingsPage("settings") : requestLeave} aria-label={settingsPage === "members" ? `Back to ${copy.unit.settings.toLowerCase()}` : "Back"} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
               <ArrowLeft />
             </button>
             <div className="min-w-0 flex-1">
@@ -375,7 +376,7 @@ export function CommunitySettingsModal({ community, onClose }: {
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
                       className="sr-only"
-                      aria-label="Choose community photo"
+                      aria-label={`Choose ${copy.unit.name} photo`}
                       onChange={(event) => { setPreviewFile(event.target.files?.[0] ?? null); event.target.value = ""; }}
                     />
                   </div>
@@ -404,10 +405,10 @@ export function CommunitySettingsModal({ community, onClose }: {
                   <h3 id="community-privacy-title" className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">Privacy</h3>
                   <div className="flex items-center justify-between gap-4 border-b border-border/70 pb-3">
                     <div>
-                      <p className="text-sm font-medium text-text">Public community</p>
-                      <p className="mt-1 text-xs text-muted">Public communities are discoverable; private communities are invite link only.</p>
+                      <p className="text-sm font-medium text-text">{copy.unit.publicLabel}</p>
+                      <p className="mt-1 text-xs text-muted">Public {copy.unit.plural} are discoverable; private {copy.unit.plural} are invite link only.</p>
                     </div>
-                    <Toggle checked={form.isPublic} onChange={(value) => updateForm("isPublic", value)} label="Public community" />
+                    <Toggle checked={form.isPublic} onChange={(value) => updateForm("isPublic", value)} label={copy.unit.publicLabel} />
                   </div>
                   <label className={`${labelClass} mt-3 block`}>Join policy
                     <Select
@@ -455,7 +456,7 @@ export function CommunitySettingsModal({ community, onClose }: {
                   <span className="min-w-0 flex-1">
                     <span className="block text-xs font-semibold uppercase tracking-wide text-muted">Admins</span>
                     <span className="mt-1 block text-sm font-medium text-text">Members and roles</span>
-                    <span className="mt-1 block text-xs text-muted">Manage admins, members, and community assets.</span>
+                    <span className="mt-1 block text-xs text-muted">{copy.unit.permissions}</span>
                   </span>
                   <span aria-hidden="true" className="text-lg text-muted">›</span>
                 </button>
@@ -465,10 +466,10 @@ export function CommunitySettingsModal({ community, onClose }: {
                     <h3 id="community-danger-title" className="text-xs font-semibold uppercase tracking-wide text-red-300">Danger zone</h3>
                     <div className="mt-3 flex flex-wrap items-center gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-text">Delete community</p>
-                        <p className="mt-1 text-xs text-muted">Deletion is scheduled and the community is hidden immediately.</p>
+                        <p className="text-sm font-medium text-text">{copy.unit.deleteLabel}</p>
+                        <p className="mt-1 text-xs text-muted">Deletion is scheduled and the {copy.unit.name} is hidden immediately.</p>
                       </div>
-                      <button type="button" onClick={() => { setTypedCommunityName(""); setConfirmDelete(true); }} className="rounded-lg border border-red-400/50 px-3 py-2 text-xs font-medium text-red-300 hover:bg-red-400/10">Delete community</button>
+                      <button type="button" onClick={() => { setTypedCommunityName(""); setConfirmDelete(true); }} className="rounded-lg border border-red-400/50 px-3 py-2 text-xs font-medium text-red-300 hover:bg-red-400/10">{copy.unit.deleteLabel}</button>
                     </div>
                   </section>
                 )}
@@ -477,7 +478,7 @@ export function CommunitySettingsModal({ community, onClose }: {
               <>
                 <section aria-labelledby="community-members-title" className={cardClass}>
                   <h3 id="community-members-title" className="text-xs font-semibold uppercase tracking-wide text-muted">Members & roles</h3>
-                  {membersQuery.isError && !membersQuery.data && <p role="alert" className="mt-3 text-xs text-red-300">Could not load community members.</p>}
+                  {membersQuery.isError && !membersQuery.data && <p role="alert" className="mt-3 text-xs text-red-300">Could not load {copy.unit.name} members.</p>}
                   <ul className="mt-2 divide-y divide-border">
                     {members.map((member) => (
                       <li key={member.id} className="flex flex-wrap items-center gap-3 py-2.5">
@@ -498,7 +499,7 @@ export function CommunitySettingsModal({ community, onClose }: {
 
                 <section aria-labelledby="community-assets-title" className={cardClass}>
                   <h3 id="community-assets-title" className="text-xs font-semibold uppercase tracking-wide text-muted">Custom assets</h3>
-                  {detailQuery.isError && !detailQuery.data && <p role="alert" className="mt-3 text-xs text-red-300">Could not load community assets.</p>}
+                  {detailQuery.isError && !detailQuery.data && <p role="alert" className="mt-3 text-xs text-red-300">Could not load {copy.unit.name} assets.</p>}
                   <ul className="mt-2 divide-y divide-border">
                     {customAssets.map((asset) => {
                       const name = assetNames[asset.id] ?? asset.name;
@@ -517,7 +518,7 @@ export function CommunitySettingsModal({ community, onClose }: {
                       );
                     })}
                   </ul>
-                  {customAssets.length === 0 && <p className="mt-2 text-xs text-muted">No custom assets yet. Add one from the community asset list.</p>}
+                  {customAssets.length === 0 && <p className="mt-2 text-xs text-muted">No custom assets yet. Add one from the {copy.unit.name} asset list.</p>}
                 </section>
 
                 {isOwner && (
@@ -527,7 +528,7 @@ export function CommunitySettingsModal({ community, onClose }: {
                       <Select
                         aria-label="Transfer ownership to"
                         value={nextOwnerId}
-                        placeholder="Choose a community member"
+                        placeholder={`Choose a ${copy.unit.name} member`}
                         options={members.filter((member) => member.role !== "owner").map((member) => ({ value: member.id, label: formatUsername(member.username) }))}
                         onChange={setNextOwnerId}
                         className={fieldClass}
@@ -565,13 +566,13 @@ export function CommunitySettingsModal({ community, onClose }: {
           <div className="flex min-h-0 flex-1 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="delete-community-title">
             <section className="w-full max-w-[480px] rounded-2xl border border-red-400/40 bg-panel p-5">
               <h2 id="delete-community-title" className="font-heading text-base font-semibold">Delete {community.name}?</h2>
-              <p className="mt-2 text-sm text-muted">The community will be hidden immediately and permanently deleted after seven days. Type the community name to continue.</p>
-              <label className={`${labelClass} mt-4 block`}>Community name
+              <p className="mt-2 text-sm text-muted">The {copy.unit.name} will be hidden immediately and permanently deleted after seven days. Type the {copy.unit.name} name to continue.</p>
+              <label className={`${labelClass} mt-4 block`}>{copy.unit.nameLabel}
                 <input className={fieldClass} value={typedCommunityName} onChange={(event) => setTypedCommunityName(event.target.value)} autoComplete="off" />
               </label>
               <div className="mt-5 flex justify-end gap-2">
                 <button type="button" onClick={() => setConfirmDelete(false)} className="rounded-lg border border-border px-3 py-2 text-sm text-muted hover:bg-surface">Cancel</button>
-                <button type="button" onClick={() => removeCommunity.mutate()} disabled={typedCommunityName !== community.name || removeCommunity.isPending} className="rounded-lg bg-red-500 px-3 py-2 text-sm font-semibold text-white hover:bg-red-400 disabled:cursor-not-allowed disabled:opacity-50">{removeCommunity.isPending ? "Deleting…" : "Delete community"}</button>
+                <button type="button" onClick={() => removeCommunity.mutate()} disabled={typedCommunityName !== community.name || removeCommunity.isPending} className="rounded-lg bg-red-500 px-3 py-2 text-sm font-semibold text-white hover:bg-red-400 disabled:cursor-not-allowed disabled:opacity-50">{removeCommunity.isPending ? "Deleting…" : copy.unit.deleteLabel}</button>
               </div>
             </section>
           </div>
@@ -583,7 +584,7 @@ export function CommunitySettingsModal({ community, onClose }: {
           <div className="flex min-h-0 flex-1 items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="discard-community-title">
             <section className="w-full max-w-[440px] rounded-2xl border border-border bg-panel p-5">
               <h2 id="discard-community-title" className="font-heading text-base font-semibold">Discard unsaved changes?</h2>
-              <p className="mt-2 text-sm text-muted">Your community settings changes will be lost.</p>
+              <p className="mt-2 text-sm text-muted">Your {copy.unit.name} settings changes will be lost.</p>
               <div className="mt-5 flex justify-end gap-2">
                 <button type="button" onClick={() => setConfirmDiscard(false)} className="rounded-lg border border-border px-3 py-2 text-sm text-muted hover:bg-surface">Keep editing</button>
                 <button

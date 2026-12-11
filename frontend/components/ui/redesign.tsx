@@ -8,6 +8,7 @@ import { UserRound } from "lucide-react";
 import { Badge } from "./badge";
 import { Select } from "./dropdown";
 import { getAvatar, type AvatarReference } from "@square/shared";
+import { copy } from "@/lib/copy";
 
 export const HEX_POINTS = "26,3 49,16 49,42 26,55 3,42 3,16";
 
@@ -276,19 +277,21 @@ export function FilterMenu({
   value,
   options,
   onChange,
+  className,
 }: {
   value: string;
   options: string[];
   onChange: (value: string) => void;
+  className?: string;
 }) {
   return (
     <Select
-      aria-label="Community category"
+      aria-label={`${copy.unit.title} category`}
       value={value}
       options={options.map((option) => ({ value: option, label: option }))}
       onChange={onChange}
       leadingIcon={<RobotGlyph id="filter" size={20} />}
-      className="w-auto rounded-[12px] px-3 text-xs"
+      className={clsx("w-auto rounded-[12px] px-3 text-xs", className)}
     />
   );
 }

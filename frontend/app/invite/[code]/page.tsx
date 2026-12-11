@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { ClientApiError } from "@/lib/api/errors";
 import { HexBadge } from "@/components/ui/redesign";
+import { copy } from "@/lib/copy";
 
 export default function CommunityInvitePage() {
   const params = useParams<{ code: string }>();
@@ -56,10 +57,10 @@ export default function CommunityInvitePage() {
         <h1 className="mt-4 font-heading text-lg font-semibold">Join {community.name}</h1>
         <p className="mt-2 text-sm text-muted">{community.memberCount} members · Invite expires {new Date(invite.data.expiresAt).toLocaleDateString()}</p>
         {accept.isError && !(accept.error instanceof ClientApiError && accept.error.status === 401) && (
-          <p role="alert" className="mt-3 text-xs text-red-300">Could not join this community with the invite.</p>
+          <p role="alert" className="mt-3 text-xs text-red-300">{copy.unit.joinError}</p>
         )}
         <button type="button" onClick={() => accept.mutate()} disabled={accept.isPending} className="mt-5 w-full rounded-lg bg-lime px-4 py-2.5 text-sm font-semibold text-bg hover:bg-lime-hover disabled:opacity-50">
-          {accept.isPending ? "Joining…" : "Join community"}
+          {accept.isPending ? "Joining…" : copy.unit.join}
         </button>
       </section>
     </main>

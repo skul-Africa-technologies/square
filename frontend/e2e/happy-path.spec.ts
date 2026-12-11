@@ -26,7 +26,7 @@ test("discover dashboard sections load independently", async ({ page }) => {
   await page.goto("/home");
   await expect(page.getByRole("heading", { name: "Discover" })).toBeVisible();
   await expect(page.getByText("Good")).toBeVisible(); // greeting
-  await expect(page.getByText("Top communities to join")).toBeVisible();
+  await expect(page.getByText("Top clusters to join")).toBeVisible();
   await expect(page.getByText("Connect with other creatives")).toBeVisible();
   await expect(page.getByText("Celebrating today")).toBeVisible();
   await expect(page.getByText("Upcoming events")).toBeVisible();

@@ -2,6 +2,7 @@
 
 import { ReactNode } from "react";
 import { HexBadge } from "@/components/ui/redesign";
+import { copy } from "@/lib/copy";
 import { useRoomShell } from "./MobileShell";
 
 export function RoomHeader({
@@ -23,7 +24,7 @@ export function RoomHeader({
           type="button"
           data-no-drag
           onClick={shell.openStrip}
-          aria-label="Open communities"
+          aria-label={`Open ${copy.unit.plural}`}
           className="relative flex h-8 w-8 items-center justify-center rounded-full"
         >
           <HexBadge label={shell.switcherLabel} initials={shell.switcherInitials} imageSrc={shell.switcherImageSrc} unread={0} size={30} />

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { copy } from "@/lib/copy";
 import { Username } from "@/components/ui/Username";
 import { formatUsername, getInitials, plural } from "@square/shared";
 import { relativeTime, useNow } from "@/lib/time";
@@ -297,7 +298,7 @@ function MobileDiscoverView({
       {topCommunities.length > 0 && (
         <section aria-labelledby="mob-top-communities">
           <div className="flex items-center justify-between mb-3">
-            <h2 id="mob-top-communities" className="font-heading text-sm font-semibold">Top communities to join</h2>
+            <h2 id="mob-top-communities" className="font-heading text-sm font-semibold">Top {copy.unit.plural} to join</h2>
             <Link href="/explore" prefetch={false} className="text-xs text-lime hover:underline">See all</Link>
           </div>
           <MobileCommunityCardRow

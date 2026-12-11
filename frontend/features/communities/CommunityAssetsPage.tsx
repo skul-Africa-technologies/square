@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { copy } from "@/lib/copy";
 import { ADD_ASSET_ROLES, ASSET_CATEGORY_ORDER, getAssetCatalogEntry, getInitials, plural, type AssetCategory, type Role } from "@square/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryError } from "@/components/ui/query-error";
@@ -41,10 +42,10 @@ export default function CommunityAssetsPage({ community }: { community: string }
 
   if (isLoading) return <AssetsSkeleton />;
   if (isError && error instanceof ClientApiError && (error.status === 404 || error.code.toLowerCase() === "not_found")) {
-    return <Empty title="Community not found" hint="This community may have been removed or is no longer available." />;
+    return <Empty title={copy.unit.notFound} hint={copy.unit.notFoundHint} />;
   }
-  if (isError && !detail) return <div className="p-4"><QueryError message="Could not load this community." onRetry={() => { void refetch(); }} /></div>;
-  if (!detail?.community) return <Empty title="Community not found" hint="This community may have been removed or is no longer available." />;
+  if (isError && !detail) return <div className="p-4"><QueryError message={copy.unit.loadError} onRetry={() => { void refetch(); }} /></div>;
+  if (!detail?.community) return <Empty title={copy.unit.notFound} hint={copy.unit.notFoundHint} />;
 
   const comm = detail.community;
   const myRole = comm.role ?? null;
@@ -68,11 +69,11 @@ export default function CommunityAssetsPage({ community }: { community: string }
           <div className="flex min-w-0 items-center gap-2">
             <HexBadge label={comm.name} initials={comm.avatar || getInitials(comm.name)} imageSrc={comm.iconThumbUrl || comm.iconUrl} size={28} />
             <span className="truncate font-heading text-lg font-semibold">{comm.name}</span>
-            {comm.isPublic !== false && <Globe2 className="h-4 w-4 shrink-0 text-muted" aria-label="Public community" />}
+            {comm.isPublic !== false && <Globe2 className="h-4 w-4 shrink-0 text-muted" aria-label={copy.unit.publicLabel} />}
           </div>
           <button
             type="button"
-            aria-label={canManageCommunity ? "Community settings" : "Community menu"}
+            aria-label={canManageCommunity ? copy.unit.settings : `${copy.unit.title} menu`}
             onClick={canManageCommunity ? () => setCommunitySettingsOpen(true) : undefined}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text"
           >
@@ -94,7 +95,7 @@ export default function CommunityAssetsPage({ community }: { community: string }
       <div className="shrink-0 border-b border-border/60 bg-bg-2 p-4 z-component flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <input type="search" placeholder={`Search ${comm.name}`} className="min-w-0 flex-1 h-10 pl-9 pr-3 rounded-lg border border-border bg-surface text-text outline-none focus:border-blue-strong text-sm" aria-label={`Search ${comm.name}`} />
-          <button type="button" aria-label="Share community" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-muted hover:bg-surface-hi hover:text-text">
+          <button type="button" aria-label={`Share ${copy.unit.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-muted hover:bg-surface-hi hover:text-text">
             <Share2 className="h-4 w-4" aria-hidden="true" />
           </button>
           {canAdd && (
@@ -106,16 +107,16 @@ export default function CommunityAssetsPage({ community }: { community: string }
         {!isMember && (
           <>
             <button type="button" onClick={() => api.joinCommunity(comm.id).then(() => { setJoinedOverride(true); router.refresh(); })} className="shrink-0 flex h-10 items-center justify-center rounded-lg border border-lime bg-lime text-bg px-3 text-sm font-semibold hover:bg-lime-hover">Join {comm.name}</button>
-            <p className="text-[11px] text-muted">You are previewing this community</p>
+            <p className="text-[11px] text-muted">{copy.unit.preview}</p>
           </>
         )}
       </div>
 
       {/* About row */}
-      <button type="button" className="shrink-0 flex items-center gap-3 px-4 py-3 text-left" aria-label="About this community">
+      <button type="button" className="shrink-0 flex items-center gap-3 px-4 py-3 text-left" aria-label={copy.unit.about}>
         <span className="flex h-5 w-5 shrink-0 items-center justify-center text-xs text-muted">{getInitials(comm.name)}</span>
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold truncate">About this community</div>
+          <div className="text-sm font-semibold truncate">{copy.unit.about}</div>
           <div className="text-[11px] text-muted truncate">View description, members, and settings</div>
         </div>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>

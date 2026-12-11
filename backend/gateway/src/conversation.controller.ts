@@ -105,7 +105,7 @@ export class ConversationController {
        LIMIT 1`,
       [senderId, peerId],
     );
-    if (!shared.rowCount) throw new ApiException(403, "dm_closed", "This user only accepts DMs from people in shared communities");
+    if (!shared.rowCount) throw new ApiException(403, "dm_closed", "This user only accepts DMs from people in shared clusters");
   }
 
   @Get("me/unread")

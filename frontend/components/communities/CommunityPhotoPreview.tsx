@@ -13,6 +13,7 @@ import {
   type CommunityPhotoChecks,
 } from "@/lib/community-photo";
 import { UPLOAD_LIMITS } from "@/lib/upload";
+import { copy } from "@/lib/copy";
 
 const MAX_FILE_SIZE = UPLOAD_LIMITS.icon;
 
@@ -145,7 +146,7 @@ export function CommunityPhotoPreview({
   }
 
   const previewSizes = [
-    { name: "Community strip", size: 64 },
+    { name: `${copy.unit.title} strip`, size: 64 },
     { name: "Header", size: 256 },
     { name: "Home card", size: 128 },
     { name: "Mobile strip", size: 56 },
@@ -172,7 +173,7 @@ export function CommunityPhotoPreview({
             </button>
             <div className="min-w-0 flex-1 text-center">
               <h2 id="community-photo-preview-title" className="font-heading text-base font-semibold">Photo overview</h2>
-              <p className="truncate text-xs text-muted">{communityName || "Your community"}</p>
+              <p className="truncate text-xs text-muted">{communityName || `Your ${copy.unit.name}`}</p>
             </div>
             <button type="button" onClick={onCancel} disabled={uploading} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text disabled:opacity-50" aria-label="Close photo preview">
               <span aria-hidden="true" className="text-xl leading-none">×</span>
@@ -195,7 +196,7 @@ export function CommunityPhotoPreview({
                         className="flex h-[60px] w-full items-center justify-center overflow-hidden"
                       >
                         <span style={{ display: "block", width: size, height: size * 58 / 52, transform: `scale(${scale})`, flexShrink: 0 }}>
-                          <HexBadge label={communityName || "Community"} imageSrc={objectUrl || undefined} size={size} />
+                          <HexBadge label={communityName || copy.unit.title} imageSrc={objectUrl || undefined} size={size} />
                         </span>
                       </div>
                       <span className="text-center text-[10px] leading-tight text-muted">{name} · {size}px</span>
@@ -213,7 +214,7 @@ export function CommunityPhotoPreview({
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
                   className="sr-only"
-                  aria-label="Choose another community photo"
+                  aria-label={`Choose another ${copy.unit.name} photo`}
                   onChange={(event) => {
                     replaceFile(event.target.files?.[0]);
                     event.target.value = "";
@@ -223,7 +224,7 @@ export function CommunityPhotoPreview({
               <p className="mt-2 text-[11px] text-muted">Use an image at least 256px on its shortest side; 512px or more looks best.</p>
               {checking && <p role="status" className="sr-only">Checking photo…</p>}
               {photoError && <p role="alert" className="mt-2 text-xs text-red-300">{photoError}</p>}
-              {success && <p role="status" className="mt-2 text-xs text-lime">Community photo updated.</p>}
+              {success && <p role="status" className="mt-2 text-xs text-lime">{copy.unit.photoUpdated}</p>}
               {uploading && <p role="status" aria-live="polite" className="mt-2 text-xs text-muted">Uploading photo… {progress}%</p>}
             </section>
           </div>

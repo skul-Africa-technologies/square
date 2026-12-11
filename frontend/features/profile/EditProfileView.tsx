@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { copy } from "@/lib/copy";
 import { formatUsername, getInitials, plural } from "@square/shared";
 import Image from "next/image";
 import clsx from "clsx";
@@ -198,7 +199,7 @@ export function EditProfileView() {
         <div className="space-y-4">
           <label className="flex items-center gap-3 cursor-pointer">
             <input type="checkbox" checked={showBirthday} onChange={e => { setShowBirthday(e.target.checked); setDirty(true); }} className="rounded border border-border bg-surface text-lime focus:ring-blue-strong" />
-            <span><span className="font-medium">Let people in my communities celebrate my birthday</span><br /><span className="text-[11px] text-muted">Day and month only</span></span>
+            <span><span className="font-medium">Let people in my {copy.unit.plural} celebrate my birthday</span><br /><span className="text-[11px] text-muted">Day and month only</span></span>
           </label>
           <label className="flex items-center gap-3 cursor-pointer">
             <input type="checkbox" checked={appearOffline} onChange={e => { setAppearOffline(e.target.checked); setDirty(true); }} className="rounded border border-border bg-surface text-lime focus:ring-blue-strong" />
@@ -206,7 +207,7 @@ export function EditProfileView() {
           </label>
           <label className="flex items-center gap-3 cursor-pointer">
             <input type="checkbox" checked={showCommunities} onChange={e => { setShowCommunities(e.target.checked); setDirty(true); }} className="rounded border border-border bg-surface text-lime focus:ring-blue-strong" />
-            <span><span className="font-medium">Show my communities on my profile</span><br /><span className="text-[11px] text-muted">Default on</span></span>
+            <span><span className="font-medium">Show my {copy.unit.plural} on my profile</span><br /><span className="text-[11px] text-muted">Default on</span></span>
           </label>
         </div>
       </section>

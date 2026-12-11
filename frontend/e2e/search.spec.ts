@@ -102,7 +102,7 @@ test.describe("mobile search 390x844", () => {
     await page.getByRole("searchbox").fill("zzzzzz");
     await page.waitForTimeout(500);
     await expect(page.getByText(/No results for/)).toBeVisible();
-    await expect(page.getByText("Try a different name or community.")).toBeVisible();
+    await expect(page.getByText("Try a different name or cluster.")).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 500 });
     await page.getByRole("searchbox").fill("tunde");

@@ -83,7 +83,7 @@ for (const vp of [
       await page.goto(ROOM);
       await page.waitForLoadState("networkidle");
       const closed = await sheetBox(page);
-      await page.getByRole("button", { name: /Open communities/i }).click();
+      await page.getByRole("button", { name: /Open clusters/i }).click();
       await page.waitForTimeout(400);
       const opened = await sheetBox(page);
       expect(Math.round(opened!.x - closed!.x)).toBe(vp.strip);

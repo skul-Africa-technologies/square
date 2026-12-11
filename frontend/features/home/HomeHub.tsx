@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { copy } from "@/lib/copy";
 import { formatUsername, getInitials, plural, pluralWord } from "@square/shared";
 import { useNow, useMounted } from "@/lib/time";
 import { AngleButton, HexBadge, RobotAvatar } from "@/components/ui/redesign";
@@ -219,13 +220,13 @@ export function HomeHub() {
               <section aria-labelledby="h-top-communities">
                 {topCommunities.filter(c => !joinedSlugs.includes(c.slug)).length === 0 ? (
                   <EmptyState
-                    message="No new communities to suggest right now."
+                    message={`No new ${copy.unit.plural} to suggest right now.`}
                     cta={{ label: "Browse Explore", href: "/explore" }}
                   />
                 ) : (
                   <CommunityCarousel
                     id="h-top-communities"
-                    title="Top communities to join"
+                    title={`Top ${copy.unit.plural} to join`}
                     seeAll="/explore"
                     communities={topCommunities.filter(c => !joinedSlugs.includes(c.slug))}
                     joinedSlugs={joinedSlugs}
@@ -375,7 +376,7 @@ function HeroCard({ me, now }: { me?: { username: string; skills?: string[] } | 
               {me ? <Username user={me} size={28} /> : "…"}
             </p>
             <p className="text-[13px] text-[var(--muted)] leading-[1.4] line-clamp-2 max-w-[60%] md:line-clamp-none md:max-w-none mt-2 md:mt-6">
-              Pick up a chat or find a new community.
+              Pick up a chat or find a new {copy.unit.name}.
             </p>
           </div>
 

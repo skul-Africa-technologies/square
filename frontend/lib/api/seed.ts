@@ -275,7 +275,7 @@ export const badges: Badge[] = [
   { id: "mentor", name: "Mentor", icon: "handshake", earnedAt: "2026-05-12", rarity: "rare" },
   { id: "flame", name: "Hot streak", icon: "flame", earnedAt: "2026-06-01", rarity: "uncommon" },
   { id: "star", name: "Star builder", icon: "star", earnedAt: "2026-07-10", rarity: "legendary" },
-  { id: "leader", name: "Community leader", icon: "users", earnedAt: "2026-08-18", rarity: "rare" },
+  { id: "leader", name: "Cluster leader", icon: "users", earnedAt: "2026-08-18", rarity: "rare" },
 ];
 
 export const conversations: Conversation[] = [

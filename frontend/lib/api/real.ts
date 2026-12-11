@@ -707,11 +707,11 @@ export const realApi: ApiClient = {
       };
       xhr.onerror = () => reject(new ClientApiError({
         code: 'community_image_upload_failed',
-        message: 'Could not upload the community image. Try again.',
+        message: 'Could not upload the cluster image. Try again.',
       }));
       xhr.onabort = () => reject(new ClientApiError({
         code: 'community_image_upload_aborted',
-        message: 'Community image upload was cancelled.',
+        message: 'Cluster image upload was cancelled.',
       }));
       xhr.onload = () => {
         let body: unknown;
@@ -734,7 +734,7 @@ export const realApi: ApiClient = {
               : 'community_image_upload_failed',
             message: error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
               ? error.message
-              : 'Could not upload the community image. Try again.',
+              : 'Could not upload the cluster image. Try again.',
           }, xhr.status));
           return;
         }

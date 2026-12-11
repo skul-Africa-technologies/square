@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { copy } from "@/lib/copy";
 import { toDisplayUsername, getInitials } from "@square/shared";
 import { relativeTime, useNow } from "@/lib/time";
-import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PresenceDot } from "@/components/shell/PresenceDot";
@@ -241,9 +241,9 @@ export function CommunityAssetView({ community, asset }: { community: string; as
 
   if (commLoading) return <div className="flex h-full items-center justify-center"><Skeleton className="h-8 w-32" /></div>;
   if (commError && communityError instanceof ClientApiError && (communityError.status === 404 || communityError.code.toLowerCase() === "not_found")) {
-    return <Empty title="Community not found" hint="This community may have been removed or is no longer available." />;
+    return <Empty title={copy.unit.notFound} hint={copy.unit.notFoundHint} />;
   }
-  if (commError) return <div className="p-4"><QueryError message="Could not load this community." onRetry={() => { void refetchCommunity(); }} /></div>;
+  if (commError) return <div className="p-4"><QueryError message={copy.unit.loadError} onRetry={() => { void refetchCommunity(); }} /></div>;
   if (!currentAsset) return <div className="flex h-full items-center justify-center p-8 text-center text-muted">Asset not found</div>;
   if (!canRead) return <div className="flex h-full items-center justify-center p-8 text-center text-muted">You don't have permission to view this asset.</div>;
 
@@ -268,7 +268,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
             </button>
             {canManageCommunity && (
-              <button type="button" onClick={() => setCommunitySettingsOpen(true)} aria-label="Community settings" title="Community settings" className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
+              <button type="button" onClick={() => setCommunitySettingsOpen(true)} aria-label={copy.unit.settings} title={copy.unit.settings} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
                 <Wrench className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
@@ -434,7 +434,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
         )}
         {!canPost && canRead && currentAsset ? (
           <div className="p-3 text-center text-sm text-muted">
-            {myRole ? "You do not have permission to send messages in this asset." : `Join ${communityDetail?.community?.name || "this community"} to chat`}
+            {myRole ? "You do not have permission to send messages in this asset." : `Join ${communityDetail?.community?.name || `this ${copy.unit.name}`} to chat`}
             {!myRole && <Button size="sm" className="ml-2" onClick={() => api.joinCommunity(communityDetail?.community?.id || community)}>Join</Button>}
           </div>
         ) : (

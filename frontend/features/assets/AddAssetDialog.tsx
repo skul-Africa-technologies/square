@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { QueryError } from "@/components/ui/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
+import { copy } from "@/lib/copy";
 import { AssetKindIcon } from "./AssetKindIcon";
 import clsx from "clsx";
 import { OverlayPortal } from "@/components/ui/OverlayPortal";
@@ -247,7 +248,7 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-medium">Custom asset</h3>
-                  <p className="mt-1 text-xs text-muted">Up to 20 custom assets per community.</p>
+                  <p className="mt-1 text-xs text-muted">Up to 20 custom assets per {copy.unit.name}.</p>
                 </div>
                 <Button
                   type="button"

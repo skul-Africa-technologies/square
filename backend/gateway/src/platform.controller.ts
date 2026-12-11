@@ -92,7 +92,7 @@ export class PlatformController {
     await this.limit(request.user!.id, "community-create", 5);
     const name = input.name;
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
-    if (!slug) throw new ApiException(400, "validation_failed", "Community slug is invalid", "name");
+    if (!slug) throw new ApiException(400, "validation_failed", "Cluster slug is invalid", "name");
     const id = randomUUID();
     try {
       await this.database.transaction(async (client) => {
@@ -121,7 +121,7 @@ export class PlatformController {
       });
     } catch (error) {
       if (error && typeof error === "object" && "code" in error && error.code === "23505") {
-        throw new ApiException(409, "already_exists", "A community with that name already exists");
+        throw new ApiException(409, "already_exists", "A cluster with that name already exists");
       }
       throw error;
     }
@@ -139,7 +139,7 @@ export class PlatformController {
       [id, userId],
     );
     const row = result.rows[0];
-    if (!row) throw new ApiException(404, "not_found", "Community not found");
+    if (!row) throw new ApiException(404, "not_found", "Cluster not found");
     const assetsResult = await this.database.pool.query<Record<string, unknown>>(
       `SELECT asset.id,asset.community_id,asset.name,asset.slug,asset.kind,asset.category,
               asset.description,asset.catalog_key,asset.is_default,asset.sort_order,
@@ -223,7 +223,7 @@ export class PlatformController {
          AND (c.is_public OR m.role IS NOT NULL)`,
       [slug, request.user?.id ?? ""],
     );
-    if (!result.rows[0]) throw new ApiException(404, "not_found", "Community not found");
+    if (!result.rows[0]) throw new ApiException(404, "not_found", "Cluster not found");
     return communityDetailSchema.parse(
       await this.communityDetailById(result.rows[0].id, request.user?.id ?? ""),
     );
@@ -244,7 +244,7 @@ export class PlatformController {
     const maxBytes = kind === "icon" ? 5 * 1024 * 1024 : 4 * 1024 * 1024;
     const image = body;
     if (!Buffer.isBuffer(image) || image.length === 0 || image.length > maxBytes) {
-      throw new ApiException(400, "validation_failed", `Community ${kind} must be a non-empty image no larger than ${maxBytes / 1024 / 1024} MB`, "file");
+      throw new ApiException(400, "validation_failed", `Cluster ${kind} must be a non-empty image no larger than ${maxBytes / 1024 / 1024} MB`, "file");
     }
     const contentType = request.headers["content-type"];
     if (
@@ -273,13 +273,13 @@ export class PlatformController {
       [id, request.user?.id],
     );
     const communityRow = community.rows[0];
-    if (!communityRow) throw new ApiException(404, "not_found", "Community not found or you cannot edit it");
+    if (!communityRow) throw new ApiException(404, "not_found", "Cluster not found or you cannot edit it");
     if (kind === "icon") {
       await this.limitWindow(`${communityRow.id}:${request.user!.id}`, "community-icon", 5, 60 * 60_000);
       const metadata = await sharp(image, { animated: true, limitInputPixels: 1_000_000_000 })
         .metadata()
         .catch(() => {
-          throw new ApiException(400, "validation_failed", "The community icon is not a readable image", "file");
+          throw new ApiException(400, "validation_failed", "The cluster icon is not a readable image", "file");
         });
       const expectedFormat = contentType === "image/jpeg" ? "jpeg" : contentType.slice(6);
       if (metadata.format !== expectedFormat || (metadata.pages ?? 1) > 1) {
@@ -287,13 +287,13 @@ export class PlatformController {
       }
       const { width, height } = metadata;
       if (!width || !height) {
-        throw new ApiException(400, "validation_failed", "The community icon is not a readable image", "file");
+        throw new ApiException(400, "validation_failed", "The cluster icon is not a readable image", "file");
       }
       if (width * height > MAX_COMMUNITY_ICON_PIXELS) {
         throw new ApiException(400, "validation_failed", "Image is too large to process (maximum 40 megapixels)", "file");
       }
       if (Math.min(width, height) < 256) {
-        throw new ApiException(400, "validation_failed", `Community icons must be at least 256 pixels on the shortest side; received ${width} x ${height}`, "file");
+        throw new ApiException(400, "validation_failed", `Cluster icons must be at least 256 pixels on the shortest side; received ${width} x ${height}`, "file");
       }
     }
 
@@ -317,7 +317,7 @@ export class PlatformController {
           .webp({ quality: 90 })
           .toBuffer();
       } catch {
-        throw new ApiException(400, "validation_failed", "The community icon could not be processed", "file");
+        throw new ApiException(400, "validation_failed", "The cluster icon could not be processed", "file");
       }
     }
     let cloudResult: Awaited<ReturnType<typeof uploadImageBuffer>>;
@@ -335,7 +335,7 @@ export class PlatformController {
       throw new ApiException(failure.status, failure.code, failure.message);
     }
     if (typeof cloudResult.secure_url !== "string" || cloudResult.secure_url.length === 0) {
-      throw new ApiException(502, "media_upload_failed", "Community image storage returned an invalid response");
+      throw new ApiException(502, "media_upload_failed", "Cluster image storage returned an invalid response");
     }
     const cloudUrl = cloudResult.secure_url;
     const optimize = (width: number, height?: number) => cloudUrl.replace(
@@ -343,7 +343,7 @@ export class PlatformController {
       `/upload/${height ? `c_fill,g_center,w_${width},h_${height}` : `c_limit,w_${width}`},f_webp,q_auto/`,
     );
     if (!cloudUrl.includes("/upload/")) {
-      throw new ApiException(502, "media_upload_failed", "Community image storage returned an invalid URL");
+      throw new ApiException(502, "media_upload_failed", "Cluster image storage returned an invalid URL");
     }
     if (kind === "icon") {
       const iconUrl = optimize(512, 512);
@@ -376,11 +376,11 @@ export class PlatformController {
     const input = updateCommunityRequestSchema.safeParse(body);
     if (!input.success) {
       const issue = input.error.issues[0];
-      throw new ApiException(400, "validation_failed", issue?.message ?? "Invalid community", issue?.path.join(".") || null);
+      throw new ApiException(400, "validation_failed", issue?.message ?? "Invalid cluster", issue?.path.join(".") || null);
     }
     const name = input.data.name;
     const nextSlug = name?.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
-    if (name && !nextSlug) throw new ApiException(400, "validation_failed", "Community slug is invalid", "name");
+    if (name && !nextSlug) throw new ApiException(400, "validation_failed", "Cluster slug is invalid", "name");
     try {
       const result = await this.database.pool.query<Record<string, unknown>>(
         `UPDATE communities.communities community SET
@@ -409,14 +409,14 @@ export class PlatformController {
           input.data.isPublic, input.data.joinPolicy, slug, request.user?.id,
         ],
       );
-      if (!result.rows[0]) throw new ApiException(404, "not_found", "Community not found or you cannot edit it");
+      if (!result.rows[0]) throw new ApiException(404, "not_found", "Cluster not found or you cannot edit it");
       return communityDetailSchema.parse(
         await this.communityDetailById(String(result.rows[0].id), request.user?.id ?? ""),
       );
     } catch (error) {
       if (error instanceof ApiException) throw error;
       if (error && typeof error === "object" && "code" in error && error.code === "23505") {
-        throw new ApiException(409, "already_exists", "A community with that name already exists");
+        throw new ApiException(409, "already_exists", "A cluster with that name already exists");
       }
       throw error;
     }
@@ -430,7 +430,7 @@ export class PlatformController {
   ) {
     const { userId } = transferCommunityOwnershipRequestSchema.parse(body);
     if (userId === request.user?.id) {
-      throw new ApiException(400, "validation_failed", "Choose another community member", "userId");
+      throw new ApiException(400, "validation_failed", "Choose another cluster member", "userId");
     }
     await this.database.transaction(async client => {
       const community = await client.query<{ id: string }>(
@@ -442,12 +442,12 @@ export class PlatformController {
         [slug, request.user?.id],
       );
       const communityId = community.rows[0]?.id;
-      if (!communityId) throw new ApiException(404, "not_found", "Community not found or you are not the owner");
+      if (!communityId) throw new ApiException(404, "not_found", "Cluster not found or you are not the owner");
       const target = await client.query(
         "SELECT 1 FROM communities.memberships WHERE community_id=$1 AND user_id=$2 FOR UPDATE",
         [communityId, userId],
       );
-      if (!target.rowCount) throw new ApiException(404, "not_found", "The new owner must already be a community member");
+      if (!target.rowCount) throw new ApiException(404, "not_found", "The new owner must already be a cluster member");
       await client.query(
         "UPDATE communities.memberships SET role='member' WHERE community_id=$1 AND user_id=$2",
         [communityId, request.user?.id],
@@ -482,7 +482,7 @@ export class PlatformController {
         [slug, request.user?.id],
       );
       const communityId = community.rows[0]?.id;
-      if (!communityId) throw new ApiException(404, "not_found", "Community not found or you are not the owner");
+      if (!communityId) throw new ApiException(404, "not_found", "Cluster not found or you are not the owner");
       await client.query(
         `INSERT INTO moderation.community_audit_log
            (id,community_id,actor_id,action,target_kind,target_id)
@@ -581,7 +581,7 @@ export class PlatformController {
       [slug],
     );
     const row = community.rows[0];
-    if (!row) throw new ApiException(404, "not_found", "Community not found");
+    if (!row) throw new ApiException(404, "not_found", "Cluster not found");
     const restriction = await this.database.pool.query(
       `SELECT 1 FROM communities.member_restrictions
        WHERE community_id=$1 AND user_id=$2
@@ -589,7 +589,7 @@ export class PlatformController {
        LIMIT 1`,
       [row.id, request.user?.id],
     );
-    if (restriction.rowCount) throw new ApiException(403, "community_restricted", "You cannot join this community");
+    if (restriction.rowCount) throw new ApiException(403, "community_restricted", "You cannot join this cluster");
     if (row.join_policy === "invite-only" || (!row.is_public && row.join_policy === "open")) {
       throw new ApiException(403, "invite_required", "An invite is required");
     }
@@ -623,7 +623,7 @@ export class PlatformController {
         [slug],
       );
       const row = community.rows[0];
-      if (!row) throw new ApiException(404, "not_found", "Community not found");
+      if (!row) throw new ApiException(404, "not_found", "Cluster not found");
       const membership = await client.query<{ role: string }>(
         "SELECT role FROM communities.memberships WHERE community_id=$1 AND user_id=$2",
         [row.id, request.user?.id],
@@ -665,7 +665,7 @@ export class PlatformController {
          AND membership.user_id=$2`,
       [slug, request.user?.id],
     );
-    if (!community.rows[0]) throw new ApiException(404, "not_found", "Community not found");
+    if (!community.rows[0]) throw new ApiException(404, "not_found", "Cluster not found");
     if (!["owner", "admin"].includes(community.rows[0].role)) {
       throw new ApiException(403, "community_forbidden", "Admin access is required");
     }
@@ -700,7 +700,7 @@ export class PlatformController {
         [slug, request.user?.id],
       );
       const row = community.rows[0];
-      if (!row) throw new ApiException(404, "not_found", "Community not found");
+      if (!row) throw new ApiException(404, "not_found", "Cluster not found");
       if (!["owner", "admin"].includes(row.role)) {
         throw new ApiException(403, "community_forbidden", "Admin access is required");
       }
@@ -720,7 +720,7 @@ export class PlatformController {
            LIMIT 1`,
           [row.id, pending.user_id],
         );
-        if (restriction.rowCount) throw new ApiException(403, "community_restricted", "This user cannot join the community");
+        if (restriction.rowCount) throw new ApiException(403, "community_restricted", "This user cannot join the cluster");
         const inserted = await client.query(
           `INSERT INTO communities.memberships (community_id,user_id,role)
            VALUES ($1,$2,'member') ON CONFLICT DO NOTHING RETURNING 1`,
@@ -754,7 +754,7 @@ export class PlatformController {
          AND membership.user_id=$2`,
       [slug, request.user?.id],
     );
-    if (!community.rows[0]) throw new ApiException(404, "not_found", "Community not found");
+    if (!community.rows[0]) throw new ApiException(404, "not_found", "Cluster not found");
     if (!["owner", "admin"].includes(community.rows[0].role)) {
       throw new ApiException(403, "community_forbidden", "Admin access is required");
     }
@@ -789,7 +789,7 @@ export class PlatformController {
          AND membership.user_id=$2`,
       [slug, request.user?.id],
     );
-    if (!community.rows[0]) throw new ApiException(404, "not_found", "Community not found");
+    if (!community.rows[0]) throw new ApiException(404, "not_found", "Cluster not found");
     if (!["owner", "admin"].includes(community.rows[0].role)) {
       throw new ApiException(403, "community_forbidden", "Admin access is required");
     }
@@ -826,7 +826,7 @@ export class PlatformController {
          AND membership.user_id=$2`,
       [slug, request.user?.id],
     );
-    if (!actor.rows[0]) throw new ApiException(404, "not_found", "Community not found");
+    if (!actor.rows[0]) throw new ApiException(404, "not_found", "Cluster not found");
     if (!["owner", "admin"].includes(actor.rows[0].role)) {
       throw new ApiException(403, "community_forbidden", "Admin access is required");
     }
@@ -903,7 +903,7 @@ export class PlatformController {
          LIMIT 1`,
         [invite.community_id, userId],
       );
-      if (restriction.rowCount) throw new ApiException(403, "community_restricted", "You cannot join this community");
+      if (restriction.rowCount) throw new ApiException(403, "community_restricted", "You cannot join this cluster");
       const inserted = await client.query(
         `INSERT INTO communities.memberships (community_id,user_id,role)
          VALUES ($1,$2,'member') ON CONFLICT DO NOTHING RETURNING 1`,
@@ -979,7 +979,7 @@ export class PlatformController {
        WHERE (c.slug=$1 OR c.id=$1) AND c.deleted_at IS NULL`,
       [slug, request.user?.id],
     );
-    if (!community.rows[0]) throw new ApiException(404, "not_found", "Community not found");
+    if (!community.rows[0]) throw new ApiException(404, "not_found", "Cluster not found");
     const requestedRole = role ? communityRoleSchema.safeParse(role) : undefined;
     if (requestedRole && !requestedRole.success) throw new ApiException(400, "validation_failed", "Invalid member role", "role");
     const members = await this.database.pool.query<{
@@ -1044,7 +1044,7 @@ export class PlatformController {
        RETURNING target.user_id`,
       [role, slug, userId, request.user?.id],
     );
-    if (!result.rowCount) throw new ApiException(404, "not_found", "Member not found or you cannot manage this community");
+    if (!result.rowCount) throw new ApiException(404, "not_found", "Member not found or you cannot manage this cluster");
     return apiOkResponseSchema.parse({ ok: true });
   }
 
@@ -1143,7 +1143,7 @@ export class PlatformController {
         currentIds.size !== assetIds.length ||
         assetIds.some(id => !currentIds.has(id))
       ) {
-        throw new ApiException(400, "validation_failed", "Asset order must include each community asset exactly once", "assetIds");
+        throw new ApiException(400, "validation_failed", "Asset order must include each cluster asset exactly once", "assetIds");
       }
       const defaultIds = current.rows.filter(asset => asset.is_default).map(asset => asset.id);
       if (assetIds.filter(id => defaultIds.includes(id)).join("\0") !== defaultIds.join("\0")) {
@@ -1296,7 +1296,7 @@ export class PlatformController {
           [communityId],
         );
         if (Number(count.rows[0]?.count ?? 0) >= 20) {
-          throw new ApiException(409, "asset_limit_reached", "A community can have at most 20 custom assets");
+          throw new ApiException(409, "asset_limit_reached", "A cluster can have at most 20 custom assets");
         }
       }
       const id = randomUUID();

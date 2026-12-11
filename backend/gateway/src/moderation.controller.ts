@@ -66,7 +66,7 @@ export class ModerationController {
       [slugOrId, userId],
     );
     const row = result.rows[0];
-    if (!row) throw new ApiException(404, "not_found", "Community not found or you are not a member");
+    if (!row) throw new ApiException(404, "not_found", "Cluster not found or you are not a member");
     if (row.role !== "owner" && row.role !== "admin") {
       throw new ApiException(403, "community_forbidden", "Admin access is required");
     }
@@ -286,7 +286,7 @@ export class ModerationController {
         "SELECT role FROM communities.memberships WHERE community_id=$1 AND user_id=$2 FOR UPDATE",
         [communityId, userId],
       );
-      if (!target.rows[0]) throw new ApiException(404, "not_found", "Community member not found");
+      if (!target.rows[0]) throw new ApiException(404, "not_found", "Cluster member not found");
       if (userId === actorId || target.rows[0].role === "owner" ||
           (actor.rows[0]?.role === "admin" && target.rows[0].role !== "member")) {
         throw new ApiException(403, "community_forbidden", "You cannot timeout this member");

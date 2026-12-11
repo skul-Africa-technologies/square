@@ -1226,7 +1226,7 @@ export const mockApi: ApiClient = withTimeout({
     const c: Community = {
       id,
       slug,
-      name: data.name || 'New community',
+      name: data.name || 'New cluster',
       blurb: data.blurb || '',
       description: data.description || undefined,
       guidelines: data.guidelines || undefined,
@@ -1255,7 +1255,7 @@ export const mockApi: ApiClient = withTimeout({
   async uploadCommunityImage(id, kind, file) {
     await delay(120);
     const community = communityById(id);
-    if (!community) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Community not found' });
+    if (!community) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Cluster not found' });
     const url = typeof URL.createObjectURL === 'function'
       ? URL.createObjectURL(file)
       : '/mock/community-image.webp';
@@ -1272,10 +1272,10 @@ export const mockApi: ApiClient = withTimeout({
   async getCommunity(id) {
     await delay(100);
     const c = communityById(id);
-    if (!c) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Community not found' });
+    if (!c) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Cluster not found' });
     const role = roleIn(c.id);
     if (c.isPublic === false && !role)
-      throw new ClientApiError({ code: 'FORBIDDEN', message: 'This community is private' });
+      throw new ClientApiError({ code: 'FORBIDDEN', message: 'This cluster is private' });
     const detail: CommunityDetail = {
       community: withCommunityState(c),
       assets: visibleAssets(c.id),
@@ -1286,7 +1286,7 @@ export const mockApi: ApiClient = withTimeout({
     await delay(120);
     const community = communityById(id);
     if (!community || !['owner', 'admin'].includes(roleIn(community.id) || '')) {
-      throw new ClientApiError({ code: 'community_forbidden', message: 'You cannot manage this community' });
+      throw new ClientApiError({ code: 'community_forbidden', message: 'You cannot manage this cluster' });
     }
     Object.assign(community, data);
     return { community: withCommunityState(community), assets: visibleAssets(community.id) };
@@ -1334,7 +1334,7 @@ export const mockApi: ApiClient = withTimeout({
     await delay(100);
     const community = communityById(id);
     if (!community || roleIn(community.id) !== 'owner') {
-      throw new ClientApiError({ code: 'community_forbidden', message: 'Only the owner can delete this community' });
+      throw new ClientApiError({ code: 'community_forbidden', message: 'Only the owner can delete this cluster' });
     }
     community.isPublic = false;
     return { ok: true, scheduledFor: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() };
@@ -1431,7 +1431,7 @@ export const mockApi: ApiClient = withTimeout({
   async joinCommunity(id) {
     await delay(120);
     const c = communityById(id);
-    if (!c) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Community not found' });
+    if (!c) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Cluster not found' });
     if (!roleIn(c.id)) {
       memberships[c.id] = [
         ...(memberships[c.id] || []),
@@ -1449,7 +1449,7 @@ export const mockApi: ApiClient = withTimeout({
   async leaveCommunity(id) {
     await delay(120);
     const c = communityById(id);
-    if (!c) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Community not found' });
+    if (!c) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Cluster not found' });
     memberships[c.id] = (memberships[c.id] || []).filter((m) => m.userId !== currentUser.id);
     c.memberCount = Math.max(0, c.memberCount - 1);
     currentUser = {
@@ -1462,7 +1462,7 @@ export const mockApi: ApiClient = withTimeout({
   async listCommunityMembers(id) {
     await delay(100);
     const c = communityById(id);
-    if (!c) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Community not found' });
+    if (!c) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Cluster not found' });
     const rows: CommunityMember[] = (memberships[c.id] || []).map((m) => {
       const u = users.find((x) => x.id === m.userId);
       return {
@@ -1538,18 +1538,18 @@ export const mockApi: ApiClient = withTimeout({
   async listCommunityAssets(communitySlug) {
     await delay(80);
     const c = communityById(communitySlug);
-    if (!c) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Community not found' });
+    if (!c) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Cluster not found' });
     return groupedAssets(c.id);
   },
   // PROPOSED: not in backend doc
   async addAsset(communityId, catalogKey) {
     await delay(140);
     const c = communityById(communityId);
-    if (!c) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Community not found' });
+    if (!c) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Cluster not found' });
     if (!canManageAssets(c.id))
       throw new ClientApiError({
         code: 'FORBIDDEN',
-        message: 'Only community owners and admins can add assets',
+        message: 'Only cluster owners and admins can add assets',
       });
     const entry = [...DEFAULT_ASSETS, ...ASSET_CATALOG].find((a) => a.key === catalogKey);
     if (!entry || entry.isDefault)
@@ -1571,7 +1571,7 @@ export const mockApi: ApiClient = withTimeout({
     }
     const communityAssets = allCommunityAssets(c.id);
     if (communityAssets.filter(asset => !asset.isDefault).length >= 20) {
-      throw new ClientApiError({ code: 'asset_limit_reached', message: 'A community can have at most 20 custom assets' });
+      throw new ClientApiError({ code: 'asset_limit_reached', message: 'A cluster can have at most 20 custom assets' });
     }
     if (communityAssets.some(asset => asset.slug === data.name)) {
       throw new ClientApiError({ code: 'already_exists', message: 'An asset with that name already exists' });
@@ -1617,11 +1617,11 @@ export const mockApi: ApiClient = withTimeout({
   async reorderCommunityAssets(communitySlug, assetIds) {
     await delay(80);
     const c = communityById(communitySlug);
-    if (!c) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Community not found' });
+    if (!c) throw new ClientApiError({ code: 'NOT_FOUND', message: 'Cluster not found' });
     if (!canManageAssets(c.id))
       throw new ClientApiError({
         code: 'FORBIDDEN',
-        message: 'Only community owners and admins can reorder assets',
+        message: 'Only cluster owners and admins can reorder assets',
       });
     const current = allCommunityAssets(c.id);
     const ids = new Set(assetIds);
@@ -1654,7 +1654,7 @@ export const mockApi: ApiClient = withTimeout({
     if (!canManageAssets(a.communityId))
       throw new ClientApiError({
         code: 'FORBIDDEN',
-        message: 'Only community owners and admins can remove assets',
+        message: 'Only cluster owners and admins can remove assets',
       });
     assets = assets.filter((x) => x.id !== a.id);
     posts = posts.filter((p) => p.assetId !== a.id);
@@ -1671,7 +1671,7 @@ export const mockApi: ApiClient = withTimeout({
     if (!['owner', 'admin'].includes(roleIn(a.communityId) || ''))
       throw new ClientApiError({
         code: 'FORBIDDEN',
-        message: 'Only community owners and admins can edit asset permissions',
+        message: 'Only cluster owners and admins can edit asset permissions',
       });
     assets = assets.map((asset) => (asset.id === assetId ? { ...asset, permissions } : asset));
     return { ...a, permissions };
