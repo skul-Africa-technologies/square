@@ -11,7 +11,7 @@ import { formatUsername, getInitials, plural } from "@square/shared";
 import { relativeTime, useNow } from "@/lib/time";
 import { UnreadBadge } from "@/components/messages/UnreadBadge";
 import clsx from "clsx";
-import { AngleButton, CountBadge, HexBadge, RobotAvatar } from "@/components/ui/redesign";
+import { AngleButton, CountBadge, ClusterIcon, RobotAvatar } from "@/components/ui/redesign";
 import { BadgeCorner } from "@/components/ui/badge";
 import { QueryError } from "@/components/ui/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -391,7 +391,7 @@ function MobileCommunityCardRow({ communities, excludeSlugs = [] }: { communitie
             padding: 10,
           }}
         >
-          <HexBadge label={c.name} initials={c.avatar || getInitials(c.name)} imageSrc={c.iconThumbUrl || c.iconUrl} size={34} unread={0} />
+          <ClusterIcon label={c.name} initials={c.avatar || getInitials(c.name)} imageSrc={c.iconThumbUrl || c.iconUrl} size={34} />
           <button
             type="button"
             onClick={() => router.push(`/c/${c.slug}`)}

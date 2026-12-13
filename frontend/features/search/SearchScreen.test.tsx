@@ -37,7 +37,7 @@ vi.mock("@/components/ui/redesign", async () => {
   const React = await import("react");
   return {
     RobotAvatar: () => React.createElement("span", { "aria-hidden": true }),
-    HexBadge: () => React.createElement("span", { "aria-hidden": true }),
+    ClusterIcon: () => React.createElement("span", { "aria-hidden": true }),
   };
 });
 

@@ -9,7 +9,7 @@ import { api } from "@/lib/api";
 import { copy } from "@/lib/copy";
 import { formatUsername, getInitials, plural, pluralWord } from "@square/shared";
 import { useNow, useMounted } from "@/lib/time";
-import { AngleButton, HexBadge, RobotAvatar } from "@/components/ui/redesign";
+import { AngleButton, ClusterIcon, RobotAvatar } from "@/components/ui/redesign";
 import { HomeFamily } from "./HomeFamily";
 import { Username } from "@/components/ui/Username";
 import { useStartConversation } from "@/features/dm/useStartConversation";
@@ -564,8 +564,8 @@ function CommunityCard({ community, joined, onJoin }: {
         (e.currentTarget as HTMLElement).style.borderColor = "var(--line)";
       }}
     >
-      <LocalErrorBoundary fallback={<HexBadge label={community.name ?? ""} initials="" size={34} unread={0} />}>
-        <HexBadge label={community.name} initials={initials} imageSrc={community.iconThumbUrl || community.iconUrl} size={34} unread={0} />
+      <LocalErrorBoundary fallback={<ClusterIcon label={community.name ?? ""} initials="" size={34} />}>
+        <ClusterIcon label={community.name} initials={initials} imageSrc={community.iconThumbUrl || community.iconUrl} size={34} />
       </LocalErrorBoundary>
       <button
         type="button"
@@ -767,8 +767,8 @@ function InterestGrid({ communities, joinedSlugs, onJoin }: {
             onMouseEnter={e => (e.currentTarget as HTMLElement).style.borderColor = "var(--blue)"}
             onMouseLeave={e => (e.currentTarget as HTMLElement).style.borderColor = "var(--line)"}
           >
-            <LocalErrorBoundary fallback={<HexBadge label={c.name ?? ""} initials="" size={40} unread={0} />}>
-              <HexBadge label={c.name} initials={initials} imageSrc={c.iconThumbUrl || c.iconUrl} size={40} unread={0} />
+            <LocalErrorBoundary fallback={<ClusterIcon label={c.name ?? ""} initials="" size={40} />}>
+              <ClusterIcon label={c.name} initials={initials} imageSrc={c.iconThumbUrl || c.iconUrl} size={40} />
             </LocalErrorBoundary>
 
             {/* Text */}

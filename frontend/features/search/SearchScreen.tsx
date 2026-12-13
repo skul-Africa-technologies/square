@@ -9,7 +9,7 @@ import { Username } from "@/components/ui/Username";
 import { formatUsername, getInitials, plural, type SearchResult } from "@square/shared";
 import { relativeTime, useNow } from "@/lib/time";
 import { useBack } from "@/lib/navigation";
-import { RobotAvatar, HexBadge } from "@/components/ui/redesign";
+import { RobotAvatar, ClusterIcon } from "@/components/ui/redesign";
 import { Badge } from "@/components/ui/badge";
 import clsx from "clsx";
 import { QueryError } from "@/components/ui/query-error";
@@ -310,7 +310,7 @@ export function SearchScreen() {
           onKeyDown={e => { if (e.key === "Enter") pick(r); }}
           className={clsx("flex h-[60px] w-full cursor-pointer items-center gap-3 px-4 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue", active ? "bg-[#18211c]" : "hover:bg-[#18211c]")}
         >
-          <HexBadge label={r.name} initials={r.avatar || getInitials(r.name)} size={40} />
+          <ClusterIcon label={r.name} initials={r.avatar || getInitials(r.name)} size={40} />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[15px] font-semibold text-text"><Highlight text={r.name} term={term} /></span>
             <span className="block truncate text-[13px] text-muted">{plural(r.memberCount ?? 0, "member", "members")}</span>
@@ -446,7 +446,7 @@ export function SearchScreen() {
 
         {term.length >= 2 && !isFetching && !resultsError && total === 0 && (
           <div className="flex flex-col items-center px-6 py-16 text-center">
-            <HexBadge label="?" initials="?" size={40} />
+            <ClusterIcon label="?" initials="?" size={40} />
             <p className="mt-4 text-[13px] text-text">No results for “{term}”</p>
             <p className="mt-1 text-[13px] text-muted">Try a different name or {copy.unit.name}.</p>
           </div>

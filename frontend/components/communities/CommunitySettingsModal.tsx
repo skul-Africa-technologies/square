@@ -9,7 +9,7 @@ import { copy } from "@/lib/copy";
 import { showErrorToast, showInfoToast, friendlyErrorMessage } from "@/lib/errors";
 import { CommunityPhotoPreview } from "@/components/communities/CommunityPhotoPreview";
 import { Username } from "@/components/ui/Username";
-import { HexBadge } from "@/components/ui/redesign";
+import { ClusterIcon } from "@/components/ui/redesign";
 import { Select } from "@/components/ui/dropdown";
 import { OverlayPortal } from "@/components/ui/OverlayPortal";
 import { ClusterModerationModal } from "@/features/moderation/ClusterModeration";
@@ -368,7 +368,7 @@ export function CommunitySettingsModal({ community, onClose }: {
                 <section aria-labelledby="community-profile-title" className={cardClass}>
                   <h3 id="community-profile-title" className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">Profile</h3>
                   <div className="flex items-center gap-3">
-                    <HexBadge label={community.name} initials={community.avatar} imageSrc={community.iconThumbUrl || community.iconUrl} size={64} />
+                    <ClusterIcon label={community.name} initials={community.avatar} imageSrc={community.iconThumbUrl || community.iconUrl} size={64} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-text">{form.name || community.name}</p>
                       <p className="mt-1 line-clamp-2 text-xs text-muted">{form.blurb || "No short description yet."}</p>

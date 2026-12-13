@@ -16,7 +16,7 @@ import { CreateCommunityModal } from "@/components/shell/CreateCommunityModal";
 import { Skeleton } from "@/components/ui/skeleton";
 import clsx from "clsx";
 import { copy } from "@/lib/copy";
-import { FilterMenu, HexBadge } from "@/components/ui/redesign";
+import { FilterMenu, ClusterIcon } from "@/components/ui/redesign";
 
 const CATEGORIES = ["All", "My school", "Web3", "Web2", "Design", "AI", "Robotics", "Writing"] as const;
 type Sort = "top" | "new";
@@ -272,7 +272,7 @@ function ClusterRow({ c, onOpen, onJoin, joining }: { c: ExploreCommunity; onOpe
         className="flex min-w-0 flex-1 items-center gap-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
         aria-label={`Open ${c.name}`}
       >
-        <HexBadge label={c.name} initials={c.avatar || getInitials(c.name)} imageSrc={c.iconThumbUrl || c.iconUrl} size={48} unread={0} />
+        <ClusterIcon label={c.name} initials={c.avatar || getInitials(c.name)} imageSrc={c.iconThumbUrl || c.iconUrl} size={48} />
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-semibold">{c.name}</h3>
           <p className="truncate text-[11px] text-muted">

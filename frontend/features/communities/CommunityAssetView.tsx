@@ -16,7 +16,7 @@ import { MentionInput } from "@/components/messages/MentionInput";
 import { useMentionJump } from "@/components/messages/useMentionJump";
 import { applyReactionCount, config, normalizeReactionEmoji, setMyReactionSummary, type Asset, type AssetItem, type AssetKind, type Post, type Project, type Campaign, type ReactionStreamEvent } from "@square/shared";
 import { Skeleton } from "@/components/ui/skeleton";
-import { HexBadge } from "@/components/ui/redesign";
+import { ClusterIcon } from "@/components/ui/redesign";
 import { RoomHeader } from "@/components/shell/RoomHeader";
 import { CommunitySettingsModal } from "@/components/communities/CommunitySettingsModal";
 import { ReportDialog, RestrictedComposerBar, RulesList } from "@/features/moderation/ClusterModeration";
@@ -267,7 +267,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     <div className="flex flex-col h-full min-h-0">
       <div className="md:hidden">
         <RoomHeader
-          avatar={<HexBadge label={communityDetail?.community?.name || community} initials={communityDetail?.community?.avatar || getInitials(communityDetail?.community?.name || community)} imageSrc={communityDetail?.community?.iconThumbUrl || communityDetail?.community?.iconUrl} size={32} />}
+          avatar={<ClusterIcon label={communityDetail?.community?.name || community} initials={communityDetail?.community?.avatar || getInitials(communityDetail?.community?.name || community)} imageSrc={communityDetail?.community?.iconThumbUrl || communityDetail?.community?.iconUrl} size={32} />}
           title={`# ${peer}`}
           subtitle={assetDesc || "Online"}
           actions={

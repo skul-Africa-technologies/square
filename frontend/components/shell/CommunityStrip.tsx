@@ -9,13 +9,14 @@ import { copy } from "@/lib/copy";
 import { prefetchIfNeeded } from "@/lib/query/prefetch";
 import { getInitials, type User } from "@square/shared";
 import { CreateCommunityModal } from "./CreateCommunityModal";
-import { HexBadge, HEX_POINTS } from "@/components/ui/redesign";
+import { ClusterIcon } from "@/components/ui/redesign";
 import { LocalErrorBoundary } from "@/components/ui/error-boundary";
 import { Logo } from "@/components/brand/Logo";
 
-const ICON_SIZE = 36; // hex 36x40 (HexBadge derives height from the 52x58 ratio)
+const ICON_SIZE = 36;
+const HEX_POINTS = "26,3 49,16 49,42 26,55 3,42 3,16";
 
-/** Member's own avatar clipped to a hex with a 2px lime outline (profile-page style). */
+/** Member's own avatar, lime outline (profile-page style). */
 function ProfileHex({ me, active }: { me?: User; active: boolean }) {
   const size = ICON_SIZE;
   const height = (size * 58) / 52;
@@ -153,17 +154,19 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
               className="relative flex h-11 w-11 shrink-0 items-center justify-center"
             >
               <LocalErrorBoundary
-                fallback={<HexBadge label={c.name ?? ""} initials="" size={ICON_SIZE} />}
+                fallback={<ClusterIcon label={c.name ?? ""} initials="" loading="eager" size={ICON_SIZE} />}
               >
-                <HexBadge
+                <ClusterIcon
                   label={c.name}
                   initials={c.avatar || getInitials(c.name)}
                   imageSrc={c.iconThumbUrl || c.iconUrl}
-                  active={active}
-                  unread={0}
+                  loading="eager"
                   size={ICON_SIZE}
                 />
               </LocalErrorBoundary>
+              {active && (
+                <span aria-hidden="true" className="pointer-events-none absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-full bg-blue-strong transition-[height] duration-150 group-hover:h-5" />
+              )}
             </Link>
           );
         })}

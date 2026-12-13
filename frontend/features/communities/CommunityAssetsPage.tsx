@@ -10,7 +10,7 @@ import { ADD_ASSET_ROLES, ASSET_CATEGORY_ORDER, getAssetCatalogEntry, getInitial
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryError } from "@/components/ui/query-error";
 import { Empty } from "@/components/ui/empty";
-import { HexBadge } from "@/components/ui/redesign";
+import { ClusterIcon } from "@/components/ui/redesign";
 import { ClientApiError } from "@/lib/api/errors";
 import { AddAssetDialog } from "@/features/assets/AddAssetDialog";
 import { AssetRowActions } from "@/features/assets/AssetRowActions";
@@ -67,7 +67,7 @@ export default function CommunityAssetsPage({ community }: { community: string }
       <header className="shrink-0 border-b border-border/60 bg-bg-2 p-4 z-component">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <HexBadge label={comm.name} initials={comm.avatar || getInitials(comm.name)} imageSrc={comm.iconThumbUrl || comm.iconUrl} size={28} />
+            <ClusterIcon label={comm.name} initials={comm.avatar || getInitials(comm.name)} imageSrc={comm.iconThumbUrl || comm.iconUrl} size={28} />
             <span className="truncate font-heading text-lg font-semibold">{comm.name}</span>
             {comm.isPublic !== false && <Globe2 className="h-4 w-4 shrink-0 text-muted" aria-label={copy.unit.publicLabel} />}
           </div>

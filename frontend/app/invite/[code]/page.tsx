@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { ClientApiError } from "@/lib/api/errors";
-import { HexBadge } from "@/components/ui/redesign";
+import { ClusterIcon } from "@/components/ui/redesign";
 import { copy } from "@/lib/copy";
 
 export default function CommunityInvitePage() {
@@ -53,7 +53,7 @@ export default function CommunityInvitePage() {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-bg px-4">
       <section className="w-full max-w-sm rounded-2xl border border-border bg-bg-2 p-6 text-center">
-        <HexBadge label={community.name} initials={community.avatar} size={72} />
+        <ClusterIcon label={community.name} initials={community.avatar} size={72} />
         <h1 className="mt-4 font-heading text-lg font-semibold">Join {community.name}</h1>
         <p className="mt-2 text-sm text-muted">{community.memberCount} members · Invite expires {new Date(invite.data.expiresAt).toLocaleDateString()}</p>
         {accept.isError && !(accept.error instanceof ClientApiError && accept.error.status === 401) && (

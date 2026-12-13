@@ -10,25 +10,78 @@ import { Select } from "./dropdown";
 import { getAvatar, type AvatarReference } from "@square/shared";
 import { copy } from "@/lib/copy";
 
-export const HEX_POINTS = "26,3 49,16 49,42 26,55 3,42 3,16";
+const CLUSTER_ICON_VARIANT_WIDTHS = [96, 128, 192, 256, 512];
 
-function communityIconUrlForSize(imageSrc: string, size: number): string {
+function clusterIconUrl(imageSrc: string, width: number): string {
   const marker = "/upload/";
   const uploadIndex = imageSrc.indexOf(marker);
   if (uploadIndex < 0) return imageSrc;
-
   const prefix = imageSrc.slice(0, uploadIndex + marker.length);
   const path = imageSrc.slice(uploadIndex + marker.length);
   const [firstSegment, ...remainingSegments] = path.split("/");
   if (!firstSegment?.split(",").some((part) => /^(?:c_|w_|h_|f_|q_)/.test(part))) {
     return imageSrc;
   }
-  return `${prefix}c_fill,g_center,w_${size},h_${size},f_webp,q_auto/${remainingSegments.join("/")}`;
+  return `${prefix}f_auto,q_auto:good,c_fill,g_auto,w_${width},h_${width}/${remainingSegments.join("/")}`;
 }
 
-export function unreadRatio(unread: number) {
-  if (unread <= 0) return 0;
-  return Math.max(0.12, Math.min(1, unread / 20));
+function clusterIconSrcSet(imageSrc: string): string {
+  return CLUSTER_ICON_VARIANT_WIDTHS.map((width) => `${clusterIconUrl(imageSrc, width)} ${width}w`).join(", ");
+}
+
+export function ClusterIcon({
+  label,
+  initials,
+  imageSrc,
+  loading = "lazy",
+  className,
+  size = 52,
+}: {
+  label: string;
+  initials?: string;
+  imageSrc?: string;
+  loading?: "lazy" | "eager";
+  className?: string;
+  size?: number;
+}) {
+  const trimmedSrc = imageSrc?.trim() || undefined;
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImage = trimmedSrc !== undefined && failedSrc !== trimmedSrc;
+  const radius = Math.max(4, Math.round(size * 0.27));
+  const srcSet = showImage ? clusterIconSrcSet(trimmedSrc) : undefined;
+  return (
+    <span
+      className={clsx("relative inline-grid shrink-0 place-items-center overflow-hidden", className)}
+      style={{ width: size, height: size, borderRadius: radius, background: "var(--surface)" }}
+    >
+      {showImage ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={trimmedSrc}
+          srcSet={srcSet}
+          sizes={`${size}px`}
+          alt=""
+          aria-hidden="true"
+          width={size}
+          height={size}
+          loading={loading}
+          decoding="async"
+          draggable={false}
+          onError={() => setFailedSrc(trimmedSrc ?? null)}
+          className="block h-full w-full object-cover"
+          style={{ borderRadius: radius }}
+        />
+      ) : (
+        <span
+          className="font-heading font-bold text-lime"
+          style={{ fontSize: Math.max(10, Math.round(size * 0.36)), lineHeight: 1 }}
+        >
+          {initials || ""}
+        </span>
+      )}
+      <span className="sr-only">{label}</span>
+    </span>
+  );
 }
 
 export function HexBadge({
@@ -48,44 +101,16 @@ export function HexBadge({
   className?: string;
   size?: number;
 }) {
-  const ratio = unreadRatio(unread);
-  const dash = Math.round(159 * ratio);
-  const sizedImageSrc = imageSrc ? communityIconUrlForSize(imageSrc, size) : undefined;
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const showImage = sizedImageSrc !== undefined && failedSrc !== sizedImageSrc;
   return (
-    <span className={clsx("relative inline-grid shrink-0 place-items-center", className)} style={{ width: size, height: size * 58 / 52 }}>
-      <svg viewBox="0 0 52 58" aria-hidden="true" className="absolute inset-0 h-full w-full">
-        {ratio > 0 ? (
-          <polygon points={HEX_POINTS} fill="none" stroke="var(--blue)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={`${dash} 159`} />
-        ) : (
-          <polygon points={HEX_POINTS} fill="none" stroke="var(--line)" strokeWidth="1.5" strokeLinejoin="round" />
-        )}
-        <polygon
-          points={HEX_POINTS}
-          fill={active && !imageSrc ? "var(--green)" : "#151d19"}
-          stroke={active && !imageSrc ? "var(--green)" : "#2c3832"}
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-          transform="translate(26 29) scale(.76) translate(-26 -29)"
-        />
-      </svg>
-      {showImage ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={sizedImageSrc}
-          alt=""
-          aria-hidden="true"
-          onError={() => setFailedSrc(sizedImageSrc ?? null)}
-          className="relative z-component h-[76%] w-[76%] object-cover"
-          style={{ clipPath: "polygon(50% 5.2%, 94.2% 27.6%, 94.2% 72.4%, 50% 94.8%, 5.8% 72.4%, 5.8% 27.6%)" }}
-        />
-      ) : (
-        <span className={clsx("relative z-component text-[12px] font-bold", active ? "text-[var(--bg)]" : "text-[var(--green)]")}>
-          {initials || ""}
-        </span>
-      )}
-      <span className="sr-only">{label}{unread ? `, ${unread} unread` : ""}</span>
+    <span className="relative inline-grid shrink-0 place-items-center" style={{ width: size, height: size * 58 / 52 }}>
+      <ClusterIcon
+        label={label}
+        initials={initials}
+        imageSrc={imageSrc}
+        className={className}
+        size={Math.round(size * 0.76)}
+      />
+      <span className="sr-only">{active && !imageSrc ? ", active" : ""}{unread ? `, ${unread} unread` : ""}</span>
     </span>
   );
 }

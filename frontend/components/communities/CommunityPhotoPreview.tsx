@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { OverlayPortal } from "@/components/ui/OverlayPortal";
-import { HexBadge } from "@/components/ui/redesign";
+import { ClusterIcon } from "@/components/ui/redesign";
 import {
   communityPhotoError,
   communityPhotoPassed,
@@ -181,7 +181,7 @@ export function CommunityPhotoPreview({
           </header>
 
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 md:px-6 md:py-4">
-            <section aria-label="How the photo will look" className="rounded-xl border border-border bg-[#121a16] p-3">
+            <section aria-label="How the photo will look" className="rounded-xl border border-border p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <h3 className="text-xs font-semibold text-text">How it will look</h3>
               </div>
@@ -195,8 +195,8 @@ export function CommunityPhotoPreview({
                         aria-label={`${name} preview of ${file.name}`}
                         className="flex h-[60px] w-full items-center justify-center overflow-hidden"
                       >
-                        <span style={{ display: "block", width: size, height: size * 58 / 52, transform: `scale(${scale})`, flexShrink: 0 }}>
-                          <HexBadge label={communityName || copy.unit.title} imageSrc={objectUrl || undefined} size={size} />
+                        <span style={{ display: "block", width: size, height: size, transform: `scale(${scale})`, flexShrink: 0 }}>
+                          <ClusterIcon label={communityName || copy.unit.title} imageSrc={objectUrl || undefined} size={size} />
                         </span>
                       </div>
                       <span className="text-center text-[10px] leading-tight text-muted">{name} · {size}px</span>
