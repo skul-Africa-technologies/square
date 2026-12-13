@@ -4,13 +4,13 @@
     "introspection": "Nest controller/method PATH_METADATA and METHOD_METADATA",
     "compiledModule": "backend/gateway/dist/app.module.js",
     "controllerCount": 12,
-    "routeCount": 168,
+    "routeCount": 167,
     "prefix": "/v1 except /healthz, /readyz, /metrics"
   },
   "services": [
     {
       "name": "gateway",
-      "routeCount": 168,
+      "routeCount": 167,
       "ownsControllers": [
         "HealthController",
         "GatewayController",
@@ -12134,77 +12134,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "moderation",
       "controller": "ModerationController",
-      "source": "backend/gateway/src/moderation.controller.ts:139"
-    },
-    {
-      "method": "GET",
-      "paths": [
-        "/v1/communities/:slug/reports"
-      ],
-      "handler": "listReports",
-      "auth": "authenticated cookie session",
-      "guards": [
-        "JwtAuthGuard (global)"
-      ],
-      "roles": [],
-      "requestParameters": [
-        {
-          "name": "slug",
-          "type": "string",
-          "decorators": [
-            {
-              "name": "Param",
-              "argument": "slug"
-            }
-          ]
-        },
-        {
-          "name": "request",
-          "type": "ModerationRequest",
-          "decorators": [
-            {
-              "name": "Req"
-            }
-          ]
-        },
-        {
-          "name": "statusValue",
-          "type": "string",
-          "decorators": [
-            {
-              "name": "Query",
-              "argument": "status"
-            }
-          ]
-        },
-        {
-          "name": "cursor",
-          "type": "string",
-          "decorators": [
-            {
-              "name": "Query",
-              "argument": "cursor"
-            }
-          ]
-        }
-      ],
-      "requestSchemas": [],
-      "responseSchemas": [
-        {
-          "name": "reportStatusSchema",
-          "direction": "response",
-          "shared": false,
-          "input": "statusValue",
-          "fields": []
-        }
-      ],
-      "eventSchemas": [],
-      "rateLimits": [],
-      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
-      "inlineAuthorizationPresent": false,
-      "owningService": "moderation",
-      "controller": "ModerationController",
-      "source": "backend/gateway/src/moderation.controller.ts:162"
+      "source": "backend/gateway/src/moderation.controller.ts:138"
     },
     {
       "method": "POST",
@@ -12256,7 +12186,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "moderation",
       "controller": "ModerationController",
-      "source": "backend/gateway/src/moderation.controller.ts:193"
+      "source": "backend/gateway/src/moderation.controller.ts:161"
     },
     {
       "method": "GET",
@@ -12298,7 +12228,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "moderation",
       "controller": "ModerationController",
-      "source": "backend/gateway/src/moderation.controller.ts:248"
+      "source": "backend/gateway/src/moderation.controller.ts:216"
     },
     {
       "method": "POST",
@@ -12360,7 +12290,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "moderation",
       "controller": "ModerationController",
-      "source": "backend/gateway/src/moderation.controller.ts:264"
+      "source": "backend/gateway/src/moderation.controller.ts:232"
     },
     {
       "method": "DELETE",
@@ -12413,7 +12343,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "moderation",
       "controller": "ModerationController",
-      "source": "backend/gateway/src/moderation.controller.ts:310"
+      "source": "backend/gateway/src/moderation.controller.ts:278"
     },
     {
       "method": "GET",
@@ -12455,7 +12385,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "moderation",
       "controller": "ModerationController",
-      "source": "backend/gateway/src/moderation.controller.ts:334"
+      "source": "backend/gateway/src/moderation.controller.ts:302"
     },
     {
       "method": "POST",
@@ -12507,7 +12437,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "moderation",
       "controller": "ModerationController",
-      "source": "backend/gateway/src/moderation.controller.ts:350"
+      "source": "backend/gateway/src/moderation.controller.ts:318"
     },
     {
       "method": "DELETE",
@@ -12560,7 +12490,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "moderation",
       "controller": "ModerationController",
-      "source": "backend/gateway/src/moderation.controller.ts:417"
+      "source": "backend/gateway/src/moderation.controller.ts:385"
     },
     {
       "method": "GET",
@@ -12612,7 +12542,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "moderation",
       "controller": "ModerationController",
-      "source": "backend/gateway/src/moderation.controller.ts:441"
+      "source": "backend/gateway/src/moderation.controller.ts:409"
     },
     {
       "method": "GET",

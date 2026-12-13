@@ -37,13 +37,4 @@ describe("ModerationController", () => {
     );
     expect(query).not.toHaveBeenCalled();
   });
-
-  it("does not expose reports to non-admins", async () => {
-    const { controller } = makeController();
-
-    await expect(controller.listReports("club", request)).rejects.toMatchObject({
-      status: 404,
-      code: "not_found",
-    });
-  });
 });

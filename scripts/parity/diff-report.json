@@ -633,7 +633,6 @@
     {
       "clientMethod": "listClusterReports",
       "endpoints": [
-        "GET /v1/communities/:slug/reports",
         "GET /v1/communities/:slug/reports"
       ]
     },
@@ -858,42 +857,42 @@
     {
       "endpoint": "POST /v1/reports/:id/resolve",
       "handler": "resolveReport",
-      "source": "backend/gateway/src/moderation.controller.ts:193"
+      "source": "backend/gateway/src/moderation.controller.ts:161"
     },
     {
       "endpoint": "GET /v1/communities/:slug/timeouts",
       "handler": "listTimeouts",
-      "source": "backend/gateway/src/moderation.controller.ts:248"
+      "source": "backend/gateway/src/moderation.controller.ts:216"
     },
     {
       "endpoint": "POST /v1/communities/:slug/timeouts/:userId",
       "handler": "createTimeout",
-      "source": "backend/gateway/src/moderation.controller.ts:264"
+      "source": "backend/gateway/src/moderation.controller.ts:232"
     },
     {
       "endpoint": "DELETE /v1/communities/:slug/timeouts/:userId",
       "handler": "removeTimeout",
-      "source": "backend/gateway/src/moderation.controller.ts:310"
+      "source": "backend/gateway/src/moderation.controller.ts:278"
     },
     {
       "endpoint": "GET /v1/communities/:slug/bans",
       "handler": "listBans",
-      "source": "backend/gateway/src/moderation.controller.ts:334"
+      "source": "backend/gateway/src/moderation.controller.ts:302"
     },
     {
       "endpoint": "POST /v1/communities/:slug/bans",
       "handler": "createBan",
-      "source": "backend/gateway/src/moderation.controller.ts:350"
+      "source": "backend/gateway/src/moderation.controller.ts:318"
     },
     {
       "endpoint": "DELETE /v1/communities/:slug/bans/:userId",
       "handler": "removeBan",
-      "source": "backend/gateway/src/moderation.controller.ts:417"
+      "source": "backend/gateway/src/moderation.controller.ts:385"
     },
     {
       "endpoint": "GET /v1/communities/:slug/audit-log",
       "handler": "communityAuditLog",
-      "source": "backend/gateway/src/moderation.controller.ts:441"
+      "source": "backend/gateway/src/moderation.controller.ts:409"
     },
     {
       "endpoint": "DELETE /v1/messages/:id/reactions/:emoji",
@@ -1338,12 +1337,6 @@
       "clientMethod": "reportToSquare",
       "direction": "response",
       "endpoint": "POST /communities/:slug/platform-reports",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "listClusterReports",
-      "direction": "response",
-      "endpoint": "GET /communities/:slug/reports?status=:status",
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
     },
     {

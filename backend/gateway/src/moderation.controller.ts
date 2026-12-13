@@ -32,7 +32,6 @@ const banSchema = z.object({
   reason: z.string().trim().min(1).max(500),
   until: z.iso.datetime().optional(),
 }).strict();
-const reportStatusSchema = z.enum(["pending", "resolved", "dismissed"]);
 
 function parseRequest<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
   const parsed = schema.safeParse(body);
@@ -158,37 +157,6 @@ export class ModerationController {
     return { id, status: "pending" as const };
   }
 
-
-  @Get("communities/:slug/reports")
-  async listReports(
-    @Param("slug") slug: string,
-    @Req() request: ModerationRequest,
-    @Query("status") statusValue?: string,
-    @Query("cursor") cursor?: string,
-  ) {
-    const communityId = await this.adminCommunity(slug, this.requireUser(request));
-    const parsedStatus = statusValue ? reportStatusSchema.safeParse(statusValue) : undefined;
-    if (parsedStatus && !parsedStatus.success) throw new ApiException(400, "validation_failed", "Invalid report status", "status");
-    const status = parsedStatus?.success ? parsedStatus.data : "pending";
-    const result = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT report.id,report.target_kind,report.target_id,report.reported_user_id,
-              report.reason,report.details,report.status,report.created_at,
-              reporter.username AS reporter_username,
-              target.username AS reported_username
-       FROM moderation.reports report
-       JOIN users.profiles reporter ON reporter.id=report.reporter_id
-       LEFT JOIN users.profiles target ON target.id=report.reported_user_id
-       WHERE report.community_id=$1 AND report.status=$2
-         AND ($3::text IS NULL OR (report.created_at,report.id) < (
-           SELECT previous.created_at,previous.id FROM moderation.reports previous WHERE previous.id=$3 AND previous.community_id=$1
-         ))
-       ORDER BY report.created_at DESC,report.id DESC
-       LIMIT 51`,
-      [communityId, status, cursor || null],
-    );
-    const items = result.rows.slice(0, 50);
-    return { items, nextCursor: result.rows.length > 50 ? String(items.at(-1)?.id) : null };
-  }
 
   @Post("reports/:id/resolve")
   async resolveReport(@Param("id") id: string, @Req() request: ModerationRequest, @Body() body: unknown) {
