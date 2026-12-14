@@ -8,6 +8,7 @@ import {
   ASSET_CATALOG,
   DEFAULT_ASSETS,
   ASSET_CATEGORY_ORDER,
+  effectiveAssetIcon,
   communityDetailSchema,
   communityImageResponseSchema,
   communityMembersSchema,
@@ -145,7 +146,7 @@ export class PlatformController {
       `SELECT asset.id,asset.community_id,asset.name,asset.slug,asset.kind,asset.category,
               asset.description,asset.catalog_key,asset.is_default,asset.sort_order,
               asset.hidden_from_members,asset.can_read_roles,asset.can_post_roles,
-              asset.can_pin_roles,asset.unread_count
+              asset.can_pin_roles,asset.unread_count,asset.icon
        FROM assets.assets asset
        LEFT JOIN communities.memberships membership
          ON membership.community_id=asset.community_id AND membership.user_id=$2
@@ -202,6 +203,7 @@ export class PlatformController {
         isDefault: asset.is_default,
         order: Number(asset.sort_order ?? 0),
         hiddenFromMembers: asset.hidden_from_members,
+        icon: effectiveAssetIcon({ icon: asset.icon as string | null, catalogKey: asset.catalog_key as string | undefined, slug: asset.slug as string }),
         permissions: {
           canRead: asset.can_read_roles ?? [],
           canPost: asset.can_post_roles ?? [],
@@ -1254,6 +1256,7 @@ export class PlatformController {
       catalogKey: row.catalog_key,
       order: row.sort_order,
       hiddenFromMembers: row.hidden_from_members,
+      icon: effectiveAssetIcon({ icon: row.icon as string | null, catalogKey: row.catalog_key as string | undefined, slug: row.slug as string }),
     });
   }
 
@@ -1286,7 +1289,8 @@ export class PlatformController {
            slug=COALESCE($2,asset.slug),
            can_read_roles=COALESCE($3,asset.can_read_roles),
            can_post_roles=COALESCE($4,asset.can_post_roles),
-           can_pin_roles=COALESCE($5,asset.can_pin_roles)
+           can_pin_roles=COALESCE($5,asset.can_pin_roles),
+           icon=CASE WHEN $7 THEN $8 ELSE asset.icon END
          WHERE asset.id=$6
          RETURNING asset.*`,
         [
@@ -1296,6 +1300,8 @@ export class PlatformController {
           input.data.permissions?.canPost,
           input.data.permissions?.canPin,
           id,
+          'icon' in input.data && input.data.icon !== undefined,
+          input.data.icon ?? null,
         ],
       );
       return updated.rows[0];
@@ -1318,6 +1324,7 @@ export class PlatformController {
       catalogKey: row.catalog_key,
       order: row.sort_order,
       hiddenFromMembers: row.hidden_from_members,
+      icon: effectiveAssetIcon({ icon: row.icon as string | null, catalogKey: row.catalog_key as string | undefined, slug: row.slug as string }),
     });
   }
 
@@ -1373,13 +1380,14 @@ export class PlatformController {
       const inserted = await client.query<Record<string, unknown>>(
         `INSERT INTO assets.assets (
           id,community_id,catalog_key,name,slug,kind,category,description,is_default,
-          hidden_from_members,can_read_roles,can_post_roles,can_pin_roles,is_public,sort_order
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,false,$9,$10,$11,$12,true,$13)
+          hidden_from_members,can_read_roles,can_post_roles,can_pin_roles,is_public,sort_order,icon
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,false,$9,$10,$11,$12,true,$13,$14)
         RETURNING *`,
         [
           id, communityId, catalogKey, name, slugKey, kind, category, entry?.description ?? null,
           entry?.hiddenFromMembers ?? false, permissions.canRead, permissions.canPost,
           permissions.canPin, Number(maxOrder.rows[0]?.max_order ?? -1) + 1,
+          (custom && 'icon' in custom ? custom.icon ?? null : null),
         ],
       );
       const row = inserted.rows[0];
@@ -1400,6 +1408,7 @@ export class PlatformController {
         catalogKey: row.catalog_key,
         order: row.sort_order,
         hiddenFromMembers: row.hidden_from_members,
+      icon: effectiveAssetIcon({ icon: row.icon as string | null, catalogKey: row.catalog_key as string | undefined, slug: row.slug as string }),
       });
     });
   }

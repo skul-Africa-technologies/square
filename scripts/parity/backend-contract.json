@@ -1618,6 +1618,49 @@
       },
       "additionalProperties": false
     },
+    "assetIconSchema": {
+      "type": "union",
+      "options": [
+        {
+          "type": "enum",
+          "values": [
+            "announcements",
+            "board",
+            "book",
+            "bulb",
+            "calendar",
+            "coffee",
+            "flag",
+            "folder",
+            "general",
+            "gift",
+            "globe",
+            "guidelines",
+            "hash",
+            "heart",
+            "lifebuoy",
+            "list",
+            "lock",
+            "megaphone",
+            "message",
+            "pin",
+            "rocket",
+            "scroll",
+            "sparkles",
+            "star",
+            "support",
+            "target",
+            "ticket",
+            "tickets",
+            "trophy",
+            "users"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
     "assetKindSchema": {
       "type": "enum",
       "values": [
@@ -1783,6 +1826,55 @@
             "Resources"
           ]
         },
+        "icon": {
+          "type": "optional",
+          "inner": {
+            "type": "nullable",
+            "inner": {
+              "type": "union",
+              "options": [
+                {
+                  "type": "enum",
+                  "values": [
+                    "announcements",
+                    "board",
+                    "book",
+                    "bulb",
+                    "calendar",
+                    "coffee",
+                    "flag",
+                    "folder",
+                    "general",
+                    "gift",
+                    "globe",
+                    "guidelines",
+                    "hash",
+                    "heart",
+                    "lifebuoy",
+                    "list",
+                    "lock",
+                    "megaphone",
+                    "message",
+                    "pin",
+                    "rocket",
+                    "scroll",
+                    "sparkles",
+                    "star",
+                    "support",
+                    "target",
+                    "ticket",
+                    "tickets",
+                    "trophy",
+                    "users"
+                  ]
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
         "kind": {
           "type": "enum",
           "values": [
@@ -1876,6 +1968,55 @@
                 "Resources"
               ]
             },
+            "icon": {
+              "type": "optional",
+              "inner": {
+                "type": "nullable",
+                "inner": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "type": "enum",
+                      "values": [
+                        "announcements",
+                        "board",
+                        "book",
+                        "bulb",
+                        "calendar",
+                        "coffee",
+                        "flag",
+                        "folder",
+                        "general",
+                        "gift",
+                        "globe",
+                        "guidelines",
+                        "hash",
+                        "heart",
+                        "lifebuoy",
+                        "list",
+                        "lock",
+                        "megaphone",
+                        "message",
+                        "pin",
+                        "rocket",
+                        "scroll",
+                        "sparkles",
+                        "star",
+                        "support",
+                        "target",
+                        "ticket",
+                        "tickets",
+                        "trophy",
+                        "users"
+                      ]
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
             "kind": {
               "type": "enum",
               "values": [
@@ -1941,6 +2082,55 @@
     "updateCommunityAssetRequestSchema": {
       "type": "object",
       "properties": {
+        "icon": {
+          "type": "optional",
+          "inner": {
+            "type": "nullable",
+            "inner": {
+              "type": "union",
+              "options": [
+                {
+                  "type": "enum",
+                  "values": [
+                    "announcements",
+                    "board",
+                    "book",
+                    "bulb",
+                    "calendar",
+                    "coffee",
+                    "flag",
+                    "folder",
+                    "general",
+                    "gift",
+                    "globe",
+                    "guidelines",
+                    "hash",
+                    "heart",
+                    "lifebuoy",
+                    "list",
+                    "lock",
+                    "megaphone",
+                    "message",
+                    "pin",
+                    "rocket",
+                    "scroll",
+                    "sparkles",
+                    "star",
+                    "support",
+                    "target",
+                    "ticket",
+                    "tickets",
+                    "trophy",
+                    "users"
+                  ]
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
         "name": {
           "type": "optional",
           "inner": {
@@ -2023,6 +2213,55 @@
           "type": "default",
           "inner": {
             "type": "boolean"
+          }
+        },
+        "icon": {
+          "type": "optional",
+          "inner": {
+            "type": "nullable",
+            "inner": {
+              "type": "union",
+              "options": [
+                {
+                  "type": "enum",
+                  "values": [
+                    "announcements",
+                    "board",
+                    "book",
+                    "bulb",
+                    "calendar",
+                    "coffee",
+                    "flag",
+                    "folder",
+                    "general",
+                    "gift",
+                    "globe",
+                    "guidelines",
+                    "hash",
+                    "heart",
+                    "lifebuoy",
+                    "list",
+                    "lock",
+                    "megaphone",
+                    "message",
+                    "pin",
+                    "rocket",
+                    "scroll",
+                    "sparkles",
+                    "star",
+                    "support",
+                    "target",
+                    "ticket",
+                    "tickets",
+                    "trophy",
+                    "users"
+                  ]
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
           }
         },
         "id": {
@@ -2183,6 +2422,55 @@
                   "type": "default",
                   "inner": {
                     "type": "boolean"
+                  }
+                },
+                "icon": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "nullable",
+                    "inner": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "type": "enum",
+                          "values": [
+                            "announcements",
+                            "board",
+                            "book",
+                            "bulb",
+                            "calendar",
+                            "coffee",
+                            "flag",
+                            "folder",
+                            "general",
+                            "gift",
+                            "globe",
+                            "guidelines",
+                            "hash",
+                            "heart",
+                            "lifebuoy",
+                            "list",
+                            "lock",
+                            "megaphone",
+                            "message",
+                            "pin",
+                            "rocket",
+                            "scroll",
+                            "sparkles",
+                            "star",
+                            "support",
+                            "target",
+                            "ticket",
+                            "tickets",
+                            "trophy",
+                            "users"
+                          ]
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
                   }
                 },
                 "id": {
@@ -8236,7 +8524,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:84"
+      "source": "backend/gateway/src/platform.controller.ts:85"
     },
     {
       "method": "POST",
@@ -8306,7 +8594,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:90"
+      "source": "backend/gateway/src/platform.controller.ts:91"
     },
     {
       "method": "GET",
@@ -8359,7 +8647,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:215"
+      "source": "backend/gateway/src/platform.controller.ts:217"
     },
     {
       "method": "POST",
@@ -8429,7 +8717,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:233"
+      "source": "backend/gateway/src/platform.controller.ts:235"
     },
     {
       "method": "PATCH",
@@ -8511,7 +8799,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:371"
+      "source": "backend/gateway/src/platform.controller.ts:373"
     },
     {
       "method": "POST",
@@ -8583,7 +8871,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:426"
+      "source": "backend/gateway/src/platform.controller.ts:428"
     },
     {
       "method": "DELETE",
@@ -8637,7 +8925,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:470"
+      "source": "backend/gateway/src/platform.controller.ts:472"
     },
     {
       "method": "GET",
@@ -8693,7 +8981,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:500"
+      "source": "backend/gateway/src/platform.controller.ts:502"
     },
     {
       "method": "POST",
@@ -8755,7 +9043,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:584"
+      "source": "backend/gateway/src/platform.controller.ts:586"
     },
     {
       "method": "DELETE",
@@ -8798,7 +9086,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:675"
+      "source": "backend/gateway/src/platform.controller.ts:677"
     },
     {
       "method": "DELETE",
@@ -8841,7 +9129,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:701"
+      "source": "backend/gateway/src/platform.controller.ts:703"
     },
     {
       "method": "GET",
@@ -8883,7 +9171,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:715"
+      "source": "backend/gateway/src/platform.controller.ts:717"
     },
     {
       "method": "POST",
@@ -8955,7 +9243,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:741"
+      "source": "backend/gateway/src/platform.controller.ts:743"
     },
     {
       "method": "GET",
@@ -9007,7 +9295,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:804"
+      "source": "backend/gateway/src/platform.controller.ts:806"
     },
     {
       "method": "POST",
@@ -9083,7 +9371,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:838"
+      "source": "backend/gateway/src/platform.controller.ts:840"
     },
     {
       "method": "DELETE",
@@ -9146,7 +9434,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:876"
+      "source": "backend/gateway/src/platform.controller.ts:878"
     },
     {
       "method": "GET",
@@ -9200,7 +9488,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:908"
+      "source": "backend/gateway/src/platform.controller.ts:910"
     },
     {
       "method": "POST",
@@ -9272,7 +9560,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:938"
+      "source": "backend/gateway/src/platform.controller.ts:940"
     },
     {
       "method": "GET",
@@ -9338,7 +9626,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:990"
+      "source": "backend/gateway/src/platform.controller.ts:992"
     },
     {
       "method": "GET",
@@ -9432,7 +9720,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1028"
+      "source": "backend/gateway/src/platform.controller.ts:1030"
     },
     {
       "method": "PATCH",
@@ -9514,7 +9802,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1086"
+      "source": "backend/gateway/src/platform.controller.ts:1088"
     },
     {
       "method": "DELETE",
@@ -9577,7 +9865,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1111"
+      "source": "backend/gateway/src/platform.controller.ts:1113"
     },
     {
       "method": "GET",
@@ -9619,7 +9907,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1151"
+      "source": "backend/gateway/src/platform.controller.ts:1153"
     },
     {
       "method": "PUT",
@@ -9681,7 +9969,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1181"
+      "source": "backend/gateway/src/platform.controller.ts:1183"
     },
     {
       "method": "PATCH",
@@ -9741,13 +10029,14 @@
           "name": "assetSchema",
           "direction": "response",
           "shared": true,
-          "input": "{\n      id: row.id,\n      communityId: row.community_id,\n      name: row.name,\n      slug: row.slug,\n      description: row.description ?? undefined,\n      kind: row.kind,\n      category: row.category,\n      permissions: {\n        canRead: row.can_read_roles,\n        canPost: row.can_post_roles,\n        canPin: row.can_pin_roles,\n      },\n      isDefault: row.is_default,\n      catalogKey: row.catalog_key,\n      order: row.sort_order,\n      hiddenFromMembers: row.hidden_from_members,\n    }",
+          "input": "{\n      id: row.id,\n      communityId: row.community_id,\n      name: row.name,\n      slug: row.slug,\n      description: row.description ?? undefined,\n      kind: row.kind,\n      category: row.category,\n      permissions: {\n        canRead: row.can_read_roles,\n        canPost: row.can_post_roles,\n        canPin: row.can_pin_roles,\n      },\n      isDefault: row.is_default,\n      catalogKey: row.catalog_key,\n      order: row.sort_order,\n      hiddenFromMembers: row.hidden_from_members,\n      icon: effectiveAssetIcon({ icon: row.icon as string | null, catalogKey: row.catalog_key as string | undefined, slug: row.slug as string }),\n    }",
           "fields": [
             "catalogKey",
             "category",
             "communityId",
             "description",
             "hiddenFromMembers",
+            "icon",
             "id",
             "isDefault",
             "kind",
@@ -9769,7 +10058,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1219"
+      "source": "backend/gateway/src/platform.controller.ts:1221"
     },
     {
       "method": "PATCH",
@@ -9820,6 +10109,7 @@
           "shared": true,
           "input": "body",
           "fields": [
+            "icon",
             "name",
             "permissions"
           ]
@@ -9830,13 +10120,14 @@
           "name": "assetSchema",
           "direction": "response",
           "shared": true,
-          "input": "{\n      id: row.id,\n      communityId: row.community_id,\n      name: row.name,\n      slug: row.slug,\n      description: row.description ?? undefined,\n      kind: row.kind,\n      category: row.category,\n      permissions: {\n        canRead: row.can_read_roles,\n        canPost: row.can_post_roles,\n        canPin: row.can_pin_roles,\n      },\n      isDefault: row.is_default,\n      catalogKey: row.catalog_key,\n      order: row.sort_order,\n      hiddenFromMembers: row.hidden_from_members,\n    }",
+          "input": "{\n      id: row.id,\n      communityId: row.community_id,\n      name: row.name,\n      slug: row.slug,\n      description: row.description ?? undefined,\n      kind: row.kind,\n      category: row.category,\n      permissions: {\n        canRead: row.can_read_roles,\n        canPost: row.can_post_roles,\n        canPin: row.can_pin_roles,\n      },\n      isDefault: row.is_default,\n      catalogKey: row.catalog_key,\n      order: row.sort_order,\n      hiddenFromMembers: row.hidden_from_members,\n      icon: effectiveAssetIcon({ icon: row.icon as string | null, catalogKey: row.catalog_key as string | undefined, slug: row.slug as string }),\n    }",
           "fields": [
             "catalogKey",
             "category",
             "communityId",
             "description",
             "hiddenFromMembers",
+            "icon",
             "id",
             "isDefault",
             "kind",
@@ -9858,7 +10149,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1260"
+      "source": "backend/gateway/src/platform.controller.ts:1263"
     },
     {
       "method": "POST",
@@ -9916,13 +10207,14 @@
           "name": "assetSchema",
           "direction": "response",
           "shared": true,
-          "input": "{\n        id: row.id,\n        communityId: row.community_id,\n        name: row.name,\n        slug: row.slug,\n        description: row.description ?? undefined,\n        kind: row.kind,\n        category: row.category,\n        permissions: {\n          canRead: row.can_read_roles,\n          canPost: row.can_post_roles,\n          canPin: row.can_pin_roles,\n        },\n        isDefault: row.is_default,\n        catalogKey: row.catalog_key,\n        order: row.sort_order,\n        hiddenFromMembers: row.hidden_from_members,\n      }",
+          "input": "{\n        id: row.id,\n        communityId: row.community_id,\n        name: row.name,\n        slug: row.slug,\n        description: row.description ?? undefined,\n        kind: row.kind,\n        category: row.category,\n        permissions: {\n          canRead: row.can_read_roles,\n          canPost: row.can_post_roles,\n          canPin: row.can_pin_roles,\n        },\n        isDefault: row.is_default,\n        catalogKey: row.catalog_key,\n        order: row.sort_order,\n        hiddenFromMembers: row.hidden_from_members,\n      icon: effectiveAssetIcon({ icon: row.icon as string | null, catalogKey: row.catalog_key as string | undefined, slug: row.slug as string }),\n      }",
           "fields": [
             "catalogKey",
             "category",
             "communityId",
             "description",
             "hiddenFromMembers",
+            "icon",
             "id",
             "isDefault",
             "kind",
@@ -9944,7 +10236,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1324"
+      "source": "backend/gateway/src/platform.controller.ts:1331"
     },
     {
       "method": "GET",
@@ -9996,7 +10288,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1407"
+      "source": "backend/gateway/src/platform.controller.ts:1416"
     },
     {
       "method": "DELETE",
@@ -10039,7 +10331,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1429"
+      "source": "backend/gateway/src/platform.controller.ts:1438"
     },
     {
       "method": "GET",

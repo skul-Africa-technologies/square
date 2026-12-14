@@ -134,6 +134,23 @@ export const communitySchema = z.object({
   unreadCount: z.number().int().nonnegative().default(0),
   mentions: z.number().int().nonnegative().default(0),
 }).strict();
+export const ASSET_LUCIDE_ICON_KEYS = [
+  'announcements', 'megaphone', 'guidelines', 'calendar', 'general', 'message',
+  'tickets', 'ticket', 'support', 'lifebuoy', 'hash', 'book', 'bulb', 'rocket',
+  'sparkles', 'target', 'coffee', 'gift', 'trophy', 'lock', 'list', 'board',
+  'scroll', 'star', 'flag', 'globe', 'pin', 'heart', 'users', 'folder',
+] as const;
+export type AssetLucideIconKey = typeof ASSET_LUCIDE_ICON_KEYS[number];
+const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+export const assetIconSchema = z.union([
+  z.enum(ASSET_LUCIDE_ICON_KEYS),
+  z.string().min(1).max(32).refine((value) => {
+    const segments = [...graphemeSegmenter.segment(value)];
+    if (segments.length !== 1) return false;
+    const grapheme = segments[0].segment;
+    return (/\p{Extended_Pictographic}/u.test(grapheme) || /^\p{Regional_Indicator}{2}$/u.test(grapheme)) && !/[<>&"']/u.test(grapheme);
+  }, 'Icon must be an allowed Lucide icon key or a single emoji'),
+]);
 export const assetKindSchema = z.enum(['chat', 'feed', 'rules', 'events', 'list', 'board', 'campaigns']);
 export const assetCategorySchema = z.enum(['Information', 'Community', 'Resources', 'Build']);
 export const assetPermissionsSchema = z.object({
@@ -166,6 +183,7 @@ export const createCommunityAssetRequestSchema = z.object({
     canPost: ['owner', 'admin', 'member'],
     canPin: ['owner', 'admin'],
   }),
+  icon: assetIconSchema.nullable().optional(),
 }).strict();
 export const addCatalogAssetRequestSchema = z.object({
   catalogKey: z.string().min(1).max(100),
@@ -177,6 +195,7 @@ export const addCommunityAssetRequestSchema = z.union([
 export const updateCommunityAssetRequestSchema = z.object({
   name: z.string().trim().min(2).max(24).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
   permissions: editableAssetPermissionsSchema.optional(),
+  icon: assetIconSchema.nullable().optional(),
 }).strict().refine(input => Object.keys(input).length > 0, 'Provide at least one asset field to update');
 export const assetSchema = z.object({
   id: idSchema,
@@ -192,6 +211,7 @@ export const assetSchema = z.object({
   catalogKey: z.string().max(100).optional(),
   order: z.number().int().nonnegative().default(0),
   hiddenFromMembers: z.boolean().default(false),
+  icon: assetIconSchema.nullable().optional(),
   locked: z.boolean().default(false),
   unreadCount: z.number().int().nonnegative().default(0),
   mentions: z.number().int().nonnegative().default(0),

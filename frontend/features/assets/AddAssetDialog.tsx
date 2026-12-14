@@ -3,13 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ASSET_CATEGORY_ORDER, getAssetCatalogEntry, type Asset, type AssetCategory, type AssetCatalogEntry, type CommunityDetail } from "@square/shared";
+import { ASSET_CATEGORY_ORDER, assetCategoryLabel, getAssetCatalogEntry, type Asset, type AssetCategory, type AssetCatalogEntry, type CommunityDetail } from "@square/shared";
 import { Button } from "@/components/ui/button";
 import { QueryError } from "@/components/ui/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { copy } from "@/lib/copy";
-import { AssetKindIcon } from "./AssetKindIcon";
+import { AssetKindIcon, AssetIconPicker } from "./AssetKindIcon";
 import clsx from "clsx";
 import { OverlayPortal } from "@/components/ui/OverlayPortal";
 
@@ -36,6 +36,7 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
   const [customName, setCustomName] = useState("");
   const [customKind, setCustomKind] = useState<Asset["kind"]>("chat");
   const [customCategory, setCustomCategory] = useState<AssetCategory>("Community");
+  const [customIcon, setCustomIcon] = useState<string | null>(null);
   const [membersCanPost, setMembersCanPost] = useState(false);
   const { data: catalog, isLoading, isError, refetch } = useQuery({
     queryKey: ["asset-catalog"],
@@ -190,6 +191,7 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
       name: customName.trim(),
       kind: customKind,
       category: customCategory,
+      ...(customIcon ? { icon: customIcon } : {}),
       permissions: {
         canRead: ["owner", "admin", "member"],
         canPost: membersCanPost ? ["owner", "admin", "member"] : ["owner", "admin"],
@@ -200,6 +202,7 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
       setLastAdded(asset);
       setCreatingCustom(false);
       setCustomName("");
+      setCustomIcon(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["community", communitySlug] }),
         queryClient.invalidateQueries({ queryKey: ["community-assets", communitySlug] }),
@@ -291,6 +294,7 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
                     <input type="checkbox" checked={membersCanPost} onChange={(event) => setMembersCanPost(event.target.checked)} />
                     Members can post
                   </label>
+                  <AssetIconPicker value={customIcon} onChange={setCustomIcon} />
                   <Button
                     type="button"
                     size="sm"
@@ -309,20 +313,20 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
               <section
                 key={category}
                 ref={(element) => { if (element) sectionRefs.current.set(category, element); else sectionRefs.current.delete(category); }}
-                aria-label={category}
+                aria-label={assetCategoryLabel(category)}
                 className={clsx("scroll-mt-3 rounded-xl p-2 transition-colors", highlightedCategory === category && "bg-lime-tint ring-1 ring-lime/40")}
               >
-                <h3 className="px-1 pb-2 text-[10px] font-semibold uppercase tracking-wider text-muted">{category}</h3>
+                <h3 className="px-1 pb-2 text-[10px] font-semibold uppercase tracking-wider text-muted">{assetCategoryLabel(category)}</h3>
                 <ul className="space-y-2">
                   {categoryEntries.map((entry: AssetCatalogEntry) => {
                     const added = addedKeys.has(entry.key);
                     return (
                       <li key={entry.key} className={clsx("flex items-center gap-3 rounded-xl border border-border bg-surface p-3", added && "opacity-55")}>
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-2 text-muted">
-                          <AssetKindIcon asset={{ catalogKey: entry.key, kind: entry.kind }} />
+                          <AssetKindIcon asset={{ catalogKey: entry.key, kind: entry.kind, icon: undefined, slug: entry.key }} />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <div className="truncate text-sm font-medium"># {entry.name}</div>
+                          <div className="flex items-center gap-1.5 truncate text-sm font-medium"><span className="inline-flex shrink-0 items-center justify-center text-blue" style={{ color: "var(--blue)", opacity: 0.6 }} aria-hidden="true"><AssetKindIcon asset={{ catalogKey: entry.key, kind: entry.kind }} size={16} /></span>{entry.name}</div>
                           <p className="truncate text-xs text-muted">{entry.description}</p>
                           {entry.key === "mods-only" && <p className="mt-0.5 text-[10px] text-muted">Hidden from members</p>}
                         </div>

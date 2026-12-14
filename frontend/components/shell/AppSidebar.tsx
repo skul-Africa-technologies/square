@@ -10,8 +10,9 @@ import { ClusterIcon } from "@/components/ui/redesign";
 import { UnreadBadge } from "@/components/messages/UnreadBadge";
 import { AddAssetDialog } from "@/features/assets/AddAssetDialog";
 import { AssetRowActions } from "@/features/assets/AssetRowActions";
+import { AssetKindIcon } from "@/features/assets/AssetKindIcon";
 import { CommunitySettingsModal } from "@/components/communities/CommunitySettingsModal";
-import { ASSET_CATEGORY_ORDER, ADD_ASSET_ROLES, getAssetCatalogEntry, type AssetCategory, type Role } from "@square/shared";
+import { ASSET_CATEGORY_ORDER, ADD_ASSET_ROLES, assetCategoryLabel, getAssetCatalogEntry, type AssetCategory, type Role } from "@square/shared";
 import { plural } from "@square/shared";
 import clsx from "clsx";
 import { useState } from "react";
@@ -112,24 +113,24 @@ export function AppSidebar() {
             {assetGroups.map(({ category, assets: categoryAssets }) => {
               const isCollapsed = collapsedCategories[category] ?? false;
               return (
-                <div key={category} role="group" aria-label={`${category} assets`} data-testid="asset-category">
+                <div key={category} role="group" aria-label={`${assetCategoryLabel(category)} assets`} data-testid="asset-category">
                   <div className="group mt-4 flex items-center justify-between px-3 pb-1">
                     <button
                       type="button"
                       aria-expanded={!isCollapsed}
-                      aria-label={`${isCollapsed ? "Expand" : "Collapse"} ${category}`}
+                      aria-label={`${isCollapsed ? "Expand" : "Collapse"} ${assetCategoryLabel(category)}`}
                       onClick={() => setCollapsedCategories((current) => ({ ...current, [category]: !isCollapsed }))}
                       className="flex min-h-8 min-w-0 flex-1 items-center gap-2 text-left"
                     >
                       <ChevronDown className={clsx("h-3 w-3 shrink-0 text-muted transition-transform", isCollapsed && "-rotate-90")} aria-hidden="true" />
-                      <span className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">{category}</span>
+                      <span className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">{assetCategoryLabel(category)}</span>
                     </button>
                     {canAddAsset && (
                       <button
                         type="button"
                         onClick={() => { setAddDialogCategory(category); setAddDialogOpen(true); }}
-                        title={`Add an asset to ${category}`}
-                        aria-label={`Add asset to ${category}`}
+                        title={`Add an asset to ${assetCategoryLabel(category)}`}
+                        aria-label={`Add asset to ${assetCategoryLabel(category)}`}
                         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted opacity-0 transition-opacity hover:bg-surface hover:text-lime focus-visible:opacity-100 group-hover:opacity-100"
                       >
                         <Plus className="h-4 w-4" aria-hidden="true" />
@@ -154,7 +155,7 @@ export function AppSidebar() {
                             )}
                           >
                             {unread && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-strong" aria-hidden="true" />}
-                            <span data-testid="asset-hash" className="w-4 shrink-0 text-center text-base leading-none" style={{ color: "var(--blue)", opacity: 0.6 }}>#</span>
+                            <span data-testid="asset-hash" className="inline-flex w-4 shrink-0 items-center justify-center leading-none" style={{ color: "var(--blue)", opacity: 0.6 }} aria-hidden="true"><AssetKindIcon asset={a} size={16} /></span>
                             <span
                               data-testid="asset-name"
                               className={clsx(

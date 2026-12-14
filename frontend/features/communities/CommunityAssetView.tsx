@@ -12,11 +12,13 @@ import { Input } from "@/components/ui/input";
 import { PresenceDot } from "@/components/shell/PresenceDot";
 import { MemberList } from "@/features/assets/MemberList";
 import { DaySeparator, MessageRow, canGroup, dayLabel, type MessageItem } from "@/components/messages/MessageRow";
+import { SendButton } from "@/components/messages/SendButton";
 import { MentionInput } from "@/components/messages/MentionInput";
 import { useMentionJump } from "@/components/messages/useMentionJump";
 import { applyReactionCount, config, normalizeReactionEmoji, setMyReactionSummary, type Asset, type AssetItem, type AssetKind, type Post, type Project, type Campaign, type ReactionStreamEvent } from "@square/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ClusterIcon } from "@/components/ui/redesign";
+import { AssetKindIcon } from "@/features/assets/AssetKindIcon";
 import { RoomHeader } from "@/components/shell/RoomHeader";
 import { CommunitySettingsModal } from "@/components/communities/CommunitySettingsModal";
 import { ReportDialog, RestrictedComposerBar, RulesList } from "@/features/moderation/ClusterModeration";
@@ -206,6 +208,12 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   }));
 
   const peer = currentAsset?.name || asset;
+  const assetIcon = currentAsset ? (
+    <span data-testid="asset-header-icon" className="inline-flex shrink-0 items-center justify-center text-blue" style={{ color: "var(--blue)", opacity: 0.6 }} aria-hidden="true">
+      <AssetKindIcon asset={currentAsset} size={16} />
+    </span>
+  ) : null;
+  const assetTitle = (<span className="inline-flex min-w-0 items-center gap-1.5">{assetIcon}{peer}</span>);
   const assetDesc = currentAsset?.description || "";
   const isChat = currentAsset?.kind === "chat";
   const isFeed = currentAsset?.kind === "feed";
@@ -268,7 +276,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
       <div className="md:hidden">
         <RoomHeader
           avatar={<ClusterIcon label={communityDetail?.community?.name || community} initials={communityDetail?.community?.avatar || getInitials(communityDetail?.community?.name || community)} imageSrc={communityDetail?.community?.iconThumbUrl || communityDetail?.community?.iconUrl} size={32} />}
-          title={`# ${peer}`}
+          title={assetTitle}
           subtitle={assetDesc || "Online"}
           actions={
             <>
@@ -293,7 +301,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
       </div>
 
       <header className="hidden h-11 shrink-0 items-center gap-3 border-b px-4 bg-bg-2 md:flex">
-        <span className="font-semibold text-sm"># {peer}</span>
+        <span className="font-semibold text-sm">{assetTitle}</span>
         {assetDesc && <span className="text-muted text-sm truncate max-w-[300px]">· {assetDesc}</span>}
         <div className="ml-auto flex items-center gap-1">
           <button type="button" aria-label="Pinned messages" className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text" title="Pinned messages">
@@ -440,7 +448,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
           <div className="px-3 pt-2 flex items-center justify-between gap-2 text-xs">
             <div className="min-w-0">
               <span className="text-muted">Replying to </span>
-              <span className="font-medium">{replyTo.authorUsername ? `#${replyTo.authorUsername}` : "message"}</span>
+              <span className="font-medium">{replyTo.authorUsername ? `@${replyTo.authorUsername}` : "message"}</span>
               <span className="text-muted"> — {replyTo.deleted ? "Original message deleted" : (replyTo.content ?? "").slice(0, 60)}</span>
             </div>
             <button className="text-muted hover:text-text" onClick={() => setReplyTo(null)}>Cancel</button>
@@ -458,9 +466,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
             {(isChat || isFeed) && canPost && (
               <div className="flex gap-2">
                 <MentionInput value={messageText} onChange={setMessageText} scope="asset" roomId={currentAsset.id} onSubmit={() => { if (messageText.trim()) { sendPost.mutate(messageText.trim()); setMessageText(""); } }} placeholder="Message" className="w-full rounded-lg border bg-bg px-3 py-2 text-sm outline-none focus:border-blue-strong" />
-                <Button onClick={() => { if (messageText.trim()) { sendPost.mutate(messageText.trim()); setMessageText(""); } }} disabled={sendPost.isPending || !messageText.trim()} aria-label="Send message">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9l20-7z"/></svg>
-                </Button>
+                <SendButton hasText={!!messageText.trim()} disabled={sendPost.isPending} onSend={() => { if (messageText.trim() && !sendPost.isPending) { sendPost.mutate(messageText.trim()); setMessageText(""); } }} />
               </div>
             )}
             {isList && canPost && (

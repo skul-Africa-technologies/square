@@ -5,6 +5,7 @@ import {
   type CommunityDetail,
   type ExploreCommunity,
   type Paginated,
+  type Post,
 } from "@square/shared";
 
 type JsonRecord = Record<string, unknown>;
@@ -82,11 +83,54 @@ function normalizeAsset(value: unknown, communityId: string): unknown {
     catalogKey: optionalString(value.catalogKey ?? value.catalog_key),
     order: numericValue(value.order ?? value.sort_order),
     hiddenFromMembers: value.hiddenFromMembers ?? value.hidden_from_members,
+    icon: optionalString(value.icon),
     locked: value.locked === true,
     unreadCount: numericValue(value.unreadCount ?? value.unread_count),
     mentions: numericValue(value.mentions),
     lastReadPostId: value.lastReadPostId ?? value.last_read_post_id,
   };
+}
+
+/**
+ * The real listPosts endpoint returns raw snake_case post rows
+ * (body, author_username, created_at...). Normalize them to the Post shape
+ * the UI renders, and drop rows with no id/body so an empty asset can never
+ * render a placeholder "#user" row with stray dividers.
+ */
+export function normalizePostList(value: unknown): Paginated<Post> {
+  if (!isRecord(value) || !Array.isArray(value.items)) {
+    return { items: [], nextCursor: null };
+  }
+  const items: Post[] = [];
+  for (const raw of value.items) {
+    if (!isRecord(raw)) continue;
+    const id = optionalString(raw.id);
+    const content = optionalString(raw.content ?? raw.body);
+    if (!id || !content) continue;
+    items.push({
+      id,
+      assetId: optionalString(raw.assetId ?? raw.asset_id) ?? "",
+      authorId: optionalString(raw.authorId ?? raw.author_id) ?? "",
+      authorUsername: optionalString(raw.authorUsername ?? raw.author_username),
+      rank: optionalString(raw.rank),
+      content,
+      createdAt: optionalString(raw.createdAt ?? raw.created_at) ?? "",
+      pinned: raw.pinned === true,
+      communityId: optionalString(raw.communityId ?? raw.community_id),
+      communityName: optionalString(raw.communityName ?? raw.community_name),
+      communitySlug: optionalString(raw.communitySlug ?? raw.community_slug),
+      assetName: optionalString(raw.assetName ?? raw.asset_name),
+      assetSlug: optionalString(raw.assetSlug ?? raw.asset_slug),
+      replyToId: optionalString(raw.replyToId ?? raw.reply_to_id),
+      deleted: raw.deleted === true,
+      reactions: Array.isArray(raw.reactions) ? raw.reactions : [],
+      mentionedUserIds: Array.isArray(raw.mentionedUserIds ?? raw.mentioned_user_ids)
+        ? ((raw.mentionedUserIds ?? raw.mentioned_user_ids) as string[])
+        : undefined,
+    });
+  }
+  const page = isRecord(value.page) ? value.page : {};
+  return { items, nextCursor: optionalString(page.next) ?? null };
 }
 
 export function normalizeCommunityDetail(value: unknown): CommunityDetail {

@@ -8,6 +8,8 @@ import { api } from "@/lib/api";
 import clsx from "clsx";
 import { Menu } from "@/components/ui/dropdown";
 import { OverlayPortal } from "@/components/ui/OverlayPortal";
+import { AssetIconPicker } from "./AssetKindIcon";
+import { effectiveAssetIcon } from "@square/shared";
 
 const mutedStorageKey = "square:muted-assets";
 
@@ -40,6 +42,7 @@ export function AssetRowActions({ asset, communitySlug, role, className, childre
   const [copied, setCopied] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [permissions, setPermissions] = useState<AssetPermissions>(asset.permissions);
+  const [iconValue, setIconValue] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const anchorRef = useRef<HTMLElement | null>(null);
   const touchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -68,7 +71,12 @@ export function AssetRowActions({ asset, communitySlug, role, className, childre
     },
   });
   const edit = useMutation({
-    mutationFn: () => api.updateAssetPermissions(asset.id, permissions),
+    mutationFn: async () => {
+      const currentIcon = effectiveAssetIcon(asset);
+      const iconChanged = (iconValue ?? undefined) !== (currentIcon ?? undefined);
+      if (iconChanged) await api.updateCommunityAsset(asset.id, { icon: iconValue });
+      if (JSON.stringify(permissions) !== JSON.stringify(asset.permissions)) { await api.updateAssetPermissions(asset.id, permissions); }
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["community", communitySlug] });
       setEditing(false);
@@ -184,10 +192,10 @@ export function AssetRowActions({ asset, communitySlug, role, className, childre
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 {copied ? "Link copied" : "Copy link"}
               </button>
-              {canEditPermissions && (
-                <button type="button" role="menuitem" onClick={() => { setPermissions(asset.permissions); setEditing(true); closeMenu(); }} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-muted hover:bg-surface hover:text-text md:min-h-10">
+              {canManageAsset && (
+                <button type="button" role="menuitem" onClick={() => { setPermissions(asset.permissions); setIconValue(effectiveAssetIcon(asset) ?? null); setEditing(true); closeMenu(); }} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-muted hover:bg-surface hover:text-text md:min-h-10">
                   <LockKeyhole className="h-4 w-4" />
-                  Edit permissions
+                  Edit asset
                 </button>
               )}
               {removable && (
@@ -219,9 +227,14 @@ export function AssetRowActions({ asset, communitySlug, role, className, childre
         <OverlayPortal>
           <div className="flex min-h-0 flex-1 items-end justify-center bg-black/65 p-0 sm:items-center sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setEditing(false); }}>
             <section role="dialog" aria-modal="true" aria-labelledby={`edit-asset-${asset.id}`} className="w-full max-w-[480px] rounded-t-[var(--sheet-radius)] border border-border bg-bg-2 p-5 sm:rounded-2xl">
-              <h2 id={`edit-asset-${asset.id}`} className="font-heading text-base font-semibold">Edit permissions for # {asset.name}</h2>
+              <h2 id={`edit-asset-${asset.id}`} className="font-heading text-base font-semibold">Edit {asset.name}</h2>
             <div className="mt-4 space-y-3">
-              {(["canRead", "canPost", "canPin"] as const).map((field) => (
+              {canManageAsset && (
+                <div className="rounded-lg border border-border p-3">
+                  <AssetIconPicker value={iconValue} onChange={setIconValue} />
+                </div>
+              )}
+              {canEditPermissions && (["canRead", "canPost", "canPin"] as const).map((field) => (
                 <fieldset key={field} className="rounded-lg border border-border p-3">
                   <legend className="px-1 text-xs font-semibold text-muted">{field === "canRead" ? "Can read" : field === "canPost" ? "Can post" : "Can pin"}</legend>
                   <div className="mt-1 flex flex-wrap gap-3">
@@ -240,7 +253,7 @@ export function AssetRowActions({ asset, communitySlug, role, className, childre
                 </fieldset>
               ))}
             </div>
-            {edit.isError && <p role="alert" className="mt-3 text-xs text-red-300">Could not update permissions.</p>}
+            {edit.isError && <p role="alert" className="mt-3 text-xs text-red-300">Could not save changes.</p>}
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setEditing(false)} className="rounded-lg border border-border px-3 py-2 text-sm text-muted hover:bg-surface">Cancel</button>
               <button type="button" onClick={() => edit.mutate()} disabled={edit.isPending} className="rounded-lg bg-lime px-3 py-2 text-sm font-semibold text-bg hover:bg-lime-hover disabled:opacity-50">{edit.isPending ? "Saving…" : "Save changes"}</button>

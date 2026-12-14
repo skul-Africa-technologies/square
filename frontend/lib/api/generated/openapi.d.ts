@@ -2800,6 +2800,7 @@ export interface components {
         } | {
             /** @enum {string} */
             category: "Information" | "Community" | "Resources" | "Build";
+            icon?: (("announcements" | "megaphone" | "guidelines" | "calendar" | "general" | "message" | "tickets" | "ticket" | "support" | "lifebuoy" | "hash" | "book" | "bulb" | "rocket" | "sparkles" | "target" | "coffee" | "gift" | "trophy" | "lock" | "list" | "board" | "scroll" | "star" | "flag" | "globe" | "pin" | "heart" | "users" | "folder") | string) | null;
             /** @enum {string} */
             kind: "chat" | "feed" | "rules" | "events" | "list" | "board" | "campaigns";
             name: string;
@@ -2844,6 +2845,7 @@ export interface components {
         };
         /** @enum {string} */
         assetCategorySchema: "Information" | "Community" | "Resources" | "Build";
+        assetIconSchema: ("announcements" | "megaphone" | "guidelines" | "calendar" | "general" | "message" | "tickets" | "ticket" | "support" | "lifebuoy" | "hash" | "book" | "bulb" | "rocket" | "sparkles" | "target" | "coffee" | "gift" | "trophy" | "lock" | "list" | "board" | "scroll" | "star" | "flag" | "globe" | "pin" | "heart" | "users" | "folder") | string;
         /** @enum {string} */
         assetKindSchema: "chat" | "feed" | "rules" | "events" | "list" | "board" | "campaigns";
         assetPermissionsSchema: {
@@ -2862,6 +2864,7 @@ export interface components {
             description?: string;
             /** @default false */
             hiddenFromMembers: boolean;
+            icon?: (("announcements" | "megaphone" | "guidelines" | "calendar" | "general" | "message" | "tickets" | "ticket" | "support" | "lifebuoy" | "hash" | "book" | "bulb" | "rocket" | "sparkles" | "target" | "coffee" | "gift" | "trophy" | "lock" | "list" | "board" | "scroll" | "star" | "flag" | "globe" | "pin" | "heart" | "users" | "folder") | string) | null;
             id: string;
             /** @default false */
             isDefault: boolean;
@@ -3101,6 +3104,7 @@ export interface components {
                 description?: string;
                 /** @default false */
                 hiddenFromMembers: boolean;
+                icon?: (("announcements" | "megaphone" | "guidelines" | "calendar" | "general" | "message" | "tickets" | "ticket" | "support" | "lifebuoy" | "hash" | "book" | "bulb" | "rocket" | "sparkles" | "target" | "coffee" | "gift" | "trophy" | "lock" | "list" | "board" | "scroll" | "star" | "flag" | "globe" | "pin" | "heart" | "users" | "folder") | string) | null;
                 id: string;
                 /** @default false */
                 isDefault: boolean;
@@ -3395,6 +3399,7 @@ export interface components {
         createCommunityAssetRequestSchema: {
             /** @enum {string} */
             category: "Information" | "Community" | "Resources" | "Build";
+            icon?: (("announcements" | "megaphone" | "guidelines" | "calendar" | "general" | "message" | "tickets" | "ticket" | "support" | "lifebuoy" | "hash" | "book" | "bulb" | "rocket" | "sparkles" | "target" | "coffee" | "gift" | "trophy" | "lock" | "list" | "board" | "scroll" | "star" | "flag" | "globe" | "pin" | "heart" | "users" | "folder") | string) | null;
             /** @enum {string} */
             kind: "chat" | "feed" | "rules" | "events" | "list" | "board" | "campaigns";
             name: string;
@@ -4182,6 +4187,7 @@ export interface components {
             };
         };
         updateCommunityAssetRequestSchema: {
+            icon?: (("announcements" | "megaphone" | "guidelines" | "calendar" | "general" | "message" | "tickets" | "ticket" | "support" | "lifebuoy" | "hash" | "book" | "bulb" | "rocket" | "sparkles" | "target" | "coffee" | "gift" | "trophy" | "lock" | "list" | "board" | "scroll" | "star" | "flag" | "globe" | "pin" | "heart" | "users" | "folder") | string) | null;
             name?: string;
             permissions?: {
                 canPin: ("owner" | "admin" | "member")[];

@@ -43,6 +43,57 @@
                 ],
                 "type": "string"
               },
+              "icon": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "announcements",
+                          "megaphone",
+                          "guidelines",
+                          "calendar",
+                          "general",
+                          "message",
+                          "tickets",
+                          "ticket",
+                          "support",
+                          "lifebuoy",
+                          "hash",
+                          "book",
+                          "bulb",
+                          "rocket",
+                          "sparkles",
+                          "target",
+                          "coffee",
+                          "gift",
+                          "trophy",
+                          "lock",
+                          "list",
+                          "board",
+                          "scroll",
+                          "star",
+                          "flag",
+                          "globe",
+                          "pin",
+                          "heart",
+                          "users",
+                          "folder"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "maxLength": 32,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "kind": {
                 "enum": [
                   "chat",
@@ -208,6 +259,50 @@
         ],
         "type": "string"
       },
+      "assetIconSchema": {
+        "anyOf": [
+          {
+            "enum": [
+              "announcements",
+              "megaphone",
+              "guidelines",
+              "calendar",
+              "general",
+              "message",
+              "tickets",
+              "ticket",
+              "support",
+              "lifebuoy",
+              "hash",
+              "book",
+              "bulb",
+              "rocket",
+              "sparkles",
+              "target",
+              "coffee",
+              "gift",
+              "trophy",
+              "lock",
+              "list",
+              "board",
+              "scroll",
+              "star",
+              "flag",
+              "globe",
+              "pin",
+              "heart",
+              "users",
+              "folder"
+            ],
+            "type": "string"
+          },
+          {
+            "maxLength": 32,
+            "minLength": 1,
+            "type": "string"
+          }
+        ]
+      },
       "assetKindSchema": {
         "enum": [
           "chat",
@@ -295,6 +390,57 @@
           "hiddenFromMembers": {
             "default": false,
             "type": "boolean"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "announcements",
+                      "megaphone",
+                      "guidelines",
+                      "calendar",
+                      "general",
+                      "message",
+                      "tickets",
+                      "ticket",
+                      "support",
+                      "lifebuoy",
+                      "hash",
+                      "book",
+                      "bulb",
+                      "rocket",
+                      "sparkles",
+                      "target",
+                      "coffee",
+                      "gift",
+                      "trophy",
+                      "lock",
+                      "list",
+                      "board",
+                      "scroll",
+                      "star",
+                      "flag",
+                      "globe",
+                      "pin",
+                      "heart",
+                      "users",
+                      "folder"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "maxLength": 32,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "maxLength": 128,
@@ -1290,6 +1436,57 @@
                 "hiddenFromMembers": {
                   "default": false,
                   "type": "boolean"
+                },
+                "icon": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "announcements",
+                            "megaphone",
+                            "guidelines",
+                            "calendar",
+                            "general",
+                            "message",
+                            "tickets",
+                            "ticket",
+                            "support",
+                            "lifebuoy",
+                            "hash",
+                            "book",
+                            "bulb",
+                            "rocket",
+                            "sparkles",
+                            "target",
+                            "coffee",
+                            "gift",
+                            "trophy",
+                            "lock",
+                            "list",
+                            "board",
+                            "scroll",
+                            "star",
+                            "flag",
+                            "globe",
+                            "pin",
+                            "heart",
+                            "users",
+                            "folder"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "maxLength": 32,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "id": {
                   "maxLength": 128,
@@ -2537,6 +2734,57 @@
               "Build"
             ],
             "type": "string"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "announcements",
+                      "megaphone",
+                      "guidelines",
+                      "calendar",
+                      "general",
+                      "message",
+                      "tickets",
+                      "ticket",
+                      "support",
+                      "lifebuoy",
+                      "hash",
+                      "book",
+                      "bulb",
+                      "rocket",
+                      "sparkles",
+                      "target",
+                      "coffee",
+                      "gift",
+                      "trophy",
+                      "lock",
+                      "list",
+                      "board",
+                      "scroll",
+                      "star",
+                      "flag",
+                      "globe",
+                      "pin",
+                      "heart",
+                      "users",
+                      "folder"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "maxLength": 32,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "kind": {
             "enum": [
@@ -5988,6 +6236,57 @@
       "updateCommunityAssetRequestSchema": {
         "additionalProperties": false,
         "properties": {
+          "icon": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "announcements",
+                      "megaphone",
+                      "guidelines",
+                      "calendar",
+                      "general",
+                      "message",
+                      "tickets",
+                      "ticket",
+                      "support",
+                      "lifebuoy",
+                      "hash",
+                      "book",
+                      "bulb",
+                      "rocket",
+                      "sparkles",
+                      "target",
+                      "coffee",
+                      "gift",
+                      "trophy",
+                      "lock",
+                      "list",
+                      "board",
+                      "scroll",
+                      "star",
+                      "flag",
+                      "globe",
+                      "pin",
+                      "heart",
+                      "users",
+                      "folder"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "maxLength": 32,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "maxLength": 24,
             "minLength": 2,

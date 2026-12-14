@@ -1689,6 +1689,7 @@ export const mockApi: ApiClient = withTimeout({
       slug: data.name,
       kind: data.kind,
       category: data.category,
+      ...(data.icon ? { icon: data.icon } : {}),
       permissions: data.permissions,
       isDefault: false,
       order: communityAssets.length,
@@ -1714,6 +1715,7 @@ export const mockApi: ApiClient = withTimeout({
       ...asset,
       ...(data.name ? { name: data.name, slug: data.name } : {}),
       ...(data.permissions ? { permissions: data.permissions } : {}),
+      ...('icon' in data ? { icon: data.icon ?? undefined } : {}),
     };
     assets = assets.map(item => item.id === assetId ? updated : item);
     return updated;

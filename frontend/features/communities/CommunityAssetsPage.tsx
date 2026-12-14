@@ -6,13 +6,14 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { copy } from "@/lib/copy";
-import { ADD_ASSET_ROLES, ASSET_CATEGORY_ORDER, getAssetCatalogEntry, getInitials, plural, type AssetCategory, type Role } from "@square/shared";
+import { ADD_ASSET_ROLES, ASSET_CATEGORY_ORDER, assetCategoryLabel, getAssetCatalogEntry, getInitials, plural, type AssetCategory, type Role } from "@square/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryError } from "@/components/ui/query-error";
 import { Empty } from "@/components/ui/empty";
 import { ClusterIcon } from "@/components/ui/redesign";
 import { ClientApiError } from "@/lib/api/errors";
 import { AddAssetDialog } from "@/features/assets/AddAssetDialog";
+import { AssetKindIcon } from "@/features/assets/AssetKindIcon";
 import { AssetRowActions } from "@/features/assets/AssetRowActions";
 import { CommunitySettingsModal } from "@/components/communities/CommunitySettingsModal";
 import { UnreadBadge } from "@/components/messages/UnreadBadge";
@@ -114,7 +115,7 @@ export default function CommunityAssetsPage({ community }: { community: string }
 
       {/* About row */}
       <button type="button" className="shrink-0 flex items-center gap-3 px-4 py-3 text-left" aria-label={copy.unit.about}>
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center text-xs text-muted">{getInitials(comm.name)}</span>
+        <ClusterIcon label={comm.name} initials={comm.avatar || getInitials(comm.name)} imageSrc={comm.iconThumbUrl || comm.iconUrl} size={32} />
         <div className="min-w-0 flex-1">
           <div className="text-sm font-semibold truncate">{copy.unit.about}</div>
           <div className="text-[11px] text-muted truncate">View description, members, and settings</div>
@@ -138,10 +139,10 @@ export default function CommunityAssetsPage({ community }: { community: string }
                   })}
                   className="flex min-h-8 min-w-0 flex-1 items-center gap-2 text-left"
                   aria-expanded={!isCollapsed}
-                  aria-label={`${isCollapsed ? "Expand" : "Collapse"} ${category}`}
+                  aria-label={`${isCollapsed ? "Expand" : "Collapse"} ${assetCategoryLabel(category)}`}
                 >
                   <ChevronDown className={clsx("h-3.5 w-3.5 shrink-0 text-muted transition-transform", isCollapsed && "-rotate-90")} aria-hidden="true" />
-                  <span className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">{category}</span>
+                  <span className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">{assetCategoryLabel(category)}</span>
                 </button>
                 {canAdd && (
                   <button type="button" onClick={() => { setAddDialogCategory(category); setAddDialogOpen(true); }} aria-label={`Add asset to ${category}`} title={`Add an asset to ${category}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-lime focus-visible:text-lime">
@@ -163,7 +164,7 @@ export default function CommunityAssetsPage({ community }: { community: string }
                         className="group flex h-11 w-full items-center gap-2 rounded-lg px-3 text-left transition-colors hover:bg-surface-hi active:bg-surface-hi focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-strong"
                       >
                         {unread && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-strong" aria-hidden="true" />}
-                        <span data-testid="asset-hash" className="w-4 shrink-0 text-center text-base leading-none" style={{ color: "var(--blue)", opacity: 0.6 }}>#</span>
+                        <span data-testid="asset-hash" className="inline-flex w-[18px] shrink-0 items-center justify-center leading-none" style={{ color: "var(--blue)", opacity: 0.6 }} aria-hidden="true"><AssetKindIcon asset={asset} size={18} /></span>
                         <span
                           data-testid="asset-name"
                           className={clsx("min-w-0 flex-1 truncate font-medium", unread && "font-semibold")}

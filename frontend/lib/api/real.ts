@@ -81,6 +81,7 @@ import {
   normalizeCommunityDetail,
   normalizeCommunityList,
   normalizeExploreCommunityPage,
+  normalizePostList,
 } from './community-normalizer';
 
 let refreshInFlight: Promise<boolean> | undefined;
@@ -900,10 +901,10 @@ export const realApi: ApiClient = {
   markAssetRead: (assetId) => req(`/assets/${assetId}/read`, { method: 'POST' }),
 
   // PROPOSED: not in backend doc
-  listPosts: (assetId, opts) =>
-    req(
+  listPosts: async (assetId, opts) =>
+    normalizePostList(await req(
       `/assets/${assetId}/posts${opts?.after ? `?after=${encodeURIComponent(opts.after)}` : opts?.cursor ? `?cursor=${encodeURIComponent(opts.cursor)}` : ''}`
-    ),
+    )),
   // PROPOSED: not in backend doc (reply fields)
   createPost: (assetId, data) =>
     req(`/assets/${assetId}/posts`, { method: 'POST', body: JSON.stringify(data) }),

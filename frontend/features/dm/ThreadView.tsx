@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DaySeparator, MessageRow, canGroup, dayLabel, type MessageItem } from "@/components/messages/MessageRow";
 import { MentionInput } from "@/components/messages/MentionInput";
+import { SendButton } from "@/components/messages/SendButton";
 import { useMentionJump } from "@/components/messages/useMentionJump";
 import { applyReactionCount, config, DM_FIRST_PAGE, DM_MAX_PAGE, DM_OLDER_PAGE, normalizeReactionEmoji, setMyReactionSummary, type DirectMessage, type DmMessagesPage, type ReactionStreamEvent, type ReplyPreview } from "@square/shared";
 import { RobotAvatar } from "@/components/ui/redesign";
@@ -604,9 +605,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
           ) : (
             <div className="flex gap-2">
               <MentionInput value={text} onChange={setText} scope="dm" roomId={conversationId} onSubmit={() => startNewMessage(text)} placeholder="Message" className="w-full rounded-lg border bg-bg px-3 py-2 text-sm outline-none focus:border-blue-strong" autoFocus={searchParams.get("focus") === "1"} />
-              <Button onClick={() => startNewMessage(text)} disabled={!text.trim() || send.isPending} aria-label="Send message">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9l20-7z"/></svg>
-              </Button>
+              <SendButton hasText={!!text.trim()} disabled={send.isPending} onSend={() => startNewMessage(text)} />
             </div>
           )}
         </div>
