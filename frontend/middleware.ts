@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-const PUBLIC = ["/api/session", "/api/health"];
+const PUBLIC = ["/api/session", "/api/health", "/healthz"];
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (pathname === "/api" || pathname.startsWith("/api/")) {

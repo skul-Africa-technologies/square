@@ -36,10 +36,19 @@ const securityHeaders = [
 ];
 
 const baseConfig = {
+  // Standalone output keeps the server footprint small on a tiny container.
+  output: "standalone",
   env: { NEXT_PUBLIC_APP_VERSION: appVersion },
   transpilePackages: ["@square/shared"],
   poweredByHeader: false,
   devIndicators: false,
+  images: {
+    // Keep the optimiser cache bounded in memory and on disk.
+    minimumCacheTTL: 60,
+    // Remote Cloudinary images are served directly by the Avatar and
+    // ClusterIcon components, so the optimiser does not resize them.
+    remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
+  },
   experimental: {
     // Keep visited dynamic pages in the client router cache for a short while.
     staleTimes: { dynamic: 60, static: 300 },

@@ -96,12 +96,12 @@ export function EditProfileView() {
         <div className="flex-1 min-w-0">
           <div className="relative h-32 overflow-hidden bg-surface-hi rounded-xl mb-4">
             {isImageUrl(data.bannerUrl) ? (
-              <Image src={data.bannerUrl} alt="" fill className="object-cover" sizes="100vw" />
+              <Image src={data.bannerUrl} alt="" fill unoptimized className="object-cover" sizes="100vw" />
             ) : (
               <div className="h-full w-full bg-surface-hi" />
             )}
             {bannerFile && (
-              <Image src={URL.createObjectURL(bannerFile)} alt="" fill className="object-cover" sizes="100vw" />
+              <Image src={URL.createObjectURL(bannerFile)} alt="" fill unoptimized className="object-cover" sizes="100vw" />
             )}
             <label             className="absolute right-3 bottom-3 z-component flex h-8 w-8 items-center justify-center rounded-full bg-lime text-bg cursor-pointer hover:bg-lime-hover">
               <input type="file" className="sr-only" accept="image/*" onChange={e => setBannerFile(e.target.files?.[0] || null)} />

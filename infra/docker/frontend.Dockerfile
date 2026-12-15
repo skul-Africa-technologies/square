@@ -28,6 +28,7 @@ FROM node:22-alpine AS runner
 ARG GIT_COMMIT
 ENV NODE_ENV=production
 ENV NODE_OPTIONS=--max-old-space-size=384
+ENV NEXT_TELEMETRY_DISABLED=1
 ENV GIT_COMMIT=$GIT_COMMIT
 ENV HOSTNAME=0.0.0.0
 ENV PORT=8888
@@ -39,8 +40,12 @@ COPY --from=production-deps --chown=nextjs:nodejs /app/frontend/package.json ./f
 COPY --from=build --chown=nextjs:nodejs /app/frontend/next.config.mjs ./frontend/next.config.mjs
 COPY --from=build --chown=nextjs:nodejs /app/scripts/build-version.mjs ./scripts/build-version.mjs
 COPY --from=production-deps --chown=nextjs:nodejs /app/shared ./shared
-COPY --from=build --chown=nextjs:nodejs /app/frontend/.next ./frontend/.next
+# Standalone output: copies the standalone tree (server.js at frontend/server.js
+# inside it), plus .next/static and public. This is smaller than the full .next
+# tree plus node_modules.
+COPY --from=build --chown=nextjs:nodejs /app/frontend/.next/standalone ./
+COPY --from=build --chown=nextjs:nodejs /app/frontend/.next/static ./frontend/.next/static
 COPY --from=build --chown=nextjs:nodejs /app/frontend/public ./frontend/public
 USER nextjs
 EXPOSE 8888
-CMD ["./frontend/node_modules/.bin/next", "start", "frontend", "-H", "0.0.0.0"]
+CMD ["node", "frontend/server.js"]

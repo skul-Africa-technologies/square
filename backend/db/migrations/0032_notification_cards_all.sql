@@ -13,11 +13,22 @@ ALTER TABLE chat.messages
   ADD COLUMN IF NOT EXISTS mentions_all boolean NOT NULL DEFAULT false;
 
 -- Cards carry title/body inline for report snapshots and moderation text checks.
-ALTER TABLE chat.messages
-  ADD CONSTRAINT chat_messages_card_shape_chk CHECK (
-    (kind = 'message' AND card_title IS NULL AND card_body IS NULL AND card_tone IS NULL)
-    OR (kind = 'card' AND card_title IS NOT NULL AND card_body IS NOT NULL AND card_tone IS NOT NULL)
-  );
+-- Guarded so a database that already has the constraint (applied outside the
+-- runner, so no schema_migrations row) can finish this migration.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'chat_messages_card_shape_chk'
+      AND conrelid = 'chat.messages'::regclass
+  ) THEN
+    ALTER TABLE chat.messages
+      ADD CONSTRAINT chat_messages_card_shape_chk CHECK (
+        (kind = 'message' AND card_title IS NULL AND card_body IS NULL AND card_tone IS NULL)
+        OR (kind = 'card' AND card_title IS NOT NULL AND card_body IS NOT NULL AND card_tone IS NOT NULL)
+      );
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS chat.message_attachments (
   id text PRIMARY KEY,

@@ -9,6 +9,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const UPSTREAM_TIMEOUT_MS = 60_000;
+// Bound the request body held in memory. The largest client upload is 20 MB
+// (post media); 25 MB gives headroom without letting a body grow without limit.
+const MAX_REQUEST_BODY_BYTES = 25 * 1024 * 1024;
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
@@ -72,9 +75,24 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
   }
 
   const method = request.method.toUpperCase();
+  const declaredLength = Number(request.headers.get("content-length") ?? "");
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_REQUEST_BODY_BYTES) {
+    log("error", "request_body_too_large");
+    return Response.json(
+      { error: { code: "request_too_large", message: "API request is too large" } },
+      { status: 413, headers: { "Cache-Control": "no-store" } },
+    );
+  }
   let body: ArrayBuffer | undefined;
   try {
     body = method === "GET" || method === "HEAD" ? undefined : await request.arrayBuffer();
+    if (body && body.byteLength > MAX_REQUEST_BODY_BYTES) {
+      log("error", "request_body_too_large");
+      return Response.json(
+        { error: { code: "request_too_large", message: "API request is too large" } },
+        { status: 413, headers: { "Cache-Control": "no-store" } },
+      );
+    }
   } catch {
     log("error", "request_body_unavailable");
     return Response.json(

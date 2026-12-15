@@ -49,6 +49,8 @@ Configure the service to build from the repository root:
 - **Start command:** `pnpm start`
 - **Port:** `PORT` (the server binds to `0.0.0.0`; defaults to `8888`)
 - **Node heap:** the frontend start scripts set `NODE_OPTIONS=--max-old-space-size=384` to cap V8 old-space; this is a heap cap, not an RSS/container-memory cap.
+- **Recommended env vars on Pxxl:** `NODE_OPTIONS=--max-old-space-size=384` and `NEXT_TELEMETRY_DISABLED=1`. The start script already sets the heap cap; set `NEXT_TELEMETRY_DISABLED=1` in the Pxxl environment. Set `SQUARE_MEMORY_LOG=0` to turn off the 60-second memory log lines.
+- **Health check:** `GET /healthz` returns `{"status":"ok"}`. It does not call the gateway, so use it for uptime pings.
 - **Environment variables:**
   - `NEXT_PUBLIC_USE_MOCK=true` for the frontend mock API when no backend is deployed.
   - `NEXT_PUBLIC_USE_MOCK=false` to use the gateway through the same-origin `/api` proxy.
@@ -65,7 +67,8 @@ The root `build` and `start` scripts deploy only the frontend. The frontend is
 built into the default `.next` directory and started on the platform-provided
 `PORT`. The dev server uses `.next-dev`; frontend local build checks instead
 pair `.next-build` for build and start, and end-to-end checks use `.next-e2e`.
-The health check is available at `GET /api/health`. The catch-all proxy forwards
+The health check is available at `GET /api/health` and at `GET /healthz`; both
+answer without calling the gateway. The catch-all proxy forwards
 `/api/*` to the gateway, adding `/v1` except for `/healthz` and `/readyz`.
 Session cookies and CSRF headers are forwarded; cookie `Domain` attributes are
 removed so the browser stores them for the frontend host. Responses are not
