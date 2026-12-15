@@ -10,6 +10,7 @@ import {
   CARD_FILE_EXTENSIONS,
   CARD_IMAGE_EXTENSIONS,
   CARD_MAX_ATTACHMENTS,
+  MAX_MENTIONS,
   type CardTone,
 } from "@square/shared";
 import { cleanText, ClusterModerationService } from "./cluster-moderation.service";
@@ -64,6 +65,18 @@ const FILE_MIMES: Record<string, string[]> = {
 /** Word-boundary, case-insensitive @all. "email@all.com" must NOT match. */
 export function containsMentionAll(text: string): boolean {
   return /(?:^|[^A-Za-z0-9_])@all(?![A-Za-z0-9_-])/i.test(text);
+}
+
+/** Tag names in text (lower-case, de-duped, @all removed). Same rule as chat. */
+export function mentionNamesInText(text: string): string[] {
+  const mentions = [...text.matchAll(/(?:^|[^A-Za-z0-9_])@([A-Za-z][A-Za-z0-9_-]{1,63})/g)]
+    .map(match => match[1].toLowerCase())
+    .filter(name => name !== "all")
+    .filter((name, index, all) => all.indexOf(name) === index);
+  if (mentions.length > MAX_MENTIONS) {
+    throw new ApiException(400, "too_many_mentions", `A message can mention at most ${MAX_MENTIONS} people`);
+  }
+  return mentions;
 }
 
 function extensionOf(name: string): string {
@@ -445,6 +458,8 @@ export class CardsService implements OnApplicationBootstrap, OnApplicationShutdo
     if (!title || !body) throw new ApiException(400, "validation_failed", "Title and text are required");
     const governanceText = `${title}\n${body}`;
     const mentionsAllText = containsMentionAll(governanceText);
+    const tagNames = mentionNamesInText(governanceText);
+    const mentionedUserIds: string[] = [];
 
     let pendingFindings: Awaited<ReturnType<ClusterGovernanceService["precheck"]>> | null = null;
     let communityId = "";
@@ -558,6 +573,24 @@ export class CardsService implements OnApplicationBootstrap, OnApplicationShutdo
           data: { messageId: id, assetId, communityId, kind: "card", title },
         });
       }
+      for (const name of tagNames) {
+        const mentioned = await client.query<{ id: string }>(
+          `SELECT profile.id FROM users.profiles profile
+           JOIN communities.memberships membership ON membership.user_id=profile.id
+           JOIN assets.assets asset ON asset.community_id=membership.community_id
+           WHERE asset.id=$2 AND lower(profile.username)=lower($1)
+             AND profile.deleted_at IS NULL AND profile.id<>$3`,
+          [name, assetId, userId],
+        );
+        if (mentioned.rows[0]) {
+          await client.query(
+            "INSERT INTO chat.mentions (id,message_id,user_id,asset_id) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING",
+            [randomUUID(), id, mentioned.rows[0].id, assetId],
+          );
+          await this.redis.client.hincrby(`ment:${mentioned.rows[0].id}`, assetId, 1);
+          mentionedUserIds.push(mentioned.rows[0].id);
+        }
+      }
       const result = await client.query<Record<string, unknown>>(
         `SELECT m.*,p.username AS author_username,p.avatar_id AS author_avatar
          FROM chat.messages m JOIN users.profiles p ON p.id=m.author_id WHERE m.id=$1`,
@@ -632,7 +665,7 @@ export class CardsService implements OnApplicationBootstrap, OnApplicationShutdo
       communityName: communityName.rows[0]?.name ?? "",
       createdAt,
       reactions: [] as unknown[],
-      mentionedUserIds: [] as string[],
+      mentionedUserIds,
       deleted: false,
     };
   }

@@ -1350,6 +1350,7 @@ export const mockApi: ApiClient = withTimeout({
       assetId,
       authorId: currentUser.id,
       authorUsername: currentUser.username,
+      authorAvatar: currentUser.avatar,
       rank: currentUser.rank ?? 'nobis',
       content: `${data.title}\n${data.body}`,
       createdAt: new Date().toISOString(),
@@ -1360,9 +1361,14 @@ export const mockApi: ApiClient = withTimeout({
       assetSlug: a?.slug,
       kind: 'card',
       card: { tone: data.tone, title: data.title, body: data.body, attachments: attachments as never },
-      mentionsAll: /@all/i.test(`${data.title} ${data.body}`),
+      mentionsAll: /(?:^|[^A-Za-z0-9_])@all(?![A-Za-z0-9_-])/i.test(`${data.title} ${data.body}`) && (roleIn(c?.id || '') === 'owner' || roleIn(c?.id || '') === 'admin' || c?.allowMemberAll !== false),
       reactions: [],
     };
+    const taggedIds = resolveMentionIds('asset', assetId, `${data.title}\n${data.body}`);
+    if (taggedIds.length) {
+      p.mentionedUserIds = taggedIds;
+      recordMentions('asset', assetId, p.id, p.createdAt, taggedIds);
+    }
     posts.push(p);
     return p;
   },

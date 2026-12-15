@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { containsMentionAll, sniffCardFile, validateCardUpload } from "../src/cards.service";
+import { containsMentionAll, mentionNamesInText, sniffCardFile, validateCardUpload } from "../src/cards.service";
 
 describe("@all parsing", () => {
   it.each([
@@ -13,6 +13,57 @@ describe("@all parsing", () => {
     ["no mention", false],
   ])("%s -> %s", (text, expected) => {
     expect(containsMentionAll(text as string)).toBe(expected);
+  });
+});
+
+describe("card tag names in text", () => {
+  it("reads tags from title and text, lower-case", () => {
+    expect(mentionNamesInText("Hello @Tunde-Ade\nSee @KEMI please")).toEqual(["tunde-ade", "kemi"]);
+  });
+
+  it("removes @all and keeps plain word tags", () => {
+    expect(mentionNamesInText("@all welcome @tunde-ade")).toEqual(["tunde-ade"]);
+  });
+
+  it("removes repeat tags", () => {
+    expect(mentionNamesInText("@tunde-ade and again @TUNDE-ADE")).toEqual(["tunde-ade"]);
+  });
+
+  it("reads a tag after a bracket or a quote", () => {
+    expect(mentionNamesInText("(@tunde-ade) '@kemi'")).toEqual(["tunde-ade", "kemi"]);
+  });
+
+  it.each([
+    "no tags here",
+    "email@tunde-ade.com",
+    "mail me@tunde-ade",
+    "@a one-letter tag is not a name",
+    "#tunde-ade has no @",
+  ])("no tag in %j", (text) => {
+    expect(mentionNamesInText(text)).toEqual([]);
+  });
+
+  it("keeps the order in the text", () => {
+    expect(mentionNamesInText("@kemi then @tunde-ade then @amaka-eze")).toEqual(["kemi", "tunde-ade", "amaka-eze"]);
+  });
+
+  it("allows five tags", () => {
+    expect(mentionNamesInText("@aa @bb @cc @dd @ee")).toEqual(["aa", "bb", "cc", "dd", "ee"]);
+  });
+
+  it("rejects six tags with the same error as chat", () => {
+    expect(() => mentionNamesInText("@aa @bb @cc @dd @ee @ff")).toThrow(expect.objectContaining({
+      status: 400,
+      code: "too_many_mentions",
+    }));
+  });
+
+  it("does not count a repeat tag as a new tag", () => {
+    expect(mentionNamesInText("@aa @bb @cc @dd @ee @aa")).toEqual(["aa", "bb", "cc", "dd", "ee"]);
+  });
+
+  it("does not count @all in the five-tag limit", () => {
+    expect(mentionNamesInText("@all @aa @bb @cc @dd @ee")).toEqual(["aa", "bb", "cc", "dd", "ee"]);
   });
 });
 

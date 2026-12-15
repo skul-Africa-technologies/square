@@ -70,6 +70,46 @@ describe("ContentController", () => {
     });
   });
 
+  it("returns saved tag ids on cards and plain posts in the list", async () => {
+    const accessRow = { role: "owner", can_read: true, can_post: true, can_pin: false, can_member: true };
+    const communityRow = { name: "Card Room", allow_member_cards: true, allow_member_all: true, can_post_roles: ["owner"], hidden_from_members: false, role: "owner" };
+    const postRows = (kindCard: boolean, ids: string[]) => [{
+      id: "post-1", asset_id: "asset-1", author_id: "owner-1", title: "Hi @tagged-peer",
+      body: "Hi @tagged-peer", pinned: false, moderator_hidden: false,
+      card_kind: kindCard ? "card" : "message", card_tone: "blue",
+      card_title: "Hi @tagged-peer", card_body: "Hi @tagged-peer",
+      mentions_all: false, author_username: "owner-1", author_avatar_id: null,
+      mentioned_user_ids: ids, created_at: new Date().toISOString(),
+    }];
+    const run = async (kindCard: boolean, ids: string[]) => {
+      const query = vi.fn()
+        .mockResolvedValueOnce({ rows: [accessRow], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: postRows(kindCard, ids), rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 })
+        .mockResolvedValueOnce({ rows: [{ n: "1" }], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 });
+      const database = { pool: { query } } as unknown as DatabaseService;
+      const controller = new ContentController(database, { load: vi.fn(async () => new Map()) } as never);
+      const result = await controller.listPosts("asset-1", {
+        user: { id: "owner-1" },
+      } as never);
+      const listSql = String(query.mock.calls[1]?.[0]);
+      return { item: result.items[0], listSql };
+    };
+
+    const card = await run(true, ["tagged-peer"]);
+    expect(card.item).toMatchObject({ id: "post-1", kind: "card", mentionedUserIds: ["tagged-peer"] });
+    expect(card.item).not.toHaveProperty("mentioned_user_ids");
+    expect(card.listSql).toContain("chat.mentions");
+    expect(card.listSql).toContain("mentioned_user_ids");
+
+    const plain = await run(false, ["tagged-peer"]);
+    expect(plain.item).toMatchObject({ id: "post-1", kind: "message", mentionedUserIds: ["tagged-peer"] });
+
+    const none = await run(true, []);
+    expect(none.item).toMatchObject({ id: "post-1", kind: "card", mentionedUserIds: [] });
+  });
+
   it("accepts the frontend's proof-less task completion request", async () => {
     await expect(controller().completeTask("task-1", {
       user: { id: "user-1", sessionId: "session-1", trustLevel: 1, sessionVersion: 1 },

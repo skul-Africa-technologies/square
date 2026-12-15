@@ -184,6 +184,8 @@ export class ContentController {
               CASE WHEN p.moderator_hidden AND COALESCE(membership.role,'') NOT IN ('owner','admin')
                    THEN '' ELSE p.body END AS body,
               m.kind AS card_kind, m.card_tone, m.card_title, m.card_body, m.mentions_all,
+              COALESCE((SELECT array_agg(mention.user_id ORDER BY mention.created_at, mention.user_id)
+                        FROM chat.mentions mention WHERE mention.message_id = p.id), '{}') AS mentioned_user_ids,
               u.username AS author_username, u.avatar_id AS author_avatar_id
        FROM feeds.posts p
        JOIN assets.assets asset ON asset.id=p.asset_id
@@ -230,6 +232,8 @@ export class ContentController {
         cardPermissions,
       };
       delete base.author_avatar_id;
+      base.mentionedUserIds = Array.isArray(row.mentioned_user_ids) ? row.mentioned_user_ids.map(String) : [];
+      delete base.mentioned_user_ids;
       const kind = row.card_kind === "card" ? "card" : "message";
       base.kind = kind;
       delete base.card_kind;
