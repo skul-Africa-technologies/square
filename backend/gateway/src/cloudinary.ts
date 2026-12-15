@@ -211,6 +211,57 @@ export async function uploadImageBuffer(
   });
 }
 
+/** Upload a non-image (raw) buffer for card file attachments. */
+export async function uploadRawBuffer(
+  config: CloudinaryConfig,
+  buffer: Buffer,
+  options: UploadApiOptions,
+): Promise<UploadApiResponse> {
+  const { credentials } = resolveCloudinaryCredentials(config);
+  if (!credentials) {
+    throw new CloudinaryUploadError({
+      code: MEDIA_STORAGE_MISCONFIGURED,
+      status: 503,
+      message: "Couldn't upload the file. Please try again.",
+      detail: "status=unknown message=cloudinary credentials are not configured",
+    });
+  }
+  const client = configureCloudinary(credentials);
+  return new Promise<UploadApiResponse>((resolve, reject) => {
+    const stream = client.uploader.upload_stream(
+      { ...options, resource_type: "raw" },
+      (error, result) => {
+        if (error) {
+          reject(new CloudinaryUploadError(describeCloudinaryError(error)));
+          return;
+        }
+        if (!result) {
+          reject(new CloudinaryUploadError({
+            code: MEDIA_STORAGE_UNAVAILABLE,
+            status: 502,
+            message: "Couldn't upload the file. Please try again.",
+            detail: "status=unknown message=cloudinary returned no result",
+          }));
+          return;
+        }
+        resolve(result);
+      },
+    );
+    stream.end(buffer);
+  });
+}
+
+export async function destroyCloudinaryResource(
+  config: CloudinaryConfig,
+  publicId: string,
+  resourceType: "image" | "raw",
+): Promise<void> {
+  const { credentials } = resolveCloudinaryCredentials(config);
+  if (!credentials) throw new Error("cloudinary credentials are not configured");
+  const client = configureCloudinary(credentials);
+  await client.uploader.destroy(publicId, { resource_type: resourceType });
+}
+
 export async function destroyCloudinaryImage(
   config: CloudinaryConfig,
   publicId: string,

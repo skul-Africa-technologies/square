@@ -133,7 +133,7 @@ export class PlatformController {
   private async communityDetailById(id: string, userId: string) {
     const result = await this.database.pool.query<Record<string, unknown>>(
       `SELECT c.id,c.slug,c.name,c.blurb,c.description,c.guidelines,c.category,c.school_name,c.avatar,
-              c.icon_url,c.icon_thumb_url,c.icon_version,c.banner_url,c.is_public,c.join_policy,c.member_count,
+              c.icon_url,c.icon_thumb_url,c.icon_version,c.banner_url,c.is_public,c.allow_member_cards,c.allow_member_all,c.join_policy,c.member_count,
               c.online_count,m.role
        FROM communities.communities c
        LEFT JOIN communities.memberships m ON m.community_id=c.id AND m.user_id=$2
@@ -187,6 +187,8 @@ export class PlatformController {
         memberCount: Number(row.member_count ?? 0),
         onlineCount: Number(row.online_count ?? 0),
         isPublic: row.is_public !== false,
+        allowMemberCards: (row as { allow_member_cards?: boolean }).allow_member_cards !== false,
+        allowMemberAll: (row as { allow_member_all?: boolean }).allow_member_all !== false,
         joinPolicy: row.join_policy,
         joined: role !== null,
         role,
@@ -397,7 +399,9 @@ export class PlatformController {
            avatar=COALESCE($8,community.avatar),
            banner_url=COALESCE($9,community.banner_url),
            is_public=COALESCE($10,community.is_public),
-           join_policy=COALESCE($11,community.join_policy)
+           join_policy=COALESCE($11,community.join_policy),
+           allow_member_cards=COALESCE($14,community.allow_member_cards),
+           allow_member_all=COALESCE($15,community.allow_member_all)
          WHERE (community.slug=$12 OR community.id=$12) AND community.deleted_at IS NULL
            AND EXISTS (
              SELECT 1 FROM communities.memberships membership
@@ -405,11 +409,12 @@ export class PlatformController {
            )
          RETURNING community.id,community.slug,community.name,community.blurb,community.description,
                    community.category,community.school_name,community.avatar,community.banner_url,
-                   community.is_public,community.join_policy,community.member_count,community.online_count`,
+                   community.is_public,community.allow_member_cards,community.allow_member_all,community.join_policy,community.member_count,community.online_count`,
         [
           name, nextSlug, input.data.blurb, input.data.description, input.data.guidelines,
           input.data.category, input.data.schoolName, input.data.avatar, input.data.bannerUrl,
           input.data.isPublic, input.data.joinPolicy, slug, request.user?.id,
+          input.data.allowMemberCards ?? null, input.data.allowMemberAll ?? null,
         ],
       );
       if (!result.rows[0]) throw new ApiException(404, "not_found", "Cluster not found or you cannot edit it");
@@ -575,7 +580,8 @@ export class PlatformController {
         iconVersion,
         bannerUrl: row.banner_url ?? undefined,
         isPublic: row.is_public,
-        joinPolicy: row.join_policy,
+        allowMemberCards: (row as { allow_member_cards?: boolean }).allow_member_cards !== false,
+        allowMemberAll: (row as { allow_member_all?: boolean }).allow_member_all !== false,
         relation: row.role ? "member" : "none",
       };
       }),
@@ -993,9 +999,11 @@ export class PlatformController {
   async myCommunities(@Req() request: PlatformRequest) {
     const result = await this.database.pool.query<Record<string, unknown>>(
       `SELECT c.id,c.slug,c.name,c.blurb,c.description,c.guidelines,c.member_count,c.category,c.school_name,c.avatar,
-              c.icon_url,c.icon_thumb_url,c.icon_version,c.banner_url,c.is_public,c.join_policy,m.role
+              c.icon_url,c.icon_thumb_url,c.icon_version,c.banner_url,c.is_public,c.allow_member_cards,c.allow_member_all,c.join_policy,m.role,
+              COALESCE(pref.notify_all, true) AS notify_all
        FROM communities.memberships m
        JOIN communities.communities c ON c.id=m.community_id
+       LEFT JOIN notifications.cluster_all_preferences pref ON pref.community_id=c.id AND pref.user_id=m.user_id
        WHERE m.user_id=$1 AND c.deleted_at IS NULL
        ORDER BY c.created_at`,
       [request.user?.id],
@@ -1020,6 +1028,9 @@ export class PlatformController {
         iconVersion,
         bannerUrl: row.banner_url ?? undefined,
         isPublic: row.is_public !== false,
+        allowMemberCards: (row as { allow_member_cards?: boolean }).allow_member_cards !== false,
+        allowMemberAll: (row as { allow_member_all?: boolean }).allow_member_all !== false,
+        notifyAll: (row as { notify_all?: boolean }).notify_all !== false,
         joinPolicy: row.join_policy,
         role: row.role,
         joined: true,

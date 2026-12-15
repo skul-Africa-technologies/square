@@ -831,6 +831,12 @@ export function CommunitiesPage() {
       api.setCommunityNotification(v.id, v.value),
     onSuccess: () => showInfoToast('Saved'),
   });
+  const [allPrefs, setAllPrefs] = useState<Record<string, boolean>>({});
+  const notifyAll = useMutation({
+    mutationFn: (v: { id: string; value: boolean }) => api.setCommunityAllNotification(v.id, v.value),
+    onSuccess: (_data, variables) => { setAllPrefs((current) => ({ ...current, [variables.id]: variables.value })); showInfoToast('Saved'); },
+    onError: (error) => showErrorToast(friendlyErrorMessage(error)),
+  });
   return (
     <SettingsSubPage title={`Your ${copy.unit.plural}`}>
       <Group label="Joined">
@@ -846,7 +852,7 @@ export function CommunitiesPage() {
                 <span className="text-muted block text-[13px]">{c.role || 'member'}</span>
               </span>
             </div>
-            <div className="flex items-center gap-2 px-3 pb-3">
+            <div className="flex flex-wrap items-center gap-2 px-3 pb-3">
               {(c.role === 'owner' || c.role === 'admin') && (
                 <button
                   type="button"
@@ -869,6 +875,19 @@ export function CommunitiesPage() {
                 }
                 className="h-9 min-h-9 w-auto text-[13px]"
               />
+              <label className="flex items-center gap-2 text-[13px] text-muted">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={allPrefs[c.id] ?? c.notifyAll ?? true}
+                  aria-label={`Notify me for @all in ${c.name}`}
+                  onClick={() => notifyAll.mutate({ id: c.id, value: !(allPrefs[c.id] ?? c.notifyAll ?? true) })}
+                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-150 ${(allPrefs[c.id] ?? c.notifyAll ?? true) ? 'border-lime bg-lime' : 'border-[#222c27] bg-surface'}`}
+                >
+                  <span className={`h-3.5 w-3.5 rounded-full bg-text transition-transform duration-150 ${(allPrefs[c.id] ?? c.notifyAll ?? true) ? 'translate-x-4 bg-bg' : 'translate-x-0.5'}`} />
+                </button>
+                Notify me for @all
+              </label>
               <button
                 type="button"
                 disabled={c.role === 'owner'}

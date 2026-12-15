@@ -42,6 +42,10 @@ import type {
   mentionRecordSchema,
   mentionScopeSchema,
   mentionableMemberSchema,
+  cardAttachmentSchema,
+  cardSchema,
+  cardToneSchema,
+  assetCardPermissionsSchema,
   reactionResyncEventSchema,
   reactionScopeSchema,
   reactionStreamEventSchema,
@@ -144,11 +148,17 @@ export type ReactionResyncEvent = z.infer<typeof reactionResyncEventSchema>;
 export type ReactionStreamEvent = z.infer<typeof reactionStreamEventSchema>;
 export type UnreadSummary = z.infer<typeof unreadSummarySchema>;
 
+export type CardTone = z.infer<typeof cardToneSchema>;
+export type CardAttachment = z.infer<typeof cardAttachmentSchema>;
+export type NotificationCard = z.infer<typeof cardSchema>;
+export type AssetCardPermissions = z.infer<typeof assetCardPermissionsSchema>;
+
 export interface Post {
   id: string;
   assetId: string;
   authorId: string;
   authorUsername?: string;
+  authorAvatar?: AvatarReference;
   rank?: string;
   content: string;
   createdAt: string;
@@ -166,6 +176,11 @@ export interface Post {
   deleted?: boolean;
   reactions?: ReactionSummary[];
   mentionedUserIds?: string[];
+  kind?: "message" | "card";
+  card?: NotificationCard;
+  mentionsAll?: boolean;
+  attachments?: CardAttachment[];
+  cardPermissions?: AssetCardPermissions;
 }
 
 // PROPOSED: not in backend doc

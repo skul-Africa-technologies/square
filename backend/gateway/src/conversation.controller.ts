@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Body, Controller, Delete, Get, Inject, Optional, Param, Patch, Post, Query, Req } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Inject, Logger, Optional, Param, Patch, Post, Query, Req } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import type { AuthenticatedUser, BackendConfig } from "@square/kernel";
 import { ApiException, DatabaseService, RedisRateLimiter, RedisService } from "@square/kernel";
@@ -24,6 +24,8 @@ import { BACKEND_CONFIG } from "./tokens";
 import { PublicRankCacheService } from "./public-rank-cache.service";
 import { avatarReferenceForId } from "./avatar-media";
 import { PresenceService } from "./presence.service";
+import { containsMentionAll } from "./cards.service";
+import { insertOutboxEvent } from "@square/kernel";
 import { ClusterModerationService } from "./cluster-moderation.service";
 import { ClusterGovernanceService, type PrecheckResult } from "./cluster-governance.service";
 
@@ -51,6 +53,7 @@ function parseSendMessage(body: unknown) {
 function mentionRows(text: string) {
   const mentions = [...text.matchAll(/(?:^|[^A-Za-z0-9_])@([A-Za-z][A-Za-z0-9_-]{1,63})/g)]
     .map(match => match[1].toLowerCase())
+    .filter(name => name !== "all")
     .filter((name, index, all) => all.indexOf(name) === index);
   if (mentions.length > MAX_MENTIONS) {
     throw new ApiException(400, "too_many_mentions", `A message can mention at most ${MAX_MENTIONS} people`);
@@ -60,6 +63,8 @@ function mentionRows(text: string) {
 
 @Controller()
 export class ConversationController {
+  private readonly logger = new Logger(ConversationController.name);
+
   constructor(
     private readonly database: DatabaseService,
     private readonly redis: RedisService,
@@ -198,7 +203,13 @@ export class ConversationController {
       [assetId, request.user?.id, before || null, limit],
     );
     const ranks = await this.publicRanks.load(result.rows.map(row => String(row.author_id)));
-    const items = result.rows.map(row => ({ ...row, rank: ranks.get(String(row.author_id)) ?? "nobis" }));
+    const items = result.rows.map(row => {
+      const authorAvatar = avatarReferenceForId(row.author_avatar);
+      const item: Record<string, unknown> = { ...row, rank: ranks.get(String(row.author_id)) ?? "nobis" };
+      delete item.author_avatar;
+      if (authorAvatar) item.authorAvatar = authorAvatar;
+      return item;
+    });
     return { items, page: { next: result.rows.at(-1)?.id ?? null, prev: null } };
   }
 
@@ -208,13 +219,14 @@ export class ConversationController {
     const text = input.body ?? input.text ?? "";
     if (!text.trim()) throw new ApiException(400, "validation_failed", "Message is required", "body");
     const names = mentionRows(text);
+    const wantsAll = containsMentionAll(text);
     await this.consumeWriteLimit(String(request.user?.id ?? ""), "chat-send", 30);
     const clientMsgId = input.clientMsgId ?? randomUUID();
     const pending: { result: PrecheckResult | null } = { result: null };
     let communityId = "";
     const message = await this.database.transaction(async (client) => {
-      const access = await client.query<{ can_post_roles: string[]; role: string | null; hidden_from_members: boolean; community_id: string }>(
-        `SELECT a.can_post_roles,m.role,a.hidden_from_members,c.id AS community_id
+      const access = await client.query<{ can_post_roles: string[]; role: string | null; hidden_from_members: boolean; community_id: string; allow_member_all: boolean }>(
+        `SELECT a.can_post_roles,m.role,a.hidden_from_members,c.id AS community_id,c.allow_member_all
          FROM assets.assets a
          JOIN communities.communities c ON c.id=a.community_id
          LEFT JOIN communities.memberships m ON m.community_id=c.id AND m.user_id=$2
@@ -266,12 +278,53 @@ export class ConversationController {
       pending.result = precheck;
       const seq = Number(await this.redis.client.hincrby(`seq:${assetId}`, "seq", 1));
       const id = randomUUID();
+      // @all is parsed server-side; disallowed users' text stays plain.
+      const staffRole = row.role === "owner" || row.role === "admin";
+      const notifyAll = wantsAll && (staffRole || row.allow_member_all);
+      if (notifyAll) {
+        const hourCount = await client.query<{ n: string }>(
+          `SELECT count(*)::text AS n FROM chat.messages
+           WHERE author_id=$1 AND mentions_all=true AND asset_id IN (
+             SELECT id FROM assets.assets WHERE community_id=$2
+           ) AND created_at > now() - interval '1 hour'`,
+          [request.user?.id, row.community_id],
+        );
+        const hours = Number(hourCount.rows[0]?.n ?? 0);
+        if (staffRole && hours >= 10) {
+          throw new ApiException(429, "all_rate_limited", "You can use @all 10 times per hour here");
+        }
+        if (!staffRole) {
+          if (hours >= 1) {
+            throw new ApiException(429, "all_rate_limited", "You can use @all once per hour here");
+          }
+          const dayCount = await client.query<{ n: string }>(
+            `SELECT count(*)::text AS n FROM chat.messages
+             WHERE author_id=$1 AND mentions_all=true AND asset_id IN (
+               SELECT id FROM assets.assets WHERE community_id=$2
+             ) AND created_at > now() - interval '1 day'`,
+            [request.user?.id, row.community_id],
+          );
+          if (Number(dayCount.rows[0]?.n ?? 0) >= 3) {
+            throw new ApiException(429, "all_rate_limited", "You can use @all up to 3 times a day here");
+          }
+        }
+      }
       await client.query(
         `INSERT INTO chat.messages (
-          id,asset_id,author_id,body,content,reply_to_id,seq,client_msg_id,created_at
-        ) VALUES ($1,$2,$3,$4,$4,$5,$6,$7,now())`,
-        [id, assetId, request.user?.id, text, input.replyToId ?? null, seq, clientMsgId],
+          id,asset_id,author_id,body,content,reply_to_id,seq,client_msg_id,mentions_all,created_at
+        ) VALUES ($1,$2,$3,$4,$4,$5,$6,$7,$8,now())`,
+        [id, assetId, request.user?.id, text, input.replyToId ?? null, seq, clientMsgId, notifyAll],
       );
+      if (notifyAll) {
+        await insertOutboxEvent(client, {
+          id: randomUUID(),
+          type: "mention.all",
+          version: 1,
+          timestamp: new Date().toISOString(),
+          actor: String(request.user?.id ?? ""),
+          data: { messageId: id, assetId, communityId: row.community_id, kind: "message" },
+        });
+      }
       for (const name of names) {
         const mentioned = await client.query<{ id: string }>(
           `SELECT profile.id FROM users.profiles profile
@@ -309,7 +362,12 @@ export class ConversationController {
     }
     const authorId = String(message.author_id);
     const ranks = await this.publicRanks.load([authorId]);
-    return { ...message, rank: ranks.get(authorId) ?? "nobis" };
+    const chatAvatar = avatarReferenceForId((message as { author_avatar?: unknown }).author_avatar);
+    const chatItem: Record<string, unknown> = { ...message, rank: ranks.get(authorId) ?? "nobis" };
+    delete chatItem.author_avatar;
+    if (chatAvatar) chatItem.authorAvatar = chatAvatar;
+    this.logger.log(`message.created source=client kind=chat messageId=${String(message.id ?? "")} assetId=${assetId} authorId=${authorId} mentionsAll=${Boolean((message as { mentions_all?: unknown }).mentions_all)}`);
+    return chatItem;
   }
 
   @Patch("messages/:id")
@@ -693,7 +751,7 @@ export class ConversationController {
     const input = parseSendMessage(body);
     const text = input.body ?? input.text ?? "";
     if (!text.trim()) throw new ApiException(400, "validation_failed", "Message is required", "body");
-    mentionRows(text);
+    // DMs have no tagging (task C): @name is plain text, no mention rows.
     const userId = String(request.user?.id ?? "");
     const userLimit = await this.rateLimiter?.consume("dm-send-user", userId, {
       limit: 30,

@@ -129,6 +129,9 @@ export const communitySchema = z.object({
   onlineCount: z.number().int().nonnegative().default(0),
   joined: z.boolean().default(false),
   isPublic: z.boolean().default(true),
+  allowMemberCards: z.boolean().default(true),
+  allowMemberAll: z.boolean().default(true),
+  notifyAll: z.boolean().default(true),
   joinPolicy: z.enum(['open', 'request', 'invite-only']).optional(),
   role: communityRoleSchema.nullable().optional(),
   unreadCount: z.number().int().nonnegative().default(0),
@@ -241,6 +244,8 @@ export const updateCommunityRequestSchema = z.object({
   avatar: z.url().optional(),
   bannerUrl: z.url().optional(),
   isPublic: z.boolean().optional(),
+  allowMemberCards: z.boolean().optional(),
+  allowMemberAll: z.boolean().optional(),
   joinPolicy: z.enum(['open', 'request', 'invite-only']).optional(),
 }).strict().refine(input => Object.keys(input).length > 0, 'Provide at least one field to update');
 export const transferCommunityOwnershipRequestSchema = z.object({
@@ -484,6 +489,60 @@ export const reactionStreamEventSchema = z.discriminatedUnion('type', [
 
 export const mentionScopeSchema = z.enum(['asset', 'dm']);
 export const MAX_MENTIONS = 5;
+
+// --- Notification cards + @all (cluster assets only) ---
+export const CARD_TONES = ['red', 'green', 'orange', 'blue', 'purple'] as const;
+export const cardToneSchema = z.enum(CARD_TONES);
+export const CARD_MAX_TITLE = 60;
+export const CARD_MAX_BODY = 500;
+export const CARD_MAX_ATTACHMENTS = 5;
+export const CARD_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
+export const CARD_ATTACHMENT_TOTAL_MAX_BYTES = 25 * 1024 * 1024;
+export const CARD_IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp'] as const;
+export const CARD_FILE_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'zip'] as const;
+export const cardAttachmentSchema = z.object({
+  id: idSchema,
+  kind: z.enum(['image', 'file']),
+  name: z.string().min(1).max(160),
+  sizeBytes: z.number().int().positive().max(CARD_ATTACHMENT_MAX_BYTES),
+  mime: z.string().min(1).max(120),
+  url: z.string().url(),
+  thumbUrl: z.string().url().optional(),
+  displayUrl: z.string().url().optional(),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+}).strict();
+export const cardSchema = z.object({
+  tone: cardToneSchema,
+  title: z.string().min(1).max(CARD_MAX_TITLE),
+  body: z.string().min(1).max(CARD_MAX_BODY),
+  attachments: z.array(cardAttachmentSchema).max(CARD_MAX_ATTACHMENTS).default([]),
+}).strict();
+export const createCardRequestSchema = z.object({
+  tone: cardToneSchema,
+  title: z.string().trim().min(1).max(CARD_MAX_TITLE),
+  body: z.string().trim().min(1).max(CARD_MAX_BODY),
+  attachmentIds: z.array(idSchema).max(CARD_MAX_ATTACHMENTS).default([]),
+  clientMsgId: z.string().min(1).max(128).optional(),
+}).strict();
+export const stagedAttachmentSchema = z.object({
+  id: idSchema,
+  kind: z.enum(['image', 'file']),
+  name: z.string().min(1).max(160),
+  sizeBytes: z.number().int().positive(),
+  mime: z.string().min(1).max(120),
+  url: z.string().url(),
+  thumbUrl: z.string().url().optional(),
+  displayUrl: z.string().url().optional(),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+}).strict();
+export const clusterAllPreferenceSchema = z.object({ notifyAll: z.boolean() }).strict();
+export const assetCardPermissionsSchema = z.object({
+  canCreateCard: z.boolean(),
+  canUseAll: z.boolean(),
+  memberCount: z.number().int().nonnegative(),
+}).strict();
 export const mentionRecordSchema = z
   .object({
     messageId: idSchema,

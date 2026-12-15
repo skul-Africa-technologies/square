@@ -509,6 +509,7 @@ export class ClusterModerationController {
       messageId: string | null;
       text: string | null;
       createdAt: string | null;
+      card?: { tone: string; title: string; body: string; attachmentNames: string[]; mentionsAll: boolean };
     };
     if (input.targetKind === "message") {
       const result = await this.database.pool.query<{
@@ -549,6 +550,25 @@ export class ClusterModerationController {
       );
       const row = result.rows[0];
       if (!row) throw new ApiException(404, "not_found", "Message not found in this cluster");
+      // Card snapshot: tone/title/body/attachment names/mentions_all when the target is a card.
+      let card: { tone: string; title: string; body: string; attachmentNames: string[]; mentionsAll: boolean } | undefined;
+      const cardRow = await this.database.pool.query<{ kind: string; card_tone: string | null; card_title: string | null; card_body: string | null; mentions_all: boolean }>(
+        "SELECT kind,card_tone,card_title,card_body,mentions_all FROM chat.messages WHERE id=$1",
+        [input.targetId],
+      );
+      if (cardRow.rows[0]?.kind === "card" && cardRow.rows[0].card_tone) {
+        const atts = await this.database.pool.query<{ name: string }>(
+          "SELECT name FROM chat.message_attachments WHERE message_id=$1 ORDER BY position,created_at",
+          [input.targetId],
+        );
+        card = {
+          tone: cardRow.rows[0].card_tone,
+          title: cardRow.rows[0].card_title ?? "",
+          body: cardRow.rows[0].card_body ?? "",
+          attachmentNames: atts.rows.map(a => a.name),
+          mentionsAll: Boolean(cardRow.rows[0].mentions_all),
+        };
+      }
       if (row.author_id === reporterId) throw new ApiException(400, "validation_failed", "You cannot report yourself", "targetId");
       target = {
         authorId: row.author_id,
@@ -560,6 +580,7 @@ export class ClusterModerationController {
         messageId: input.targetId,
         text: row.body,
         createdAt: row.created_at.toISOString(),
+        ...(card ? { card } : {}),
       };
     } else {
       const result = await this.database.pool.query<{
@@ -610,6 +631,7 @@ export class ClusterModerationController {
       seq: target.seq,
       createdAt: target.createdAt,
       capturedAt: new Date().toISOString(),
+      ...(target.card ? { card: target.card } : {}),
     };
     const onePerTarget = await this.database.pool.query<{ id: string }>(
       `SELECT id FROM moderation.reports

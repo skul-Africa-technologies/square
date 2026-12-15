@@ -8,9 +8,7 @@ import { appConfig } from "@/lib/config";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DaySeparator, MessageRow, canGroup, dayLabel, type MessageItem } from "@/components/messages/MessageRow";
-import { MentionInput } from "@/components/messages/MentionInput";
 import { SendButton } from "@/components/messages/SendButton";
-import { useMentionJump } from "@/components/messages/useMentionJump";
 import { applyReactionCount, config, DM_FIRST_PAGE, DM_MAX_PAGE, DM_OLDER_PAGE, normalizeReactionEmoji, setMyReactionSummary, type DirectMessage, type DmMessagesPage, type ReactionStreamEvent, type ReplyPreview } from "@square/shared";
 import { RobotAvatar } from "@/components/ui/redesign";
 import { QueryError } from "@/components/ui/query-error";
@@ -61,7 +59,6 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
   const retryDeadlinesRef = useRef(new Map<string, number>());
   const exhaustedRetriesRef = useRef(new Set<string>());
   const sendTimesRef = useRef<number[]>([]);
-  const mentionJump = useMentionJump("dm", conversationId, listRef, data?.items?.length || 0);
   const participantPresence = presence.data
     ? presence.data[conv?.participant.id ?? ""]
     : conv?.presence;
@@ -481,7 +478,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
     replyToId: m.replyToId,
     replyPreview: m.replyPreview,
     reactions: m.reactions || [],
-    mentionedUserIds: m.mentionedUserIds,
+    plainMentions: true,
     mine: (m.sender?.id ?? m.senderId) === (currentUser?.id ?? "u1"),
   }));
   const lastMine = [...items].reverse().find(m => m.mine && !m.deleted);
@@ -557,7 +554,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
                 item={m}
                 currentUserId={currentUser?.id || "u1"}
                 grouped={!!isGrouped}
-                flash={flashId === m.id || mentionJump.flashId === m.id}
+                flash={flashId === m.id}
                 showSeen={lastMine?.id === m.id}
                 onReply={!blocked ? setReplyTo : undefined}
                 onDelete={m.mine ? (it) => del.mutate(it.id) : undefined}
@@ -579,10 +576,8 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
             </div>
           );
         })}
-        <div className="sr-only" aria-live="polite">{mentionJump.announcement}</div>
-        {!floatingUiOpen && mentionJump.button && <div className="absolute bottom-3 right-3 z-strip">{mentionJump.button}</div>}
         {!floatingUiOpen && showJumpLatest && (
-          <button type="button" data-testid="jump-to-latest" onClick={() => { const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: reducedMotion ? "auto" : "smooth" }); setShowJumpLatest(false); }} className={`absolute right-3 z-panels flex items-center gap-2 rounded-full bg-blue-strong px-4 py-2 text-sm font-semibold text-bg shadow-lg hover:bg-blue-deep ${mentionJump.pendingCount ? "bottom-[68px] md:bottom-16" : "bottom-3"}`}>
+          <button type="button" data-testid="jump-to-latest" onClick={() => { const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: reducedMotion ? "auto" : "smooth" }); setShowJumpLatest(false); }} className={`absolute right-3 z-panels flex items-center gap-2 rounded-full bg-blue-strong px-4 py-2 text-sm font-semibold text-bg shadow-lg hover:bg-blue-deep bottom-3`}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7" /></svg>
             Jump to latest
           </button>
@@ -604,7 +599,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
             <div className="rounded-lg border bg-surface p-3 text-sm text-muted">You can&apos;t message this user</div>
           ) : (
             <div className="flex gap-2">
-              <MentionInput value={text} onChange={setText} scope="dm" roomId={conversationId} onSubmit={() => startNewMessage(text)} placeholder="Message" className="w-full rounded-lg border bg-bg px-3 py-2 text-sm outline-none focus:border-blue-strong" autoFocus={searchParams.get("focus") === "1"} />
+              <input value={text} onChange={event => setText(event.target.value)} placeholder="Message" aria-label="Message" autoFocus={searchParams.get("focus") === "1"} className="w-full rounded-lg border bg-bg px-3 py-2 text-sm outline-none focus:border-blue-strong" onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); startNewMessage(text); } }} />
               <SendButton hasText={!!text.trim()} disabled={send.isPending} onSend={() => startNewMessage(text)} />
             </div>
           )}

@@ -207,6 +207,17 @@ export function CommunitySettingsModal({ community, onClose }: {
     return () => window.removeEventListener("beforeunload", warnBeforeUnload);
   }, [dirty]);
 
+  const cardSettings = useMutation({
+    mutationFn: (patch: { allowMemberCards?: boolean; allowMemberAll?: boolean }) => api.updateCommunity(community.slug, patch),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["community", community.slug] }),
+        queryClient.invalidateQueries({ queryKey: ["communities"] }),
+        queryClient.invalidateQueries({ queryKey: ["my-communities"] }),
+      ]);
+    },
+    onError: (error) => showErrorToast(friendlyErrorMessage(error)),
+  });
   const save = useMutation({
     mutationFn: () => api.updateCommunity(community.slug, {
       name: form.name.trim(),
@@ -437,6 +448,30 @@ export function CommunitySettingsModal({ community, onClose }: {
                       className={fieldClass}
                     />
                   </label>
+                </section>
+
+                <section aria-labelledby="community-cards-title" className={cardClass}>
+                  <h3 id="community-cards-title" className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">Notification cards</h3>
+                  <div className="flex items-center justify-between gap-4 border-b border-border/70 pb-3">
+                    <div>
+                      <p className="text-sm font-medium text-text">Let members create cards</p>
+                      <p className="mt-1 text-xs text-muted">Owner and admins can always create them</p>
+                    </div>
+                    <Toggle checked={detailQuery.data?.community?.allowMemberCards ?? community.allowMemberCards ?? true} onChange={(value) => cardSettings.mutate({ allowMemberCards: value })} label="Let members create cards" />
+                  </div>
+                  <p className="mt-3 text-xs text-muted">{(detailQuery.data?.community?.allowMemberCards ?? community.allowMemberCards ?? true) ? "Members can create cards in any asset where they can send messages. #general is open to everyone. Admin-only assets stay admin-only." : "Only the owner and admins can create notification cards. Members still send normal messages."}</p>
+                  <div className="mt-3 rounded-lg border border-border/70 bg-bg px-3 py-2.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">What a member sees in the plus menu</p>
+                    <p className="mt-1.5 flex items-center justify-between text-sm text-text"><span>Notification card</span><span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${(detailQuery.data?.community?.allowMemberCards ?? community.allowMemberCards ?? true) ? "bg-lime/15 text-lime" : "bg-surface text-muted"}`}>{(detailQuery.data?.community?.allowMemberCards ?? community.allowMemberCards ?? true) ? "Available" : "Hidden"}</span></p>
+                  </div>
+                  <div className="mt-4 flex items-center justify-between gap-4 border-t border-border/70 pt-3">
+                    <div>
+                      <p className="text-sm font-medium text-text">Let members use @all</p>
+                      <p className="mt-1 text-xs text-muted">Members can notify everyone in this {copy.unit.name} with @all. Owner and admins can always use it.</p>
+                    </div>
+                    <Toggle checked={detailQuery.data?.community?.allowMemberAll ?? community.allowMemberAll ?? true} onChange={(value) => cardSettings.mutate({ allowMemberAll: value })} label="Let members use @all" />
+                  </div>
+                  <p className="mt-3 text-xs text-muted">{(detailQuery.data?.community?.allowMemberAll ?? community.allowMemberAll ?? true) ? "Members can use @all in messages and cards, within the hourly and daily limits." : "Only the owner and admins can use @all. Members can still type @all; it is sent as plain text."}</p>
                 </section>
 
                 <section aria-labelledby="community-invites-title" className={cardClass}>

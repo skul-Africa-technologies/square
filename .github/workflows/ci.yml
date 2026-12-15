@@ -52,6 +52,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build:frontend
+      - run: pnpm run test:guard
       - run: pnpm run parity:contracts
       - run: pnpm run test
       - run: pnpm run parity:real
@@ -78,3 +79,4 @@ jobs:
           e2e/mobile-sheet-not-empty.spec.ts
         env:
           NEXT_DIST_DIR: .next-e2e
+          SQUARE_TEST_ENV: "1"

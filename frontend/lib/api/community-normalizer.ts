@@ -18,6 +18,15 @@ function optionalString(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
+function avatarValue(value: unknown): { id: string; url?: string } | undefined {
+  if (typeof value === "string" && value.length > 0) return { id: value };
+  if (!isRecord(value)) return undefined;
+  const id = optionalString(value.id);
+  if (!id) return undefined;
+  const url = optionalString(value.url);
+  return url ? { id, url } : { id };
+}
+
 function numericValue(value: unknown): number | undefined {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string" && value.trim() !== "") {
@@ -49,6 +58,9 @@ export function normalizeCommunity(value: unknown): Community {
     onlineCount: numericValue(value.onlineCount ?? value.online_count),
     joined: value.joined ?? (typeof role === "string" && role.length > 0),
     isPublic: value.isPublic ?? value.is_public,
+    allowMemberCards: typeof value.allowMemberCards === "boolean" ? value.allowMemberCards : typeof value.allow_member_cards === "boolean" ? value.allow_member_cards : undefined,
+    allowMemberAll: typeof value.allowMemberAll === "boolean" ? value.allowMemberAll : typeof value.allow_member_all === "boolean" ? value.allow_member_all : undefined,
+    notifyAll: typeof value.notifyAll === "boolean" ? value.notifyAll : typeof value.notify_all === "boolean" ? value.notify_all : undefined,
     role,
     unreadCount: value.unreadCount ?? value.unread_count,
     mentions: value.mentions,
@@ -107,11 +119,48 @@ export function normalizePostList(value: unknown): Paginated<Post> {
     const id = optionalString(raw.id);
     const content = optionalString(raw.content ?? raw.body);
     if (!id || !content) continue;
+    const rawCard = isRecord(raw.card) ? raw.card : null;
+    const kind = raw.kind === "card" || raw.card_kind === "card" ? "card" : "message";
+    const attachments = rawCard && Array.isArray(rawCard.attachments)
+      ? rawCard.attachments
+          .filter((att): att is Record<string, unknown> => isRecord(att))
+          .map((att) => ({
+            id: optionalString(att.id) ?? "",
+            kind: att.kind === "image" ? "image" as const : "file" as const,
+            name: optionalString(att.name) ?? "attachment",
+            sizeBytes: numericValue(att.sizeBytes ?? att.size_bytes) ?? 0,
+            mime: optionalString(att.mime) ?? "application/octet-stream",
+            url: optionalString(att.url) ?? "",
+            thumbUrl: optionalString(att.thumbUrl ?? att.thumb_url),
+            displayUrl: optionalString(att.displayUrl ?? att.display_url),
+            width: numericValue(att.width),
+            height: numericValue(att.height),
+          }))
+          .filter((att) => att.id && att.url)
+      : [];
+    const rawTopAttachments = Array.isArray(raw.attachments)
+      ? raw.attachments
+          .filter((att): att is Record<string, unknown> => isRecord(att))
+          .map((att) => ({
+            id: optionalString(att.id) ?? "",
+            kind: att.kind === "image" ? "image" as const : "file" as const,
+            name: optionalString(att.name) ?? "attachment",
+            sizeBytes: numericValue(att.sizeBytes ?? att.size_bytes) ?? 0,
+            mime: optionalString(att.mime) ?? "application/octet-stream",
+            url: optionalString(att.url) ?? "",
+            thumbUrl: optionalString(att.thumbUrl ?? att.thumb_url),
+            displayUrl: optionalString(att.displayUrl ?? att.display_url),
+            width: numericValue(att.width),
+            height: numericValue(att.height),
+          }))
+          .filter((att) => att.id && att.url)
+      : [];
     items.push({
       id,
       assetId: optionalString(raw.assetId ?? raw.asset_id) ?? "",
       authorId: optionalString(raw.authorId ?? raw.author_id) ?? "",
       authorUsername: optionalString(raw.authorUsername ?? raw.author_username),
+      authorAvatar: avatarValue(raw.authorAvatar ?? raw.author_avatar),
       rank: optionalString(raw.rank),
       content,
       createdAt: optionalString(raw.createdAt ?? raw.created_at) ?? "",
@@ -127,6 +176,20 @@ export function normalizePostList(value: unknown): Paginated<Post> {
       mentionedUserIds: Array.isArray(raw.mentionedUserIds ?? raw.mentioned_user_ids)
         ? ((raw.mentionedUserIds ?? raw.mentioned_user_ids) as string[])
         : undefined,
+      kind: kind as "message" | "card",
+      mentionsAll: raw.mentionsAll === true || raw.mentions_all === true,
+      attachments: kind !== "card" && rawTopAttachments.length > 0 ? rawTopAttachments : undefined,
+      card: kind === "card" && rawCard ? {
+        tone: (rawCard.tone === "red" || rawCard.tone === "green" || rawCard.tone === "orange" || rawCard.tone === "blue" || rawCard.tone === "purple") ? rawCard.tone : "blue",
+        title: optionalString(rawCard.title) ?? "",
+        body: optionalString(rawCard.body) ?? content,
+        attachments,
+      } : undefined,
+      cardPermissions: isRecord(raw.cardPermissions) ? {
+        canCreateCard: raw.cardPermissions.canCreateCard === true,
+        canUseAll: raw.cardPermissions.canUseAll === true,
+        memberCount: numericValue(raw.cardPermissions.memberCount) ?? 0,
+      } : undefined,
     });
   }
   const page = isRecord(value.page) ? value.page : {};

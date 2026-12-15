@@ -10,6 +10,8 @@ import { Username } from "@/components/ui/Username";
 import { openReactionPicker, closeReactionPicker, useReactionPicker } from "./reactionPickerStore";
 import { friendlyErrorMessage, showErrorToast } from "@/lib/errors";
 import { OverlayPortal } from "@/components/ui/OverlayPortal";
+import { NotificationCardView } from "./NotificationCard";
+import type { NotificationCard as NotificationCardData } from "@square/shared";
 
 const LazyReactionPicker = lazy(() => import("./ReactionPicker").then(module => ({ default: module.ReactionPicker })));
 
@@ -30,9 +32,17 @@ export type MessageItem = {
   mine?: boolean;
   reactions?: ReactionSummary[];
   mentionedUserIds?: string[];
+  kind?: "message" | "card";
+  card?: NotificationCardData;
+  mentionsAll?: boolean;
+  attachments?: NotificationCardData["attachments"];
+  assetName?: string;
+  communityName?: string;
+  /** DM rows render @name as plain text (no tagging in DMs). */
+  plainMentions?: boolean;
 };
 
-function renderContent(text: string | null | undefined, currentUsername: string) {
+function renderContent(text: string | null | undefined, currentUsername: string, opts?: { plainMentions?: boolean; mentionsAll?: boolean }) {
   const usernamePattern = String.raw`[\p{L}\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F]+(?:-[\p{L}\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F]+)*`;
   const content = typeof text === "string" ? text : "";
   const codeParts = content.split(/(`+[^`]*`+)/g);
@@ -40,11 +50,25 @@ function renderContent(text: string | null | undefined, currentUsername: string)
     if (/^`+[^`]*`+$/.test(chunk)) {
       return <code key={`code-${chunkIndex}`} className="rounded bg-surface px-1 text-[0.95em]">{chunk.replace(/^`+|`+$/g, "")}</code>;
     }
+    if (opts?.plainMentions) {
+      // DMs: everything is plain text (links still linkified, @name is not).
+      const parts = chunk.split(new RegExp(`(https?:\\/\\/[^\\s]+)`, "gu"));
+      return parts.map((part, index) =>
+        /^https?:\/\/[^\s]+$/.test(part)
+          ? <a key={`${chunkIndex}-${index}`} href={part} target="_blank" rel="noopener noreferrer" className="text-blue underline underline-offset-2 break-all">{part}</a>
+          : <React.Fragment key={`${chunkIndex}-${index}`}>{part}</React.Fragment>,
+      );
+    }
     const parts = chunk.split(new RegExp(`(https?:\\/\\/[^\\s]+|(?<![\\p{L}\\p{N}._%+-])@${usernamePattern})`, "gu"));
     return parts.map((part, index) => {
       const key = `${chunkIndex}-${index}`;
       if (/^https?:\/\/[^\s]+$/.test(part)) {
         return <a key={key} href={part} target="_blank" rel="noopener noreferrer" className="text-blue underline underline-offset-2 break-all">{part}</a>;
+      }
+      if (/^@all$/i.test(part)) {
+        return opts?.mentionsAll
+          ? <span key={key} data-testid="mention-all-pill" className="rounded bg-blue-soft px-1 font-semibold text-blue-strong">@all</span>
+          : <React.Fragment key={key}>{part}</React.Fragment>;
       }
       if (new RegExp(`^@${usernamePattern}$`, "u").test(part)) {
         return <MentionPill key={key} username={part.slice(1)} currentUsername={currentUsername} />;
@@ -210,8 +234,8 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
 
   return (
     <div ref={ref} id={`msg-${item.id}`} data-testid="message-row" className={clsx("group relative rounded-lg px-2 py-1 transition-colors motion-reduce:transition-none [overflow-anchor:auto]", flash && "bg-blue-soft outline outline-1 outline-blue-border")}>
-      <div className="flex gap-3">
-        <div className="w-9 shrink-0">
+      <div className={clsx("flex", item.kind !== "card" && "gap-3")}>
+        {item.kind !== "card" && <div className="w-9 shrink-0">
           {!grouped && (
             <Avatar
               avatar={item.authorAvatar}
@@ -219,7 +243,7 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
               alt={`${item.authorUsername || item.authorId || "User"} avatar`}
             />
           )}
-        </div>
+        </div>}
         <div className="min-w-0 flex-1">
           {!grouped && (
             <div className="flex items-baseline gap-2 mb-0.5">
@@ -238,12 +262,61 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
               <span className="truncate min-w-0">{item.replyPreview.deleted ? "Original message deleted" : item.replyPreview.snippet || "Message"}</span>
             </button>
           )}
-          {item.deleted ? (
+                    {item.deleted ? (
             <p className="text-sm text-muted italic">{item.moderatorHidden ? "Message removed by a moderator" : "Message deleted"}</p>
+          ) : item.kind === "card" && item.card ? (
+            <>
+              <NotificationCardView
+                card={item.card}
+                assetName={item.assetName}
+                communityName={item.communityName}
+                authorUsername={item.authorUsername}
+                authorAvatar={item.authorAvatar}
+                rank={item.rank}
+                createdAt={item.createdAt}
+                reactions={reactions}
+                canReact={showReactions && canReact}
+                sending={item.status === "sending"}
+                onReact={(emoji) => void toggleReaction(emoji)}
+                onOpenPicker={() => openReactionPicker(item.id)}
+                onOpenReactors={openReactors}
+                pickerOpen={pickerOpen}
+                addButtonRef={addButtonRef}
+              />
+              {pickerOpen && (
+                <Suspense fallback={null}>
+                  <LazyReactionPicker
+                    anchorRef={addButtonRef}
+                    existing={reactions.map(reaction => reaction.emoji)}
+                    mine={reactions.filter(reaction => reaction.me).map(reaction => reaction.emoji)}
+                    disableNewDistinct={reactions.length >= 20}
+                    onSelect={emoji => { void toggleReaction(emoji); }}
+                    onLimitReached={() => showErrorToast("This message has too many different reactions.")}
+                    onClose={closePicker}
+                  />
+                </Suspense>
+              )}
+            </>
           ) : (
-            <p className="max-w-3xl whitespace-pre-wrap break-words text-sm text-text/95">{renderContent(item.content, currentUsername)}</p>
+            <div>
+              <p className="max-w-3xl whitespace-pre-wrap break-words text-sm text-text/95">{renderContent(item.content, currentUsername, { plainMentions: item.plainMentions, mentionsAll: item.mentionsAll })}</p>
+              {item.attachments && item.attachments.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {item.attachments.map((att) => att.kind === "image" ? (
+                    <a key={att.id} href={att.displayUrl ?? att.url} target="_blank" rel="noopener noreferrer" aria-label={`View ${att.name}`} className="block h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[16px] border border-border sm:h-[84px] sm:w-[84px]">
+                      <img src={att.thumbUrl ?? att.url} alt={att.name} className="h-full w-full object-cover" loading="lazy" />
+                    </a>
+                  ) : (
+                    <a key={att.id} href={att.url} download={att.name} className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-surface px-3 py-2 text-[13px] font-medium text-text hover:bg-surface-hi">
+                      <span className="min-w-0 truncate">{att.name}</span>
+                      <span className="shrink-0 text-xs text-muted">{att.sizeBytes >= 1024*1024 ? `${(att.sizeBytes/(1024*1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(att.sizeBytes/1024))} KB`}</span>
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
-          {showReactions && !item.deleted && (
+          {showReactions && item.kind !== "card" && !item.deleted && (
             <div className="relative mt-1 flex min-h-7 flex-wrap items-center gap-1.5" data-testid="reaction-row">
               {reactions.map(reaction => (
                 <button
@@ -315,7 +388,7 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
           </div>
         </div>
         {!item.deleted && (
-          <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-start gap-1 shrink-0">
+          <div className={clsx("opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-start gap-1 shrink-0", item.kind === "card" && "absolute right-1 top-1 z-10")}>
             {onReply && <button className="text-xs text-muted hover:text-text px-2 py-1 rounded border bg-bg" onClick={() => onReply(item)}>Reply</button>}
             {item.mine && onDelete && <button className="text-xs text-muted hover:text-text px-2 py-1 rounded border bg-bg" onClick={() => onDelete(item)}>Delete</button>}
             {!item.mine && onReport && (

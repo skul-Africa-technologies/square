@@ -7,6 +7,11 @@ import { z } from "zod";
 import { PublicRankCacheService } from "./public-rank-cache.service";
 import { ClusterModerationService } from "./cluster-moderation.service";
 import { ClusterGovernanceService } from "./cluster-governance.service";
+import { CARD_ATTACHMENT_TOTAL_MAX_BYTES, CARD_MAX_ATTACHMENTS } from "@square/shared";
+import { containsMentionAll, type CardAttachmentRow } from "./cards.service";
+import { avatarReferenceForId } from "./avatar-media";
+import { Logger } from "@nestjs/common";
+import { insertOutboxEvent } from "@square/kernel";
 
 type ContentRequest = FastifyRequest & { user?: AuthenticatedUser };
 
@@ -14,7 +19,7 @@ const postSchema = z.object({
   body: z.string().trim().min(1).max(10_000).optional(),
   content: z.string().trim().min(1).max(10_000).optional(),
   title: z.string().trim().max(200).optional(),
-  mediaIds: z.array(z.string().min(1).max(256)).max(10).optional(),
+  mediaIds: z.array(z.string().min(1).max(256)).max(CARD_MAX_ATTACHMENTS).optional(),
   pin: z.boolean().optional(),
   commentsEnabled: z.boolean().optional(),
   status: z.enum(["open", "planned", "done"]).optional(),
@@ -85,6 +90,8 @@ function parseBody<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
 
 @Controller()
 export class ContentController {
+  private readonly logger = new Logger(ContentController.name);
+
   constructor(
     private readonly database: DatabaseService,
     private readonly publicRanks: PublicRankCacheService,
@@ -113,8 +120,9 @@ export class ContentController {
       can_post: boolean;
       can_pin: boolean;
       can_member: boolean;
+      allow_member_all: boolean;
     }>(
-      `SELECT membership.role,community.id AS community_id,
+      `SELECT membership.role,community.id AS community_id,community.allow_member_all,
               (
                 (membership.role IS NOT NULL AND membership.role=ANY(asset.can_read_roles))
                 OR (membership.role IS NULL AND community.is_public AND asset.is_public)
@@ -175,12 +183,14 @@ export class ContentController {
       `SELECT p.*,
               CASE WHEN p.moderator_hidden AND COALESCE(membership.role,'') NOT IN ('owner','admin')
                    THEN '' ELSE p.body END AS body,
-              u.username AS author_username
+              m.kind AS card_kind, m.card_tone, m.card_title, m.card_body, m.mentions_all,
+              u.username AS author_username, u.avatar_id AS author_avatar_id
        FROM feeds.posts p
        JOIN assets.assets asset ON asset.id=p.asset_id
        JOIN users.profiles u ON u.id=p.author_id
        LEFT JOIN communities.memberships membership
          ON membership.community_id=asset.community_id AND membership.user_id=$3
+       LEFT JOIN chat.messages m ON m.id=p.id
        WHERE p.asset_id=$1 AND p.deleted_at IS NULL
          AND ($2::text IS NULL OR (p.pinned,p.created_at,p.id) < (
            SELECT previous.pinned,previous.created_at,previous.id
@@ -191,7 +201,72 @@ export class ContentController {
     );
     const rows = result.rows.slice(0, 30);
     const ranks = await this.publicRanks.load(rows.map(row => String(row.author_id)));
-    const items = rows.map(row => ({ ...row, rank: ranks.get(String(row.author_id)) ?? "nobis" }));
+    const community = await this.database.pool.query<{ name: string; allow_member_cards: boolean; allow_member_all: boolean; can_post_roles: string[]; hidden_from_members: boolean; role: string | null }>(
+      `SELECT c.name,c.allow_member_cards,c.allow_member_all,a.can_post_roles,a.hidden_from_members,m.role
+       FROM assets.assets a JOIN communities.communities c ON c.id=a.community_id
+       LEFT JOIN communities.memberships m ON m.community_id=c.id AND m.user_id=$2
+       WHERE a.id=$1`,
+      [assetId, request.user!.id],
+    );
+    const cRow = community.rows[0];
+    const memberCountRow = await this.database.pool.query<{ n: string }>(
+      `SELECT count(*)::text AS n FROM communities.memberships WHERE community_id = (SELECT community_id FROM assets.assets WHERE id=$1)`,
+      [assetId],
+    );
+    const role = cRow?.role ?? null;
+    const canPostHere = Boolean(role && cRow?.can_post_roles.includes(role) && (!cRow.hidden_from_members || role === "owner" || role === "admin"));
+    const staff = role === "owner" || role === "admin";
+    const cardPermissions = {
+      canCreateCard: canPostHere && (staff || Boolean(cRow?.allow_member_cards)),
+      canUseAll: Boolean(role && (staff || cRow?.allow_member_all)),
+      memberCount: Number(memberCountRow.rows[0]?.n ?? 0),
+    };
+    const items = await Promise.all(rows.map(async row => {
+      const authorAvatar = avatarReferenceForId(row.author_avatar_id);
+      const base: Record<string, unknown> = {
+        ...row,
+        ...(authorAvatar ? { authorAvatar } : {}),
+        rank: ranks.get(String(row.author_id)) ?? "nobis",
+        cardPermissions,
+      };
+      delete base.author_avatar_id;
+      const kind = row.card_kind === "card" ? "card" : "message";
+      base.kind = kind;
+      delete base.card_kind;
+      {
+        const atts = await this.database.pool.query<{ id: string; kind: string; name: string; size_bytes: string; mime: string; storage_url: string; thumb_url: string | null; display_url: string | null; width: number | null; height: number | null }>(
+          "SELECT id,kind,name,size_bytes::text AS size_bytes,mime,storage_url,thumb_url,display_url,width,height FROM chat.message_attachments WHERE message_id=$1 ORDER BY position,created_at",
+          [String(row.id)],
+        );
+        const mappedAtts = atts.rows.map(att => ({
+            id: att.id,
+            kind: att.kind,
+            name: att.name,
+            sizeBytes: Number(att.size_bytes),
+            mime: att.mime,
+            url: att.storage_url,
+            ...(att.thumb_url ? { thumbUrl: att.thumb_url } : {}),
+            ...(att.display_url ? { displayUrl: att.display_url } : {}),
+            ...(att.width ? { width: att.width } : {}),
+            ...(att.height ? { height: att.height } : {}),
+          }));
+        if (kind !== "card" && mappedAtts.length > 0) {
+          base.attachments = mappedAtts;
+        }
+        if (kind === "card") {
+        base.card = {
+          tone: row.card_tone,
+          title: row.card_title ?? row.title ?? "",
+          body: row.card_body ?? row.body ?? "",
+          attachments: mappedAtts,
+        };
+        base.assetName = (row as { asset_name?: string }).asset_name ?? assetId;
+        base.communityName = cRow?.name ?? "";
+        base.mentionsAll = Boolean(row.mentions_all);
+        }
+      }
+      return base;
+    }));
     return { items, page: { next: result.rows.length > 30 ? result.rows[29].id : null, prev: null } };
   }
 
@@ -218,11 +293,78 @@ export class ContentController {
     if (precheck?.blocked) {
       throw new ApiException(400, precheck.blocked.code, precheck.blocked.message);
     }
-    await this.database.pool.query(
-      "INSERT INTO feeds.posts (id,asset_id,author_id,title,body,media_ids,pinned,comments_enabled,status) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
-      [id, assetId, request.user!.id, input.title ?? null, text,
-        input.mediaIds ?? [], input.pin ?? false, input.commentsEnabled ?? true, input.status ?? null],
-    );
+    const staffRole = access.role === "owner" || access.role === "admin";
+    const notifyAll = containsMentionAll(text) && (staffRole || Boolean((access as { allow_member_all?: boolean }).allow_member_all));
+    if (notifyAll) {
+      const hourCount = await this.database.pool.query<{ n: string }>(
+        `SELECT count(*)::text AS n FROM chat.messages WHERE author_id=$1 AND mentions_all=true AND asset_id IN (SELECT id FROM assets.assets WHERE community_id=$2) AND created_at > now() - interval '1 hour'`,
+        [request.user!.id, access.community_id],
+      );
+      const hours = Number(hourCount.rows[0]?.n ?? 0);
+      if (staffRole && hours >= 10) throw new ApiException(429, "all_rate_limited", "You can use @all 10 times per hour here");
+      if (!staffRole) {
+        if (hours >= 1) throw new ApiException(429, "all_rate_limited", "You can use @all once per hour here");
+        const dayCount = await this.database.pool.query<{ n: string }>(
+          `SELECT count(*)::text AS n FROM chat.messages WHERE author_id=$1 AND mentions_all=true AND asset_id IN (SELECT id FROM assets.assets WHERE community_id=$2) AND created_at > now() - interval '1 day'`,
+          [request.user!.id, access.community_id],
+        );
+        if (Number(dayCount.rows[0]?.n ?? 0) >= 3) throw new ApiException(429, "all_rate_limited", "You can use @all up to 3 times a day here");
+      }
+    }
+    const mediaIds = [...new Set(input.mediaIds ?? [])];
+    await this.database.transaction(async (client) => {
+      const claimed: CardAttachmentRow[] = [];
+      if (mediaIds.length > 0) {
+        const found = await client.query<CardAttachmentRow>(
+          `SELECT id,kind,name,size_bytes::text AS size_bytes,mime,storage_url,thumb_url,display_url,width,height
+           FROM chat.message_attachments
+           WHERE id=ANY($1::text[]) AND uploader_id=$2 AND message_id IS NULL
+           FOR UPDATE`,
+          [mediaIds, request.user!.id],
+        );
+        if (found.rows.length !== mediaIds.length) {
+          throw new ApiException(400, "validation_failed", "An attachment is missing, already used, or not yours", "mediaIds");
+        }
+        let totalBytes = 0;
+        for (const att of found.rows) {
+          totalBytes += Number(att.size_bytes);
+          if (att.kind !== "image" && att.kind !== "file") {
+            throw new ApiException(400, "validation_failed", "An attachment is not valid", "mediaIds");
+          }
+        }
+        if (totalBytes > CARD_ATTACHMENT_TOTAL_MAX_BYTES) {
+          throw new ApiException(400, "validation_failed", "Attachments total more than 25 MB", "mediaIds");
+        }
+        claimed.push(...found.rows);
+      }
+      await client.query(
+        "INSERT INTO feeds.posts (id,asset_id,author_id,title,body,media_ids,pinned,comments_enabled,status) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+        [id, assetId, request.user!.id, input.title ?? null, text,
+          mediaIds, input.pin ?? false, input.commentsEnabled ?? true, input.status ?? null],
+      );
+      if (claimed.length > 0 || notifyAll) {
+        const seqRow = await client.query<{ seq: string }>("SELECT COALESCE(max(seq),0)::text AS seq FROM chat.messages WHERE asset_id=$1", [assetId]);
+        const seq = Number(seqRow.rows[0]?.seq ?? 0) + 1;
+        await client.query(
+          `INSERT INTO chat.messages (id,asset_id,author_id,body,content,seq,mentions_all,created_at) VALUES ($1,$2,$3,$4,$4,$5,$6,now())`,
+          [id, assetId, request.user!.id, text, seq, notifyAll],
+        );
+      }
+      if (claimed.length > 0) {
+        for (const [index, att] of claimed.entries()) {
+          await client.query(
+            "UPDATE chat.message_attachments SET message_id=$1,used_at=now(),position=$2 WHERE id=$3 AND message_id IS NULL",
+            [id, index, att.id],
+          );
+        }
+      }
+      if (notifyAll) {
+        await insertOutboxEvent(client, {
+          id: randomUUID(), type: "mention.all", version: 1, timestamp: new Date().toISOString(),
+          actor: String(request.user!.id), data: { messageId: id, assetId, communityId: access.community_id, kind: "message" },
+        });
+      }
+    });
     if (precheck && precheck.findings.length > 0) {
       await this.clusterGovernance?.finalize(precheck.findings, {
         communityId: access.community_id,
@@ -235,10 +377,17 @@ export class ContentController {
       });
     }
     const ranks = await this.publicRanks.load([request.user!.id]);
+    this.logger.log(`message.created source=client kind=post messageId=${id} assetId=${assetId} authorId=${request.user!.id} mentionsAll=${notifyAll}`);
+    const authorRow = await this.database.pool.query<{ avatar_id: string | null }>(
+      "SELECT avatar_id FROM users.profiles WHERE id=$1",
+      [request.user!.id],
+    );
+    const authorAvatar = avatarReferenceForId(authorRow.rows[0]?.avatar_id);
     return {
       id,
       assetId,
       authorId: request.user!.id,
+      ...(authorAvatar ? { authorAvatar } : {}),
       rank: ranks.get(request.user!.id) ?? "nobis",
       body: text,
       title: input.title ?? null,

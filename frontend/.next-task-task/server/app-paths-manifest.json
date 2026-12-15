@@ -1,0 +1,3 @@
+{
+  "/(app)/c/[community]/[asset]/page": "app/(app)/c/[community]/[asset]/page.js"
+}

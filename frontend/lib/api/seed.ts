@@ -172,7 +172,7 @@ function post(id: string, assetId: string, authorId: string, content: string, mi
   const community = communities.find(c => c.id === asset?.communityId);
   const author = users.find(u => u.id === authorId);
   return {
-    id, assetId, authorId, authorUsername: author?.username, rank: author?.rank ?? "nobis", content, createdAt: ago(mins),
+    id, assetId, authorId, authorUsername: author?.username, authorAvatar: author?.avatar, rank: author?.rank ?? "nobis", content, createdAt: ago(mins),
     communityId: community?.id, communityName: community?.name, communitySlug: community?.slug,
     assetName: asset?.name, assetSlug: asset?.slug, ...extra,
   };
@@ -215,6 +215,11 @@ export const posts: Post[] = [
   post("p24", "wc-support", "u1", "Check you are on the right chain and have gas.", 195),
   post("p25", "wc-support", "u6", "That was it, thank you.", 190),
 
+  post("pcard-red", "dl-general", "u1", "EXAM timetable changes\nMidterm week starts Monday. Room changes are posted by 9am.", 60 * 22, { kind: "card", card: { tone: "red", title: "EXAM timetable changes", body: "Midterm week starts Monday. Room changes are posted by 9am.", attachments: [] }, reactions: reactions([["👍", 4], ["👀", 2]]) }),
+  post("pcard-green", "dl-general", "u5", "Events this week\nDesign crit on Friday, portfolio walkthrough at 4pm.", 60 * 21, { kind: "card", card: { tone: "green", title: "Events this week", body: "Design crit on Friday, portfolio walkthrough at 4pm.", attachments: [] }, reactions: reactions([["🎉", 3]]) }),
+  post("pcard-orange", "dl-general", "u2", "Meetup moved\nWe meet in the studio today at 5pm, not the hall.", 60 * 20, { kind: "card", card: { tone: "orange", title: "Meetup moved", body: "We meet in the studio today at 5pm, not the hall.", attachments: [] } }),
+  post("pcard-blue", "dl-general", "u1", "Welcome to Design Lab\nSay hello in #general and share what you are working on.", 60 * 19, { kind: "card", card: { tone: "blue", title: "Welcome to Design Lab", body: "Say hello in #general and share what you are working on.", attachments: [] }, reactions: reactions([["🔥", 2, true], ["💜", 1]]) }),
+  post("pcard-purple", "dl-general", "u5", "New: solidity pack\nGrab the starter pack in #resources before Friday.", 60 * 18, { kind: "card", card: { tone: "purple", title: "New: solidity pack", body: "Grab the starter pack in #resources before Friday.", attachments: [] }, reactions: reactions([["💜", 5]]) }),
   post("p30", "dl-general", "u5", "Feedback Friday: drop one screen you want critiqued.", 60 * 20),
   post("p31", "dl-general", "u1", "Landing page hero — too much copy on mobile.", 60 * 19),
   post("p32", "dl-general", "u5", "Agreed. Cut the second paragraph.", 60 * 18),

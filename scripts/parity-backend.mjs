@@ -1,5 +1,6 @@
 import { generateKeyPairSync } from "node:crypto";
 import { spawnSync } from "node:child_process";
+import { assertTestTarget } from "./test-env-guard.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
@@ -246,6 +247,13 @@ async function smokeListEndpoints() {
 }
 
 async function startBackend(reset) {
+  // This script seeds a local docker database and calls a local gateway only.
+  // Refuse to run if the surrounding environment points at production.
+  assertTestTarget({
+    databaseUrl: "postgres://square:square@127.0.0.1:55432/square",
+    apiBaseUrl: "http://127.0.0.1:4400",
+    env: process.env,
+  });
   if (reset) compose(["down", "--volumes"]);
   compose(["up", "--detach", "--build"], testEnvironment());
   await waitForReadiness();

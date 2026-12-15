@@ -116,6 +116,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/assets/{id}/card-permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Card Permissions
+         * @description Requires an authenticated cookie session.
+         */
+        get: operations["Cards_cardPermissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assets/{id}/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Card
+         * @description Requires an authenticated cookie session.
+         */
+        post: operations["Cards_createCard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/assets/{id}/entries": {
         parameters: {
             query?: never;
@@ -654,6 +694,26 @@ export interface paths {
          * @description Requires an authenticated cookie session.
          */
         post: operations["Content_joinCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cards/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stage Attachment
+         * @description Requires an authenticated cookie session.
+         */
+        post: operations["Cards_stageAttachment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2132,6 +2192,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/communities/{communityId}/all-preference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set All Preference
+         * @description Requires an authenticated cookie session.
+         */
+        patch: operations["Cards_setAllPreference"];
+        trace?: never;
+    };
     "/v1/me/communities/{communityId}/notification": {
         parameters: {
             query?: never;
@@ -2843,6 +2923,11 @@ export interface components {
             /** @constant */
             ok: true;
         };
+        assetCardPermissionsSchema: {
+            canCreateCard: boolean;
+            canUseAll: boolean;
+            memberCount: number;
+        };
         /** @enum {string} */
         assetCategorySchema: "Information" | "Community" | "Resources" | "Build";
         assetIconSchema: ("announcements" | "megaphone" | "guidelines" | "calendar" | "general" | "message" | "tickets" | "ticket" | "support" | "lifebuoy" | "hash" | "book" | "bulb" | "rocket" | "sparkles" | "target" | "coffee" | "gift" | "trophy" | "lock" | "list" | "board" | "scroll" | "star" | "flag" | "globe" | "pin" | "heart" | "users" | "folder") | string;
@@ -3082,6 +3167,47 @@ export interface components {
             /** Format: uri */
             url?: string;
         };
+        cardAttachmentSchema: {
+            /** Format: uri */
+            displayUrl?: string;
+            height?: number;
+            id: string;
+            /** @enum {string} */
+            kind: "image" | "file";
+            mime: string;
+            name: string;
+            sizeBytes: number;
+            /** Format: uri */
+            thumbUrl?: string;
+            /** Format: uri */
+            url: string;
+            width?: number;
+        };
+        cardSchema: {
+            /** @default [] */
+            attachments: {
+                /** Format: uri */
+                displayUrl?: string;
+                height?: number;
+                id: string;
+                /** @enum {string} */
+                kind: "image" | "file";
+                mime: string;
+                name: string;
+                sizeBytes: number;
+                /** Format: uri */
+                thumbUrl?: string;
+                /** Format: uri */
+                url: string;
+                width?: number;
+            }[];
+            body: string;
+            title: string;
+            /** @enum {string} */
+            tone: "red" | "green" | "orange" | "blue" | "purple";
+        };
+        /** @enum {string} */
+        cardToneSchema: "red" | "green" | "orange" | "blue" | "purple";
         clientErrorReportRequestSchema: {
             buildId: string;
             message: string;
@@ -3092,6 +3218,9 @@ export interface components {
         clientVersionSchema: {
             latestVersion: string;
             minClientVersion: string;
+        };
+        clusterAllPreferenceSchema: {
+            notifyAll: boolean;
         };
         codeSchema: string;
         communityDetailSchema: {
@@ -3139,6 +3268,10 @@ export interface components {
                 unreadCount: number;
             }[];
             community: {
+                /** @default true */
+                allowMemberAll: boolean;
+                /** @default true */
+                allowMemberCards: boolean;
                 avatar?: string;
                 bannerUrl?: string;
                 /** @default  */
@@ -3184,6 +3317,8 @@ export interface components {
                 /** @default 0 */
                 mentions: number;
                 name: string;
+                /** @default true */
+                notifyAll: boolean;
                 /** @default 0 */
                 onlineCount: number;
                 role?: ("owner" | "admin" | "member") | null;
@@ -3339,6 +3474,10 @@ export interface components {
         /** @enum {string} */
         communityRoleSchema: "owner" | "admin" | "member";
         communitySchema: {
+            /** @default true */
+            allowMemberAll: boolean;
+            /** @default true */
+            allowMemberCards: boolean;
             avatar?: string;
             bannerUrl?: string;
             /** @default  */
@@ -3384,6 +3523,8 @@ export interface components {
             /** @default 0 */
             mentions: number;
             name: string;
+            /** @default true */
+            notifyAll: boolean;
             /** @default 0 */
             onlineCount: number;
             role?: ("owner" | "admin" | "member") | null;
@@ -3395,6 +3536,15 @@ export interface components {
             tags: string[];
             /** @default 0 */
             unreadCount: number;
+        };
+        createCardRequestSchema: {
+            /** @default [] */
+            attachmentIds: string[];
+            body: string;
+            clientMsgId?: string;
+            title: string;
+            /** @enum {string} */
+            tone: "red" | "green" | "orange" | "blue" | "purple";
         };
         createCommunityAssetRequestSchema: {
             /** @enum {string} */
@@ -4135,6 +4285,22 @@ export interface components {
                 url?: string;
             };
         };
+        stagedAttachmentSchema: {
+            /** Format: uri */
+            displayUrl?: string;
+            height?: number;
+            id: string;
+            /** @enum {string} */
+            kind: "image" | "file";
+            mime: string;
+            name: string;
+            sizeBytes: number;
+            /** Format: uri */
+            thumbUrl?: string;
+            /** Format: uri */
+            url: string;
+            width?: number;
+        };
         transferCommunityOwnershipRequestSchema: {
             userId: string;
         };
@@ -4200,6 +4366,8 @@ export interface components {
             role: "admin" | "member";
         };
         updateCommunityRequestSchema: {
+            allowMemberAll?: boolean;
+            allowMemberCards?: boolean;
             /** Format: uri */
             avatar?: string;
             /** Format: uri */
@@ -4573,6 +4741,73 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
+    Cards_cardPermissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["assetCardPermissionsSchema"];
+                };
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
+    Cards_createCard: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Double-submit CSRF token for writes using the session cookie. */
+                "X-Square-CSRF"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["createCardRequestSchema"];
+            };
+        };
         responses: {
             /** @description Successful response */
             200: {
@@ -5612,6 +5847,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
+    Cards_stageAttachment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Double-submit CSRF token for writes using the session cookie. */
+                "X-Square-CSRF"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["stagedAttachmentSchema"];
+                };
             };
             /** @description Error response */
             default: {
@@ -8482,6 +8749,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["communitySchema"];
+                };
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
+    Cards_setAllPreference: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Double-submit CSRF token for writes using the session cookie. */
+                "X-Square-CSRF"?: string;
+            };
+            path: {
+                communityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["clusterAllPreferenceSchema"];
                 };
             };
             /** @description Error response */

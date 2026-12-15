@@ -284,6 +284,8 @@ function effectiveMockPresence(userId: string): PresenceStatus | undefined {
   return settings.showOnline && user.presence === 'online' ? 'online' : 'offline';
 }
 const mockCommunityNotifications = new Map<string, CommunityNotification>();
+const mockCommunityAllNotifications = new Map<string, boolean>();
+const mockStagedAttachments = new Map<string, { id: string; kind: 'image' | 'file'; name: string; sizeBytes: number; mime: string; url: string; thumbUrl?: string; displayUrl?: string }>();
 const mockPendingEmail = new Map<string, string>();
 const authAttempts = new Map<string, number>();
 const initialMockSessions = authSessionSchema.array().parse([
@@ -699,7 +701,7 @@ function visibleAssets(communityId: string): Asset[] {
 }
 function withCommunityState(c: Community): Community {
   const role = roleIn(c.id);
-  return { ...c, joined: !!role, role };
+  return { ...c, joined: !!role, role, notifyAll: mockCommunityAllNotifications.get(c.id) ?? c.notifyAll ?? true };
 }
 function summarizeAsset(asset: Asset): Asset {
   const unread = asset.unreadCount || 0;
@@ -1305,13 +1307,65 @@ export const mockApi: ApiClient = withTimeout({
     return { ok: true } as const;
   },
   // PROPOSED: settings redesign
-  async setCommunityNotification(communityId, value) {
+    async setCommunityNotification(communityId, value) {
     await delay(80);
     requireMockSession();
     mockCommunityNotifications.set(communityId, value);
     return { ok: true } as const;
   },
-
+  async setCommunityAllNotification(communityId, notifyAll) {
+    await delay(80);
+    requireMockSession();
+    mockCommunityAllNotifications.set(communityId, notifyAll);
+    return { ok: true } as const;
+  },
+  async cardPermissions(assetId) {
+    await delay(60);
+    const a = assetById(assetId);
+    const c = a ? communityById(a.communityId) : undefined;
+    const role = c ? roleIn(c.id) : null;
+    const staff = role === 'owner' || role === 'admin';
+    return {
+      canCreateCard: Boolean(role && a?.permissions.canPost.includes(role) && (staff || c?.allowMemberCards !== false)),
+      canUseAll: Boolean(role && (staff || c?.allowMemberAll !== false)),
+      memberCount: c?.memberCount ?? 0,
+    };
+  },
+  async uploadCardAttachment(file) {
+    await delay(150);
+    const kind: 'image' | 'file' = file.type.startsWith('image/') ? 'image' : 'file';
+    const url = typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : '/mock/attachment';
+    const att = { id: `att_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`, kind, name: file.name, sizeBytes: file.size, mime: file.type || 'application/octet-stream', url, ...(kind === 'image' ? { thumbUrl: url, displayUrl: url } : {}) };
+    mockStagedAttachments.set(att.id, att);
+    return att;
+  },
+  async createCard(assetId, data) {
+    await delay(150);
+    const a = assetById(assetId);
+    const c = a ? communityById(a.communityId) : undefined;
+    const attachments = (data.attachmentIds ?? []).filter((id) => mockStagedAttachments.has(id)).map((id) => mockStagedAttachments.get(id)!);
+    for (const id of data.attachmentIds ?? []) mockStagedAttachments.delete(id);
+    const p: Post = {
+      id: `p_${Date.now()}`,
+      assetId,
+      authorId: currentUser.id,
+      authorUsername: currentUser.username,
+      rank: currentUser.rank ?? 'nobis',
+      content: `${data.title}\n${data.body}`,
+      createdAt: new Date().toISOString(),
+      communityId: c?.id,
+      communityName: c?.name,
+      communitySlug: c?.slug,
+      assetName: a?.name,
+      assetSlug: a?.slug,
+      kind: 'card',
+      card: { tone: data.tone, title: data.title, body: data.body, attachments: attachments as never },
+      mentionsAll: /@all/i.test(`${data.title} ${data.body}`),
+      reactions: [],
+    };
+    posts.push(p);
+    return p;
+  },
   // PROPOSED: not in backend doc
   async createCommunity(data) {
     await delay(220);
@@ -1343,6 +1397,9 @@ export const mockApi: ApiClient = withTimeout({
       joinPolicy: data.joinPolicy || 'open',
       iconVersion: 1,
       onlineCount: 1,
+      allowMemberCards: true,
+      allowMemberAll: true,
+      notifyAll: true,
     };
     communitiesState.push(c);
     memberships[id] = [{ userId: currentUser.id, role: 'owner' }];
@@ -1872,7 +1929,7 @@ export const mockApi: ApiClient = withTimeout({
         .filter((p) => p.assetId === assetId)
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)),
       opts?.after
-    );
+    ).map((p) => ({ ...p, authorAvatar: p.authorAvatar ?? users.find((u) => u.id === p.authorId)?.avatar }));
     return paginate(itemsOut);
   },
   async createPost(assetId, data) {
@@ -1884,10 +1941,12 @@ export const mockApi: ApiClient = withTimeout({
       assetId,
       authorId: currentUser.id,
       authorUsername: currentUser.username,
+      authorAvatar: currentUser.avatar,
       rank: currentUser.rank ?? 'nobis',
       content: data.content,
       createdAt: new Date().toISOString(),
       media: data.media,
+      attachments: (data.mediaIds ?? []).filter((id) => mockStagedAttachments.has(id)).map((id) => mockStagedAttachments.get(id)!) as never,
       communityId: c?.id,
       communityName: c?.name,
       communitySlug: c?.slug,
@@ -1895,7 +1954,20 @@ export const mockApi: ApiClient = withTimeout({
       assetSlug: a?.slug,
       replyToId: data.replyToId,
       replyPreview: data.replyPreview,
+      mentionsAll: /(?:^|[^A-Za-z0-9_])@all(?![A-Za-z0-9_-])/i.test(data.content) && (roleIn(c?.id || '') === 'owner' || roleIn(c?.id || '') === 'admin' || c?.allowMemberAll !== false),
     };
+    if (/(?:^|[^A-Za-z0-9_])@all(?![A-Za-z0-9_-])/i.test(data.content)) {
+      const staff = c && (roleIn(c.id) === 'owner' || roleIn(c.id) === 'admin');
+      const allowed = staff || c?.allowMemberAll !== false;
+      if (allowed) {
+        const mine = posts.filter(x => x.authorId === currentUser.id && x.mentionsAll && x.communityId === c?.id);
+        const hour = mine.filter(x => Date.now() - Date.parse(x.createdAt) < 3_600_000).length;
+        const day = mine.filter(x => Date.now() - Date.parse(x.createdAt) < 86_400_000).length;
+        if (staff && hour >= 10) throw new ClientApiError({ code: 'all_rate_limited', message: 'You can use @all 10 times per hour here' });
+        if (!staff && hour >= 1) throw new ClientApiError({ code: 'all_rate_limited', message: 'You can use @all once per hour here' });
+        if (!staff && day >= 3) throw new ClientApiError({ code: 'all_rate_limited', message: 'You can use @all up to 3 times a day here' });
+      }
+    }
     const taggedIds = resolveMentionIds('asset', assetId, data.content);
     if (taggedIds.length) {
       p.mentionedUserIds = taggedIds;

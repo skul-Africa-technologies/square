@@ -20,7 +20,7 @@ function activeMention(value: string, cursor: number) {
 function insertedMentionCount(value: string) {
   const safeText = value.replace(/`+[^`]*`+/g, " ");
   const regex = new RegExp(`(^|[^\\p{L}\\p{N}._%+-])@(${USERNAME_CHARS})`, "gu");
-  return new Set([...safeText.matchAll(regex)].map(match => match[2].toLowerCase())).size;
+  return new Set([...safeText.matchAll(regex)].map(match => match[2].toLowerCase()).filter(name => name !== "all")).size;
 }
 
 export function MentionInput({
@@ -33,6 +33,7 @@ export function MentionInput({
   disabled,
   className,
   autoFocus,
+  canAll,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -43,6 +44,7 @@ export function MentionInput({
   disabled?: boolean;
   className?: string;
   autoFocus?: boolean;
+  canAll?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -103,6 +105,7 @@ export function MentionInput({
   }, [isActive, loadPage]);
 
   function insert(member: MentionableMember) {
+    if (member.username.toLowerCase() === "all") { insertAll(); return; }
     if (limitReached) return;
     const position = inputRef.current?.selectionStart ?? caret;
     const current = activeMention(value, position);
@@ -119,15 +122,38 @@ export function MentionInput({
     });
   }
 
+  function insertAll() {
+    const position = inputRef.current?.selectionStart ?? caret;
+    const current = activeMention(value, position);
+    if (!current) return;
+    const insertion = "@all ";
+    const next = `${value.slice(0, current.start)}${insertion}${value.slice(position)}`;
+    const nextCaret = current.start + insertion.length;
+    onChange(next);
+    setCaret(nextCaret);
+    setOpen(false);
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+      inputRef.current?.setSelectionRange(nextCaret, nextCaret);
+    });
+  }
+  const showAllEntry = !!canAll && scope === "asset" && "all".startsWith(query.toLowerCase());
+  const totalOptions = (showAllEntry ? 1 : 0) + members.length;
+
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (active && limitReached && (event.key === "Enter" || event.key === "Tab")) {
       event.preventDefault();
       return;
     }
-    if (active && !limitReached && members.length) {
+    if (active && showAllEntry && (event.key === "Enter" || event.key === "Tab") && selected === 0) {
+      event.preventDefault();
+      insertAll();
+      return;
+    }
+    if (active && !limitReached && totalOptions) {
       if (event.key === "ArrowDown") {
         event.preventDefault();
-        setSelected(index => Math.min(members.length - 1, index + 1));
+        setSelected(index => Math.min(totalOptions - 1, index + 1));
         return;
       }
       if (event.key === "ArrowUp") {
@@ -137,7 +163,9 @@ export function MentionInput({
       }
       if (event.key === "Enter" || event.key === "Tab") {
         event.preventDefault();
-        insert(members[selected]);
+        const memberIndex = selected - (showAllEntry ? 1 : 0);
+        if (memberIndex >= 0 && members[memberIndex]) insert(members[memberIndex]);
+        else if (showAllEntry) insertAll();
         return;
       }
     }
@@ -189,6 +217,23 @@ export function MentionInput({
           }}
           className="max-h-[280px] w-full overflow-y-auto"
         >
+          {showAllEntry && (
+            <button
+              type="button"
+              role="option"
+              aria-selected={selected === 0}
+              onMouseDown={event => event.preventDefault()}
+              onPointerDown={event => event.preventDefault()}
+              onClick={() => insertAll()}
+              className={clsx("flex h-11 w-full items-center gap-2 rounded-lg px-2 text-left", selected === 0 ? "bg-surface-hi" : "hover:bg-surface")}
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-soft text-[10px] font-bold text-blue">@</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium text-blue">@all</span>
+                <span className="block truncate text-xs text-muted">Notify everyone in this cluster</span>
+              </span>
+            </button>
+          )}
           <div className="relative" style={{ height: members.length * 44 }}>
             {members.slice(visibleStart, visibleEnd).map((member, offset) => {
               const index = visibleStart + offset;
@@ -197,11 +242,11 @@ export function MentionInput({
                   key={member.id}
                   type="button"
                   role="option"
-                  aria-selected={selected === index}
+                  aria-selected={selected === index + (showAllEntry ? 1 : 0)}
                   onMouseDown={event => event.preventDefault()}
                   onPointerDown={event => event.preventDefault()}
                   onClick={() => insert(member)}
-                  className={clsx("absolute left-0 top-0 flex h-11 w-full items-center gap-2 rounded-lg px-2 text-left", selected === index ? "bg-surface-hi" : "hover:bg-surface")}
+                  className={clsx("absolute left-0 top-0 flex h-11 w-full items-center gap-2 rounded-lg px-2 text-left", selected === index + (showAllEntry ? 1 : 0) ? "bg-surface-hi" : "hover:bg-surface")}
                   style={{ transform: `translateY(${index * 44}px)` }}
                 >
                   <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-hi text-[10px] font-semibold text-lime">

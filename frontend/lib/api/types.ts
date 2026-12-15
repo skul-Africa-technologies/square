@@ -62,9 +62,14 @@ import type {
   UploadSignResponse,
   SetAvatarRequest,
   SetAvatarResponse,
+  AssetCardPermissions,
+  CardAttachment,
+  CardTone,
 } from '@square/shared';
+import { assetCardPermissionsSchema, stagedAttachmentSchema } from '@square/shared';
 
 export type { UploadSignRequest, UploadSignResponse } from '@square/shared';
+export { assetCardPermissionsSchema, stagedAttachmentSchema } from '@square/shared';
 
 // PROPOSED: not in backend doc
 export interface Profile extends User {
@@ -363,6 +368,13 @@ export interface ApiClient {
     communityId: string,
     value: CommunityNotification
   ): Promise<{ ok: true }>;
+  setCommunityAllNotification(communityId: string, notifyAll: boolean): Promise<{ ok: true }>;
+  cardPermissions(assetId: string): Promise<AssetCardPermissions>;
+  uploadCardAttachment(file: File, onProgress?: (percent: number) => void): Promise<CardAttachment>;
+  createCard(
+    assetId: string,
+    data: { tone: CardTone; title: string; body: string; attachmentIds?: string[]; clientMsgId?: string }
+  ): Promise<Post>;
 
   // PROPOSED: not in backend doc
   createCommunity(data: CreateCommunityRequest): Promise<CommunityDetail>;
@@ -431,6 +443,7 @@ export interface ApiClient {
     data: {
       content: string;
       media?: Post['media'];
+      mediaIds?: string[];
       replyToId?: string;
       replyPreview?: ReplyPreview;
     }

@@ -30,13 +30,16 @@ import { ReputationService } from "./reputation.service";
 import { loadScoringConfig, SCORING_CONFIG, type ScoringConfig } from "./reputation.config";
 import { PublicRankCacheService } from "./public-rank-cache.service";
 import { UtilityController } from "./utility.controller";
+import { CardsController } from "./cards.controller";
+import { CardsService } from "./cards.service";
+import { MentionAllWorker } from "./mention-all.worker";
 import { PresenceService } from "./presence.service";
 import { exchangeGoogleCode, GOOGLE_OAUTH, verifyGoogleIdToken } from "./google-oauth";
 
 const config = parseBackendConfig(process.env);
 
 @Module({
-  controllers: [HealthController, GatewayController, IdentityController, PlatformController, ConversationController, ContentController, ModerationController, ClusterModerationController, ClusterGovernanceController, ReactionsController, ReputationController, UtilityController],
+  controllers: [HealthController, GatewayController, IdentityController, PlatformController, ConversationController, ContentController, ModerationController, ClusterModerationController, ClusterGovernanceController, ReactionsController, ReputationController, UtilityController, CardsController],
   providers: [
     { provide: BACKEND_CONFIG, useValue: config },
     { provide: GOOGLE_OAUTH, useValue: { exchangeCode: exchangeGoogleCode, verifyIdToken: verifyGoogleIdToken } },
@@ -48,6 +51,8 @@ const config = parseBackendConfig(process.env);
       inject: [RedisService],
     },
     ReactionsService,
+    CardsService,
+    MentionAllWorker,
     ClusterModerationService,
     ClusterGovernanceService,
     PresenceService,

@@ -250,6 +250,28 @@
         ],
         "type": "object"
       },
+      "assetCardPermissionsSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "canCreateCard": {
+            "type": "boolean"
+          },
+          "canUseAll": {
+            "type": "boolean"
+          },
+          "memberCount": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "canCreateCard",
+          "canUseAll",
+          "memberCount"
+        ],
+        "type": "object"
+      },
       "assetCategorySchema": {
         "enum": [
           "Information",
@@ -1346,6 +1368,179 @@
         ],
         "type": "object"
       },
+      "cardAttachmentSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "displayUrl": {
+            "format": "uri",
+            "type": "string"
+          },
+          "height": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          },
+          "id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "image",
+              "file"
+            ],
+            "type": "string"
+          },
+          "mime": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "sizeBytes": {
+            "exclusiveMinimum": 0,
+            "maximum": 10485760,
+            "type": "integer"
+          },
+          "thumbUrl": {
+            "format": "uri",
+            "type": "string"
+          },
+          "url": {
+            "format": "uri",
+            "type": "string"
+          },
+          "width": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "sizeBytes",
+          "mime",
+          "url"
+        ],
+        "type": "object"
+      },
+      "cardSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "attachments": {
+            "default": [],
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "displayUrl": {
+                  "format": "uri",
+                  "type": "string"
+                },
+                "height": {
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991,
+                  "type": "integer"
+                },
+                "id": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "image",
+                    "file"
+                  ],
+                  "type": "string"
+                },
+                "mime": {
+                  "maxLength": 120,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "name": {
+                  "maxLength": 160,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sizeBytes": {
+                  "exclusiveMinimum": 0,
+                  "maximum": 10485760,
+                  "type": "integer"
+                },
+                "thumbUrl": {
+                  "format": "uri",
+                  "type": "string"
+                },
+                "url": {
+                  "format": "uri",
+                  "type": "string"
+                },
+                "width": {
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "name",
+                "sizeBytes",
+                "mime",
+                "url"
+              ],
+              "type": "object"
+            },
+            "maxItems": 5,
+            "type": "array"
+          },
+          "body": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "red",
+              "green",
+              "orange",
+              "blue",
+              "purple"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "tone",
+          "title",
+          "body",
+          "attachments"
+        ],
+        "type": "object"
+      },
+      "cardToneSchema": {
+        "enum": [
+          "red",
+          "green",
+          "orange",
+          "blue",
+          "purple"
+        ],
+        "type": "string"
+      },
       "clientErrorReportRequestSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1396,6 +1591,18 @@
         "required": [
           "minClientVersion",
           "latestVersion"
+        ],
+        "type": "object"
+      },
+      "clusterAllPreferenceSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "notifyAll": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "notifyAll"
         ],
         "type": "object"
       },
@@ -1626,6 +1833,14 @@
           "community": {
             "additionalProperties": false,
             "properties": {
+              "allowMemberAll": {
+                "default": true,
+                "type": "boolean"
+              },
+              "allowMemberCards": {
+                "default": true,
+                "type": "boolean"
+              },
               "avatar": {
                 "type": "string"
               },
@@ -1779,6 +1994,10 @@
                 "minLength": 1,
                 "type": "string"
               },
+              "notifyAll": {
+                "default": true,
+                "type": "boolean"
+              },
               "onlineCount": {
                 "default": 0,
                 "maximum": 9007199254740991,
@@ -1851,6 +2070,9 @@
               "onlineCount",
               "joined",
               "isPublic",
+              "allowMemberCards",
+              "allowMemberAll",
+              "notifyAll",
               "unreadCount",
               "mentions"
             ],
@@ -2493,6 +2715,14 @@
       "communitySchema": {
         "additionalProperties": false,
         "properties": {
+          "allowMemberAll": {
+            "default": true,
+            "type": "boolean"
+          },
+          "allowMemberCards": {
+            "default": true,
+            "type": "boolean"
+          },
           "avatar": {
             "type": "string"
           },
@@ -2646,6 +2876,10 @@
             "minLength": 1,
             "type": "string"
           },
+          "notifyAll": {
+            "default": true,
+            "type": "boolean"
+          },
           "onlineCount": {
             "default": 0,
             "maximum": 9007199254740991,
@@ -2718,8 +2952,58 @@
           "onlineCount",
           "joined",
           "isPublic",
+          "allowMemberCards",
+          "allowMemberAll",
+          "notifyAll",
           "unreadCount",
           "mentions"
+        ],
+        "type": "object"
+      },
+      "createCardRequestSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "attachmentIds": {
+            "default": [],
+            "items": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 5,
+            "type": "array"
+          },
+          "body": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "clientMsgId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "red",
+              "green",
+              "orange",
+              "blue",
+              "purple"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "tone",
+          "title",
+          "body",
+          "attachmentIds"
         ],
         "type": "object"
       },
@@ -5966,6 +6250,69 @@
         ],
         "type": "object"
       },
+      "stagedAttachmentSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "displayUrl": {
+            "format": "uri",
+            "type": "string"
+          },
+          "height": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          },
+          "id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "image",
+              "file"
+            ],
+            "type": "string"
+          },
+          "mime": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "sizeBytes": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          },
+          "thumbUrl": {
+            "format": "uri",
+            "type": "string"
+          },
+          "url": {
+            "format": "uri",
+            "type": "string"
+          },
+          "width": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "sizeBytes",
+          "mime",
+          "url"
+        ],
+        "type": "object"
+      },
       "transferCommunityOwnershipRequestSchema": {
         "additionalProperties": false,
         "properties": {
@@ -6365,6 +6712,12 @@
       "updateCommunityRequestSchema": {
         "additionalProperties": false,
         "properties": {
+          "allowMemberAll": {
+            "type": "boolean"
+          },
+          "allowMemberCards": {
+            "type": "boolean"
+          },
           "avatar": {
             "format": "uri",
             "type": "string"
@@ -7276,6 +7629,114 @@
         "summary": "Create Campaign",
         "tags": [
           "assets/feeds/events/lists/boards/campaigns"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/assets/{id}/card-permissions": {
+      "get": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "Cards_cardPermissions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/assetCardPermissionsSchema"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Card Permissions",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/assets/{id}/cards": {
+      "post": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "Cards_createCard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/createCardRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Create Card",
+        "tags": [
+          "gateway"
         ],
         "x-rate-limit": "No route-local limiter detected."
       }
@@ -8907,6 +9368,55 @@
         "summary": "Join Campaign",
         "tags": [
           "assets/feeds/events/lists/boards/campaigns"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/cards/attachments": {
+      "post": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "Cards_stageAttachment",
+        "parameters": [
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/stagedAttachmentSchema"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Stage Attachment",
+        "tags": [
+          "gateway"
         ],
         "x-rate-limit": "No route-local limiter detected."
       }
@@ -13641,6 +14151,63 @@
         "summary": "My Communities",
         "tags": [
           "communities/assets"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/me/communities/{communityId}/all-preference": {
+      "patch": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "Cards_setAllPreference",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "communityId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/clusterAllPreferenceSchema"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Set All Preference",
+        "tags": [
+          "gateway"
         ],
         "x-rate-limit": "No route-local limiter detected."
       }

@@ -14,8 +14,12 @@ import { MemberList } from "@/features/assets/MemberList";
 import { DaySeparator, MessageRow, canGroup, dayLabel, type MessageItem } from "@/components/messages/MessageRow";
 import { SendButton } from "@/components/messages/SendButton";
 import { MentionInput } from "@/components/messages/MentionInput";
+import { CreateCardScreen } from "@/components/messages/CreateCardScreen";
+import { Menu } from "@/components/ui/dropdown";
+import { Plus, Sparkles, ImagePlus, FilePlus2, X } from "lucide-react";
+import { OverlayPortal } from "@/components/ui/OverlayPortal";
 import { useMentionJump } from "@/components/messages/useMentionJump";
-import { applyReactionCount, config, normalizeReactionEmoji, setMyReactionSummary, type Asset, type AssetItem, type AssetKind, type Post, type Project, type Campaign, type ReactionStreamEvent } from "@square/shared";
+import { applyReactionCount, config, normalizeReactionEmoji, setMyReactionSummary, type Asset, type AssetItem, type AssetKind, type CardAttachment, type Post, type Project, type Campaign, type ReactionStreamEvent } from "@square/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ClusterIcon } from "@/components/ui/redesign";
 import { AssetKindIcon } from "@/features/assets/AssetKindIcon";
@@ -47,6 +51,14 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   const [replyTo, setReplyTo] = useState<MessageItem | null>(null);
   const [flashId, setFlashId] = useState<string | null>(null);
   const [messageText, setMessageText] = useState("");
+  const [cardOpen, setCardOpen] = useState(false);
+  const [allNotice, setAllNotice] = useState<string | null>(null);
+  const [confirmAllText, setConfirmAllText] = useState<string | null>(null);
+  const [pickKind, setPickKind] = useState<"image" | "file" | null>(null);
+  const pickRef = useRef<HTMLInputElement>(null);
+  const [optimisticCards, setOptimisticCards] = useState<MessageItem[]>([]);
+  const [composerAttachments, setComposerAttachments] = useState<CardAttachment[]>([]);
+  const [composerUploading, setComposerUploading] = useState(false);
   const [showUnreadBanner, setShowUnreadBanner] = useState(false);
   const [showJumpLatest, setShowJumpLatest] = useState(false);
   const [floatingUiOpen, setFloatingUiOpen] = useState(false);
@@ -80,6 +92,14 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   };
   const canPost = currentAsset ? currentAsset.permissions.canPost.includes(myRole || "member") : false;
   const canRead = currentAsset ? currentAsset.permissions.canRead.includes(myRole || "member") : false;
+  const cardPermsQuery = useQuery({
+    queryKey: ["card-permissions", community, asset],
+    queryFn: () => api.cardPermissions(requireAssetId()),
+    enabled: !commLoading && !!currentAsset && !!myRole && !activeRestriction,
+  });
+  const cardPermissions = cardPermsQuery.data;
+  const canCreateCard = Boolean(cardPermissions?.canCreateCard && !activeRestriction);
+  const canUseAll = Boolean(cardPermissions?.canUseAll);
 
   const {
     data: posts,
@@ -163,10 +183,18 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   }, [community, asset]);
 
   const sendPost = useMutation({
-    mutationFn: (content: string) => api.createPost(requireAssetId(), { content, replyToId: replyTo?.id, replyPreview: replyTo ? { id: replyTo.id, authorUsername: replyTo.authorUsername || "unknown", rank: replyTo.rank ?? "nobis", snippet: replyTo.deleted ? "" : (replyTo.content ?? "").slice(0, 80), deleted: replyTo.deleted } : undefined }),
-    onSuccess: () => {
+    mutationFn: (vars: { content: string; mediaIds?: string[] }) => api.createPost(requireAssetId(), { content: vars.content, mediaIds: vars.mediaIds, replyToId: replyTo?.id, replyPreview: replyTo ? { id: replyTo.id, authorUsername: replyTo.authorUsername || "unknown", rank: replyTo.rank ?? "nobis", authorAvatar: replyTo.authorAvatar, snippet: replyTo.deleted ? "" : (replyTo.content ?? "").slice(0, 80), deleted: replyTo.deleted } : undefined }),
+    onSuccess: (_data, variables) => {
+      setAllNotice(null);
+      setMessageText("");
+      setComposerAttachments([]);
+      setReplyTo(null);
       qc.invalidateQueries({ queryKey: ["posts", community, asset] });
       qc.invalidateQueries({ queryKey: ["home-feed"] });
+      void variables;
+    },
+    onError: (error) => {
+      if (error instanceof ClientApiError && error.code === "all_rate_limited") setAllNotice(error.message);
     },
   });
 
@@ -194,6 +222,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     id: p.id,
     authorId: p.authorId,
     authorUsername: p.authorUsername,
+    authorAvatar: p.authorAvatar,
     rank: p.rank ?? "nobis",
     content: p.content,
     createdAt: p.createdAt,
@@ -205,7 +234,14 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     reactions: p.reactions || [],
     mentionedUserIds: p.mentionedUserIds,
     mine: p.authorId === "u1",
+    kind: p.kind,
+    card: p.card,
+    mentionsAll: p.mentionsAll,
+    attachments: p.attachments,
+    assetName: p.assetName,
+    communityName: p.communityName,
   }));
+  const displayPosts: MessageItem[] = [...postsList, ...optimisticCards.filter(card => !postsList.some(p => p.id === card.id))];
 
   const peer = currentAsset?.name || asset;
   const assetIcon = currentAsset ? (
@@ -265,6 +301,30 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   if (commError) return <div className="p-4"><QueryError message={copy.unit.loadError} onRetry={() => { void refetchCommunity(); }} /></div>;
   if (!currentAsset) return <div className="flex h-full items-center justify-center p-8 text-center text-muted">Asset not found</div>;
   if (!canRead) return <div className="flex h-full items-center justify-center p-8 text-center text-muted">You don't have permission to view this asset.</div>;
+
+  function submitMessage(force = false) {
+    const text = messageText.trim();
+    if (sendPost.isPending || composerUploading) return;
+    if (!text && composerAttachments.length === 0) return;
+    if (!text) { setAllNotice("Write a message to send with your attachments."); return; }
+    const memberCount = cardPermissions?.memberCount ?? communityDetail?.community?.memberCount ?? 0;
+    if (!force && /(?:^|[^A-Za-z0-9_])@all(?![A-Za-z0-9_-])/i.test(text) && memberCount > 20) { setConfirmAllText(text); return; }
+    sendPost.mutate({ content: text, mediaIds: composerAttachments.map((a) => a.id) });
+  }
+
+  function handleOptimisticCard(item: MessageItem) {
+    setOptimisticCards((current) => [...current.filter((c) => c.id !== item.id), item]);
+  }
+
+  function handleClearOptimisticCard(id: string) {
+    setOptimisticCards((current) => current.filter((c) => c.id !== id));
+  }
+
+  function handleCardPosted(clientMsgId: string) {
+    qc.invalidateQueries({ queryKey: ["posts", community, asset] });
+    qc.invalidateQueries({ queryKey: ["home-feed"] });
+    setOptimisticCards((current) => current.filter((c) => c.id !== clientMsgId));
+  }
 
   function jumpTo(id: string) {
     const el = document.getElementById(`msg-${id}`);
@@ -336,8 +396,8 @@ export function CommunityAssetView({ community, asset }: { community: string; as
               <>
                 {postsLoading && <div className="space-y-2"><Skeleton className="h-14" /><Skeleton className="h-14" /></div>}
                 <ul className="divide-y divide-border/60">
-                  {postsList.map((p, i) => {
-                const prev = i > 0 ? postsList[i - 1] : null;
+                  {displayPosts.map((p, i) => {
+                const prev = i > 0 ? displayPosts[i - 1] : null;
                 const showDay = !prev || dayLabel(prev.createdAt) !== dayLabel(p.createdAt);
                 const isGrouped = config.GROUP_CONSECUTIVE_MESSAGES && prev && !showDay && canGroup(prev, p);
                 const firstUnreadIndex = Math.max(0, postsList.length - (currentAsset.unreadCount || 0));
@@ -364,7 +424,14 @@ export function CommunityAssetView({ community, asset }: { community: string; as
                   </li>
                 );
               })}
-                  {!postsLoading && postsList.length === 0 && <p className="py-8 text-center text-sm text-muted">No messages yet.</p>}
+                  {!postsLoading && displayPosts.length === 0 && (
+                    <div className="py-8 text-center">
+                      <p className="text-sm text-muted">No messages yet.</p>
+                      {currentAsset.slug === "announcements" && (myRole === "owner" || myRole === "admin") && (
+                        <p className="mt-2 text-sm text-muted">Welcome your members with a notification card. Open the + menu and choose Notification card.</p>
+                      )}
+                    </div>
+                  )}
                 </ul>
               </>
             )}
@@ -464,9 +531,63 @@ export function CommunityAssetView({ community, asset }: { community: string; as
         ) : (
           <div className="p-3">
             {(isChat || isFeed) && canPost && (
-              <div className="flex gap-2">
-                <MentionInput value={messageText} onChange={setMessageText} scope="asset" roomId={currentAsset.id} onSubmit={() => { if (messageText.trim()) { sendPost.mutate(messageText.trim()); setMessageText(""); } }} placeholder="Message" className="w-full rounded-lg border bg-bg px-3 py-2 text-sm outline-none focus:border-blue-strong" />
-                <SendButton hasText={!!messageText.trim()} disabled={sendPost.isPending} onSend={() => { if (messageText.trim() && !sendPost.isPending) { sendPost.mutate(messageText.trim()); setMessageText(""); } }} />
+              <div>
+                {allNotice && <p role="alert" className="mb-2 rounded-lg border border-lime/40 bg-lime/10 px-3 py-2 text-sm text-lime">{allNotice}</p>}
+                {composerAttachments.length > 0 && (
+                  <ul className="mb-2 flex flex-wrap gap-2" aria-label="Attachments to send">
+                    {composerAttachments.map((att) => (
+                      <li key={att.id} className="flex items-center gap-2 rounded-full border border-border bg-surface py-1 pl-3 pr-1 text-sm">
+                        {att.kind === "image" ? <img src={att.thumbUrl ?? att.url} alt="" className="h-6 w-6 rounded object-cover" /> : null}
+                        <span className="max-w-[180px] truncate">{att.name}</span>
+                        <button type="button" aria-label={`Remove ${att.name}`} onClick={() => setComposerAttachments((c) => c.filter((a) => a.id !== att.id))} className="flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-surface-hi hover:text-text"><X className="h-4 w-4" aria-hidden="true" /></button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {composerUploading && <p className="mb-2 text-sm text-muted">Uploading attachment…</p>}
+                <div className="flex gap-2">
+                  {canCreateCard && (
+                    <Menu
+                      ariaLabel="Add to message"
+                      placement="top"
+                      align="start"
+                      minWidth={280}
+                      trigger={(props) => (
+                        <button
+                          type="button"
+                          ref={props.ref}
+                          onClick={props.onClick}
+                          onKeyDown={props.onKeyDown}
+                          aria-haspopup={props.hasPopup}
+                          aria-expanded={props.open}
+                          aria-controls={props.controls}
+                          aria-label="More options"
+                          className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[15px] border border-lime/60 bg-surface text-lime transition-transform duration-150 hover:bg-surface-hi"
+                        >
+                          <Plus className="h-5 w-5" aria-hidden="true" />
+                        </button>
+                      )}
+                    >
+                      {(close) => (
+                        <div className="p-1">
+                          <button type="button" className="flex w-full items-start gap-3 rounded-lg bg-lime/10 px-3 py-2.5 text-left hover:bg-lime/20" onClick={() => { close(); setCardOpen(true); }}>
+                            <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
+                            <span className="min-w-0"><span className="block text-sm font-medium text-text">Notification card</span><span className="mt-0.5 block text-xs text-muted">Fancy announcement with files and reactions</span></span>
+                          </button>
+                          <button type="button" className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-surface" onClick={() => { close(); setPickKind("image"); pickRef.current?.click(); }}>
+                            <ImagePlus className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" /><span className="text-sm text-text">Upload a picture</span>
+                          </button>
+                          <button type="button" className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-surface" onClick={() => { close(); setPickKind("file"); pickRef.current?.click(); }}>
+                            <FilePlus2 className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" /><span className="text-sm text-text">Upload a file</span>
+                          </button>
+                        </div>
+                      )}
+                    </Menu>
+                  )}
+                  <input ref={pickRef} type="file" className="sr-only" aria-hidden="true" tabIndex={-1} accept={pickKind === "image" ? "image/png,image/jpeg,image/webp" : ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip"} onChange={async (event) => { const file = event.target.files?.[0]; event.target.value = ""; if (!file) return; if (composerAttachments.length >= 5) { setAllNotice("A message can have at most 5 attachments."); return; } setComposerUploading(true); try { const att = await api.uploadCardAttachment(file); setComposerAttachments((current) => [...current, att]); setAllNotice("Attached. It will send with your next message."); } catch (err) { setAllNotice(err instanceof ClientApiError ? err.message : "Couldn't upload that file. Try again."); } finally { setComposerUploading(false); } }} />
+                  <MentionInput value={messageText} onChange={(v) => { setMessageText(v); setAllNotice(null); }} scope="asset" roomId={currentAsset.id} canAll={canUseAll} onSubmit={() => submitMessage()} placeholder="Message" className="w-full rounded-lg border bg-bg px-3 py-2 text-sm outline-none focus:border-blue-strong" />
+                  <SendButton hasText={!!messageText.trim()} disabled={sendPost.isPending} onSend={() => submitMessage()} />
+                </div>
               </div>
             )}
             {isList && canPost && (
@@ -496,6 +617,23 @@ export function CommunityAssetView({ community, asset }: { community: string; as
       )}
       {reportTarget && (
         <ReportDialog slug={community} target={reportTarget} onClose={() => setReportTarget(null)} />
+      )}
+      {cardOpen && currentAsset && (
+        <CreateCardScreen assetId={currentAsset.id} assetName={currentAsset.name} communityName={communityDetail?.community?.name || ""} currentUsername={currentUser?.username} currentRank={currentUser?.rank} memberCount={cardPermissions?.memberCount ?? communityDetail?.community?.memberCount ?? 0} canUseAll={canUseAll} onClose={() => setCardOpen(false)} onPosted={handleCardPosted} onOptimistic={handleOptimisticCard} onClearOptimistic={handleClearOptimisticCard} />
+      )}
+      {confirmAllText && (
+        <OverlayPortal>
+          <div className="flex min-h-0 flex-1 items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="notify-all-title">
+            <section className="w-full max-w-[440px] rounded-2xl border border-border bg-panel p-5">
+              <h2 id="notify-all-title" className="font-heading text-base font-semibold">Notify {cardPermissions?.memberCount ?? communityDetail?.community?.memberCount ?? 0} members?</h2>
+              <p className="mt-2 text-sm text-muted">This message mentions everyone in this {copy.unit.name}. They will get a mention notification.</p>
+              <div className="mt-5 flex justify-end gap-2">
+                <button type="button" onClick={() => setConfirmAllText(null)} className="rounded-lg border border-border px-3 py-2 text-sm text-muted hover:bg-surface">Cancel</button>
+                <button type="button" onClick={() => { const text = confirmAllText; setConfirmAllText(null); setMessageText(text); sendPost.mutate({ content: text, mediaIds: composerAttachments.map((a) => a.id) }); }} className="rounded-lg bg-lime px-3 py-2 text-sm font-semibold text-bg hover:bg-lime-hover">Notify everyone</button>
+              </div>
+            </section>
+          </div>
+        </OverlayPortal>
       )}
     </div>
   );

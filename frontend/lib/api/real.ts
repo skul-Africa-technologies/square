@@ -682,6 +682,69 @@ export const realApi: ApiClient = {
     return apiOkResponseSchema.parse(response);
   },
 
+    setCommunityAllNotification: async (communityId, notifyAll) => {
+    const response: unknown = await req(
+      `/me/communities/${encodeURIComponent(communityId)}/all-preference`,
+      { method: 'PATCH', body: JSON.stringify({ notifyAll }) }
+    );
+    return apiOkResponseSchema.parse(response);
+  },
+  cardPermissions: async (assetId) => {
+    const { assetCardPermissionsSchema } = await import('./types');
+    const response: unknown = await req(`/assets/${encodeURIComponent(assetId)}/card-permissions`);
+    return assetCardPermissionsSchema.parse(response);
+  },
+  uploadCardAttachment: (file, onProgress) =>
+    new Promise((resolve, reject) => {
+      const { headers } = requestHeaders({
+        method: 'POST',
+        headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) },
+      });
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${appConfig.apiUrl}/cards/attachments`);
+      xhr.withCredentials = true;
+      headers.forEach((value, name) => xhr.setRequestHeader(name, value));
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) onProgress?.(Math.round((event.loaded / event.total) * 100));
+      };
+      xhr.onerror = () => reject(new ClientApiError({ code: 'card_attachment_upload_failed', message: "Couldn't upload that file. Try again." }));
+      xhr.onabort = () => reject(new ClientApiError({ code: 'card_attachment_upload_aborted', message: 'Upload was cancelled.' }));
+      xhr.onload = () => {
+        let body: unknown;
+        try { body = JSON.parse(xhr.responseText); } catch {
+          reject(new ClientApiError({ code: 'invalid_response', message: "Couldn't upload that file. Try again." }, xhr.status));
+          return;
+        }
+        if (xhr.status < 200 || xhr.status >= 300) {
+          const error = body && typeof body === 'object' && 'error' in body ? body.error : undefined;
+          reject(new ClientApiError({
+            code: error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' ? error.code : 'card_attachment_upload_failed',
+            message: error && typeof error === 'object' && 'message' in error && typeof error.message === 'string' ? error.message : "Couldn't upload that file. Try again.",
+          }, xhr.status));
+          return;
+        }
+        resolve(body as never);
+      };
+      xhr.send(file);
+    }),
+  createCard: async (assetId, data) => {
+    const { createCardRequestSchema } = await import('@square/shared');
+    const body = createCardRequestSchema.parse({
+      tone: data.tone,
+      title: data.title,
+      body: data.body,
+      attachmentIds: data.attachmentIds ?? [],
+      clientMsgId: data.clientMsgId,
+    });
+    const response: unknown = await req(`/assets/${encodeURIComponent(assetId)}/cards`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    const normalized = normalizePostList({ items: [response] }).items[0];
+    if (!normalized) throw new ClientApiError({ code: 'invalid_response', message: "Couldn't post the card. Try again." });
+    return normalized;
+  },
+
   // PROPOSED: not in backend doc
   createCommunity: async (data) => {
     const body = createCommunityRequestSchema.parse(data);
@@ -907,7 +970,7 @@ export const realApi: ApiClient = {
     )),
   // PROPOSED: not in backend doc (reply fields)
   createPost: (assetId, data) =>
-    req(`/assets/${assetId}/posts`, { method: 'POST', body: JSON.stringify(data) }),
+    req(`/assets/${assetId}/posts`, { method: 'POST', body: JSON.stringify({ content: data.content, mediaIds: data.mediaIds, replyToId: data.replyToId, replyPreview: data.replyPreview }) }),
   // PROPOSED: not in backend doc
   listItems: (assetId) => req(`/assets/${assetId}/items`),
   // PROPOSED: not in backend doc
