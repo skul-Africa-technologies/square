@@ -48,8 +48,8 @@ Configure the service to build from the repository root:
 - **Build command:** `pnpm build`
 - **Start command:** `pnpm start`
 - **Port:** `PORT` (the server binds to `0.0.0.0`; defaults to `8888`)
-- **Node heap:** the frontend start scripts set `NODE_OPTIONS=--max-old-space-size=384` to cap V8 old-space; this is a heap cap, not an RSS/container-memory cap.
-- **Recommended env vars on Pxxl:** `NODE_OPTIONS=--max-old-space-size=384` and `NEXT_TELEMETRY_DISABLED=1`. The start script already sets the heap cap; set `NEXT_TELEMETRY_DISABLED=1` in the Pxxl environment. Set `SQUARE_MEMORY_LOG=0` to turn off the 60-second memory log lines.
+- **Node heap (running app):** the frontend start scripts set `NODE_OPTIONS=--max-old-space-size=384` to cap V8 old-space; this is a heap cap, not an RSS/container-memory cap. The build scripts set their own larger limit (`--max-old-space-size=768`) because the build needs more room than the running app; the build fails with heap out of memory at 384 MB. Do not set a build-time `NODE_OPTIONS` of 384 in Pxxl; if you set `NODE_OPTIONS` as a service env var for the run, keep the build step on the 768 limit from the script.
+- **Recommended env vars on Pxxl:** `NODE_OPTIONS=--max-old-space-size=384` and `NEXT_TELEMETRY_DISABLED=1` for the **running** app. The start script already sets the heap cap; set `NEXT_TELEMETRY_DISABLED=1` in the Pxxl environment. Set `SQUARE_MEMORY_LOG=0` to turn off the 60-second memory log lines.
 - **Health check:** `GET /healthz` returns `{"status":"ok"}`. It does not call the gateway, so use it for uptime pings.
 - **Environment variables:**
   - `NEXT_PUBLIC_USE_MOCK=true` for the frontend mock API when no backend is deployed.

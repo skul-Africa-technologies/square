@@ -7,6 +7,8 @@ WORKDIR /app
 FROM base AS build
 ARG GIT_COMMIT
 ENV GIT_COMMIT=$GIT_COMMIT
+ARG BUILD_NODE_OPTIONS=--max-old-space-size=768
+ENV NODE_OPTIONS=$BUILD_NODE_OPTIONS
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY tsconfig.base.json ./
 COPY frontend/package.json frontend/package.json
@@ -27,6 +29,7 @@ RUN pnpm install --prod --filter @square/frontend... --frozen-lockfile
 FROM node:22-alpine AS runner
 ARG GIT_COMMIT
 ENV NODE_ENV=production
+# Heap cap for the RUNNING app only; the build stage above uses 768.
 ENV NODE_OPTIONS=--max-old-space-size=384
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV GIT_COMMIT=$GIT_COMMIT
