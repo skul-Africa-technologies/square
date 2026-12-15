@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, X, Paperclip, FileText, FileSpreadsheet, FileArchive, File, Trash2 } from "lucide-react";
 import clsx from "clsx";
-import type { CardAttachment, CardTone } from "@square/shared";
+import type { AvatarReference, CardAttachment, CardTone } from "@square/shared";
 import { api } from "@/lib/api";
 import { ClientApiError } from "@/lib/api/errors";
 import { friendlyErrorMessage } from "@/lib/errors";
 import { OverlayPortal } from "@/components/ui/OverlayPortal";
 import { NotificationCardView, CARD_TONES } from "./NotificationCard";
 import { MentionInput } from "./MentionInput";
+import { MentionTextarea } from "./MentionTextarea";
 import type { MessageItem } from "./MessageRow";
 
 const MENTION_ALL_RE = /(?:^|[^A-Za-z0-9_])@all(?![A-Za-z0-9_-])/i;
@@ -68,6 +69,7 @@ export function CreateCardScreen({
   assetName,
   communityName,
   currentUsername,
+  currentAvatar,
   currentRank,
   memberCount = 0,
   canUseAll = false,
@@ -80,6 +82,7 @@ export function CreateCardScreen({
   assetName: string;
   communityName: string;
   currentUsername?: string;
+  currentAvatar?: AvatarReference;
   currentRank?: string;
   memberCount?: number;
   canUseAll?: boolean;
@@ -103,7 +106,7 @@ export function CreateCardScreen({
     } catch {}
   }, [assetId, draft]);
 
-  const valid = draft.title.trim().length >= 1 && draft.title.trim().length <= 60 && draft.body.trim().length >= 1 && draft.body.trim().length <= 500;
+  const valid = (draft.title.trim().length >= 1 && draft.title.trim().length <= 60) || (draft.body.trim().length >= 1 && draft.body.trim().length <= 500);
   const uploadsBusy = items.some((i) => i.status === "uploading");
   const canPost = valid && !uploadsBusy && !posting;
 
@@ -160,13 +163,14 @@ export function CreateCardScreen({
       id: clientMsgId,
       authorId: "me",
       authorUsername: currentUsername,
+      authorAvatar: currentAvatar,
       rank: currentRank ?? "nobis",
       content: `${draft.title.trim()}\n${draft.body.trim()}`,
       createdAt: new Date().toISOString(),
       status: "sending",
       mine: true,
       kind: "card",
-      card: { tone: draft.tone, title: draft.title.trim(), body: draft.body.trim(), attachments: doneAttachments },
+      card: { tone: draft.tone, title: draft.title.trim() || "Card title", body: draft.body.trim() || "Card text will appear here.", attachments: doneAttachments },
       mentionsAll: canUseAll && MENTION_ALL_RE.test(`${draft.title} ${draft.body}`),
       assetName,
       communityName,
@@ -175,8 +179,8 @@ export function CreateCardScreen({
     try {
       await api.createCard(assetId, {
         tone: draft.tone,
-        title: draft.title.trim(),
-        body: draft.body.trim(),
+        title: draft.title.trim() || "Card title",
+        body: draft.body.trim() || "Card text will appear here.",
         attachmentIds: items.filter((i) => i.status === "done" && i.attachment).map((i) => i.attachment!.id),
         clientMsgId,
       });
@@ -210,7 +214,7 @@ export function CreateCardScreen({
             </button>
           </header>
 
-          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4">
             <section aria-labelledby="card-templates-title">
               <h3 id="card-templates-title" className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Templates</h3>
               <div className="flex flex-wrap gap-2" role="group" aria-label="Card templates">
@@ -221,18 +225,34 @@ export function CreateCardScreen({
               <p className="mt-1 text-xs text-muted">Templates only fill the fields. Check them, then post.</p>
             </section>
 
-            <section aria-labelledby="card-preview-title">
+            <section aria-labelledby="card-preview-title" className="sticky top-0 z-10 bg-bg py-1 md:static md:z-auto md:bg-transparent md:py-0">
               <h3 id="card-preview-title" className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Live preview</h3>
-              <NotificationCardView
-                card={{ tone: draft.tone, title: draft.title.trim() || "Card title", body: draft.body.trim() || "Card text will appear here.", attachments: previewAttachments }}
-                assetName={assetName}
-                communityName={communityName}
-                authorUsername={currentUsername}
-                rank={currentRank}
-                createdAt={new Date().toISOString()}
-                reactions={[]}
-                canReact={false}
-              />
+              <div className="space-y-2 rounded-[26px] bg-bg-2 p-3 md:hidden" data-testid="card-preview-compact">
+                <NotificationCardView
+                  card={{ tone: draft.tone, title: draft.title.trim() || "Card title", body: draft.body.trim() || "Card text will appear here.", attachments: previewAttachments }}
+                  assetName={assetName}
+                  communityName={communityName}
+                  authorUsername={currentUsername}
+                  authorAvatar={currentAvatar}
+                  rank={currentRank}
+                  createdAt={new Date().toISOString()}
+                  reactions={[]}
+                  canReact={false}
+                />
+              </div>
+              <div className="hidden md:block">
+                <NotificationCardView
+                  card={{ tone: draft.tone, title: draft.title.trim() || "Card title", body: draft.body.trim() || "Card text will appear here.", attachments: previewAttachments }}
+                  assetName={assetName}
+                  communityName={communityName}
+                  authorUsername={currentUsername}
+                  authorAvatar={currentAvatar}
+                  rank={currentRank}
+                  createdAt={new Date().toISOString()}
+                  reactions={[]}
+                  canReact={false}
+                />
+              </div>
             </section>
 
             <section aria-labelledby="card-tone-title">
@@ -283,13 +303,15 @@ export function CreateCardScreen({
                 <span>Text</span>
                 <span>{draft.body.length} / 500</span>
               </span>
-              <textarea
+              <MentionTextarea
                 ref={bodyRef}
                 value={draft.body}
-                maxLength={500}
-                rows={4}
-                onChange={(e) => setDraft((d) => ({ ...d, body: e.target.value }))}
+                onChange={(v) => setDraft((d) => ({ ...d, body: v.slice(0, 500) }))}
+                scope="asset"
+                roomId={assetId}
+                canAll={canUseAll}
                 placeholder="Write the announcement…"
+                rows={4}
                 className="mt-1 w-full resize-none rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text outline-none focus:border-blue-strong focus:ring-2 focus:ring-blue-strong/20"
               />
               {canUseAll && (

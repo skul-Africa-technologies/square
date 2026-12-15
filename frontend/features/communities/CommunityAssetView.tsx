@@ -619,7 +619,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
         <ReportDialog slug={community} target={reportTarget} onClose={() => setReportTarget(null)} />
       )}
       {cardOpen && currentAsset && (
-        <CreateCardScreen assetId={currentAsset.id} assetName={currentAsset.name} communityName={communityDetail?.community?.name || ""} currentUsername={currentUser?.username} currentRank={currentUser?.rank} memberCount={cardPermissions?.memberCount ?? communityDetail?.community?.memberCount ?? 0} canUseAll={canUseAll} onClose={() => setCardOpen(false)} onPosted={handleCardPosted} onOptimistic={handleOptimisticCard} onClearOptimistic={handleClearOptimisticCard} />
+        <CreateCardScreen assetId={currentAsset.id} assetName={currentAsset.name} communityName={communityDetail?.community?.name || ""} currentUsername={currentUser?.username} currentAvatar={currentUser?.avatar} currentRank={currentUser?.rank} memberCount={cardPermissions?.memberCount ?? communityDetail?.community?.memberCount ?? 0} canUseAll={canUseAll} onClose={() => setCardOpen(false)} onPosted={handleCardPosted} onOptimistic={handleOptimisticCard} onClearOptimistic={handleClearOptimisticCard} />
       )}
       {confirmAllText && (
         <OverlayPortal>
