@@ -44,8 +44,9 @@ COPY --from=build --chown=nextjs:nodejs /app/frontend/next.config.mjs ./frontend
 COPY --from=build --chown=nextjs:nodejs /app/scripts/build-version.mjs ./scripts/build-version.mjs
 COPY --from=production-deps --chown=nextjs:nodejs /app/shared ./shared
 # Standalone output: copies the standalone tree (server.js at frontend/server.js
-# inside it), plus .next/static and public. This is smaller than the full .next
-# tree plus node_modules.
+# inside it), plus .next/static and public. build:prod uses the default distDir
+# ".next", so these paths match the standalone server (it looks for
+# frontend/.next/static).
 COPY --from=build --chown=nextjs:nodejs /app/frontend/.next/standalone ./
 COPY --from=build --chown=nextjs:nodejs /app/frontend/.next/static ./frontend/.next/static
 COPY --from=build --chown=nextjs:nodejs /app/frontend/public ./frontend/public
