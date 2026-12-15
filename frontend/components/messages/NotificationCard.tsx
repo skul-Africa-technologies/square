@@ -117,7 +117,6 @@ export function NotificationCardView({
   sending?: boolean;
 }) {
   const tone = CARD_TONES[card.tone];
-  const rankColor = getRank(rank ?? "")?.color ?? getRank(FIRST_RANK)!.color;
   const rankName = getRank(rank ?? "")?.name ?? getRank(FIRST_RANK)!.name;
   const [burst, setBurst] = useState<Burst | null>(null);
   const [glowNow, setGlowNow] = useState(false);
@@ -252,9 +251,7 @@ export function NotificationCardView({
 
         <div className="flex items-center justify-between gap-3">
           <span className="flex min-w-0 items-center gap-2">
-            <span className="rounded-full" style={{ boxShadow: `0 0 0 2px ${rankColor}` }}>
-              <Avatar avatar={authorAvatar} size={32} alt={`${authorUsername ?? "User"} avatar`} />
-            </span>
+            <Avatar avatar={authorAvatar} size={32} alt={`${authorUsername ?? "User"} avatar`} />
             <span className="min-w-0 leading-tight">
               <Username username={authorUsername || "user"} rank={rank ?? "nobis"} size={15} />
               <span className={clsx(plexMono.className, "block text-[10px] uppercase tracking-[0.18em] text-white/70")}>{rankName}</span>

@@ -299,7 +299,7 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
             </>
           ) : (
             <div>
-              <p className="max-w-3xl whitespace-pre-wrap break-words text-sm text-text/95">{renderContent(item.content, currentUsername, { plainMentions: item.plainMentions, mentionsAll: item.mentionsAll })}</p>
+              <p className="w-full min-w-0 whitespace-pre-wrap text-sm text-text/95 [overflow-wrap:anywhere]">{renderContent(item.content, currentUsername, { plainMentions: item.plainMentions, mentionsAll: item.mentionsAll })}</p>
               {item.attachments && item.attachments.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {item.attachments.map((att) => att.kind === "image" ? (
@@ -388,7 +388,7 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
           </div>
         </div>
         {!item.deleted && (
-          <div className={clsx("opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-start gap-1 shrink-0", item.kind === "card" && "absolute right-1 top-1 z-10")}>
+          <div className={clsx("opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-start gap-1 shrink-0 absolute z-10", item.kind === "card" ? "right-1 top-1" : "right-2 top-1")}>
             {onReply && <button className="text-xs text-muted hover:text-text px-2 py-1 rounded border bg-bg" onClick={() => onReply(item)}>Reply</button>}
             {item.mine && onDelete && <button className="text-xs text-muted hover:text-text px-2 py-1 rounded border bg-bg" onClick={() => onDelete(item)}>Delete</button>}
             {!item.mine && onReport && (
