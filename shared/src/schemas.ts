@@ -537,7 +537,8 @@ export const stagedAttachmentSchema = z.object({
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
 }).strict();
-export const clusterAllPreferenceSchema = z.object({ notifyAll: z.boolean() }).strict();
+export const stagedAttachmentResponseSchema = stagedAttachmentSchema;
+export const clusterAllPreferenceRequestSchema = z.object({ notifyAll: z.boolean() }).strict();
 export const assetCardPermissionsSchema = z.object({
   canCreateCard: z.boolean(),
   canUseAll: z.boolean(),

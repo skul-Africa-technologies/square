@@ -1594,7 +1594,7 @@
         ],
         "type": "object"
       },
-      "clusterAllPreferenceSchema": {
+      "clusterAllPreferenceRequestSchema": {
         "additionalProperties": false,
         "properties": {
           "notifyAll": {
@@ -6250,6 +6250,69 @@
         ],
         "type": "object"
       },
+      "stagedAttachmentResponseSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "displayUrl": {
+            "format": "uri",
+            "type": "string"
+          },
+          "height": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          },
+          "id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "image",
+              "file"
+            ],
+            "type": "string"
+          },
+          "mime": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "sizeBytes": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          },
+          "thumbUrl": {
+            "format": "uri",
+            "type": "string"
+          },
+          "url": {
+            "format": "uri",
+            "type": "string"
+          },
+          "width": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "sizeBytes",
+          "mime",
+          "url"
+        ],
+        "type": "object"
+      },
       "stagedAttachmentSchema": {
         "additionalProperties": false,
         "properties": {
@@ -9392,7 +9455,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/stagedAttachmentSchema"
+                  "$ref": "#/components/schemas/stagedAttachmentResponseSchema"
                 }
               }
             },
@@ -14178,12 +14241,22 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/clusterAllPreferenceRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/clusterAllPreferenceSchema"
+                  "$ref": "#/components/schemas/apiOkResponseSchema"
                 }
               }
             },

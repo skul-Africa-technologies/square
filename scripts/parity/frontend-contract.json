@@ -14,7 +14,7 @@
       "field": "string|null|optional"
     }
   },
-  "apiMethodCount": 125,
+  "apiMethodCount": 129,
   "internalOperations": [
     {
       "transport": "http",
@@ -50,6 +50,55 @@
                 "Information",
                 "Resources"
               ]
+            },
+            "icon": {
+              "type": "optional",
+              "inner": {
+                "type": "nullable",
+                "inner": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "type": "enum",
+                      "values": [
+                        "announcements",
+                        "board",
+                        "book",
+                        "bulb",
+                        "calendar",
+                        "coffee",
+                        "flag",
+                        "folder",
+                        "general",
+                        "gift",
+                        "globe",
+                        "guidelines",
+                        "hash",
+                        "heart",
+                        "lifebuoy",
+                        "list",
+                        "lock",
+                        "megaphone",
+                        "message",
+                        "pin",
+                        "rocket",
+                        "scroll",
+                        "sparkles",
+                        "star",
+                        "support",
+                        "target",
+                        "ticket",
+                        "tickets",
+                        "trophy",
+                        "users"
+                      ]
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
             },
             "kind": {
               "type": "enum",
@@ -125,6 +174,21 @@
       },
       "additionalProperties": false
     },
+    "assetCardPermissionsSchema": {
+      "type": "object",
+      "properties": {
+        "canCreateCard": {
+          "type": "boolean"
+        },
+        "canUseAll": {
+          "type": "boolean"
+        },
+        "memberCount": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
     "assetSchema": {
       "type": "object",
       "properties": {
@@ -156,6 +220,55 @@
           "type": "default",
           "inner": {
             "type": "boolean"
+          }
+        },
+        "icon": {
+          "type": "optional",
+          "inner": {
+            "type": "nullable",
+            "inner": {
+              "type": "union",
+              "options": [
+                {
+                  "type": "enum",
+                  "values": [
+                    "announcements",
+                    "board",
+                    "book",
+                    "bulb",
+                    "calendar",
+                    "coffee",
+                    "flag",
+                    "folder",
+                    "general",
+                    "gift",
+                    "globe",
+                    "guidelines",
+                    "hash",
+                    "heart",
+                    "lifebuoy",
+                    "list",
+                    "lock",
+                    "megaphone",
+                    "message",
+                    "pin",
+                    "rocket",
+                    "scroll",
+                    "sparkles",
+                    "star",
+                    "support",
+                    "target",
+                    "ticket",
+                    "tickets",
+                    "trophy",
+                    "users"
+                  ]
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
           }
         },
         "id": {
@@ -862,6 +975,15 @@
       },
       "additionalProperties": false
     },
+    "clusterAllPreferenceRequestSchema": {
+      "type": "object",
+      "properties": {
+        "notifyAll": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
     "communityDetailSchema": {
       "type": "object",
       "properties": {
@@ -900,6 +1022,55 @@
                   "type": "default",
                   "inner": {
                     "type": "boolean"
+                  }
+                },
+                "icon": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "nullable",
+                    "inner": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "type": "enum",
+                          "values": [
+                            "announcements",
+                            "board",
+                            "book",
+                            "bulb",
+                            "calendar",
+                            "coffee",
+                            "flag",
+                            "folder",
+                            "general",
+                            "gift",
+                            "globe",
+                            "guidelines",
+                            "hash",
+                            "heart",
+                            "lifebuoy",
+                            "list",
+                            "lock",
+                            "megaphone",
+                            "message",
+                            "pin",
+                            "rocket",
+                            "scroll",
+                            "sparkles",
+                            "star",
+                            "support",
+                            "target",
+                            "ticket",
+                            "tickets",
+                            "trophy",
+                            "users"
+                          ]
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
                   }
                 },
                 "id": {
@@ -1027,6 +1198,18 @@
         "community": {
           "type": "object",
           "properties": {
+            "allowMemberAll": {
+              "type": "default",
+              "inner": {
+                "type": "boolean"
+              }
+            },
+            "allowMemberCards": {
+              "type": "default",
+              "inner": {
+                "type": "boolean"
+              }
+            },
             "avatar": {
               "type": "optional",
               "inner": {
@@ -1196,6 +1379,12 @@
             },
             "name": {
               "type": "string"
+            },
+            "notifyAll": {
+              "type": "default",
+              "inner": {
+                "type": "boolean"
+              }
             },
             "onlineCount": {
               "type": "default",
@@ -1694,6 +1883,18 @@
     "communitySchema": {
       "type": "object",
       "properties": {
+        "allowMemberAll": {
+          "type": "default",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "allowMemberCards": {
+          "type": "default",
+          "inner": {
+            "type": "boolean"
+          }
+        },
         "avatar": {
           "type": "optional",
           "inner": {
@@ -1864,6 +2065,12 @@
         "name": {
           "type": "string"
         },
+        "notifyAll": {
+          "type": "default",
+          "inner": {
+            "type": "boolean"
+          }
+        },
         "onlineCount": {
           "type": "default",
           "inner": {
@@ -1921,6 +2128,43 @@
           "inner": {
             "type": "number"
           }
+        }
+      },
+      "additionalProperties": false
+    },
+    "createCardRequestSchema": {
+      "type": "object",
+      "properties": {
+        "attachmentIds": {
+          "type": "default",
+          "inner": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "body": {
+          "type": "string"
+        },
+        "clientMsgId": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "title": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "enum",
+          "values": [
+            "blue",
+            "green",
+            "orange",
+            "purple",
+            "red"
+          ]
         }
       },
       "additionalProperties": false
@@ -3792,6 +4036,58 @@
       },
       "additionalProperties": false
     },
+    "stagedAttachmentResponseSchema": {
+      "type": "object",
+      "properties": {
+        "displayUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "height": {
+          "type": "optional",
+          "inner": {
+            "type": "number"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "enum",
+          "values": [
+            "file",
+            "image"
+          ]
+        },
+        "mime": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "sizeBytes": {
+          "type": "number"
+        },
+        "thumbUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "url": {
+          "type": "string"
+        },
+        "width": {
+          "type": "optional",
+          "inner": {
+            "type": "number"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "transferCommunityOwnershipRequestSchema": {
       "type": "object",
       "properties": {
@@ -3939,6 +4235,55 @@
     "updateCommunityAssetRequestSchema": {
       "type": "object",
       "properties": {
+        "icon": {
+          "type": "optional",
+          "inner": {
+            "type": "nullable",
+            "inner": {
+              "type": "union",
+              "options": [
+                {
+                  "type": "enum",
+                  "values": [
+                    "announcements",
+                    "board",
+                    "book",
+                    "bulb",
+                    "calendar",
+                    "coffee",
+                    "flag",
+                    "folder",
+                    "general",
+                    "gift",
+                    "globe",
+                    "guidelines",
+                    "hash",
+                    "heart",
+                    "lifebuoy",
+                    "list",
+                    "lock",
+                    "megaphone",
+                    "message",
+                    "pin",
+                    "rocket",
+                    "scroll",
+                    "sparkles",
+                    "star",
+                    "support",
+                    "target",
+                    "ticket",
+                    "tickets",
+                    "trophy",
+                    "users"
+                  ]
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
         "name": {
           "type": "optional",
           "inner": {
@@ -4006,6 +4351,18 @@
     "updateCommunityRequestSchema": {
       "type": "object",
       "properties": {
+        "allowMemberAll": {
+          "type": "optional",
+          "inner": {
+            "type": "boolean"
+          }
+        },
+        "allowMemberCards": {
+          "type": "optional",
+          "inner": {
+            "type": "boolean"
+          }
+        },
         "avatar": {
           "type": "optional",
           "inner": {
@@ -4606,8 +4963,8 @@
     }
   },
   "schemaCoverage": {
-    "methodsWithRequestSchemas": 34,
-    "methodsWithResponseSchemas": 56,
+    "methodsWithRequestSchemas": 36,
+    "methodsWithResponseSchemas": 59,
     "methodsWithEventSchemas": 1,
     "methodsWithoutResponseSchemas": [
       "googleStart",
@@ -4617,6 +4974,7 @@
       "logoutAll",
       "logoutOtherSessions",
       "deleteAccount",
+      "createCard",
       "joinCommunity",
       "leaveCommunity",
       "exploreCommunities",
@@ -5488,6 +5846,162 @@
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
       "proposed": false,
       "mockBehaviors": []
+    },
+    {
+      "method": "setCommunityAllNotification",
+      "request": [
+        {
+          "name": "communityId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "notifyAll",
+          "type": "boolean",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "PATCH",
+          "hasBody": true,
+          "paths": [
+            "/me/communities/:communityId/all-preference"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "clusterAllPreferenceRequestSchema"
+          ],
+          "direction": "request"
+        },
+        {
+          "schemas": [
+            "apiOkResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "cardPermissions",
+      "request": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<AssetCardPermissions>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/assets/:assetId/card-permissions"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "assetCardPermissionsSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "uploadCardAttachment",
+      "request": [
+        {
+          "name": "file",
+          "type": "File",
+          "optional": false
+        },
+        {
+          "name": "onProgress",
+          "type": "(percent: number) => void",
+          "optional": true
+        }
+      ],
+      "response": "Promise<CardAttachment>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/cards/attachments"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "stagedAttachmentResponseSchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "createCard",
+      "request": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "{ tone: CardTone; title: string; body: string; attachmentIds?: string[]; clientMsgId?: string }",
+          "optional": false
+        }
+      ],
+      "response": "Promise<Post>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/assets/:assetId/cards"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "createCardRequestSchema"
+          ],
+          "direction": "request"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "ordered-results",
+        "mutates-mock-state"
+      ]
     },
     {
       "method": "createCommunity",
@@ -6520,7 +7034,7 @@
         },
         {
           "name": "data",
-          "type": "{\n      content: string;\n      media?: Post['media'];\n      replyToId?: string;\n      replyPreview?: ReplyPreview;\n    }",
+          "type": "{\n      content: string;\n      media?: Post['media'];\n      mediaIds?: string[];\n      replyToId?: string;\n      replyPreview?: ReplyPreview;\n    }",
           "optional": false
         }
       ],
@@ -6540,6 +7054,7 @@
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
       "proposed": true,
       "mockBehaviors": [
+        "pagination-or-limit",
         "ordered-results",
         "mutates-mock-state"
       ]

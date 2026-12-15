@@ -4605,7 +4605,59 @@
       },
       "additionalProperties": false
     },
-    "clusterAllPreferenceSchema": {
+    "stagedAttachmentResponseSchema": {
+      "type": "object",
+      "properties": {
+        "displayUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "height": {
+          "type": "optional",
+          "inner": {
+            "type": "number"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "enum",
+          "values": [
+            "file",
+            "image"
+          ]
+        },
+        "mime": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "sizeBytes": {
+          "type": "number"
+        },
+        "thumbUrl": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
+        "url": {
+          "type": "string"
+        },
+        "width": {
+          "type": "optional",
+          "inner": {
+            "type": "number"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "clusterAllPreferenceRequestSchema": {
       "type": "object",
       "properties": {
         "notifyAll": {
@@ -16736,7 +16788,7 @@
       "requestSchemas": [],
       "responseSchemas": [
         {
-          "name": "stagedAttachmentSchema",
+          "name": "stagedAttachmentResponseSchema",
           "direction": "response",
           "shared": true,
           "input": "staged",
@@ -16924,15 +16976,25 @@
           ]
         }
       ],
-      "requestSchemas": [],
-      "responseSchemas": [
+      "requestSchemas": [
         {
-          "name": "clusterAllPreferenceSchema",
-          "direction": "response",
+          "name": "clusterAllPreferenceRequestSchema",
+          "direction": "request",
           "shared": true,
           "input": "body",
           "fields": [
             "notifyAll"
+          ]
+        }
+      ],
+      "responseSchemas": [
+        {
+          "name": "apiOkResponseSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "{ ok: true }",
+          "fields": [
+            "ok"
           ]
         }
       ],

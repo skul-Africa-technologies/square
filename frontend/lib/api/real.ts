@@ -76,6 +76,8 @@ import {
   createCommunityInviteRequestSchema,
   addCommunityAssetRequestSchema,
   updateCommunityAssetRequestSchema,
+  stagedAttachmentResponseSchema,
+  clusterAllPreferenceRequestSchema,
 } from '@square/shared';
 import {
   normalizeCommunityDetail,
@@ -683,9 +685,10 @@ export const realApi: ApiClient = {
   },
 
     setCommunityAllNotification: async (communityId, notifyAll) => {
+    const valid = clusterAllPreferenceRequestSchema.parse({ notifyAll });
     const response: unknown = await req(
       `/me/communities/${encodeURIComponent(communityId)}/all-preference`,
-      { method: 'PATCH', body: JSON.stringify({ notifyAll }) }
+      { method: 'PATCH', body: JSON.stringify(valid) }
     );
     return apiOkResponseSchema.parse(response);
   },
@@ -723,7 +726,7 @@ export const realApi: ApiClient = {
           }, xhr.status));
           return;
         }
-        resolve(body as never);
+        resolve(stagedAttachmentResponseSchema.parse(body) as never);
       };
       xhr.send(file);
     }),

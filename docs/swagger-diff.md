@@ -3,11 +3,11 @@
 Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-gateway.onrender.com/docs/openapi.json (Swagger UI: https://square-gateway.onrender.com/docs).
 
 - OpenAPI version: 3.1.0
-- Published paths / operations: 133 / 164
-- Typed client methods / HTTP or SSE operations: 125 / 125
-- Client operations with a matching route and method: 125 / 125
-- Client operations that send JSON bodies / with a documented request body: 48 / 24
-- Operations with a documented response schema: 164 / 164
+- Published paths / operations: 137 / 168
+- Typed client methods / HTTP or SSE operations: 129 / 129
+- Client operations with a matching route and method: 129 / 129
+- Client operations that send JSON bodies / with a documented request body: 51 / 26
+- Operations with a documented response schema: 168 / 168
 
 ## Typed client operations
 
@@ -37,6 +37,10 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `sendFeedback` | `POST /v1/feedback` | OK | `feedbackRequestSchema` | OK | `apiOkResponseSchema` |
 | `deleteAccount` | `DELETE /v1/me` | MISSING IN SPEC | — | OK | — |
 | `setCommunityNotification` | `PATCH /v1/me/communities/:communityId/notification` | MISSING IN SPEC | — | OK | `apiOkResponseSchema` |
+| `setCommunityAllNotification` | `PATCH /v1/me/communities/:communityId/all-preference` | OK | `clusterAllPreferenceRequestSchema` | OK | `apiOkResponseSchema` |
+| `cardPermissions` | `GET /v1/assets/:assetId/card-permissions` | OK | — | OK | `assetCardPermissionsSchema` |
+| `uploadCardAttachment` | `POST /v1/cards/attachments` | MISSING IN SPEC | — | OK | `stagedAttachmentResponseSchema` |
+| `createCard` | `POST /v1/assets/:assetId/cards` | OK | `createCardRequestSchema` | OK | — |
 | `createCommunity` | `POST /v1/communities` | OK | `createCommunityRequestSchema` | OK | `communityDetailSchema` |
 | `uploadCommunityImage` | `POST /v1/communities/:id/media/:kind` | OK | — | OK | `communityImageResponseSchema` |
 | `getCommunity` | `GET /v1/communities/:id` | OK | — | OK | `communityDetailSchema` |
@@ -182,6 +186,6 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 ## Backend contract gaps
 
 - The live document publishes no component schemas and no response-content schemas. All typed-client response shapes therefore remain unverified against Swagger; the shared Zod schema names above are client-side evidence, not a substitute for published response schemas.
-- The typed client sends JSON bodies for 48 operations; 24 have no documented request-body schema.
+- The typed client sends JSON bodies for 51 operations; 25 have no documented request-body schema.
 - The single-use cross-site stream ticket endpoint is missing. Per the integration requirements, use unread polling every 30 seconds until that endpoint is published.
 - Do not enable a real-API feature until its request and response contract is published and validated.

@@ -3219,7 +3219,7 @@ export interface components {
             latestVersion: string;
             minClientVersion: string;
         };
-        clusterAllPreferenceSchema: {
+        clusterAllPreferenceRequestSchema: {
             notifyAll: boolean;
         };
         codeSchema: string;
@@ -4284,6 +4284,22 @@ export interface components {
                 /** Format: uri */
                 url?: string;
             };
+        };
+        stagedAttachmentResponseSchema: {
+            /** Format: uri */
+            displayUrl?: string;
+            height?: number;
+            id: string;
+            /** @enum {string} */
+            kind: "image" | "file";
+            mime: string;
+            name: string;
+            sizeBytes: number;
+            /** Format: uri */
+            thumbUrl?: string;
+            /** Format: uri */
+            url: string;
+            width?: number;
         };
         stagedAttachmentSchema: {
             /** Format: uri */
@@ -5877,7 +5893,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["stagedAttachmentSchema"];
+                    "application/json": components["schemas"]["stagedAttachmentResponseSchema"];
                 };
             };
             /** @description Error response */
@@ -8774,7 +8790,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["clusterAllPreferenceRequestSchema"];
+            };
+        };
         responses: {
             /** @description Successful response */
             200: {
@@ -8782,7 +8802,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["clusterAllPreferenceSchema"];
+                    "application/json": components["schemas"]["apiOkResponseSchema"];
                 };
             };
             /** @description Error response */

@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Req } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import type { AuthenticatedUser } from "@square/kernel";
 import { ApiException, DatabaseService, RedisRateLimiter } from "@square/kernel";
-import { assetCardPermissionsSchema, clusterAllPreferenceSchema, createCardRequestSchema, stagedAttachmentSchema } from "@square/shared";
+import { apiOkResponseSchema, assetCardPermissionsSchema, clusterAllPreferenceRequestSchema, createCardRequestSchema, stagedAttachmentResponseSchema } from "@square/shared";
 import { Optional } from "@nestjs/common";
 import { CardsService } from "./cards.service";
 
@@ -43,7 +43,7 @@ export class CardsController {
     }
     const contentType = request.headers["content-type"] ?? "application/octet-stream";
     const staged = await this.cards.stageAttachment(request, name, buffer, contentType);
-    return stagedAttachmentSchema.parse(staged);
+    return stagedAttachmentResponseSchema.parse(staged);
   }
 
   @Post("assets/:id/cards")
@@ -75,7 +75,7 @@ export class CardsController {
     @Body() body: unknown,
   ) {
     if (!request.user?.id) throw new ApiException(401, "unauthenticated", "Sign in to continue");
-    const input = clusterAllPreferenceSchema.parse(body);
+    const input = clusterAllPreferenceRequestSchema.parse(body);
     await this.limit(request.user.id, "cluster-all-pref", 30);
     await this.database.pool.query(
       `INSERT INTO notifications.cluster_all_preferences (community_id,user_id,notify_all,updated_at)
@@ -83,6 +83,6 @@ export class CardsController {
        ON CONFLICT (community_id,user_id) DO UPDATE SET notify_all=EXCLUDED.notify_all,updated_at=now()`,
       [communityId, request.user.id, input.notifyAll],
     );
-    return { ok: true };
+    return apiOkResponseSchema.parse({ ok: true });
   }
 }

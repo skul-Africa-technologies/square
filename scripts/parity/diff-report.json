@@ -145,6 +145,30 @@
       ]
     },
     {
+      "clientMethod": "setCommunityAllNotification",
+      "endpoints": [
+        "PATCH /v1/me/communities/:communityId/all-preference"
+      ]
+    },
+    {
+      "clientMethod": "cardPermissions",
+      "endpoints": [
+        "GET /v1/assets/:id/card-permissions"
+      ]
+    },
+    {
+      "clientMethod": "uploadCardAttachment",
+      "endpoints": [
+        "POST /v1/cards/attachments"
+      ]
+    },
+    {
+      "clientMethod": "createCard",
+      "endpoints": [
+        "POST /v1/assets/:id/cards"
+      ]
+    },
+    {
       "clientMethod": "createCommunity",
       "endpoints": [
         "POST /v1/communities"
@@ -767,92 +791,92 @@
     {
       "endpoint": "DELETE /v1/communities/:slug/join-request",
       "handler": "cancelJoinRequest",
-      "source": "backend/gateway/src/platform.controller.ts:701"
+      "source": "backend/gateway/src/platform.controller.ts:709"
     },
     {
       "endpoint": "GET /v1/communities/:slug/join-requests",
       "handler": "listJoinRequests",
-      "source": "backend/gateway/src/platform.controller.ts:715"
+      "source": "backend/gateway/src/platform.controller.ts:723"
     },
     {
       "endpoint": "POST /v1/communities/:slug/join-requests/:id/decision",
       "handler": "decideJoinRequest",
-      "source": "backend/gateway/src/platform.controller.ts:741"
+      "source": "backend/gateway/src/platform.controller.ts:749"
     },
     {
       "endpoint": "GET /v1/communities/:slug/assets/:key",
       "handler": "resolveAsset",
-      "source": "backend/gateway/src/platform.controller.ts:1407"
+      "source": "backend/gateway/src/platform.controller.ts:1427"
     },
     {
       "endpoint": "GET /v1/assets/:id/messages",
       "handler": "chatMessages",
-      "source": "backend/gateway/src/conversation.controller.ts:173"
+      "source": "backend/gateway/src/conversation.controller.ts:178"
     },
     {
       "endpoint": "POST /v1/assets/:id/messages",
       "handler": "sendChat",
-      "source": "backend/gateway/src/conversation.controller.ts:205"
+      "source": "backend/gateway/src/conversation.controller.ts:216"
     },
     {
       "endpoint": "PATCH /v1/messages/:id",
       "handler": "editChat",
-      "source": "backend/gateway/src/conversation.controller.ts:315"
+      "source": "backend/gateway/src/conversation.controller.ts:373"
     },
     {
       "endpoint": "DELETE /v1/messages/:id",
       "handler": "deleteChat",
-      "source": "backend/gateway/src/conversation.controller.ts:339"
+      "source": "backend/gateway/src/conversation.controller.ts:397"
     },
     {
       "endpoint": "POST /v1/assets/:id/typing",
       "handler": "typing",
-      "source": "backend/gateway/src/conversation.controller.ts:354"
+      "source": "backend/gateway/src/conversation.controller.ts:412"
     },
     {
       "endpoint": "GET /v1/assets/:id/events",
       "handler": "listEvents",
-      "source": "backend/gateway/src/content.controller.ts:248"
+      "source": "backend/gateway/src/content.controller.ts:397"
     },
     {
       "endpoint": "POST /v1/assets/:id/events",
       "handler": "createEvent",
-      "source": "backend/gateway/src/content.controller.ts:258"
+      "source": "backend/gateway/src/content.controller.ts:407"
     },
     {
       "endpoint": "PUT /v1/events/:id/rsvp",
       "handler": "rsvp",
-      "source": "backend/gateway/src/content.controller.ts:274"
+      "source": "backend/gateway/src/content.controller.ts:423"
     },
     {
       "endpoint": "GET /v1/assets/:id/entries",
       "handler": "listEntries",
-      "source": "backend/gateway/src/content.controller.ts:292"
+      "source": "backend/gateway/src/content.controller.ts:441"
     },
     {
       "endpoint": "POST /v1/assets/:id/entries",
       "handler": "createEntry",
-      "source": "backend/gateway/src/content.controller.ts:302"
+      "source": "backend/gateway/src/content.controller.ts:451"
     },
     {
       "endpoint": "PUT /v1/entries/:id/save",
       "handler": "saveEntry",
-      "source": "backend/gateway/src/content.controller.ts:316"
+      "source": "backend/gateway/src/content.controller.ts:465"
     },
     {
       "endpoint": "POST /v1/assets/:id/campaigns",
       "handler": "createCampaign",
-      "source": "backend/gateway/src/content.controller.ts:414"
+      "source": "backend/gateway/src/content.controller.ts:563"
     },
     {
       "endpoint": "POST /v1/campaigns/:id/join",
       "handler": "joinCampaign",
-      "source": "backend/gateway/src/content.controller.ts:447"
+      "source": "backend/gateway/src/content.controller.ts:596"
     },
     {
       "endpoint": "POST /v1/tasks/:id/complete",
       "handler": "completeTask",
-      "source": "backend/gateway/src/content.controller.ts:462"
+      "source": "backend/gateway/src/content.controller.ts:611"
     },
     {
       "endpoint": "POST /v1/reports/:id/resolve",
@@ -959,6 +983,18 @@
       "clientMethod": "setCommunityNotification",
       "direction": "request",
       "endpoint": "PATCH /me/communities/:communityId/notification",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "uploadCardAttachment",
+      "direction": "request",
+      "endpoint": "POST /cards/attachments",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "createCard",
+      "direction": "response",
+      "endpoint": "POST /assets/:assetId/cards",
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
     },
     {
@@ -1535,6 +1571,23 @@
         "reaction.updated"
       ],
       "outboxEvents": [
+        {
+          "name": "mention.all",
+          "transport": "outbox",
+          "payloadFields": [
+            "messageId",
+            "assetId",
+            "communityId",
+            "kind",
+            "title"
+          ],
+          "source": "backend/gateway/src/cards.service.ts:552",
+          "sources": [
+            "backend/gateway/src/cards.service.ts:552",
+            "backend/gateway/src/content.controller.ts:362",
+            "backend/gateway/src/conversation.controller.ts:319"
+          ]
+        },
         {
           "name": "reaction.toggled",
           "transport": "outbox",
