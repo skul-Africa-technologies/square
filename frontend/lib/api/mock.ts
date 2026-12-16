@@ -1585,7 +1585,7 @@ export const mockApi: ApiClient = withTimeout({
       community.memberCount += 1;
     }
     invite.uses += 1;
-    return { ok: true };
+    return { ok: true, membership: { role: 'member', status: 'active' }, memberCount: community.memberCount };
   },
   // PROPOSED: not in backend doc
   async joinCommunity(id, acceptRulesVersion) {
@@ -1611,7 +1611,7 @@ export const mockApi: ApiClient = withTimeout({
         joinedCommunitySlugs: [...(currentUser.joinedCommunitySlugs || []), c.slug],
       };
     }
-    return { ok: true };
+    return { ok: true, membership: { role: 'member', status: 'active' }, memberCount: c.memberCount };
   },
   // PROPOSED: not in backend doc
   async leaveCommunity(id) {

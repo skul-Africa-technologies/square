@@ -87,8 +87,37 @@ function ExploreInner() {
     onError: (error, c, ctx) => {
       ctx?.rollback?.();
       if (error instanceof ClientApiError && error.code === "RULES_AGREEMENT_REQUIRED") setRulesGate(c);
+      else {
+        setToast(error instanceof ClientApiError ? error.message : "Could not join");
+        setTimeout(() => setToast(null), 2600);
+      }
     },
-    onSuccess: (_d, c) => {
+    onSuccess: (data, c, ctx) => {
+      const membership = data?.membership;
+      const isActive = membership === undefined
+        ? data?.ok === true
+        : membership !== null && !!membership?.role && (membership.status === "active" || membership.status === "member" || !membership.status);
+      if (!isActive) {
+        ctx?.rollback?.();
+        return;
+      }
+      setCommunityMembership(qc, { slug: c.slug, id: c.id, community: c }, { status: "member", role: (membership?.role ?? "member") as "member" });
+      if (typeof data?.memberCount === "number") {
+        qc.setQueriesData({ queryKey: ["explore-communities"] }, (old) => {
+          const value = old as { pages?: Array<{ items?: ExploreCommunity[] }> } | undefined;
+          if (!value || !Array.isArray(value.pages)) return old;
+          let changed = false;
+          const pages = value.pages.map((page) => ({
+            ...page,
+            items: (page.items ?? []).map((item) => {
+              if (item.id !== c.id && item.slug !== c.slug) return item;
+              changed = true;
+              return { ...item, memberCount: data.memberCount };
+            }),
+          }));
+          return changed ? { ...value, pages } : old;
+        });
+      }
       setToast(`Joined ${c.name}`);
       setTimeout(() => setToast(null), 2600);
       qc.invalidateQueries({ queryKey: ["my-communities"] });
@@ -225,10 +254,13 @@ function RulesGate({ cluster, onClose, onJoined }: { cluster: ExploreCommunity; 
     mutationFn: async () => {
       const version = rules.data?.rulesVersion ?? 0;
       await api.agreeClusterRules(cluster.slug, version);
-      await api.joinCommunity(cluster.slug, version);
+      return await api.joinCommunity(cluster.slug, version);
     },
-    onSuccess: () => {
-      setCommunityMembership(qc, { slug: cluster.slug, id: cluster.id, community: cluster }, { status: "member", role: "member" });
+    onSuccess: (data) => {
+      const membership = data?.membership;
+      const isActive = membership === undefined ? data?.ok === true : membership !== null && !!membership?.role;
+      if (!isActive) return;
+      setCommunityMembership(qc, { slug: cluster.slug, id: cluster.id, community: cluster }, { status: "member", role: (membership?.role ?? "member") as "member" });
       void qc.invalidateQueries({ queryKey: ["my-communities"] });
       void qc.invalidateQueries({ queryKey: ["communities"] });
       void qc.invalidateQueries({ queryKey: ["community", cluster.slug] });

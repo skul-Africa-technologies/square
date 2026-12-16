@@ -227,7 +227,10 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     onError: (_error, _comm, context) => {
       context?.rollback?.();
     },
-    onSuccess: (_data, comm) => {
+    onSuccess: (data, comm, context) => {
+      const membership = data?.membership;
+      const isActive = membership === undefined ? data?.ok === true : membership !== null && !!membership?.role;
+      if (!isActive) context?.rollback?.();
       void qc.invalidateQueries({ queryKey: ["community", comm.slug] });
       void qc.invalidateQueries({ queryKey: ["my-communities"] });
       void qc.invalidateQueries({ queryKey: ["communities"] });

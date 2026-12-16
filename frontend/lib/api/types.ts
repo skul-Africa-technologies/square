@@ -402,7 +402,7 @@ export interface ApiClient {
   previewCommunityInvite(code: string): Promise<CommunityInvitePreview>;
   acceptCommunityInvite(code: string): Promise<{ ok: true }>;
   // PROPOSED: not in backend doc
-  joinCommunity(id: string, acceptRulesVersion?: number): Promise<{ ok: true }>;
+  joinCommunity(id: string, acceptRulesVersion?: number): Promise<{ ok: true; membership?: { role: string; status: string } | null; memberCount?: number }>;
   // PROPOSED: not in backend doc
   leaveCommunity(id: string): Promise<{ ok: true }>;
   // PROPOSED: not in backend doc

@@ -620,21 +620,41 @@ export class PlatformController {
         );
         await this.recordRulesAgreement(client, row.id, request.user!.id, acceptRulesVersion);
       });
-      return { ok: true };
-    }
-    await this.database.transaction(async (client) => {
-      const inserted = await client.query(
-        `INSERT INTO communities.memberships (community_id,user_id,role)
-         VALUES ($1,$2,'member') ON CONFLICT DO NOTHING RETURNING 1`,
-        [row.id, request.user?.id],
-      );
-      if (inserted.rowCount) await client.query(
-        "UPDATE communities.communities SET member_count=member_count+1 WHERE id=$1",
+      const countRow = await this.database.pool.query<{ member_count: number }>(
+        "SELECT member_count FROM communities.communities WHERE id=$1",
         [row.id],
       );
+      return { ok: true, membership: null, memberCount: countRow.rows[0]?.member_count ?? 0 };
+    }
+    let membership: { role: string; status: string } | null = null;
+    let memberCount = 0;
+    await this.database.transaction(async (client) => {
+      const inserted = await client.query<{ role: string }>(
+        `INSERT INTO communities.memberships (community_id,user_id,role)
+         VALUES ($1,$2,'member') ON CONFLICT (community_id,user_id) DO NOTHING RETURNING role`,
+        [row.id, request.user?.id],
+      );
+      if (inserted.rowCount) {
+        membership = { role: "member", status: "active" };
+      } else {
+        const existing = await client.query<{ role: string }>(
+          "SELECT role FROM communities.memberships WHERE community_id=$1 AND user_id=$2",
+          [row.id, request.user?.id],
+        );
+        membership = { role: existing.rows[0]?.role ?? "member", status: "active" };
+      }
+      await client.query(
+        "UPDATE communities.communities SET member_count=(SELECT count(*)::int FROM communities.memberships WHERE community_id=$1) WHERE id=$1",
+        [row.id],
+      );
+      const countRow = await client.query<{ member_count: number }>(
+        "SELECT member_count FROM communities.communities WHERE id=$1",
+        [row.id],
+      );
+      memberCount = countRow.rows[0]?.member_count ?? 0;
       await this.recordRulesAgreement(client, row.id, request.user!.id, acceptRulesVersion);
     });
-    return { ok: true };
+    return { ok: true, membership, memberCount };
   }
 
   /** A cluster can require members to accept its current rules before they join. */
