@@ -62,10 +62,11 @@ test("mobile message wraps at the container edge, long strings do not overflow, 
   // The notification card avatar has no ring around it.
   const card = page.getByTestId("notification-card").filter({ hasText: "Welcome to Design Lab" }).first();
   await expect(card).toBeVisible();
-  const cardAvatar = card.locator('img[alt="amaka-eze avatar"]');
+  const row = page.getByTestId("message-row").filter({ hasText: "Welcome to Design Lab" }).first();
+  const cardAvatar = row.locator('img[alt="amaka-eze avatar"]').first();
   await expect(cardAvatar).toHaveAttribute("src", /\/avatars\/small\/.+/);
   const ring = await cardAvatar.evaluate((image) => {
-    const root = image.closest('[data-testid="notification-card"]');
+    const root = image.closest('[data-testid="message-row"]');
     let node = image.parentElement;
     while (node && node !== root) {
       const shadow = getComputedStyle(node).boxShadow;

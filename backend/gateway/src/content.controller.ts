@@ -184,6 +184,7 @@ export class ContentController {
               CASE WHEN p.moderator_hidden AND COALESCE(membership.role,'') NOT IN ('owner','admin')
                    THEN '' ELSE p.body END AS body,
               m.kind AS card_kind, m.card_tone, m.card_title, m.card_body, m.mentions_all,
+              asset.name AS asset_name,
               COALESCE((SELECT array_agg(mention.user_id ORDER BY mention.created_at, mention.user_id)
                         FROM chat.mentions mention WHERE mention.message_id = p.id), '{}') AS mentioned_user_ids,
               u.username AS author_username, u.avatar_id AS author_avatar_id

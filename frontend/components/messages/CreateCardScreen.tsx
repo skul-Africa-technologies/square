@@ -251,6 +251,8 @@ export function CreateCardScreen({
                   createdAt={new Date().toISOString()}
                   reactions={[]}
                   canReact={false}
+                  currentUsername={currentUsername}
+                  mentionsAll={/(?:^|[^A-Za-z0-9_])@all(?![A-Za-z0-9_-])/i.test(draft.body)}
                 />
               </div>
               <div className="hidden md:block">
@@ -264,6 +266,8 @@ export function CreateCardScreen({
                   createdAt={new Date().toISOString()}
                   reactions={[]}
                   canReact={false}
+                  currentUsername={currentUsername}
+                  mentionsAll={/(?:^|[^A-Za-z0-9_])@all(?![A-Za-z0-9_-])/i.test(draft.body)}
                 />
               </div>
             </section>

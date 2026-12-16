@@ -81,6 +81,31 @@ const burstKeyframes = `
 
 type Burst = { emoji: string; key: number };
 
+function renderCardText(text: string, currentUsername?: string, mentionsAll?: boolean) {
+  const usernamePattern = String.raw`[\p{L}\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F]+(?:-[\p{L}\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F]+)*`;
+  const parts = text.split(new RegExp(`(https?://[^\\s]+|(?<![\\p{L}\\p{N}._%+-])@${usernamePattern})`, "gu"));
+  return parts.map((part, index) => {
+    const key = `ct-${index}`;
+    if (/^https?:\/\/[^\\s]+$/.test(part)) {
+      return <a key={key} href={part} target="_blank" rel="noopener noreferrer" className="text-blue underline underline-offset-2 break-all">{part}</a>;
+    }
+    if (/^@all$/i.test(part)) {
+      return mentionsAll
+        ? <span key={key} data-testid="mention-all-pill" className="rounded bg-blue-soft px-1 font-semibold text-blue-strong">@all</span>
+        : <React.Fragment key={key}>{part}</React.Fragment>;
+    }
+    if (new RegExp(`^@${usernamePattern}$`, "u").test(part)) {
+      const username = part.slice(1);
+      return (
+        <span key={key} data-testid="mention-pill" className={clsx("rounded bg-blue-soft px-1 text-blue", username.toLowerCase() === (currentUsername ?? "").toLowerCase() && "font-semibold text-blue-strong")}>
+          @{username}
+        </span>
+      );
+    }
+    return <React.Fragment key={key}>{part}</React.Fragment>;
+  });
+}
+
 export function NotificationCardView({
   card,
   assetName,
@@ -98,6 +123,8 @@ export function NotificationCardView({
   addButtonRef,
   glow,
   sending,
+  currentUsername,
+  mentionsAll,
 }: {
   card: NotificationCardData;
   assetName?: string;
@@ -115,9 +142,12 @@ export function NotificationCardView({
   addButtonRef?: React.RefObject<HTMLButtonElement | null>;
   glow?: boolean;
   sending?: boolean;
+  currentUsername?: string;
+  mentionsAll?: boolean;
 }) {
   const tone = CARD_TONES[card.tone];
   const rankName = getRank(rank ?? "")?.name ?? getRank(FIRST_RANK)!.name;
+  const clipId = `card-tail-${React.useId().replace(/:/g, "")}`;
   const [burst, setBurst] = useState<Burst | null>(null);
   const [glowNow, setGlowNow] = useState(false);
   const glowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -131,7 +161,6 @@ export function NotificationCardView({
   const reducedMotion = () =>
     typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Animate only MY newly-added reaction. Others' live changes only bounce the count.
   useEffect(() => {
     if (!mountedRef.current) {
       mountedRef.current = true;
@@ -143,7 +172,6 @@ export function NotificationCardView({
     const removed = [...prevMineRef.current].find(e => !currentMine.has(e));
     prevMineRef.current = currentMine;
     if (added && !removed) {
-      // My add: pop + ring + burst (unless reduced motion -> quick fade only).
       setPopEmoji(added);
       if (!reducedMotion()) {
         setBurst({ emoji: added, key: Date.now() });
@@ -157,8 +185,7 @@ export function NotificationCardView({
       const t = setTimeout(() => { setPopEmoji(null); }, 600);
       return () => clearTimeout(t);
     }
-    if (removed) return; // quiet removal
-    // Someone else's reaction: light count bounce only.
+    if (removed) return;
     const changed = (reactions ?? []).find(r => !r.me);
     if (changed) {
       setLightCount(changed.emoji);
@@ -177,153 +204,158 @@ export function NotificationCardView({
 
   return (
     <div
-      data-testid="notification-card"
-      className={clsx(sora.className, "relative mx-auto w-full min-w-0 max-w-[560px] overflow-hidden rounded-[24px] p-[18px] text-white sm:rounded-[26px] sm:p-[22px]", (glow || glowNow) && !reducedMotion() && "card-anim-glow")}
-      style={{
-        background: tone.gradient,
-        boxShadow: "0 22px 44px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.30), inset 0 0 0 1px rgba(255,255,255,.14)",
-        ["--glow-color" as string]: `${tone.accent}55`,
-      }}
+      className="ml-auto w-full max-w-[560px]"
+      style={{ filter: (glow || glowNow) && !reducedMotion() ? `drop-shadow(0 0 24px ${tone.accent})` : "drop-shadow(0 22px 44px rgba(0,0,0,.55))" }}
+      data-tail="top-right"
     >
-      <style>{burstKeyframes}</style>
-      {/* diagonal pattern + sheen overlays */}
-      <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "repeating-linear-gradient(118deg, rgba(255,255,255,.06) 0 1px, transparent 1px 11px)" }} />
-      <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(120% 90% at 100% 0%, rgba(255,255,255,.30), transparent 55%), linear-gradient(115deg, transparent 40%, rgba(255,255,255,.10) 50%, transparent 60%)" }} />
+      <svg width="0" height="0" className="absolute" aria-hidden="true">
+        <defs>
+          <clipPath id={clipId} clipPathUnits="objectBoundingBox">
+            <path d="M 0.05,0 L 0.88,0 L 0.94,-0.06 L 1.00,0.08 L 1.00,0.95 Q 1.00,1 0.95,1 L 0.05,1 Q 0,1 0,0.95 L 0,0.05 Q 0,0 0.05,0 Z" />
+          </clipPath>
+        </defs>
+      </svg>
+      <div
+        data-testid="notification-card"
+        className={clsx(sora.className, "relative w-full overflow-hidden rounded-[20px] p-[18px] text-white sm:p-[22px]", (glow || glowNow) && !reducedMotion() && "card-anim-glow")}
+        style={{
+          background: tone.gradient,
+          clipPath: `url(#${clipId})`,
+          boxShadow: "inset 0 1px 0 rgba(255,255,255,.30), inset 0 0 0 1px rgba(255,255,255,.14)",
+          ["--glow-color" as string]: `${tone.accent}55`,
+        }}
+      >
+        <style>{burstKeyframes}</style>
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "repeating-linear-gradient(118deg, rgba(255,255,255,.06) 0 1px, transparent 1px 11px)" }} />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(120% 90% at 100% 0%, rgba(255,255,255,.30), transparent 55%), linear-gradient(115deg, transparent 40%, rgba(255,255,255,.10) 50%, transparent 60%)" }} />
 
-      <div className="relative">
-        <div className="flex items-start justify-between gap-3">
-          <span className="flex items-center gap-2">
-            <GoldChip />
-            <WavesIcon />
-          </span>
-          <span
-            className={clsx(plexMono.className, "inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-black/30 px-2.5 py-1 text-[11px] font-semibold tracking-[0.22em]")}
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_6px_rgba(255,255,255,.9)]" aria-hidden="true" />
-            {tone.tag}
-          </span>
-        </div>
-
-        {(assetName || communityName) && (
-          <p className={clsx(plexMono.className, "mt-3 text-[12px] font-medium uppercase tracking-[0.16em] text-white/85")} style={{ textShadow: "0 1px 2px rgba(0,0,0,.35)" }}>
-            {assetName ? `#${assetName}` : ""}{assetName && communityName ? " · " : ""}{communityName ?? ""}
-          </p>
-        )}
-
-        <h3 className="mt-1.5 text-[21px] font-bold leading-snug text-white sm:text-[26px]" style={{ textShadow: "0 2px 4px rgba(0,0,0,.30)" }}>
-          {card.title}
-        </h3>
-        <p className="mt-2 whitespace-pre-wrap break-words text-[14px] leading-[1.6] text-white/[0.94] sm:text-[15px]">
-          {card.body}
-        </p>
-
-        {card.attachments.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-2">
-            {card.attachments.map((att) =>
-              att.kind === "image" ? (
-                <button
-                  key={att.id}
-                  type="button"
-                  aria-label={`View ${att.name}`}
-                  onClick={() => setViewer({ src: att.displayUrl ?? att.url, alt: att.name })}
-                  className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[16px] border border-white/30 sm:h-[84px] sm:w-[84px]"
-                >
-                  <img src={att.thumbUrl ?? att.url} alt={att.name} className="h-full w-full object-cover" loading="lazy" />
-                </button>
-              ) : (
-                <a
-                  key={att.id}
-                  href={att.url}
-                  download={att.name}
-                  className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/30 bg-white/15 px-3 py-2 text-[13px] font-medium text-white backdrop-blur-sm hover:bg-white/25"
-                >
-                  {fileIcon(att.name)}
-                  <span className="min-w-0 truncate">{att.name}</span>
-                  <span className="shrink-0 text-white/70">{formatSize(att.sizeBytes)}</span>
-                  <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-                </a>
-              ),
-            )}
-          </div>
-        )}
-
-        <div className="my-4 h-px bg-white/[0.24]" aria-hidden="true" />
-
-        <div className="flex items-center justify-between gap-3">
-          <span className="flex min-w-0 items-center gap-2">
-            <Avatar avatar={authorAvatar} size={32} alt={`${authorUsername ?? "User"} avatar`} />
-            <span className="min-w-0 leading-tight">
-              <Username username={authorUsername || "user"} rank={rank ?? "nobis"} size={15} />
-              <span className={clsx(plexMono.className, "block text-[10px] uppercase tracking-[0.18em] text-white/70")}>{rankName}</span>
+        <div className="relative">
+          <div className="flex items-start justify-between gap-3">
+            <span className="flex items-center gap-2">
+              <GoldChip />
+              <WavesIcon />
             </span>
-          </span>
-          <span className={clsx(plexMono.className, "shrink-0 text-right text-[10px] uppercase leading-tight tracking-[0.14em] text-white/75")}>
-            <span className="block">Posted</span>
-            <span className="block normal-case tracking-normal">{postedLabel}</span>
-          </span>
-        </div>
+            <span
+              className={clsx(plexMono.className, "inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-black/30 px-2.5 py-1 text-[11px] font-semibold tracking-[0.22em]")}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_6px_rgba(255,255,255,.9)]" aria-hidden="true" />
+              {tone.tag}
+            </span>
+          </div>
 
-        {/* Reactions row (glass pills; "+" opens the shared picker) */}
-        <div className="relative mt-3 flex min-h-8 flex-wrap items-center gap-1.5" data-testid="card-reaction-row">
-          {(reactions ?? []).map((reaction) => (
-            <button
-              key={reaction.emoji}
-              type="button"
-              aria-pressed={reaction.me}
-              disabled={!canReact || sending}
-              onClick={() => onReact?.(reaction.emoji)}
-              onContextMenu={(event) => { event.preventDefault(); onOpenReactors?.(reaction.emoji); }}
-              className={clsx(
-                "relative flex h-8 items-center gap-1 rounded-full border px-2.5 text-[13px] backdrop-blur-sm transition-colors",
-                reaction.me
-                  ? "border-white/70 bg-white/30 text-white shadow-[0_0_0_1px_rgba(255,255,255,.5)]"
-                  : "border-white/25 bg-white/10 text-white/90 hover:bg-white/20",
-                popEmoji === reaction.emoji && "card-anim-pop",
-                popEmoji === reaction.emoji && !reducedMotion() && "card-anim-ring",
-              )}
-              style={popEmoji === reaction.emoji ? { animation: reducedMotion() ? undefined : "card-emoji-pop 560ms ease-out, card-ring-pulse 650ms ease-out" } : undefined}
-            >
-              <span className={clsx("text-base leading-none", lightCount === reaction.emoji && "card-anim-count")} style={lightCount === reaction.emoji && !reducedMotion() ? { animation: "card-count-bounce 400ms ease-out" } : undefined}>
-                {reaction.emoji}
-              </span>
-              <span>{reaction.count > 999 ? "999+" : reaction.count}</span>
-              {burst && burst.emoji === reaction.emoji && (
-                <span key={burst.key} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2">
-                  {Array.from({ length: 9 }, (_, i) => {
-                    const angle = (i / 9) * Math.PI * 2;
-                    const distance = 34 + (i % 3) * 10;
-                    return (
-                      <span
-                        key={i}
-                        className="card-anim-burst absolute left-0 top-0 text-base"
-                        style={{
-                          ["--bx" as string]: `${Math.cos(angle) * distance}px`,
-                          ["--by" as string]: `${Math.sin(angle) * distance}px`,
-                          animation: `card-burst-bit 820ms ease-out ${i * 18}ms both`,
-                        }}
-                      >
-                        {burst.emoji}
-                      </span>
-                    );
-                  })}
-                </span>
-              )}
-            </button>
-          ))}
-          {canReact !== false && (
-            <button
-              ref={addButtonRef}
-              type="button"
-              aria-label="Add reaction"
-              aria-expanded={!!pickerOpen}
-              disabled={sending}
-              onClick={() => onOpenPicker?.()}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white/90 backdrop-blur-sm transition-colors hover:bg-white/20"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-            </button>
+          {(assetName || communityName) && (
+            <p className={clsx(plexMono.className, "mt-3 text-[12px] font-medium uppercase tracking-[0.16em] text-white/85")} style={{ textShadow: "0 1px 2px rgba(0,0,0,.35)" }}>
+              {assetName ? `#${assetName}` : ""}{assetName && communityName ? " · " : ""}{communityName ?? ""}
+            </p>
           )}
+
+          <h3 className="mt-1.5 text-[21px] font-bold leading-snug text-white sm:text-[26px]" style={{ textShadow: "0 2px 4px rgba(0,0,0,.30)" }}>
+            {card.title}
+          </h3>
+          <p className="mt-2 whitespace-pre-wrap break-words text-[14px] leading-[1.6] text-white/[0.94] sm:text-[15px]">
+            {renderCardText(card.body, currentUsername, mentionsAll)}
+          </p>
+
+          {card.attachments.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {card.attachments.map((att) =>
+                att.kind === "image" ? (
+                  <button
+                    key={att.id}
+                    type="button"
+                    aria-label={`View ${att.name}`}
+                    onClick={() => setViewer({ src: att.displayUrl ?? att.url, alt: att.name })}
+                    className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[16px] border border-white/30 sm:h-[84px] sm:w-[84px]"
+                  >
+                    <img src={att.thumbUrl ?? att.url} alt={att.name} className="h-full w-full object-cover" loading="lazy" />
+                  </button>
+                ) : (
+                  <a
+                    key={att.id}
+                    href={att.url}
+                    download={att.name}
+                    className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/30 bg-white/15 px-3 py-2 text-[13px] font-medium text-white backdrop-blur-sm hover:bg-white/25"
+                  >
+                    {fileIcon(att.name)}
+                    <span className="min-w-0 truncate">{att.name}</span>
+                    <span className="shrink-0 text-white/70">{formatSize(att.sizeBytes)}</span>
+                    <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </a>
+                ),
+              )}
+            </div>
+          )}
+
+          <div className="my-4 h-px bg-white/[0.24]" aria-hidden="true" />
+
+          <div className="flex items-center justify-end gap-3">
+            <span className={clsx(plexMono.className, "shrink-0 text-right text-[10px] uppercase leading-tight tracking-[0.14em] text-white/75")}>
+              <span className="block">Posted</span>
+              <span className="block normal-case tracking-normal">{postedLabel}</span>
+            </span>
+          </div>
         </div>
+      </div>
+
+      <div className="relative mt-2 flex min-h-8 flex-wrap items-center gap-1.5" data-testid="card-reaction-row">
+        {(reactions ?? []).map((reaction) => (
+          <button
+            key={reaction.emoji}
+            type="button"
+            aria-pressed={reaction.me}
+            disabled={!canReact || sending}
+            onClick={() => onReact?.(reaction.emoji)}
+            onContextMenu={(event) => { event.preventDefault(); onOpenReactors?.(reaction.emoji); }}
+            className={clsx(
+              "relative flex h-8 items-center gap-1 rounded-full border px-2.5 text-[13px] backdrop-blur-sm transition-colors",
+              reaction.me
+                ? "border-white/70 bg-white/30 text-white shadow-[0_0_0_1px_rgba(255,255,255,.5)]"
+                : "border-white/25 bg-white/10 text-white/90 hover:bg-white/20",
+              popEmoji === reaction.emoji && "card-anim-pop",
+              popEmoji === reaction.emoji && !reducedMotion() && "card-anim-ring",
+            )}
+            style={popEmoji === reaction.emoji ? { animation: reducedMotion() ? undefined : "card-emoji-pop 560ms ease-out, card-ring-pulse 650ms ease-out" } : undefined}
+          >
+            <span className={clsx("text-base leading-none", lightCount === reaction.emoji && "card-anim-count")} style={lightCount === reaction.emoji && !reducedMotion() ? { animation: "card-count-bounce 400ms ease-out" } : undefined}>
+              {reaction.emoji}
+            </span>
+            <span>{reaction.count > 999 ? "999+" : reaction.count}</span>
+            {burst && burst.emoji === reaction.emoji && (
+              <span key={burst.key} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2">
+                {Array.from({ length: 9 }, (_, i) => {
+                  const angle = (i / 9) * Math.PI * 2;
+                  const distance = 34 + (i % 3) * 10;
+                  return (
+                    <span
+                      key={i}
+                      className="card-anim-burst absolute left-0 top-0 text-base"
+                      style={{
+                        ["--bx" as string]: `${Math.cos(angle) * distance}px`,
+                        ["--by" as string]: `${Math.sin(angle) * distance}px`,
+                        animation: `card-burst-bit 820ms ease-out ${i * 18}ms both`,
+                      }}
+                    >
+                      {burst.emoji}
+                    </span>
+                  );
+                })}
+              </span>
+            )}
+          </button>
+        ))}
+        {canReact !== false && (
+          <button
+            ref={addButtonRef}
+            type="button"
+            aria-label="Add reaction"
+            aria-expanded={!!pickerOpen}
+            disabled={sending}
+            onClick={() => onOpenPicker?.()}
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white/90 backdrop-blur-sm transition-colors hover:bg-white/20"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       {viewer && (

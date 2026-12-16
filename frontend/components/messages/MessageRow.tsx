@@ -245,7 +245,7 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
           )}
         </div>}
         <div className="min-w-0 flex-1">
-          {!grouped && (
+          {!grouped && item.kind !== "card" && (
             <div className="flex items-baseline gap-2 mb-0.5">
               <span className="min-w-0 max-w-full truncate"><Username username={item.authorUsername || item.authorId || "user"} rank={item.rank ?? "nobis"} size={14} />{self && <span className="sr-only"> (you)</span>}</span>
               <span className="text-[11px] text-muted">{item.createdAt ? new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</span>
@@ -266,6 +266,13 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
             <p className="text-sm text-muted italic">{item.moderatorHidden ? "Message removed by a moderator" : "Message deleted"}</p>
           ) : item.kind === "card" && item.card ? (
             <>
+              {!grouped && (
+                <div className="flex items-center justify-end gap-2 mb-0.5">
+                  <Avatar avatar={item.authorAvatar} size={32} alt={`${item.authorUsername || item.authorId || "User"} avatar`} />
+                  <span className="min-w-0 max-w-full truncate"><Username username={item.authorUsername || item.authorId || "user"} rank={item.rank ?? "nobis"} size={14} /></span>
+                  <span className="text-[11px] text-muted">{item.createdAt ? new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</span>
+                </div>
+              )}
               <NotificationCardView
                 card={item.card}
                 assetName={item.assetName}
@@ -277,6 +284,8 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
                 reactions={reactions}
                 canReact={showReactions && canReact}
                 sending={item.status === "sending"}
+                currentUsername={currentUsername}
+                mentionsAll={item.mentionsAll}
                 onReact={(emoji) => void toggleReaction(emoji)}
                 onOpenPicker={() => openReactionPicker(item.id)}
                 onOpenReactors={openReactors}

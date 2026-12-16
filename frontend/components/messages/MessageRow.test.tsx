@@ -151,12 +151,8 @@ describe("MessageRow layout and avatars", () => {
     const card = container.querySelector('[data-testid="notification-card"]');
     const image = container.querySelector('img[alt="amaka-eze avatar"]');
     expect(image?.getAttribute("src")).toBe("/avatars/small/guardians/neon-spiky-01.webp");
-    let node: Element | null | undefined = image?.parentElement;
-    while (node && node !== card) {
-      expect(node.getAttribute("style") ?? "").not.toContain("box-shadow");
-      node = node.parentElement;
-    }
-    expect(card?.textContent).toContain("Nobis");
+    expect(card?.textContent).not.toContain("Nobis");
+    expect(container.textContent).toContain("amaka-eze");
   });
 });
 
