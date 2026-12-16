@@ -266,14 +266,19 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
             <p className="text-sm text-muted italic">{item.moderatorHidden ? "Message removed by a moderator" : "Message deleted"}</p>
           ) : item.kind === "card" && item.card ? (
             <>
-              {!grouped && (
-                <div className="flex items-center justify-end gap-2 mb-0.5">
-                  <Avatar avatar={item.authorAvatar} size={32} alt={`${item.authorUsername || item.authorId || "User"} avatar`} />
-                  <span className="min-w-0 max-w-full truncate"><Username username={item.authorUsername || item.authorId || "user"} rank={item.rank ?? "nobis"} size={14} /></span>
-                  <span className="text-[11px] text-muted">{item.createdAt ? new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</span>
-                </div>
-              )}
-              <NotificationCardView
+              <div className="ml-auto flex max-w-[560px] items-start gap-2">
+                {!grouped && (
+                  <Avatar avatar={item.authorAvatar} size={mobileViewport ? 24 : 32} alt={`${item.authorUsername || item.authorId || "User"} avatar`} />
+                )}
+                {grouped && <div className="w-8 shrink-0" />}
+                <div className="min-w-0 flex-1">
+                  {!grouped && (
+                    <div className="mb-0.5 flex items-baseline gap-2">
+                      <span className="min-w-0 max-w-full truncate"><Username username={item.authorUsername || item.authorId || "user"} rank={item.rank ?? "nobis"} size={14} /></span>
+                      <span className="text-[11px] text-muted">{item.createdAt ? new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</span>
+                    </div>
+                  )}
+                  <NotificationCardView
                 card={item.card}
                 assetName={item.assetName}
                 communityName={item.communityName}
@@ -305,6 +310,8 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
                   />
                 </Suspense>
               )}
+                </div>
+              </div>
             </>
           ) : (
             <div>

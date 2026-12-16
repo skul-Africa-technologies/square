@@ -146,6 +146,9 @@ export function NotificationCardView({
   mentionsAll?: boolean;
 }) {
   const tone = CARD_TONES[card.tone];
+  const bodyRef = useRef<HTMLParagraphElement | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [hasOverflow, setHasOverflow] = useState(false);
   const rankName = getRank(rank ?? "")?.name ?? getRank(FIRST_RANK)!.name;
   const clipId = `card-tail-${React.useId().replace(/:/g, "")}`;
   const [burst, setBurst] = useState<Burst | null>(null);
@@ -197,6 +200,12 @@ export function NotificationCardView({
   }, [reactions]);
 
   useEffect(() => () => { if (burstTimer.current) clearTimeout(burstTimer.current); if (glowTimer.current) clearTimeout(glowTimer.current); }, []);
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    if (expanded) return;
+    setHasOverflow(el.scrollHeight > el.clientHeight + 1);
+  }, [card.body, expanded]);
 
   const postedLabel = createdAt
     ? new Date(createdAt).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
@@ -211,13 +220,13 @@ export function NotificationCardView({
       <svg width="0" height="0" className="absolute" aria-hidden="true">
         <defs>
           <clipPath id={clipId} clipPathUnits="objectBoundingBox">
-            <path d="M 0.05,0 L 0.88,0 L 0.94,-0.06 L 1.00,0.08 L 1.00,0.95 Q 1.00,1 0.95,1 L 0.05,1 Q 0,1 0,0.95 L 0,0.05 Q 0,0 0.05,0 Z" />
+            <path d="M 0.04,0 L 0.82,0 L 0.88,-0.07 L 0.94,0.06 L 0.96,0 Q 1,0 1,0.04 L 1,0.96 Q 1,1 0.96,1 L 0.04,1 Q 0,1 0,0.96 L 0,0.04 Q 0,0 0.04,0 Z" />
           </clipPath>
         </defs>
       </svg>
       <div
         data-testid="notification-card"
-        className={clsx(sora.className, "relative w-full overflow-hidden rounded-[20px] p-[18px] text-white sm:p-[22px]", (glow || glowNow) && !reducedMotion() && "card-anim-glow")}
+        className={clsx(sora.className, "relative w-full rounded-[20px] p-[18px] text-white sm:p-[22px]", (glow || glowNow) && !reducedMotion() && "card-anim-glow")}
         style={{
           background: tone.gradient,
           clipPath: `url(#${clipId})`,
@@ -252,12 +261,17 @@ export function NotificationCardView({
           <h3 className="mt-1.5 text-[21px] font-bold leading-snug text-white sm:text-[26px]" style={{ textShadow: "0 2px 4px rgba(0,0,0,.30)" }}>
             {card.title}
           </h3>
-          <p className="mt-2 whitespace-pre-wrap break-words text-[14px] leading-[1.6] text-white/[0.94] sm:text-[15px]">
+          <p ref={bodyRef} className="mt-2 whitespace-pre-wrap break-words text-[14px] leading-[1.6] text-white/[0.94] sm:text-[15px]" style={!expanded ? { display: "-webkit-box", WebkitLineClamp: 6, WebkitBoxOrient: "vertical", overflow: "hidden" } : undefined}>
             {renderCardText(card.body, currentUsername, mentionsAll)}
           </p>
+          {hasOverflow && (
+            <button type="button" onClick={() => setExpanded((v) => !v)} className="mt-1 text-[12px] font-semibold text-white/90 underline underline-offset-2 hover:text-white">
+              {expanded ? "Show less" : "Show more"}
+            </button>
+          )}
 
           {card.attachments.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-4 flex max-h-[160px] flex-wrap gap-2 overflow-y-auto">
               {card.attachments.map((att) =>
                 att.kind === "image" ? (
                   <button

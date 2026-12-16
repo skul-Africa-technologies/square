@@ -15,7 +15,6 @@ import { DaySeparator, MessageRow, canGroup, dayLabel, type MessageItem } from "
 import { SendButton } from "@/components/messages/SendButton";
 import { MentionInput } from "@/components/messages/MentionInput";
 import { CreateCardScreen } from "@/components/messages/CreateCardScreen";
-import { Menu } from "@/components/ui/dropdown";
 import { Plus, Sparkles, ImagePlus, FilePlus2, X } from "lucide-react";
 import { OverlayPortal } from "@/components/ui/OverlayPortal";
 import { useMentionJump } from "@/components/messages/useMentionJump";
@@ -57,8 +56,31 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   const [allNotice, setAllNotice] = useState<string | null>(null);
   const [confirmAllText, setConfirmAllText] = useState<string | null>(null);
   const [pickKind, setPickKind] = useState<"image" | "file" | null>(null);
+  const [plusOpen, setPlusOpen] = useState(false);
   const pickRef = useRef<HTMLInputElement>(null);
+  const plusButtonRef = useRef<HTMLButtonElement>(null);
+  const plusPanelRef = useRef<HTMLDivElement>(null);
   const [optimisticCards, setOptimisticCards] = useState<MessageItem[]>([]);
+
+  useEffect(() => {
+    if (!plusOpen) return;
+    const frame = requestAnimationFrame(() => {
+      const first = plusPanelRef.current?.querySelector<HTMLElement>("button");
+      first?.focus();
+    });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setPlusOpen(false);
+        requestAnimationFrame(() => plusButtonRef.current?.focus());
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [plusOpen]);
   const [composerAttachments, setComposerAttachments] = useState<CardAttachment[]>([]);
   const [composerUploading, setComposerUploading] = useState(false);
   const [showUnreadBanner, setShowUnreadBanner] = useState(false);
@@ -272,7 +294,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     assetName: p.assetName,
     communityName: p.communityName,
   }));
-  const displayPosts: MessageItem[] = [...postsList, ...optimisticCards.filter(card => !postsList.some(p => p.id === card.id))];
+  const displayPosts: MessageItem[] = [...postsList, ...optimisticCards.filter(card => !postsList.some(p => p.id === card.id))].sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "") || a.id.localeCompare(b.id));
 
   const peer = currentAsset?.name || asset;
   const assetIcon = currentAsset ? (
@@ -533,15 +555,15 @@ export function CommunityAssetView({ community, asset }: { community: string; as
         )}
         <div className="sr-only" aria-live="polite">{mentionJump.announcement}</div>
         {!floatingUiOpen && mentionJump.button && <div className="absolute bottom-3 right-3 z-strip">{mentionJump.button}</div>}
-        {!floatingUiOpen && showJumpLatest && (
-          <button type="button" data-testid="jump-to-latest" onClick={() => { const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: reducedMotion ? "auto" : "smooth" }); setShowJumpLatest(false); }} className={`absolute right-3 z-panels flex items-center gap-2 rounded-full bg-blue-strong px-4 py-2 text-sm font-semibold text-bg shadow-lg hover:bg-blue-deep ${mentionJump.pendingCount ? "bottom-[68px] md:bottom-16" : "bottom-3"}`}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7" /></svg>
-            Jump to latest
-          </button>
-        )}
       </div>
 
-      <div className="shrink-0 border-t bg-bg-2">
+      <div className="relative shrink-0 border-t bg-bg-2">
+        {!floatingUiOpen && showJumpLatest && (
+          <button type="button" data-testid="jump-to-latest" onClick={() => { const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: reducedMotion ? "auto" : "smooth" }); setShowJumpLatest(false); }} className="absolute bottom-full right-3 mb-2 z-panels flex items-center gap-2 rounded-full bg-blue-strong px-4 py-2 text-sm font-semibold text-bg shadow-lg hover:bg-blue-deep">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7" /></svg>
+            Jump to latest{mentionJump.pendingCount ? ` (${mentionJump.pendingCount})` : ""}
+          </button>
+        )}
         {replyTo && canPost && (
           <div className="px-3 pt-2 flex items-center justify-between gap-2 text-xs">
             <div className="min-w-0">
@@ -586,42 +608,43 @@ export function CommunityAssetView({ community, asset }: { community: string; as
                 {composerUploading && <p className="mb-2 text-sm text-muted">Uploading attachment…</p>}
                 <div className="flex gap-2">
                   {canCreateCard && (
-                    <Menu
-                      ariaLabel="Add to message"
-                      placement="top"
-                      align="start"
-                      minWidth={280}
-                      trigger={(props) => (
-                        <button
-                          type="button"
-                          ref={props.ref}
-                          onClick={props.onClick}
-                          onKeyDown={props.onKeyDown}
-                          aria-haspopup={props.hasPopup}
-                          aria-expanded={props.open}
-                          aria-controls={props.controls}
-                          aria-label="More options"
-                          className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[15px] border border-lime/60 bg-surface text-lime transition-transform duration-150 hover:bg-surface-hi"
-                        >
-                          <Plus className="h-5 w-5" aria-hidden="true" />
-                        </button>
+                    <>
+                      <button
+                        type="button"
+                        ref={plusButtonRef}
+                        onClick={() => setPlusOpen((v) => !v)}
+                        aria-haspopup="menu"
+                        aria-expanded={plusOpen}
+                        aria-label="More options"
+                        className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[15px] border border-lime/60 bg-surface text-lime transition-transform duration-150 hover:bg-surface-hi"
+                      >
+                        <Plus className="h-5 w-5" aria-hidden="true" />
+                      </button>
+                      {plusOpen && (
+                        <OverlayPortal>
+                          <div className="fixed inset-0 z-40 bg-transparent" onClick={() => { setPlusOpen(false); requestAnimationFrame(() => plusButtonRef.current?.focus()); }} />
+                          <div
+                            ref={plusPanelRef}
+                            role="menu"
+                            aria-label="Add to message"
+                            className="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t border-border bg-panel p-2 pb-[env(safe-area-inset-bottom)] shadow-xl md:inset-x-auto md:bottom-20 md:left-4 md:w-[280px] md:rounded-xl md:border"
+                          >
+                            <div className="p-1">
+                              <button type="button" className="flex w-full items-start gap-3 rounded-lg bg-lime/10 px-3 py-2.5 text-left hover:bg-lime/20" onClick={() => { setPlusOpen(false); setCardOpen(true); requestAnimationFrame(() => plusButtonRef.current?.focus()); }}>
+                                <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
+                                <span className="min-w-0"><span className="block text-sm font-medium text-text">Notification card</span><span className="mt-0.5 block text-xs text-muted">Fancy announcement with files and reactions</span></span>
+                              </button>
+                              <button type="button" className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-surface" onClick={() => { setPlusOpen(false); setPickKind("image"); requestAnimationFrame(() => { plusButtonRef.current?.focus(); pickRef.current?.click(); }); }}>
+                                <ImagePlus className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" /><span className="text-sm text-text">Upload a picture</span>
+                              </button>
+                              <button type="button" className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-surface" onClick={() => { setPlusOpen(false); setPickKind("file"); requestAnimationFrame(() => { plusButtonRef.current?.focus(); pickRef.current?.click(); }); }}>
+                                <FilePlus2 className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" /><span className="text-sm text-text">Upload a file</span>
+                              </button>
+                            </div>
+                          </div>
+                        </OverlayPortal>
                       )}
-                    >
-                      {(close) => (
-                        <div className="p-1">
-                          <button type="button" className="flex w-full items-start gap-3 rounded-lg bg-lime/10 px-3 py-2.5 text-left hover:bg-lime/20" onClick={() => { close(); setCardOpen(true); }}>
-                            <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
-                            <span className="min-w-0"><span className="block text-sm font-medium text-text">Notification card</span><span className="mt-0.5 block text-xs text-muted">Fancy announcement with files and reactions</span></span>
-                          </button>
-                          <button type="button" className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-surface" onClick={() => { close(); setPickKind("image"); pickRef.current?.click(); }}>
-                            <ImagePlus className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" /><span className="text-sm text-text">Upload a picture</span>
-                          </button>
-                          <button type="button" className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-surface" onClick={() => { close(); setPickKind("file"); pickRef.current?.click(); }}>
-                            <FilePlus2 className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" /><span className="text-sm text-text">Upload a file</span>
-                          </button>
-                        </div>
-                      )}
-                    </Menu>
+                    </>
                   )}
                   <input ref={pickRef} type="file" className="sr-only" aria-hidden="true" tabIndex={-1} accept={pickKind === "image" ? "image/png,image/jpeg,image/webp" : ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip"} onChange={async (event) => { const file = event.target.files?.[0]; event.target.value = ""; if (!file) return; if (composerAttachments.length >= 5) { setAllNotice("A message can have at most 5 attachments."); return; } setComposerUploading(true); try { const att = await api.uploadCardAttachment(file); setComposerAttachments((current) => [...current, att]); setAllNotice("Attached. It will send with your next message."); } catch (err) { setAllNotice(err instanceof ClientApiError ? err.message : "Couldn't upload that file. Try again."); } finally { setComposerUploading(false); } }} />
                   <MentionInput value={messageText} onChange={(v) => { setMessageText(v); setAllNotice(null); }} scope="asset" roomId={currentAsset.id} canAll={canUseAll} onSubmit={() => submitMessage()} placeholder="Message" className="w-full rounded-lg border bg-bg px-3 py-2 text-sm outline-none focus:border-blue-strong" />

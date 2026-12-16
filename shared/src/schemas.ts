@@ -494,8 +494,9 @@ export const MAX_MENTIONS = 5;
 export const CARD_TONES = ['red', 'green', 'orange', 'blue', 'purple'] as const;
 export const cardToneSchema = z.enum(CARD_TONES);
 export const CARD_MAX_TITLE = 60;
-export const CARD_MAX_BODY = 500;
-export const CARD_MAX_ATTACHMENTS = 5;
+export const CARD_MAX_BODY = 300;
+export const CARD_MAX_LINE_BREAKS = 8;
+export const CARD_MAX_ATTACHMENTS = 4;
 export const CARD_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
 export const CARD_ATTACHMENT_TOTAL_MAX_BYTES = 25 * 1024 * 1024;
 export const CARD_IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif'] as const;
@@ -515,16 +516,23 @@ export const cardAttachmentSchema = z.object({
 export const cardSchema = z.object({
   tone: cardToneSchema,
   title: z.string().min(1).max(CARD_MAX_TITLE),
-  body: z.string().min(1).max(CARD_MAX_BODY),
+  body: z.string().min(1).max(CARD_MAX_BODY).refine((value) => (value.match(/\n/g)?.length ?? 0) <= CARD_MAX_LINE_BREAKS, {
+    message: `Text can have at most ${CARD_MAX_LINE_BREAKS} line breaks`,
+  }),
   attachments: z.array(cardAttachmentSchema).max(CARD_MAX_ATTACHMENTS).default([]),
 }).strict();
 export const createCardRequestSchema = z.object({
   tone: cardToneSchema,
-  title: z.string().trim().min(1).max(CARD_MAX_TITLE),
-  body: z.string().trim().min(1).max(CARD_MAX_BODY),
+  title: z.string().trim().max(CARD_MAX_TITLE).optional(),
+  body: z.string().trim().max(CARD_MAX_BODY).refine((value) => !value || (value.match(/\n/g)?.length ?? 0) <= CARD_MAX_LINE_BREAKS, {
+    message: `Text can have at most ${CARD_MAX_LINE_BREAKS} line breaks`,
+  }).optional(),
   attachmentIds: z.array(idSchema).max(CARD_MAX_ATTACHMENTS).default([]),
   clientMsgId: z.string().min(1).max(128).optional(),
-}).strict();
+}).strict().refine((input) => Boolean((input.title ?? "").trim() || (input.body ?? "").trim()), {
+  message: "A card needs a title or text",
+  path: ["title"],
+});
 export const stagedAttachmentSchema = z.object({
   id: idSchema,
   kind: z.enum(['image', 'file']),

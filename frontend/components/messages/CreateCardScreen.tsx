@@ -107,7 +107,13 @@ export function CreateCardScreen({
     } catch {}
   }, [assetId, draft]);
 
-  const valid = (draft.title.trim().length >= 1 && draft.title.trim().length <= 60) || (draft.body.trim().length >= 1 && draft.body.trim().length <= 500);
+  const titleTrimmed = draft.title.trim();
+  const bodyTrimmed = draft.body.trim();
+  const valid =
+    (titleTrimmed.length >= 1 || bodyTrimmed.length >= 1) &&
+    titleTrimmed.length <= 60 &&
+    bodyTrimmed.length <= 300 &&
+    (bodyTrimmed.match(/\n/g)?.length ?? 0) <= 8;
   const uploadsBusy = items.some((i) => i.status === "uploading");
   const canPost = valid && !uploadsBusy && !posting;
 
@@ -129,8 +135,8 @@ export function CreateCardScreen({
   async function addFiles(list: FileList | File[]) {
     setError(null);
     const files = [...list];
-    if (items.length + files.length > 5) {
-      setError("A card can have at most 5 attachments.");
+    if (items.length + files.length > 4) {
+      setError("A card can have at most 4 attachments.");
       return;
     }
     for (const file of files) {
@@ -183,7 +189,7 @@ export function CreateCardScreen({
       status: "sending",
       mine: true,
       kind: "card",
-      card: { tone: draft.tone, title: draft.title.trim() || "Card title", body: draft.body.trim() || "Card text will appear here.", attachments: doneAttachments },
+      card: { tone: draft.tone, title: draft.title.trim(), body: draft.body.trim(), attachments: doneAttachments },
       mentionsAll: canUseAll && MENTION_ALL_RE.test(`${draft.title} ${draft.body}`),
       assetName,
       communityName,
@@ -192,8 +198,8 @@ export function CreateCardScreen({
     try {
       await api.createCard(assetId, {
         tone: draft.tone,
-        title: draft.title.trim() || "Card title",
-        body: draft.body.trim() || "Card text will appear here.",
+        title: draft.title.trim(),
+        body: draft.body.trim(),
         attachmentIds: items.filter((i) => i.status === "done" && i.attachment).map((i) => i.attachment!.id),
         clientMsgId,
       });
@@ -318,12 +324,12 @@ export function CreateCardScreen({
             <label className="block">
               <span className="flex items-center justify-between text-xs font-medium text-muted">
                 <span>Text</span>
-                <span>{draft.body.length} / 500</span>
+                <span>{draft.body.length} / 300</span>
               </span>
               <MentionTextarea
                 ref={bodyRef}
                 value={draft.body}
-                onChange={(v) => setDraft((d) => ({ ...d, body: v.slice(0, 500) }))}
+                onChange={(v) => setDraft((d) => ({ ...d, body: v.slice(0, 300) }))}
                 scope="asset"
                 roomId={assetId}
                 canAll={canUseAll}
@@ -341,7 +347,7 @@ export function CreateCardScreen({
                     const before = draft.body.slice(0, start);
                     const prefix = before.length === 0 || /\s$/.test(before) ? "" : " ";
                     const insertion = `${prefix}@all `;
-                    const next = `${draft.body.slice(0, start)}${insertion}${draft.body.slice(end)}`.slice(0, 500);
+                    const next = `${draft.body.slice(0, start)}${insertion}${draft.body.slice(end)}`.slice(0, 300);
                     setDraft((d) => ({ ...d, body: next }));
                     requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(start + insertion.length, start + insertion.length); });
                   }}
@@ -361,7 +367,7 @@ export function CreateCardScreen({
               >
                 <Paperclip className="h-5 w-5 text-muted" aria-hidden="true" />
                 <span className="text-sm font-medium">Add pictures or files</span>
-                <span className="text-xs text-muted">Pictures and files only. Videos are not supported yet. Up to 5 attachments, 10 MB each.</span>
+                <span className="text-xs text-muted">Pictures and files only. Videos are not supported yet. Up to 4 attachments, 10 MB each.</span>
               </button>
               <input
                 ref={fileInputRef}

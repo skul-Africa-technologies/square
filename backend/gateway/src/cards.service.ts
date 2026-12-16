@@ -452,17 +452,18 @@ export class CardsService implements OnApplicationBootstrap, OnApplicationShutdo
   async createCard(
     request: CardRequest,
     assetId: string,
-    input: { tone: CardTone; title: string; body: string; attachmentIds: string[]; clientMsgId?: string },
+    input: { tone: CardTone; title?: string; body?: string; attachmentIds: string[]; clientMsgId?: string },
   ) {
     const userId = String(request.user?.id ?? "");
     if (!userId) throw new ApiException(401, "unauthenticated", "Sign in to continue");
     if (input.attachmentIds.length > CARD_MAX_ATTACHMENTS) {
-      throw new ApiException(400, "validation_failed", "A card can have at most 5 attachments", "attachmentIds");
+      throw new ApiException(400, "validation_failed", "A card can have at most 4 attachments", "attachmentIds");
     }
     const clientMsgId = input.clientMsgId ?? randomUUID();
-    const title = cleanText(input.title, 60);
-    const body = cleanText(input.body, 500);
-    if (!title || !body) throw new ApiException(400, "validation_failed", "Title and text are required");
+    const title = cleanText(input.title ?? "", 60);
+    const body = cleanText(input.body ?? "", 300);
+    if (!title && !body) throw new ApiException(400, "validation_failed", "A card needs a title or text", "title");
+    if (body && (body.match(/\n/g)?.length ?? 0) > 8) throw new ApiException(400, "validation_failed", "Text can have at most 8 line breaks", "body");
     const governanceText = `${title}\n${body}`;
     const mentionsAllText = containsMentionAll(governanceText);
     const tagNames = mentionNamesInText(governanceText);
