@@ -19,18 +19,14 @@ test('returning Google user goes directly to Home', async ({ page }) => {
   await expect(page.getByText('Set up your profile')).toHaveCount(0);
 });
 
-test('unknown Google email on login offers signup without creating an account', async ({
+test('unknown Google email on login creates an account and routes to setup', async ({
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem('square.mock-google-unknown', '1'));
   await page.goto('/login');
   await page.getByRole('button', { name: 'Continue with Google' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'No account found for this email' })
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/signup$/);
-  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+  await expect(page).toHaveURL(/\/signup\/setup/);
+  await expect(page.getByRole('heading', { name: 'Set up your profile' })).toBeVisible();
 });
 
 test('new Google signup creates an account only after setup', async ({ page }) => {

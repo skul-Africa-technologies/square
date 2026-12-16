@@ -17,7 +17,13 @@ export function middleware(req: NextRequest) {
   // cookie expires. Only redirect when neither cookie is present.
   const refreshToken = req.cookies.get("__Host-sq_refresh")?.value
     || req.cookies.get("__Secure-sq_refresh")?.value;
-  const isAuthRoute = pathname === "/login" || pathname === "/signup";
+  // /signup redirects to the single auth screen (/login), preserving query.
+  if (pathname === "/signup") {
+    const url = req.nextUrl.clone();
+    url.pathname = "/login";
+    return NextResponse.redirect(url);
+  }
+  const isAuthRoute = pathname === "/login";
   if (token && isAuthRoute) {
     const url = req.nextUrl.clone();
     url.pathname = "/home";

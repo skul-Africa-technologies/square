@@ -953,8 +953,15 @@ export async function mockGoogleSignIn(mode: 'login' | 'signup') {
   } catch {
     /* Local mock sign-in still works without storage. */
   }
-  if (forceUnknown) return { kind: 'unknown' as const };
-  if (mode === 'login' || forceExisting) {
+  if (forceUnknown) {
+    const signupTicket = `mock_${crypto.randomUUID()}`;
+    mockTickets.set(signupTicket, {
+      email: `google-${crypto.randomUUID()}@example.test`,
+      expiresAt: Date.now() + 15 * 60 * 1000,
+    });
+    return { kind: 'new' as const, signupTicket };
+  }
+  if (forceExisting || mode === 'login') {
     const account = mockAccounts[0];
     if (!account)
       throw new ClientApiError({

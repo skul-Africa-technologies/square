@@ -27,9 +27,9 @@ export function showErrorToast(message: string): void {
   if (message === lastMessage && now - lastAt < 4000) return;
   lastMessage = message;
   lastAt = now;
-  window.dispatchEvent(new CustomEvent("square:toast", { detail: { message } }));
+  window.dispatchEvent(new CustomEvent("square:toast", { detail: { message, type: "error" } }));
 }
 export function showInfoToast(message: string): void {
   if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent("square:toast", { detail: { message } }));
+  window.dispatchEvent(new CustomEvent("square:toast", { detail: { message, type: "info" } }));
 }

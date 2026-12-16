@@ -741,19 +741,12 @@ export class IdentityController {
         900,
         'NX'
       );
-      const redirectPath =
-        mode === 'login'
-          ? '/login?error=no_account'
-          : `/signup/setup#${new URLSearchParams({
-              signupTicket,
-              ...(school.rows[0]?.id
-                ? { schoolId: school.rows[0].id, schoolName: school.rows[0].name }
-                : {}),
-            }).toString()}`;
-      if (mode === 'login') {
-        await this.redis.client.del(`auth:ticket:${ticketHash}`);
-        ticketHash = undefined;
-      }
+      const redirectPath = `/signup/setup#${new URLSearchParams({
+        signupTicket,
+        ...(school.rows[0]?.id
+          ? { schoolId: school.rows[0].id, schoolName: school.rows[0].name }
+          : {}),
+      }).toString()}`;
       addSetCookie(
         reply,
         '__Host-sq_google_state=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0'

@@ -63,10 +63,27 @@ export function LoginFlow({
   const [step, setStep] = useState<Step>(initialStep);
   const [flow, setFlow] = useState<FlowState>({ mode });
   const [toast, setToast] = useState('');
+  const [inAppBrowser, setInAppBrowser] = useState(false);
+
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_AUTH_RELOAD_TRACER !== '1') return;
+    const log = (reason: string) => console.info('[auth-reload-tracer]', reason);
+    const onBeforeUnload = () => log('beforeunload');
+    window.addEventListener('beforeunload', onBeforeUnload);
+    const onPop = () => log(`popstate ${window.location.href}`);
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      window.removeEventListener('popstate', onPop);
+    };
+  }, []);
   const router = useRouter();
   const setupFlow = useRef<FlowState | null>(null);
 
   useEffect(() => {
+    const ua = navigator.userAgent || '';
+    const inApp = /FBAN|FBAV|Instagram|WhatsApp|TikTok|Snapchat|Telegram|LinkedInApp/i.test(ua);
+    setInAppBrowser(inApp);
     if (initialStep === 'setup') {
       let stored = setupFlow.current;
       if (!stored) {
@@ -190,19 +207,10 @@ export function LoginFlow({
         await finishSignIn(result.user);
         return;
       }
-      if (result.kind === 'unknown') {
-        setFlow({ mode: 'login' });
-        setStep('no-account');
-        return;
-      }
-      if (mode === 'login') {
-        setFlow({ mode: 'login' });
-        setStep('no-account');
-      } else {
-        router.replace(
-          `/signup/setup#${new URLSearchParams({ signupTicket: result.signupTicket }).toString()}`
-        );
-      }
+
+      router.replace(
+        `/signup/setup#${new URLSearchParams({ signupTicket: result.signupTicket }).toString()}`
+      );
     } catch {
       setToast(GOOGLE_ERROR);
     }
@@ -254,22 +262,12 @@ export function LoginFlow({
               {toast}
             </p>
           )}
-          {step === 'email' && <GoogleStep mode={mode} onContinue={() => void beginSignIn()} />}
-          {step === 'no-account' && (
-            <section className="space-y-4" aria-live="polite">
-              <div>
-                <h2 className="font-heading text-2xl font-semibold">
-                  No account found for this email
-                </h2>
-                <p className="text-muted mt-1 text-sm">
-                  Create an account to join your campus on Square.
-                </p>
-              </div>
-              <Button className="min-h-11 w-full" onClick={() => router.replace('/signup')}>
-                Create account
-              </Button>
-            </section>
-          )}
+          {step === 'email' &&
+            (inAppBrowser ? (
+              <InAppBrowserNotice />
+            ) : (
+              <GoogleStep mode={mode} onContinue={() => void beginSignIn()} />
+            ))}
           {step === 'setup' && flow.ticket && (
             <SetupStep
               ticket={flow.ticket}
@@ -279,7 +277,16 @@ export function LoginFlow({
               onDone={async (userId) => {
                 try {
                   if (mockAuthEnabled) await establishMockSession(userId);
-                  router.replace('/home');
+                  let destination = '/home';
+                  try {
+                    const next = new URLSearchParams(window.location.search).get('next');
+                    if (next?.startsWith('/') && !next.startsWith('//') && !next.includes('\\')) {
+                      const parsed = new URL(next, window.location.origin);
+                      if (parsed.origin === window.location.origin)
+                        destination = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+                    }
+                  } catch {}
+                  router.replace(destination);
                 } catch {
                   setToast(GENERIC_ERROR);
                 }
@@ -312,6 +319,45 @@ export function LoginFlow({
         </div>
       </div>
     </div>
+  );
+}
+
+function InAppBrowserNotice() {
+  const [copied, setCopied] = useState(false);
+  const link = typeof window !== 'undefined' ? window.location.href : '';
+  const isAndroid = /Android/i.test(typeof navigator !== 'undefined' ? navigator.userAgent : '');
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+  return (
+    <section className="space-y-4" aria-live="polite">
+      <div>
+        <h2 className="font-heading text-2xl font-semibold">Open Square in your browser</h2>
+        <p className="text-muted mt-1 text-sm">
+          Google sign-in doesn't work inside this app. Open Square in Chrome or Safari to continue.
+        </p>
+      </div>
+      <Button type="button" className="min-h-11 w-full gap-2" onClick={copyLink}>
+        {copied ? 'Copied' : 'Copy link'}
+      </Button>
+      <p className="text-muted text-xs">
+        Tap the menu (three dots), then choose Open in browser.
+      </p>
+      {isAndroid && (
+        <a
+          href={`intent:${link}#Intent;scheme=https;package=com.android.chrome;end`}
+          className="text-text underline text-sm"
+        >
+          Open in Chrome
+        </a>
+      )}
+    </section>
   );
 }
 

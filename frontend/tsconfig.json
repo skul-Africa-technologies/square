@@ -37,6 +37,7 @@
     "**/*.tsx",
     ".next-auth-capture/types/**/*.ts",
     ".next-build/types/**/*.ts",
+    ".next-buildmem/types/**/*.ts",
     ".next-dev/types/**/*.ts",
     ".next-e2e-debug/types/**/*.ts",
     ".next-e2e-dev/types/**/*.ts",
@@ -53,7 +54,7 @@
     ".next-task-screenshots/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
-    ".next-buildmem/types/**/*.ts"
+    ".next-check/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
