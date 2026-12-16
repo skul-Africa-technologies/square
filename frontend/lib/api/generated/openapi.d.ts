@@ -3540,9 +3540,9 @@ export interface components {
         createCardRequestSchema: {
             /** @default [] */
             attachmentIds: string[];
-            body: string;
+            body?: string;
             clientMsgId?: string;
-            title: string;
+            title?: string;
             /** @enum {string} */
             tone: "red" | "green" | "orange" | "blue" | "purple";
         };

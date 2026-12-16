@@ -1499,11 +1499,11 @@
               ],
               "type": "object"
             },
-            "maxItems": 5,
+            "maxItems": 4,
             "type": "array"
           },
           "body": {
-            "maxLength": 500,
+            "maxLength": 300,
             "minLength": 1,
             "type": "string"
           },
@@ -2970,12 +2970,11 @@
               "minLength": 1,
               "type": "string"
             },
-            "maxItems": 5,
+            "maxItems": 4,
             "type": "array"
           },
           "body": {
-            "maxLength": 500,
-            "minLength": 1,
+            "maxLength": 300,
             "type": "string"
           },
           "clientMsgId": {
@@ -2985,7 +2984,6 @@
           },
           "title": {
             "maxLength": 60,
-            "minLength": 1,
             "type": "string"
           },
           "tone": {
@@ -3001,8 +2999,6 @@
         },
         "required": [
           "tone",
-          "title",
-          "body",
           "attachmentIds"
         ],
         "type": "object"
