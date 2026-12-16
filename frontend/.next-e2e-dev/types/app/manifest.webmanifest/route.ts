@@ -1,4 +1,4 @@
-// File: /workspaces/square/frontend/app/manifest.webmanifest/route.ts
+// File: /home/code-flex/Desktop/square/frontend/app/manifest.webmanifest/route.ts
 import * as entry from '../../../../app/manifest.webmanifest/route.js'
 import type { NextRequest } from 'next/server.js'
 

@@ -9,6 +9,7 @@ import type { CommunityMember } from "@square/shared";
 import { PresenceDot } from "@/components/shell/PresenceDot";
 import clsx from "clsx";
 import { Username } from "@/components/ui/Username";
+import { Avatar } from "@/components/ui/redesign";
 import { QueryError } from "@/components/ui/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Empty } from "@/components/ui/empty";
@@ -53,7 +54,7 @@ export function MemberList({ communityId, communitySlug, onClose }: { communityI
     return (
       <button type="button" onClick={() => setSelected(m)} className={clsx("flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-surface", selected?.id === m.id && "bg-surface")}>
       <span className="relative shrink-0">
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-hi text-[10px] font-semibold">{getInitials(m.username)}</span>
+        {m.avatar ? <Avatar avatar={m.avatar} size={28} imageSize="small" alt={`${m.username} avatar`} shape="circle" /> : <span className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-hi text-[10px] font-semibold">{getInitials(m.username)}</span>}
         {memberPresence && <PresenceDot status={memberPresence} className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 border-bg-2" />}
       </span>
       <span className="min-w-0 flex-1 truncate text-sm"><Username username={m.username} rank={m.rank} size={14} /></span>
@@ -91,7 +92,7 @@ export function MemberList({ communityId, communitySlug, onClose }: { communityI
       {selected && (
         <div className="border-t bg-surface p-3">
           <div className="mb-2 flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-hi text-xs font-semibold">{getInitials(selected.username)}</span>
+            {selected.avatar ? <Avatar avatar={selected.avatar} size={36} imageSize="small" alt={`${selected.username} avatar`} shape="circle" /> : <span className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-hi text-xs font-semibold">{getInitials(selected.username)}</span>}
             <div className="min-w-0">
               <div className="truncate text-sm"><Username username={selected.username} rank={selected.rank} size={14} /></div>
               <div className="text-[11px] capitalize text-muted">{selected.role}</div>

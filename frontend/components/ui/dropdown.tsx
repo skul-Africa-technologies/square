@@ -64,6 +64,8 @@ type MenuProps = {
   toggleOnTriggerClick?: boolean;
   restoreFocusOnClose?: boolean;
   surfaceClassName?: string;
+  surfaceStyle?: React.CSSProperties;
+  surfaceTestId?: string;
 };
 
 type Position = { top: number; left: number; minWidth: number };
@@ -244,6 +246,8 @@ export function Menu({
   toggleOnTriggerClick = true,
   restoreFocusOnClose = true,
   surfaceClassName,
+  surfaceStyle,
+  surfaceTestId,
 }: MenuProps) {
   const [open, setOpen] = useControllableOpen(openProp, onOpenChange);
   const generatedId = useId().replaceAll(":", "");
@@ -391,6 +395,7 @@ export function Menu({
         <div
           ref={panelRef}
           id={id}
+          data-testid={surfaceTestId}
           role={surfaceRole}
           aria-label={ariaLabel}
           aria-orientation="vertical"
@@ -414,6 +419,7 @@ export function Menu({
             visibility: position ? "visible" : "hidden",
             pointerEvents: position && visible ? "auto" : "none",
             transition: `opacity ${FADE_MS}ms ease-out`,
+            ...surfaceStyle,
           }}
         >
           {items ? content : typeof children === "function" ? children(close) : children}

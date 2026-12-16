@@ -1,7 +1,7 @@
 {
   "/manifest.webmanifest/route": "app/manifest.webmanifest/route.js",
-  "/api/session/route": "app/api/session/route.js",
+  "/api/[...path]/route": "app/api/[...path]/route.js",
   "/login/page": "app/login/page.js",
-  "/(app)/home/page": "app/(app)/home/page.js",
-  "/(app)/settings/page": "app/(app)/settings/page.js"
+  "/(app)/c/[community]/[asset]/page": "app/(app)/c/[community]/[asset]/page.js",
+  "/(app)/dm/[conversationId]/page": "app/(app)/dm/[conversationId]/page.js"
 }

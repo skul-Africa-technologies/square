@@ -1,4 +1,4 @@
-// File: /workspaces/square/frontend/app/(app)/layout.tsx
+// File: /home/code-flex/Desktop/square/frontend/app/(app)/layout.tsx
 import * as entry from '../../../../app/(app)/layout.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 

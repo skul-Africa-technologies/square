@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { createPortal } from "react-dom";
 import clsx from "clsx";
 import { usePathname } from "next/navigation";
 import { REACTION_CATEGORIES, QUICK_REACTIONS } from "@square/shared";
-import { OverlayPortal } from "@/components/ui/OverlayPortal";
+import { Menu } from "@/components/ui/dropdown";
 
 type EmojiRecord = { emoji: string; name: string; skin_tone_support?: boolean };
 type EmojiGroup = { name: string; emojis: EmojiRecord[] };
@@ -24,8 +23,6 @@ const GROUPS: Record<(typeof REACTION_CATEGORIES)[number], string[]> = {
 const TONES = ["", "🏻", "🏼", "🏽", "🏾", "🏿"];
 const RECENTS_KEY = "square:recent-reactions";
 const TONE_KEY = "square:reaction-skin-tone";
-const PICKER_WIDTH = 320;
-const PICKER_HEIGHT = 380;
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -59,18 +56,14 @@ export function ReactionPicker({
   onClose: () => void;
 }) {
   const pathname = usePathname();
-  const dialogRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [data, setData] = useState<EmojiGroup[]>();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<(typeof REACTION_CATEGORIES)[number]>("Smileys");
   const [recent, setRecent] = useState<string[]>([]);
   const [tone, setTone] = useState("");
-  const [mobile, setMobile] = useState(false);
-  const [position, setPosition] = useState({ left: 0, top: 0 });
   const pushedRef = useRef(false);
   const closingRef = useRef(false);
-  const touchStartY = useRef<number | null>(null);
 
   const close = () => {
     if (closingRef.current) return;
@@ -83,7 +76,7 @@ export function ReactionPicker({
     requestAnimationFrame(() => anchorRef.current?.focus());
   };
 
-  // Load emoji data lazily; measure/position; detect mobile.
+  // Load emoji data lazily.
   useEffect(() => {
     setRecent(readStorage(RECENTS_KEY, []));
     setTone(readStorage(TONE_KEY, ""));
@@ -93,28 +86,15 @@ export function ReactionPicker({
     }).catch((error: unknown) => {
       console.error("Could not load emoji data", error);
     });
-    const updatePosition = () => {
-      const isMobile = window.matchMedia("(max-width: 767px)").matches;
-      setMobile(isMobile);
-      if (isMobile || !anchorRef.current) return;
-      const rect = anchorRef.current.getBoundingClientRect();
-      const left = Math.max(8, Math.min(rect.left, window.innerWidth - PICKER_WIDTH - 8));
-      const top = rect.bottom + PICKER_HEIGHT + 8 <= window.innerHeight
-        ? rect.bottom + 8
-        : Math.max(8, rect.top - PICKER_HEIGHT - 8);
-      setPosition({ left, top });
-    };
-    updatePosition();
-    window.addEventListener("resize", updatePosition);
     return () => {
       active = false;
-      window.removeEventListener("resize", updatePosition);
     };
   }, [anchorRef]);
 
   // Mobile: push a history entry so the back button/gesture closes only the sheet.
   useEffect(() => {
-    if (!mobile) return;
+    const isMobile = window.matchMedia("(max-width: 767px)").matches;
+    if (!isMobile) return;
     history.pushState({ ...history.state, squareReactionPicker: true }, "");
     pushedRef.current = true;
     const onPop = () => {
@@ -125,7 +105,7 @@ export function ReactionPicker({
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [mobile, onClose, anchorRef]);
+  }, [onClose, anchorRef]);
 
   // Close on route change (not on the initial mount).
   const prevPathname = useRef(pathname);
@@ -136,47 +116,11 @@ export function ReactionPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  // Outside pointerdown (capture) + Escape + desktop scroll.
+  // Focus search on open.
   useEffect(() => {
-    searchRef.current?.focus();
-    const dialog = dialogRef.current;
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (dialog?.contains(target) || anchorRef.current?.contains(target)) return;
-      close();
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        close();
-        return;
-      }
-      if (event.key !== "Tab" || !dialog) return;
-      const focusable = [...dialog.querySelectorAll<HTMLElement>("button:not([disabled]), input")];
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last?.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first?.focus();
-      }
-    };
-    const onScroll = (event: Event) => {
-      if (mobile || (dialog && event.target instanceof Node && dialog.contains(event.target))) return;
-      close();
-    };
-    document.addEventListener("pointerdown", onPointerDown, true);
-    document.addEventListener("keydown", onKeyDown);
-    window.addEventListener("scroll", onScroll, true);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown, true);
-      document.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("scroll", onScroll, true);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mobile, anchorRef]);
+    const frame = requestAnimationFrame(() => searchRef.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   const items = useMemo(() => {
     const names = new Set(GROUPS[category]);
@@ -222,39 +166,22 @@ export function ReactionPicker({
 
   if (typeof document === "undefined") return null;
 
-  const dialog = (
-    <>
-      {mobile && (
-        <div
-          className="fixed inset-0 z-overlay bg-black/50"
-          aria-hidden="true"
-          onClick={close}
-        />
-      )}
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Choose a reaction"
-        data-testid="reaction-picker"
-        className={clsx(
-          "fixed z-modal flex flex-col overflow-hidden border border-border bg-bg-2 shadow-2xl",
-          mobile ? "inset-x-0 bottom-0 h-[60vh] rounded-t-[var(--sheet-radius)]" : "h-[380px] w-[320px] rounded-xl",
-        )}
-        style={mobile ? { paddingBottom: "env(safe-area-inset-bottom)" } : position}
-      >
-        {mobile && (
-          <div
-            className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-muted/50"
-            aria-hidden="true"
-            onTouchStart={(event) => { touchStartY.current = event.touches[0]?.clientY ?? null; }}
-            onTouchMove={(event) => {
-              if (touchStartY.current === null) return;
-              const delta = (event.touches[0]?.clientY ?? 0) - touchStartY.current;
-              if (delta > 80) close();
-            }}
-          />
-        )}
+  return (
+    <Menu
+      ariaLabel="Choose a reaction"
+      open
+      onOpenChange={(next) => { if (!next) close(); }}
+      anchorRef={anchorRef}
+      placement="bottom"
+      align="start"
+      minWidth={320}
+      focusOnOpen={false}
+      surfaceTestId="reaction-picker"
+      surfaceClassName="h-[380px] w-[320px] overflow-hidden rounded-xl border border-border p-0"
+      surfaceStyle={{ backgroundColor: "var(--bg-2)", borderColor: "var(--line)" }}
+      trigger={() => null}
+    >
+      <div className="flex h-full flex-col">
         <div className="shrink-0 border-b border-border/60 px-3 pb-2 pt-3">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-semibold text-muted">Quick reactions</span>
@@ -321,10 +248,6 @@ export function ReactionPicker({
           )}
         </div>
       </div>
-    </>
+    </Menu>
   );
-
-  return mobile
-    ? <OverlayPortal>{dialog}</OverlayPortal>
-    : createPortal(dialog, document.body);
 }

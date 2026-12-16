@@ -3,6 +3,7 @@
   "middleware": {
     "/": {
       "files": [
+        "server/edge-instrumentation.js",
         "server/edge-runtime-webpack.js",
         "server/middleware.js"
       ],
@@ -18,10 +19,10 @@
       "assets": [],
       "env": {
         "__NEXT_BUILD_ID": "development",
-        "NEXT_SERVER_ACTIONS_ENCRYPTION_KEY": "G/I3BNo9qiwV3fXZZ51qbj7/sRSvcVeV2/6RLbkrvzE=",
-        "__NEXT_PREVIEW_MODE_ID": "b3fb79ab2a17d362c1bf7615d41bde92",
-        "__NEXT_PREVIEW_MODE_SIGNING_KEY": "b7f6b2b0ab772e8f0b41b752aceefaff3fc9270dcdfc277c5c3b8c65be413819",
-        "__NEXT_PREVIEW_MODE_ENCRYPTION_KEY": "0847b029e419e559f797b4bd97898c66b92ff7874e546d1ff661243c7458eb4a"
+        "NEXT_SERVER_ACTIONS_ENCRYPTION_KEY": "5B6gO8jBd4dzCHjiHlkd3zpXuUuJxL8l/UDe3YPT4Ws=",
+        "__NEXT_PREVIEW_MODE_ID": "f14009fa50c6a04602c8686952a2aeb9",
+        "__NEXT_PREVIEW_MODE_SIGNING_KEY": "6dfc0ad9eb43ef579cf42c898d5b05c9b697bd5d51e70c41b0e76f9b7ef632fa",
+        "__NEXT_PREVIEW_MODE_ENCRYPTION_KEY": "35615ee4646d87e25d6acc85486127fbed8c561c12babf48c1fa6635e2dee78e"
       }
     }
   },

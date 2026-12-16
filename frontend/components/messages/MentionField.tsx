@@ -5,6 +5,7 @@ import { getInitials, type MentionScope, type MentionableMember } from "@square/
 import { api } from "@/lib/api";
 import clsx from "clsx";
 import { Username } from "@/components/ui/Username";
+import { Avatar } from "@/components/ui/redesign";
 import { Menu } from "@/components/ui/dropdown";
 
 const USERNAME_CHARS = String.raw`[\p{L}\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F]+(?:-[\p{L}\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F]+)*`;
@@ -312,7 +313,11 @@ export function MentionField({
                   style={{ transform: `translateY(${index * 44}px)` }}
                 >
                   <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-hi text-[10px] font-semibold text-lime">
-                    {getInitials(member.username)}
+                    {member.avatar ? (
+                      <Avatar avatar={member.avatar} size={28} imageSize="small" alt={`${member.username} avatar`} shape="circle" className="h-7 w-7" />
+                    ) : (
+                      getInitials(member.username)
+                    )}
                     {member.presence === "online" && <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-bg-2 bg-lime" />}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm"><Username username={member.username} rank={member.rank} size={14} /></span>

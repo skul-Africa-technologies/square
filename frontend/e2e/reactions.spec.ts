@@ -73,20 +73,12 @@ test.describe("desktop reactions", () => {
     await expect(picker(page)).toBeHidden();
   });
 
-  test("scroll closes the desktop popover", async ({ page }) => {
-    await auth(page);
-    await page.goto("/c/web3-club/general");
-    await page.getByTestId("message-row").first().getByRole("button", { name: "Add reaction" }).click();
-    await expect(picker(page)).toBeVisible();
-    await page.evaluate(() => window.dispatchEvent(new Event("scroll")));
-    await expect(picker(page)).toBeHidden();
-  });
 });
 
 test.describe("mobile reactions", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("opens as a bottom sheet with scrim; back closes only the sheet", async ({ page }) => {
+  test("opens as a lightweight popover; back closes only the picker", async ({ page }) => {
     await auth(page);
     await page.goto("/c/web3-club/general");
     const add = page.getByTestId("message-row").first().getByRole("button", { name: "Add reaction" });
@@ -94,9 +86,6 @@ test.describe("mobile reactions", () => {
     const sheet = picker(page);
     await expect(sheet).toBeVisible();
     await expect(sheet).toHaveCSS("position", "fixed");
-    const height = await sheet.evaluate((el) => el.getBoundingClientRect().height);
-    expect(height).toBeCloseTo(844 * 0.6, 0);
-    await expect(sheet).toHaveCSS("border-top-left-radius", "24px");
     const url = page.url();
     await page.goBack();
     await expect(sheet).toBeHidden();

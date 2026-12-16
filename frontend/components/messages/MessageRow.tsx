@@ -221,7 +221,7 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
       <ul className="space-y-2">
         {reactionUsers.map(user => (
           <li key={user.id} className="flex items-center gap-2 text-sm">
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-surface text-[10px]">{getInitials(user.username)}</span>
+            {user.avatar ? <Avatar avatar={user.avatar} size={28} imageSize="small" alt={`${user.username} avatar`} shape="circle" /> : <span className="flex h-7 w-7 items-center justify-center rounded-full bg-surface text-[10px]">{getInitials(user.username)}</span>}
             <Username username={user.username} rank={user.rank} size={14} />
             {user.me && <span className="text-muted">(you)</span>}
           </li>
