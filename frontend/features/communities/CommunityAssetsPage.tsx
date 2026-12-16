@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { copy } from "@/lib/copy";
-import { ADD_ASSET_ROLES, ASSET_CATEGORY_ORDER, assetCategoryLabel, getAssetCatalogEntry, getInitials, plural, type AssetCategory, type Role } from "@square/shared";
+import { ADD_ASSET_ROLES, ASSET_CATEGORY_ORDER, assetCategoryLabel, getAssetCatalogEntry, getInitials, plural, type AssetCategory, type Community, type Role } from "@square/shared";
+import { setCommunityMembership } from "@/lib/community-membership";
+import { useCommunityMembership } from "@/lib/useCommunityMembership";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryError } from "@/components/ui/query-error";
 import { Empty } from "@/components/ui/empty";
@@ -21,15 +22,37 @@ import clsx from "clsx";
 import { ChevronDown, Globe2, LockKeyhole, Plus, Share2, Wrench } from "lucide-react";
 
 export default function CommunityAssetsPage({ community }: { community: string }) {
-  const router = useRouter();
+  const qc = useQueryClient();
 
-  const { data: detail, isLoading, isError, error, refetch } = useQuery({
+  const { data: detail, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: ["community", community],
     queryFn: () => api.getCommunity(community),
     });
+  const membership = useCommunityMembership({
+    slug: community,
+    detail,
+    detailRefreshing: isFetching && !!detail,
+  });
+  const join = useMutation({
+    mutationFn: (comm: Community) => api.joinCommunity(comm.id),
+    onMutate: async (comm) => {
+      await qc.cancelQueries({ queryKey: ["community", comm.slug] });
+      return {
+        rollback: setCommunityMembership(qc, { slug: comm.slug, id: comm.id, community: comm }, { status: "member", role: "member" }),
+      };
+    },
+    onError: (_error, _comm, context) => {
+      context?.rollback?.();
+    },
+    onSuccess: (_data, comm) => {
+      void qc.invalidateQueries({ queryKey: ["community", comm.slug] });
+      void qc.invalidateQueries({ queryKey: ["my-communities"] });
+      void qc.invalidateQueries({ queryKey: ["communities"] });
+      void qc.invalidateQueries({ queryKey: ["explore-communities"] });
+    },
+  });
 
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  const [joinedOverride, setJoinedOverride] = useState<boolean>();
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [addDialogCategory, setAddDialogCategory] = useState<AssetCategory | undefined>();
   const [communitySettingsOpen, setCommunitySettingsOpen] = useState(false);
@@ -49,9 +72,8 @@ export default function CommunityAssetsPage({ community }: { community: string }
   if (!detail?.community) return <Empty title={copy.unit.notFound} hint={copy.unit.notFoundHint} />;
 
   const comm = detail.community;
-  const myRole = comm.role ?? null;
+  const myRole = membership.status === "member" ? (membership.role ?? comm.role ?? null) : null;
   const canManageCommunity = myRole === "owner" || myRole === "admin";
-  const isMember = joinedOverride ?? comm.joined ?? false;
   const assets = detail.assets ?? [];
   if (assets.length === 0) return <Empty title="No assets yet" hint="Add an asset to get started." />;
   const assetGroups = ASSET_CATEGORY_ORDER.map((category) => ({
@@ -105,11 +127,17 @@ export default function CommunityAssetsPage({ community }: { community: string }
             </button>
           )}
         </div>
-        {!isMember && (
+        {membership.status === "not-member" && (
           <>
-            <button type="button" onClick={() => api.joinCommunity(comm.id).then(() => { setJoinedOverride(true); router.refresh(); })} className="shrink-0 flex h-10 items-center justify-center rounded-lg border border-lime bg-lime text-bg px-3 text-sm font-semibold hover:bg-lime-hover">Join {comm.name}</button>
+            <button type="button" onClick={() => join.mutate(comm)} className="shrink-0 flex h-10 items-center justify-center rounded-lg border border-lime bg-lime text-bg px-3 text-sm font-semibold hover:bg-lime-hover">Join {comm.name}</button>
             <p className="text-[11px] text-muted">{copy.unit.preview}</p>
           </>
+        )}
+        {membership.status === "unknown" && (
+          <div className="flex flex-col gap-3" aria-hidden="true">
+            <div className="h-10" />
+            <div className="h-4" />
+          </div>
         )}
       </div>
 

@@ -19,7 +19,9 @@ import { Menu } from "@/components/ui/dropdown";
 import { Plus, Sparkles, ImagePlus, FilePlus2, X } from "lucide-react";
 import { OverlayPortal } from "@/components/ui/OverlayPortal";
 import { useMentionJump } from "@/components/messages/useMentionJump";
-import { applyReactionCount, config, normalizeReactionEmoji, setMyReactionSummary, type Asset, type AssetItem, type AssetKind, type CardAttachment, type Post, type Project, type Campaign, type ReactionStreamEvent } from "@square/shared";
+import { applyReactionCount, config, normalizeReactionEmoji, setMyReactionSummary, type Asset, type AssetItem, type AssetKind, type CardAttachment, type Community, type Post, type Project, type Campaign, type ReactionStreamEvent } from "@square/shared";
+import { setCommunityMembership } from "@/lib/community-membership";
+import { useCommunityMembership } from "@/lib/useCommunityMembership";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ClusterIcon } from "@/components/ui/redesign";
 import { AssetKindIcon } from "@/features/assets/AssetKindIcon";
@@ -69,6 +71,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   const {
     data: communityDetail,
     isLoading: commLoading,
+    isFetching: commFetching,
     isError: commError,
     error: communityError,
     refetch: refetchCommunity,
@@ -76,6 +79,12 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     queryKey: ["community", community],
     queryFn: () => api.getCommunity(community),
     });
+  const membership = useCommunityMembership({
+    slug: community,
+    id: communityDetail?.community?.id,
+    detail: communityDetail,
+    detailRefreshing: commFetching && !!communityDetail,
+  });
   const currentAsset = communityDetail?.assets?.find(a => a.slug === asset);
   const restrictionQuery = useQuery({
     queryKey: ["cluster-restriction", community],
@@ -84,7 +93,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     staleTime: 30_000,
   });
   const activeRestriction = restrictionQuery.data?.restriction ?? null;
-  const myRole = communityDetail?.community?.role;
+  const myRole = communityDetail?.community?.role ?? (membership.status === "member" ? membership.role : null);
   const canManageCommunity = myRole === "owner" || myRole === "admin";
   const requireAssetId = () => {
     if (!currentAsset) throw new Error("Asset is no longer available");
@@ -207,6 +216,25 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     },
   });
 
+  const joinCommunity = useMutation({
+    mutationFn: (comm: Community) => api.joinCommunity(comm.id),
+    onMutate: async (comm) => {
+      await qc.cancelQueries({ queryKey: ["community", comm.slug] });
+      return {
+        rollback: setCommunityMembership(qc, { slug: comm.slug, id: comm.id, community: comm }, { status: "member", role: "member" }),
+      };
+    },
+    onError: (_error, _comm, context) => {
+      context?.rollback?.();
+    },
+    onSuccess: (_data, comm) => {
+      void qc.invalidateQueries({ queryKey: ["community", comm.slug] });
+      void qc.invalidateQueries({ queryKey: ["my-communities"] });
+      void qc.invalidateQueries({ queryKey: ["communities"] });
+      void qc.invalidateQueries({ queryKey: ["explore-communities"] });
+    },
+  });
+
   const addItem = useMutation({
     mutationFn: (data: Partial<AssetItem>) => api.createItem(requireAssetId(), data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["items", community, asset] }),
@@ -298,7 +326,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   if (commError && communityError instanceof ClientApiError && (communityError.status === 404 || communityError.code.toLowerCase() === "not_found")) {
     return <Empty title={copy.unit.notFound} hint={copy.unit.notFoundHint} />;
   }
-  if (commError) return <div className="p-4"><QueryError message={copy.unit.loadError} onRetry={() => { void refetchCommunity(); }} /></div>;
+  if (commError && !communityDetail) return <div className="p-4"><QueryError message={copy.unit.loadError} onRetry={() => { void refetchCommunity(); }} /></div>;
   if (!currentAsset) return <div className="flex h-full items-center justify-center p-8 text-center text-muted">Asset not found</div>;
   if (!canRead) return <div className="flex h-full items-center justify-center p-8 text-center text-muted">You don't have permission to view this asset.</div>;
 
@@ -524,10 +552,18 @@ export function CommunityAssetView({ community, asset }: { community: string; as
         {activeRestriction ? (
           <RestrictedComposerBar restriction={activeRestriction} />
         ) : !canPost && canRead && currentAsset ? (
-          <div className="p-3 text-center text-sm text-muted">
-            {myRole ? "You do not have permission to send messages in this asset." : `Join ${communityDetail?.community?.name || `this ${copy.unit.name}`} to chat`}
-            {!myRole && <Button size="sm" className="ml-2" onClick={() => api.joinCommunity(communityDetail?.community?.id || community)}>Join</Button>}
-          </div>
+          membership.status === "unknown" ? (
+            <div className="flex justify-center p-3" aria-hidden="true">
+              <div className="h-8 w-48 animate-pulse rounded bg-surface-hi" />
+            </div>
+          ) : membership.status === "member" ? (
+            <div className="p-3 text-center text-sm text-muted">You do not have permission to send messages in this asset.</div>
+          ) : (
+            <div className="p-3 text-center text-sm text-muted">
+              {`Join ${communityDetail?.community?.name || `this ${copy.unit.name}`} to chat`}
+              <Button size="sm" className="ml-2" onClick={() => communityDetail && joinCommunity.mutate(communityDetail.community)}>Join</Button>
+            </div>
+          )
         ) : (
           <div className="p-3">
             {(isChat || isFeed) && canPost && (

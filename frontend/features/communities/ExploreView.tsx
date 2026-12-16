@@ -14,6 +14,8 @@ import { plural } from "@square/shared";
 import { getInitials } from "@square/shared";
 import { CreateCommunityModal } from "@/components/shell/CreateCommunityModal";
 import { Skeleton } from "@/components/ui/skeleton";
+import { setCommunityMembership } from "@/lib/community-membership";
+import { useCommunityMembership } from "@/lib/useCommunityMembership";
 import clsx from "clsx";
 import { copy } from "@/lib/copy";
 import { FilterMenu, ClusterIcon } from "@/components/ui/redesign";
@@ -79,22 +81,19 @@ function ExploreInner() {
     mutationFn: (c: ExploreCommunity) => api.joinCommunity(c.id), // PROPOSED
     onMutate: async (c) => {
       await qc.cancelQueries({ queryKey: ["explore-communities"] });
-      const key = ["explore-communities", category, sort, q];
-      const prev = qc.getQueryData(key);
-      qc.setQueryData<typeof communities.data>(key, old => old ? {
-        ...old,
-        pages: old.pages.map(p => ({ ...p, items: p.items.map(i => i.id === c.id ? { ...i, relation: "member" as const, joined: true } : i) })),
-      } : old);
-      return { prev, key };
+      const rollback = setCommunityMembership(qc, { slug: c.slug, id: c.id, community: c }, { status: "member", role: "member" });
+      return { rollback };
     },
     onError: (error, c, ctx) => {
-      if (ctx?.prev) qc.setQueryData(ctx.key, ctx.prev);
+      ctx?.rollback?.();
       if (error instanceof ClientApiError && error.code === "RULES_AGREEMENT_REQUIRED") setRulesGate(c);
     },
     onSuccess: (_d, c) => {
       setToast(`Joined ${c.name}`);
       setTimeout(() => setToast(null), 2600);
       qc.invalidateQueries({ queryKey: ["my-communities"] });
+      qc.invalidateQueries({ queryKey: ["communities"] });
+      qc.invalidateQueries({ queryKey: ["community", c.slug] });
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ["explore-communities"] }),
   });
@@ -220,6 +219,7 @@ function ExploreInner() {
 }
 
 function RulesGate({ cluster, onClose, onJoined }: { cluster: ExploreCommunity; onClose: () => void; onJoined: (name: string) => void }) {
+  const qc = useQueryClient();
   const rules = useQuery({ queryKey: ["cluster-rules", cluster.slug], queryFn: () => api.listClusterRules(cluster.slug) });
   const accept = useMutation({
     mutationFn: async () => {
@@ -227,7 +227,13 @@ function RulesGate({ cluster, onClose, onJoined }: { cluster: ExploreCommunity; 
       await api.agreeClusterRules(cluster.slug, version);
       await api.joinCommunity(cluster.slug, version);
     },
-    onSuccess: () => onJoined(cluster.name),
+    onSuccess: () => {
+      setCommunityMembership(qc, { slug: cluster.slug, id: cluster.id, community: cluster }, { status: "member", role: "member" });
+      void qc.invalidateQueries({ queryKey: ["my-communities"] });
+      void qc.invalidateQueries({ queryKey: ["communities"] });
+      void qc.invalidateQueries({ queryKey: ["community", cluster.slug] });
+      onJoined(cluster.name);
+    },
   });
   return (
     <OverlayPortal>
@@ -261,7 +267,7 @@ function RulesGate({ cluster, onClose, onJoined }: { cluster: ExploreCommunity; 
 }
 
 function ClusterRow({ c, onOpen, onJoin, joining }: { c: ExploreCommunity; onOpen: () => void; onJoin: () => void; joining: boolean }) {
-  const joined = c.relation === "member" || c.joined;
+  const membership = useCommunityMembership({ slug: c.slug, id: c.id, explore: c });
   const href = `/c/${c.slug}/general`;
   return (
     <article className="flex min-w-0 items-center gap-3 rounded-2xl border bg-[#121a16] p-3">
@@ -285,7 +291,9 @@ function ClusterRow({ c, onOpen, onJoin, joining }: { c: ExploreCommunity; onOpe
           {c.blurb && <p className="truncate text-[11px] text-muted">{c.blurb}</p>}
         </div>
       </Link>
-      {joined ? (
+      {membership.status === "unknown" ? (
+        <span aria-hidden="true" className="h-9 min-w-16 shrink-0" />
+      ) : membership.status === "member" ? (
         <Link
           href={href}
           prefetch={false}

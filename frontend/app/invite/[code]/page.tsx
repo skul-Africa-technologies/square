@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { ClientApiError } from "@/lib/api/errors";
+import { setCommunityMembership } from "@/lib/community-membership";
+import { useCommunityMembership } from "@/lib/useCommunityMembership";
 import { ClusterIcon } from "@/components/ui/redesign";
 import { copy } from "@/lib/copy";
 
@@ -17,14 +19,24 @@ export default function CommunityInvitePage() {
     queryFn: () => api.previewCommunityInvite(code),
     retry: false,
   });
+  const membership = useCommunityMembership({
+    slug: invite.data?.community.slug,
+    id: invite.data?.community.id,
+    includeMyCommunities: Boolean(invite.data),
+    myCommunitiesErrorIsNotMember: true,
+  });
   const accept = useMutation({
     mutationFn: () => api.acceptCommunityInvite(code),
     onSuccess: async () => {
+      const slug = invite.data?.community.slug;
+      const id = invite.data?.community.id;
+      if (slug) setCommunityMembership(queryClient, { slug, id }, { status: "member", role: "member" });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["communities"] }),
         queryClient.invalidateQueries({ queryKey: ["my-communities"] }),
+        queryClient.invalidateQueries({ queryKey: ["explore-communities"] }),
+        ...(slug ? [queryClient.invalidateQueries({ queryKey: ["community", slug] })] : []),
       ]);
-      const slug = invite.data?.community.slug;
       if (slug) router.push(`/c/${encodeURIComponent(slug)}`);
     },
     onError: (error) => {
@@ -59,9 +71,13 @@ export default function CommunityInvitePage() {
         {accept.isError && !(accept.error instanceof ClientApiError && accept.error.status === 401) && (
           <p role="alert" className="mt-3 text-xs text-red-300">{copy.unit.joinError}</p>
         )}
-        <button type="button" onClick={() => accept.mutate()} disabled={accept.isPending} className="mt-5 w-full rounded-lg bg-lime px-4 py-2.5 text-sm font-semibold text-bg hover:bg-lime-hover disabled:opacity-50">
-          {accept.isPending ? "Joining…" : copy.unit.join}
-        </button>
+        {membership.status === "not-member" ? (
+          <button type="button" onClick={() => accept.mutate()} disabled={accept.isPending} className="mt-5 w-full rounded-lg bg-lime px-4 py-2.5 text-sm font-semibold text-bg hover:bg-lime-hover disabled:opacity-50">
+            {accept.isPending ? "Joining…" : copy.unit.join}
+          </button>
+        ) : (
+          <div className="mt-5 h-10 w-full" aria-hidden="true" />
+        )}
       </section>
     </main>
   );

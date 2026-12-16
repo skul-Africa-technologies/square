@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET as proxyStream } from "../../app/api/me/stream/route";
-import { GET as proxyApiGet } from "../../app/api/[...path]/route";
+import { GET as proxyApiGet, POST as proxyApiPost } from "../../app/api/[...path]/route";
 import {
   DELETE as deleteMockSession,
   POST as createMockSession,
@@ -69,6 +69,36 @@ describe("development-only API routes", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(response.headers.get("connection")).toBeNull();
     expect(fetchInit?.signal).toBe(request.signal);
+  });
+
+  it("passes a multipart upload body through the proxy and keeps its boundary", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("GATEWAY_URL", "https://gateway.example");
+    const boundary = "----SquareBoundary42";
+    const payload = `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="photo.jpg"\r\nContent-Type: image/jpeg\r\n\r\nfake-jpeg\r\n--${boundary}--\r\n`;
+    let fetchInit: RequestInit | undefined;
+    const fetchMock = vi.fn(async (_input: URL, init: RequestInit) => {
+      fetchInit = init;
+      return Response.json({ id: "att-1" });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const request = new NextRequest("https://app.example/api/cards/attachments", {
+      method: "POST",
+      headers: {
+        "content-type": `multipart/form-data; boundary=${boundary}`,
+        "x-file-name": "photo.jpg",
+      },
+      body: payload,
+    });
+
+    const response = await proxyApiPost(request, {
+      params: Promise.resolve({ path: ["cards", "attachments"] }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(new Headers(fetchInit?.headers).get("content-type")).toBe(`multipart/form-data; boundary=${boundary}`);
+    expect(new Headers(fetchInit?.headers).get("x-file-name")).toBe("photo.jpg");
+    expect(await new Response(fetchInit?.body).text()).toBe(payload);
   });
 
   it("does not expose mock session cookie helpers in production", async () => {

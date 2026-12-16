@@ -15,6 +15,7 @@ import { collectDefaultMetrics, Counter, Histogram, register as metricsRegistry 
 import { DocsAccessLimiter } from "./docs-access";
 import { createOpenApiDocument } from "./openapi";
 import { logCloudinaryBootCheck } from "./cloudinary";
+import { assertRequestContentType } from "./request-content-type";
 
 function compareClientVersions(left: string, right: string): number {
   const parse = (version: string) => {
@@ -69,17 +70,24 @@ async function bootstrap(): Promise<void> {
   const fastify = app.getHttpAdapter().getInstance();
   fastify.addContentTypeParser(
     ["image/png", "image/jpeg", "image/webp"],
-    { parseAs: "buffer", bodyLimit: 6 * 1024 * 1024 },
+    { parseAs: "buffer", bodyLimit: 11 * 1024 * 1024 },
     (_request, body, done) => done(null, body),
   );
   // Card attachments (pictures + office files) upload as raw buffers, max 10 MB each.
   fastify.addContentTypeParser(
     [
+      "image/gif",
       "application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation",
       "text/plain", "text/csv", "application/zip", "application/x-zip-compressed", "application/octet-stream",
     ],
+    { parseAs: "buffer", bodyLimit: 11 * 1024 * 1024 },
+    (_request, body, done) => done(null, body),
+  );
+  // Parse video bodies only so the content-type guard can return a clear 415.
+  fastify.addContentTypeParser(
+    ["video/mp4", "video/webm", "video/quicktime", "video/x-msvideo", "video/x-matroska", "video/ogg", "video/mpeg"],
     { parseAs: "buffer", bodyLimit: 11 * 1024 * 1024 },
     (_request, body, done) => done(null, body),
   );
@@ -107,7 +115,7 @@ async function bootstrap(): Promise<void> {
     origin: config.CORS_ORIGINS,
     credentials: true,
     methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "X-Square-CSRF", "X-Client-Version", "X-Square-Installed", "Idempotency-Key", "If-Match", "Last-Event-ID"],
+    allowedHeaders: ["Content-Type", "X-File-Name", "X-Square-CSRF", "X-Client-Version", "X-Square-Installed", "Idempotency-Key", "If-Match", "Last-Event-ID"],
     maxAge: 600,
   });
   fastify.addHook("onRequest", async (request, reply) => {
@@ -198,16 +206,12 @@ async function bootstrap(): Promise<void> {
         (request.headers["content-length"] !== undefined && Number(request.headers["content-length"]) > 0) ||
         request.headers["transfer-encoding"] !== undefined;
       if (!hasBody) return;
-      const contentType = request.headers["content-type"]?.split(";")[0]?.trim().toLowerCase();
       const path = new URL(request.url, "http://localhost").pathname;
-      const isCommunityImageUpload =
-        request.method === "POST" &&
-        /^\/v1\/communities\/[^/]+\/media\/(icon|banner)$/.test(path) &&
-        ["image/png", "image/jpeg", "image/webp"].includes(contentType ?? "");
-      if (isCommunityImageUpload) return;
-      if (contentType !== "application/json") {
-        throw new ApiException(415, "unsupported_media_type", "Requests must use application/json");
-      }
+      assertRequestContentType({
+        method: request.method,
+        path,
+        contentType: request.headers["content-type"],
+      });
       if (path === "/v1/client-errors") {
         const bodySize = Buffer.byteLength(JSON.stringify(request.body ?? null), "utf8");
         if (bodySize > 8 * 1024) {

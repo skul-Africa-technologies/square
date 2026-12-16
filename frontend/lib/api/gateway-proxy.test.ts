@@ -39,6 +39,20 @@ describe("same-origin gateway proxy helpers", () => {
     expect(headers.get("x-request-id")).toBe("8c785a67-ff04-4466-8588-9d6381e72195");
   });
 
+  it("forwards card upload headers with the original multipart Content-Type boundary and filename", () => {
+    const contentType = "multipart/form-data; boundary=----SquareBoundary123";
+    const headers = gatewayRequestHeaders(new Request("https://app.example/api/cards/attachments", {
+      method: "POST",
+      headers: {
+        "content-type": contentType,
+        "x-file-name": "event%20brief.pdf",
+      },
+    }), undefined, "8c785a67-ff04-4466-8588-9d6381e72195");
+
+    expect(headers.get("content-type")).toBe(contentType);
+    expect(headers.get("x-file-name")).toBe("event%20brief.pdf");
+  });
+
   it("maps only a same-origin development request to the configured HTTPS frontend origin", () => {
     const sameOrigin = gatewayRequestHeaders(new Request("http://localhost:3000/api/auth/request-code", {
       method: "POST",

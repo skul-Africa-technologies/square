@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatUsername, type Asset, type Community, type CommunityMember } from "@square/shared";
 import { api } from "@/lib/api";
 import { copy } from "@/lib/copy";
+import { setCommunityMembership } from "@/lib/community-membership";
 import { showErrorToast, showInfoToast, friendlyErrorMessage } from "@/lib/errors";
 import { CommunityPhotoPreview } from "@/components/communities/CommunityPhotoPreview";
 import { Username } from "@/components/ui/Username";
@@ -250,11 +251,18 @@ export function CommunitySettingsModal({ community, onClose }: {
     onError: (error) => showErrorToast(friendlyErrorMessage(error)),
   });
   const removeMember = useMutation({
-    mutationFn: (memberId: string) => api.removeCommunityMember(community.slug, memberId),
-    onSuccess: async () => {
+    mutationFn: (member: CommunityMember) => api.removeCommunityMember(community.slug, member.id),
+    onSuccess: async (_data, member) => {
+      const me = queryClient.getQueryData<{ id?: string }>(["me"]);
+      if (me?.id && me.id === member.id) {
+        setCommunityMembership(queryClient, { slug: community.slug, id: community.id, community }, { status: "not-member" });
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["members", community.id] }),
         queryClient.invalidateQueries({ queryKey: ["community", community.slug] }),
+        queryClient.invalidateQueries({ queryKey: ["my-communities"] }),
+        queryClient.invalidateQueries({ queryKey: ["communities"] }),
+        queryClient.invalidateQueries({ queryKey: ["explore-communities"] }),
       ]);
       showInfoToast("Member removed");
     },
@@ -303,7 +311,11 @@ export function CommunitySettingsModal({ community, onClose }: {
   const transfer = useMutation({
     mutationFn: () => api.transferCommunityOwnership(community.slug, nextOwnerId),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["communities"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["communities"] }),
+        queryClient.invalidateQueries({ queryKey: ["my-communities"] }),
+        queryClient.invalidateQueries({ queryKey: ["community", community.slug] }),
+      ]);
       showInfoToast("Ownership transferred");
       onClose();
     },
@@ -536,7 +548,7 @@ export function CommunitySettingsModal({ community, onClose }: {
                           </button>
                         )}
                         {member.role !== "owner" && (isOwner || (community.role === "admin" && member.role === "member")) && (
-                          <button type="button" onClick={() => removeMember.mutate(member.id)} disabled={removeMember.isPending} className="rounded-lg px-2.5 py-1.5 text-xs text-red-300 hover:bg-red-400/10">Remove</button>
+                          <button type="button" onClick={() => removeMember.mutate(member)} disabled={removeMember.isPending} className="rounded-lg px-2.5 py-1.5 text-xs text-red-300 hover:bg-red-400/10">Remove</button>
                         )}
                       </li>
                     ))}

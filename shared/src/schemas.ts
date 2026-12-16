@@ -498,7 +498,7 @@ export const CARD_MAX_BODY = 500;
 export const CARD_MAX_ATTACHMENTS = 5;
 export const CARD_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
 export const CARD_ATTACHMENT_TOTAL_MAX_BYTES = 25 * 1024 * 1024;
-export const CARD_IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp'] as const;
+export const CARD_IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif'] as const;
 export const CARD_FILE_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'zip'] as const;
 export const cardAttachmentSchema = z.object({
   id: idSchema,

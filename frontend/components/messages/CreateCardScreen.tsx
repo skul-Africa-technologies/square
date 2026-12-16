@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, X, Paperclip, FileText, FileSpreadsheet, FileArchive, File, Trash2 } from "lucide-react";
+import { ArrowLeft, X, Paperclip, FileText, FileSpreadsheet, FileArchive, File, Trash2, RotateCcw } from "lucide-react";
 import clsx from "clsx";
 import type { AvatarReference, CardAttachment, CardTone } from "@square/shared";
 import { api } from "@/lib/api";
@@ -17,7 +17,8 @@ const MENTION_ALL_RE = /(?:^|[^A-Za-z0-9_])@all(?![A-Za-z0-9_-])/i;
 
 const TONE_ORDER: CardTone[] = ["red", "green", "orange", "blue", "purple"];
 const MAX_BYTES = 10 * 1024 * 1024;
-const ALLOWED_EXTS = new Set(["png", "jpg", "jpeg", "webp", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "zip"]);
+const ALLOWED_EXTS = new Set(["png", "jpg", "jpeg", "webp", "gif", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "zip"]);
+const VIDEO_EXTS = new Set(["mp4", "m4v", "mov", "webm", "avi", "mkv", "mpeg", "mpg", "ogv", "3gp", "wmv", "flv"]);
 
 type StagedItem = {
   localId: string;
@@ -110,6 +111,21 @@ export function CreateCardScreen({
   const uploadsBusy = items.some((i) => i.status === "uploading");
   const canPost = valid && !uploadsBusy && !posting;
 
+  async function uploadStagedItem(localId: string, file: File) {
+    setItems((current) => current.map((i) => (i.localId === localId ? { ...i, status: "uploading", progress: 0, error: undefined, attachment: undefined } : i)));
+    try {
+      const attachment = await api.uploadCardAttachment(file, (percent) => {
+        setItems((current) => current.map((i) => (i.localId === localId ? { ...i, progress: percent } : i)));
+      });
+      setItems((current) => current.map((i) => (i.localId === localId ? { ...i, status: "done", progress: 100, error: undefined, attachment } : i)));
+    } catch (uploadError) {
+      const message = uploadError instanceof ClientApiError && uploadError.message
+        ? uploadError.message
+        : friendlyErrorMessage(uploadError, "Upload failed. Try again.");
+      setItems((current) => current.map((i) => (i.localId === localId ? { ...i, status: "error", error: message } : i)));
+    }
+  }
+
   async function addFiles(list: FileList | File[]) {
     setError(null);
     const files = [...list];
@@ -119,8 +135,12 @@ export function CreateCardScreen({
     }
     for (const file of files) {
       const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+      if (VIDEO_EXTS.has(ext) || file.type.toLowerCase().startsWith("video/")) {
+        setError(`"${file.name}" can't be added. Videos are not allowed in cards.`);
+        continue;
+      }
       if (!ALLOWED_EXTS.has(ext)) {
-        setError(`"${file.name}" isn't supported. Pictures and files only — no videos.`);
+        setError(`"${file.name}" isn't supported. Pictures and files only.`);
         continue;
       }
       if (file.size > MAX_BYTES) {
@@ -129,14 +149,7 @@ export function CreateCardScreen({
       }
       const localId = `local_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       setItems((current) => [...current, { localId, file, status: "uploading", progress: 0 }]);
-      try {
-        const attachment = await api.uploadCardAttachment(file, (percent) => {
-          setItems((current) => current.map((i) => (i.localId === localId ? { ...i, progress: percent } : i)));
-        });
-        setItems((current) => current.map((i) => (i.localId === localId ? { ...i, status: "done", progress: 100, attachment } : i)));
-      } catch (uploadError) {
-        setItems((current) => current.map((i) => (i.localId === localId ? { ...i, status: "error", error: friendlyErrorMessage(uploadError, "Upload failed") } : i)));
-      }
+      await uploadStagedItem(localId, file);
     }
   }
 
@@ -350,7 +363,7 @@ export function CreateCardScreen({
                 ref={fileInputRef}
                 type="file"
                 multiple
-                accept=".png,.jpg,.jpeg,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip"
+                accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip"
                 className="sr-only"
                 aria-label="Choose attachments"
                 onChange={(e) => { if (e.target.files) void addFiles(e.target.files); e.target.value = ""; }}
@@ -375,6 +388,16 @@ export function CreateCardScreen({
                           </span>
                         )}
                       </span>
+                      {item.status === "error" && (
+                        <button
+                          type="button"
+                          aria-label={`Retry ${item.file.name}`}
+                          onClick={() => void uploadStagedItem(item.localId, item.file)}
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-lime"
+                        >
+                          <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         aria-label={`Remove ${item.file.name}`}

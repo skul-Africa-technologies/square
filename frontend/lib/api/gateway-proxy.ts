@@ -12,6 +12,7 @@ const FORWARDED_REQUEST_HEADERS = [
   "x-square-csrf",
   "x-client-version",
   "x-square-installed",
+  "x-file-name",
 ];
 
 const HOP_BY_HOP_RESPONSE_HEADERS = new Set([

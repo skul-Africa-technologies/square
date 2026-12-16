@@ -17,6 +17,7 @@ import { plural } from "@square/shared";
 import clsx from "clsx";
 import { useState } from "react";
 import { ChevronDown, LockKeyhole, Plus, Wrench } from "lucide-react";
+import { useCommunityMembership } from "@/lib/useCommunityMembership";
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -33,7 +34,11 @@ export function AppSidebar() {
     enabled: isInCommunity,
   });
 
-  const myRole = communityDetail?.community?.role;
+  const membership = useCommunityMembership({
+    slug: currentCommunitySlug,
+    detail: communityDetail,
+  });
+  const myRole = communityDetail?.community?.role ?? (membership.status === "member" ? membership.role : null);
   const canAddAsset = myRole ? (ADD_ASSET_ROLES as readonly Role[]).includes(myRole) : false;
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [addDialogCategory, setAddDialogCategory] = useState<AssetCategory | undefined>();
@@ -100,11 +105,16 @@ export function AppSidebar() {
           </div>
 
           {/* Fixed join button */}
-          {!myRole && communityDetail.community.isPublic !== false && (
+          {membership.status === "not-member" && communityDetail.community.isPublic !== false && (
             <div className="left-panel-header px-4">
               <button type="button" className="mx-4 mb-3 rounded-lg bg-lime px-3 py-2 text-sm font-medium text-bg hover:bg-lime-hover w-full">
                 Join {communityDetail.community.name}
               </button>
+            </div>
+          )}
+          {membership.status === "unknown" && communityDetail.community.isPublic !== false && (
+            <div className="left-panel-header px-4" aria-hidden="true">
+              <div className="mx-4 mb-3 h-9" />
             </div>
           )}
 

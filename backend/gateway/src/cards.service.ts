@@ -47,7 +47,10 @@ const IMAGE_MIMES: Record<string, string> = {
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
   webp: "image/webp",
+  gif: "image/gif",
 };
+
+const VIDEO_EXTENSIONS = new Set(["mp4", "m4v", "mov", "webm", "avi", "mkv", "mpeg", "mpg", "ogv", "3gp", "wmv", "flv"]);
 
 const FILE_MIMES: Record<string, string[]> = {
   pdf: ["application/pdf"],
@@ -93,6 +96,7 @@ export function sniffCardFile(buffer: Buffer): { ext: string; kind: "image" | "f
   if (starts([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return { ext: "png", kind: "image" };
   if (starts([0xff, 0xd8, 0xff])) return { ext: "jpg", kind: "image" };
   if (buffer.length >= 12 && ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return { ext: "webp", kind: "image" };
+  if (starts([0x47, 0x49, 0x46, 0x38, 0x37, 0x61]) || starts([0x47, 0x49, 0x46, 0x38, 0x39, 0x61])) return { ext: "gif", kind: "image" };
   // OOXML (docx/xlsx/pptx) and zip share the PK signature; the extension disambiguates.
   if (starts([0x50, 0x4b, 0x03, 0x04])) return { ext: "zip", kind: "file" };
   if (ascii(0, 5) === "%PDF-") return { ext: "pdf", kind: "file" };
@@ -131,15 +135,18 @@ export function validateCardUpload(input: {
     throw new ApiException(400, "validation_failed", "Each attachment must be 10 MB or smaller", "file");
   }
   const ext = extensionOf(input.name);
+  if (VIDEO_EXTENSIONS.has(ext) || input.declaredMime.toLowerCase().startsWith("video/")) {
+    throw new ApiException(415, "unsupported_media_type", "Videos are not allowed in cards", "file");
+  }
   const isImageExt = (CARD_IMAGE_EXTENSIONS as readonly string[]).includes(ext);
   const isFileExt = (CARD_FILE_EXTENSIONS as readonly string[]).includes(ext);
   if (!isImageExt && !isFileExt) {
-    throw new ApiException(400, "validation_failed", "Pictures and files only. Videos are not supported yet.", "file");
+    throw new ApiException(400, "validation_failed", "Pictures and files only.", "file");
   }
   const sniffed = sniffCardFile(buffer);
   if (isImageExt) {
     if (!sniffed || sniffed.kind !== "image") {
-      throw new ApiException(400, "validation_failed", "That picture is not a readable PNG, JPG or WebP image", "file");
+      throw new ApiException(400, "validation_failed", "That picture is not a readable PNG, JPG, WebP or GIF image", "file");
     }
     const sniffExt = sniffed.ext === "jpg" ? "jpg" : sniffed.ext;
     const claimed = ext === "jpeg" ? "jpg" : ext;
@@ -174,7 +181,7 @@ export function validateCardUpload(input: {
     }
     return { kind: "file", ext, mime: FILE_MIMES[ext][0] };
   }
-  throw new ApiException(400, "validation_failed", "Pictures and files only. Videos are not supported yet.", "file");
+  throw new ApiException(400, "validation_failed", "Pictures and files only.", "file");
 }
 
 type CardRequest = FastifyRequest & { user?: AuthenticatedUser };

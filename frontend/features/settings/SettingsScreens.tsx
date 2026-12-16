@@ -6,6 +6,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { copy } from '@/lib/copy';
+import { setCommunityMembership } from '@/lib/community-membership';
 import { formatUsername, getInitials } from '@square/shared';
 import type { Community, User, UserSettings } from '@square/shared';
 import { useBack } from '@/lib/navigation';
@@ -819,10 +820,16 @@ export function CommunitiesPage() {
   const [leave, setLeave] = useState<Community | null>(null);
   const [manage, setManage] = useState<Community | null>(null);
   const mutate = useMutation({
-    mutationFn: (id: string) => api.leaveCommunity(id),
-    onSuccess: async () => {
+    mutationFn: (community: Community) => api.leaveCommunity(community.id),
+    onSuccess: async (_data, community) => {
+      setCommunityMembership(qc, { slug: community.slug, id: community.id }, { status: 'not-member' });
       setLeave(null);
-      await qc.invalidateQueries({ queryKey: ['communities'] });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['communities'] }),
+        qc.invalidateQueries({ queryKey: ['my-communities'] }),
+        qc.invalidateQueries({ queryKey: ['community', community.slug] }),
+        qc.invalidateQueries({ queryKey: ['explore-communities'] }),
+      ]);
       showInfoToast(`Left ${copy.unit.name}`);
     },
   });
@@ -918,7 +925,7 @@ export function CommunitiesPage() {
             </button>
             <button
               type="button"
-              onClick={() => mutate.mutate(leave.id)}
+              onClick={() => mutate.mutate(leave)}
               className="rounded-lg bg-[#F87171] px-3 py-2 text-[13px] font-semibold text-[#0a0e0c]"
             >
               Leave
