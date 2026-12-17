@@ -1,7 +1,9 @@
 import { readdirSync, writeFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const dir = join(process.cwd(), "frontend", "public", "card-art");
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const dir = join(root, "frontend", "public", "card-art");
 const out = join(dir, "manifest.json");
 const keys = new Set(["welcome", "event", "update", "announcement", "code", "alert", "hero"]);
 const manifest = {};
