@@ -76,13 +76,31 @@ export function LoginFlow({
     window.addEventListener('beforeunload', onBeforeUnload);
     const onPop = () => log(`popstate ${window.location.href}`);
     window.addEventListener('popstate', onPop);
+    const onHash = () => log(`hashchange ${window.location.href}`);
+    window.addEventListener('hashchange', onHash);
+    const onPageShow = () => log(`pageshow ${window.location.href}`);
+    window.addEventListener('pageshow', onPageShow);
+    const sw = navigator.serviceWorker;
+    const onControllerChange = () => log('sw:controllerchange');
+    const onSwMessage = (event: MessageEvent) => log(`sw:message ${String(event.data?.type ?? event.data)}`);
+    sw?.addEventListener('controllerchange', onControllerChange);
+    sw?.addEventListener('message', onSwMessage);
     return () => {
       window.removeEventListener('beforeunload', onBeforeUnload);
       window.removeEventListener('popstate', onPop);
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener('pageshow', onPageShow);
+      sw?.removeEventListener('controllerchange', onControllerChange);
+      sw?.removeEventListener('message', onSwMessage);
     };
   }, []);
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_AUTH_RELOAD_TRACER !== '1') return;
+    console.info('[auth-reload-tracer] navigation', window.location.href);
+  }, [step, flow.ticket]);
   const router = useRouter();
   const setupFlow = useRef<FlowState | null>(null);
+  const signingInRef = useRef(false);
 
   useEffect(() => {
     const ua = navigator.userAgent || '';
@@ -176,6 +194,9 @@ export function LoginFlow({
   };
 
   const beginSignIn = async () => {
+    if (signingInRef.current) return;
+    signingInRef.current = true;
+    try {
     if (!mockAuthEnabled) {
       const url = `/api/auth/google/start?mode=${mode}`;
       const headers = new Headers({
@@ -231,6 +252,9 @@ export function LoginFlow({
     } catch {
       setToast(GOOGLE_ERROR);
     }
+  } finally {
+    signingInRef.current = false;
+  }
   };
 
   return (

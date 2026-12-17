@@ -87,6 +87,10 @@ export type AutomaticRecoveryOutcome =
 let automaticRecoveryStarted = false;
 
 export async function attemptAutomaticRecovery(error: unknown): Promise<AutomaticRecoveryOutcome> {
+  const pathname = typeof window !== "undefined" ? window.location.pathname : "";
+  if (pathname === "/login" || pathname === "/signup" || pathname.startsWith("/signup/setup") || pathname.startsWith("/complete-profile")) {
+    return "not-needed";
+  }
   if (!isRecoverableClientError(error)) return "not-needed";
   if (automaticRecoveryStarted) return "in-progress";
 

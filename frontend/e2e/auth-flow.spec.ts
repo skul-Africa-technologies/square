@@ -42,9 +42,13 @@ test('new Google signup creates an account only after setup', async ({ page }) =
   ).resolves.toBeNull();
   await page.getByLabel('Username').fill('google-new-member');
   await expect(page.getByText('#google-new-member is available')).toBeVisible();
-  await page.getByLabel('School or institution').fill('FUT');
+  await page.getByLabel('School or institution').click();
+  await page.getByPlaceholder('Search').fill('FUT');
   await page.getByRole('option', { name: 'FUT Minna' }).click();
   await page.getByLabel('Date of birth').fill('2000-05-10');
+  await page.getByRole('button', { name: 'Choose your avatar' }).click();
+  await page.getByRole('button', { name: 'Surprise me' }).click();
+  await page.getByRole('button', { name: 'Choose this avatar' }).click();
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page).toHaveURL(/\/home$/, { timeout: 15_000 });
 });

@@ -193,6 +193,11 @@ export function PwaManager({ children }: { children: ReactNode }) {
       } catch {
         setSuccess(`Updated to v${VERSION}`);
       }
+      if (isAuthRoute) {
+        setSuccess(`Updated to v${VERSION}`);
+        setUpdating(false);
+        return;
+      }
       window.location.reload();
     } catch (error) {
       setUpdating(false);
