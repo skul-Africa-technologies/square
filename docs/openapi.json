@@ -1368,6 +1368,25 @@
         ],
         "type": "object"
       },
+      "cardArtSchema": {
+        "anyOf": [
+          {
+            "enum": [
+              "welcome",
+              "event",
+              "update",
+              "announcement",
+              "code",
+              "alert",
+              "hero"
+            ],
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "cardAttachmentSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1434,6 +1453,32 @@
       "cardSchema": {
         "additionalProperties": false,
         "properties": {
+          "art": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "welcome",
+                      "event",
+                      "update",
+                      "announcement",
+                      "code",
+                      "alert",
+                      "hero"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "attachments": {
             "default": [],
             "items": {
@@ -1506,6 +1551,28 @@
             "maxLength": 300,
             "minLength": 1,
             "type": "string"
+          },
+          "ctaLabel": {
+            "anyOf": [
+              {
+                "maxLength": 24,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ctaUrl": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "title": {
             "maxLength": 60,
@@ -2963,6 +3030,32 @@
       "createCardRequestSchema": {
         "additionalProperties": false,
         "properties": {
+          "art": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "welcome",
+                      "event",
+                      "update",
+                      "announcement",
+                      "code",
+                      "alert",
+                      "hero"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "attachmentIds": {
             "default": [],
             "items": {
@@ -2981,6 +3074,28 @@
             "maxLength": 128,
             "minLength": 1,
             "type": "string"
+          },
+          "ctaLabel": {
+            "anyOf": [
+              {
+                "maxLength": 24,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ctaUrl": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "title": {
             "maxLength": 60,
@@ -7315,6 +7430,55 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/v1/announcements": {
+      "get": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "Cards_announcements",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Announcements",
+        "tags": [
+          "gateway"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
     "/v1/appeals/{actionId}": {
       "get": {
         "description": "Requires an authenticated cookie session.",

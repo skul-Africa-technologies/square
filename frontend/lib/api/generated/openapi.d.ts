@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/v1/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Announcements
+         * @description Requires an authenticated cookie session.
+         */
+        get: operations["Cards_announcements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/appeals/{actionId}": {
         parameters: {
             query?: never;
@@ -3167,6 +3187,7 @@ export interface components {
             /** Format: uri */
             url?: string;
         };
+        cardArtSchema: ("welcome" | "event" | "update" | "announcement" | "code" | "alert" | "hero") | null;
         cardAttachmentSchema: {
             /** Format: uri */
             displayUrl?: string;
@@ -3184,6 +3205,7 @@ export interface components {
             width?: number;
         };
         cardSchema: {
+            art?: (("welcome" | "event" | "update" | "announcement" | "code" | "alert" | "hero") | null) | null;
             /** @default [] */
             attachments: {
                 /** Format: uri */
@@ -3202,6 +3224,8 @@ export interface components {
                 width?: number;
             }[];
             body: string;
+            ctaLabel?: string | null;
+            ctaUrl?: string | null;
             title: string;
             /** @enum {string} */
             tone: "red" | "green" | "orange" | "blue" | "purple";
@@ -3538,10 +3562,13 @@ export interface components {
             unreadCount: number;
         };
         createCardRequestSchema: {
+            art?: (("welcome" | "event" | "update" | "announcement" | "code" | "alert" | "hero") | null) | null;
             /** @default [] */
             attachmentIds: string[];
             body?: string;
             clientMsgId?: string;
+            ctaLabel?: string | null;
+            ctaUrl?: string | null;
             title?: string;
             /** @enum {string} */
             tone: "red" | "green" | "orange" | "blue" | "purple";
@@ -4525,6 +4552,36 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    Cards_announcements: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
     ClusterGovernance_memberAppeal: {
         parameters: {
             query?: never;
