@@ -33,6 +33,11 @@ export function AppSidebar() {
     queryFn: () => api.getCommunity(currentCommunitySlug!),
     enabled: isInCommunity,
   });
+  const { data: unreadSummary } = useQuery({
+    queryKey: ["unread-summary"],
+    queryFn: () => api.unreadSummary(),
+    staleTime: 30_000,
+  });
 
   const membership = useCommunityMembership({
     slug: currentCommunitySlug,
@@ -45,7 +50,12 @@ export function AppSidebar() {
   const [communitySettingsOpen, setCommunitySettingsOpen] = useState(false);
   const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
 
-  const assets = communityDetail?.assets || [];
+  const unreadByAsset = new Map((unreadSummary?.assets ?? []).map((entry) => [entry.assetId, entry]));
+  const assets = (communityDetail?.assets || []).map((asset) => {
+    const summary = unreadByAsset.get(asset.id);
+    if (!summary) return asset;
+    return { ...asset, unreadCount: summary.unread, mentions: summary.mentions };
+  });
   const assetGroups = ASSET_CATEGORY_ORDER.map((category) => ({
     category,
     assets: assets
@@ -91,7 +101,7 @@ export function AppSidebar() {
                   onClick={() => { setAddDialogCategory(undefined); setAddDialogOpen(true); }}
                   title="Add an asset"
                   aria-label="Add an asset"
-                  className="flex h-7 w-7 items-center justify-center rounded-lg text-muted opacity-0 transition-opacity hover:bg-surface hover:text-lime focus-visible:opacity-100 group-hover:opacity-100"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg text-[#38c0ff] opacity-0 transition-opacity hover:bg-surface hover:text-[#5ccbff] focus-visible:opacity-100 group-hover:opacity-100"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -141,7 +151,7 @@ export function AppSidebar() {
                         onClick={() => { setAddDialogCategory(category); setAddDialogOpen(true); }}
                         title={`Add an asset to ${assetCategoryLabel(category)}`}
                         aria-label={`Add asset to ${assetCategoryLabel(category)}`}
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted opacity-0 transition-opacity hover:bg-surface hover:text-lime focus-visible:opacity-100 group-hover:opacity-100"
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#38c0ff] opacity-0 transition-opacity hover:bg-surface hover:text-[#5ccbff] focus-visible:opacity-100 group-hover:opacity-100"
                       >
                         <Plus className="h-4 w-4" aria-hidden="true" />
                       </button>

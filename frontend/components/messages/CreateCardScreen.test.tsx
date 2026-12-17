@@ -145,7 +145,7 @@ describe("CreateCardScreen attachments", () => {
     });
 
     await waitFor(() => {
-      expect(dialogText()).toContain("Videos are not allowed in cards");
+      expect(dialogText()).toContain("Videos are not allowed in cards.");
     });
     expect(apiMocks.uploadCardAttachment).not.toHaveBeenCalled();
     expect(document.querySelector('[aria-label="Remove clip.mp4"]')).toBeNull();

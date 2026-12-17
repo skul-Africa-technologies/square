@@ -178,7 +178,7 @@ export function ReactionPicker({
       focusOnOpen={false}
       surfaceTestId="reaction-picker"
       surfaceClassName="h-[380px] w-[320px] overflow-hidden rounded-xl border border-border p-0"
-      surfaceStyle={{ backgroundColor: "var(--bg-2)", borderColor: "var(--line)" }}
+      surfaceStyle={{ backgroundColor: "#121a16", borderColor: "#222c27" }}
       trigger={() => null}
     >
       <div className="flex h-full flex-col">

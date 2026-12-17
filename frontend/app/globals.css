@@ -1323,3 +1323,17 @@ html[data-square-season="christmas"] .home-hero-default {
   background-size: 40px 40px;
   opacity: 0.4;
 }
+
+/* Reaction burst animation (shared by cards and messages) */
+@keyframes reaction-emoji-pop { 0%{transform:scale(1)} 35%{transform:scale(1.38)} 70%{transform:scale(1.08)} 100%{transform:scale(1)} }
+@keyframes reaction-count-bounce { 0%{transform:scale(1)} 40%{transform:scale(1.45)} 100%{transform:scale(1)} }
+@keyframes reaction-burst-bit { 0%{transform:translate(-50%,-50%) scale(1);opacity:1} 100%{transform:translate(calc(-50% + var(--bx)),calc(-50% + var(--by))) scale(.4);opacity:0} }
+@keyframes reaction-reverse-pop { 0%{transform:scale(1)} 40%{transform:scale(.72)} 100%{transform:scale(1)} }
+@keyframes reaction-border-pulse { 0%{opacity:1} 100%{opacity:0} }
+.reaction-anim-pop { animation: reaction-emoji-pop 600ms ease-out; }
+.reaction-anim-count { animation: reaction-count-bounce 400ms ease-out; }
+.reaction-anim-reverse { animation: reaction-reverse-pop 400ms ease-out; }
+.reaction-anim-pulse { animation: reaction-border-pulse 400ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .reaction-anim-pop,.reaction-anim-count,.reaction-anim-reverse,.reaction-anim-pulse { animation:none !important; }
+}

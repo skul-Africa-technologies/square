@@ -494,6 +494,7 @@ export const MAX_MENTIONS = 5;
 export const CARD_TONES = ['red', 'green', 'orange', 'blue', 'purple'] as const;
 export const CARD_ART_KEYS = ['welcome', 'event', 'update', 'announcement', 'code', 'alert', 'hero'] as const;
 export const cardArtSchema = z.enum(CARD_ART_KEYS).nullable();
+export const cardIconSchema = z.string().trim().min(1).max(80).refine((value) => value.startsWith('lucide:') || value.startsWith('emoji:'), 'Icon must start with lucide: or emoji:').nullable();
 export const cardToneSchema = z.enum(CARD_TONES);
 export const CARD_MAX_TITLE = 60;
 export const CARD_MAX_BODY = 300;
@@ -523,6 +524,7 @@ export const cardSchema = z.object({
   }),
   attachments: z.array(cardAttachmentSchema).max(CARD_MAX_ATTACHMENTS).default([]),
   art: cardArtSchema.optional().nullable(),
+  icon: cardIconSchema.optional().nullable(),
   ctaLabel: z.string().max(24).optional().nullable(),
   ctaUrl: z.string().max(2048).optional().nullable(),
 }).strict();
@@ -546,6 +548,7 @@ export const createCardRequestSchema = z.object({
   attachmentIds: z.array(idSchema).max(CARD_MAX_ATTACHMENTS).default([]),
   clientMsgId: z.string().min(1).max(128).optional(),
   art: cardArtSchema.optional().nullable(),
+  icon: cardIconSchema.optional().nullable(),
   ctaLabel: z.string().trim().max(24).optional().nullable(),
   ctaUrl: z.string().trim().max(2048).optional().nullable(),
 }).strict().refine((input) => Boolean((input.title ?? "").trim() || (input.body ?? "").trim()), {
@@ -847,6 +850,7 @@ export const unreadSummarySchema = z
       z
         .object({
           assetId: idSchema,
+          communityId: idSchema,
           unread: z.number().int().nonnegative(),
           mentions: z.number().int().nonnegative(),
         })

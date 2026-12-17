@@ -156,6 +156,9 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     if (currentAsset?.unreadCount && currentAsset.unreadCount > 0) {
       setShowUnreadBanner(true);
     }
+    if (currentAsset?.unreadCount && currentAsset.unreadCount > 0) {
+      markRead.mutate();
+    }
   }, [currentAsset]);
 
   useEffect(() => {
@@ -215,6 +218,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
       setShowUnreadBanner(false);
       qc.invalidateQueries({ queryKey: ["community", community] });
       qc.invalidateQueries({ queryKey: ["my-communities"] });
+      qc.invalidateQueries({ queryKey: ["unread-summary"] });
     },
   });
 
@@ -612,7 +616,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
                           aria-expanded={triggerProps.open}
                           aria-controls={triggerProps.open ? triggerProps.controls : undefined}
                           aria-label="More options"
-                          className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[15px] border border-lime/60 bg-surface text-lime transition-transform duration-150 hover:bg-surface-hi"
+                          className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[15px] border border-[#38c0ff]/60 bg-surface text-[#38c0ff] transition-transform duration-150 hover:bg-surface-hi hover:text-[#5ccbff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#38c0ff]"
                         >
                           <Plus className="h-5 w-5" aria-hidden="true" />
                         </button>

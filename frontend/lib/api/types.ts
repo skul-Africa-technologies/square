@@ -374,7 +374,7 @@ export interface ApiClient {
   uploadCardAttachment(file: File, onProgress?: (percent: number) => void): Promise<CardAttachment>;
   createCard(
     assetId: string,
-    data: { tone: CardTone; title: string; body: string; attachmentIds?: string[]; clientMsgId?: string; art?: CardArt | null; ctaLabel?: string | null; ctaUrl?: string | null }
+    data: { tone: CardTone; title: string; body: string; attachmentIds?: string[]; clientMsgId?: string; art?: CardArt | null; icon?: string | null; ctaLabel?: string | null; ctaUrl?: string | null }
   ): Promise<Post>;
 
   // PROPOSED: not in backend doc
@@ -435,10 +435,11 @@ export interface ApiClient {
   updateAssetPermissions(assetId: string, permissions: AssetPermissions): Promise<Asset>;
   // PROPOSED: not in backend doc
   markAssetRead(assetId: string): Promise<{ ok: true }>;
+  // PROPOSED: not in backend doc
+  unreadSummary(): Promise<{ dm: { unread: number; mentions: number }; assets: { assetId: string; communityId: string; unread: number; mentions: number }[] }>;
 
   // PROPOSED: not in backend doc
   listPosts(assetId: string, opts?: { cursor?: string; after?: string }): Promise<Paginated<Post>>;
-  announcements(opts?: { cursor?: string; limit?: number }): Promise<Paginated<Post>>;
   // PROPOSED: not in backend doc (reply fields)
   createPost(
     assetId: string,

@@ -337,12 +337,6 @@
       ]
     },
     {
-      "clientMethod": "announcements",
-      "endpoints": [
-        "GET /v1/announcements"
-      ]
-    },
-    {
       "clientMethod": "createPost",
       "endpoints": [
         "POST /v1/assets/:id/posts"
@@ -842,47 +836,47 @@
     {
       "endpoint": "GET /v1/assets/:id/events",
       "handler": "listEvents",
-      "source": "backend/gateway/src/content.controller.ts:405"
+      "source": "backend/gateway/src/content.controller.ts:406"
     },
     {
       "endpoint": "POST /v1/assets/:id/events",
       "handler": "createEvent",
-      "source": "backend/gateway/src/content.controller.ts:415"
+      "source": "backend/gateway/src/content.controller.ts:416"
     },
     {
       "endpoint": "PUT /v1/events/:id/rsvp",
       "handler": "rsvp",
-      "source": "backend/gateway/src/content.controller.ts:431"
+      "source": "backend/gateway/src/content.controller.ts:432"
     },
     {
       "endpoint": "GET /v1/assets/:id/entries",
       "handler": "listEntries",
-      "source": "backend/gateway/src/content.controller.ts:449"
+      "source": "backend/gateway/src/content.controller.ts:450"
     },
     {
       "endpoint": "POST /v1/assets/:id/entries",
       "handler": "createEntry",
-      "source": "backend/gateway/src/content.controller.ts:459"
+      "source": "backend/gateway/src/content.controller.ts:460"
     },
     {
       "endpoint": "PUT /v1/entries/:id/save",
       "handler": "saveEntry",
-      "source": "backend/gateway/src/content.controller.ts:473"
+      "source": "backend/gateway/src/content.controller.ts:474"
     },
     {
       "endpoint": "POST /v1/assets/:id/campaigns",
       "handler": "createCampaign",
-      "source": "backend/gateway/src/content.controller.ts:571"
+      "source": "backend/gateway/src/content.controller.ts:572"
     },
     {
       "endpoint": "POST /v1/campaigns/:id/join",
       "handler": "joinCampaign",
-      "source": "backend/gateway/src/content.controller.ts:604"
+      "source": "backend/gateway/src/content.controller.ts:605"
     },
     {
       "endpoint": "POST /v1/tasks/:id/complete",
       "handler": "completeTask",
-      "source": "backend/gateway/src/content.controller.ts:619"
+      "source": "backend/gateway/src/content.controller.ts:620"
     },
     {
       "endpoint": "POST /v1/reports/:id/resolve",
@@ -1091,18 +1085,6 @@
       "clientMethod": "listPosts",
       "direction": "response",
       "endpoint": "GET /assets/:assetId/posts",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "announcements",
-      "direction": "response",
-      "endpoint": "GET /announcements?{query}",
-      "reason": "Neither side exposes a shared Zod schema for structural comparison."
-    },
-    {
-      "clientMethod": "announcements",
-      "direction": "response",
-      "endpoint": "GET /announcements",
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
     },
     {
@@ -1602,7 +1584,7 @@
           "source": "backend/gateway/src/cards.service.ts:575",
           "sources": [
             "backend/gateway/src/cards.service.ts:575",
-            "backend/gateway/src/content.controller.ts:370",
+            "backend/gateway/src/content.controller.ts:371",
             "backend/gateway/src/conversation.controller.ts:319"
           ]
         },

@@ -17,16 +17,16 @@ its payload with `clientErrorReportRequestSchema` and sends it through the first
 
 | Measure | Result |
 |---|---:|
-| Typed API methods | 130 |
+| Typed API methods | 129 |
 | Internal transport operations | 1 |
-| Gateway routes | 172 |
+| Gateway routes | 171 |
 | Non-gateway service packages scanned | 18 |
-| Exact typed-client methods with route matches | 129 |
+| Exact typed-client methods with route matches | 128 |
 | Client operations missing a backend route | 0 |
 | Backend routes with no typed-client call | 34 |
 | Path/method mismatches | 0 |
 | Shared-schema gaps or mismatches | 0 |
-| Matched operation shapes not verifiable from shared schemas | 97 |
+| Matched operation shapes not verifiable from shared schemas | 95 |
 | Auth mismatches detected | 1 |
 | Pagination mismatches detected | 0 |
 | Error-envelope mismatches detected | 0 |
@@ -56,7 +56,7 @@ is authoritative for UI-facing fields; backend authorization and privacy rules r
 | Mentions | 8 | 8 | 0 | 6 | 0 |
 | Messages | 4 | 4 | 4 | 6 | 4 |
 | Notifications | 2 | 2 | 1 | 1 | 0 |
-| Other | 24 | 24 | 23 | 39 | 9 |
+| Other | 22 | 22 | 21 | 38 | 9 |
 | Projects | 2 | 2 | 2 | 2 | 0 |
 | Ranks | 3 | 3 | 3 | 3 | 0 |
 | Reactions | 9 | 8 | 0 | 9 | 3 |
@@ -93,7 +93,7 @@ both sides, not that runtime JSON was proven incompatible.
 | Client method | Endpoint | Request | Response | Shared schemas (request / response) | Mock behaviors | Flag | PROPOSED | Backend handler | Before (Phase 1) | After (current) | Recommended owner/action |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | cardPermissions | HTTP GET /assets/:assetId/card-permissions | assetId: string | Promise<AssetCardPermissions> | req: —; res: assetCardPermissionsSchema | — | NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi) | no | cardPermissions | Not present | OK | No route-level change indicated by this inventory. |
-| createCard | HTTP POST /assets/:assetId/cards | assetId: string; data: { tone: CardTone; title: string; body: string; attachmentIds?: string[]; clientMsgId?: string; art?: CardArt \| null; ctaLabel?: string \| null; ctaUrl?: string \| null } | Promise<Post> | req: createCardRequestSchema; res: — | ordered-results, mutates-mock-state | NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi) | no | createCard | Not present | shape mismatch (schemas unverified) | Add shared request/response schemas on both sides before enabling real data. |
+| createCard | HTTP POST /assets/:assetId/cards | assetId: string; data: { tone: CardTone; title: string; body: string; attachmentIds?: string[]; clientMsgId?: string; art?: CardArt \| null; icon?: string \| null; ctaLabel?: string \| null; ctaUrl?: string \| null } | Promise<Post> | req: createCardRequestSchema; res: — | ordered-results, mutates-mock-state | NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi) | no | createCard | Not present | shape mismatch (schemas unverified) | Add shared request/response schemas on both sides before enabling real data. |
 | getAssetCatalog | HTTP GET /asset-catalog | — | Promise<AssetCatalogEntry[]> | req: —; res: — | — | NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi) | yes | catalog | shape mismatch (schemas unverified) | shape mismatch (schemas unverified) | Add shared request/response schemas on both sides before enabling real data. |
 | deleteAsset | HTTP DELETE /assets/:assetId | assetId: string | Promise<{ ok: true }> | req: —; res: — | — | NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi) | yes | deleteAsset | shape mismatch (schemas unverified) | shape mismatch (schemas unverified) | Add shared request/response schemas on both sides before enabling real data. |
 | updateAssetPermissions | HTTP PATCH /assets/:assetId/permissions | assetId: string; permissions: AssetPermissions | Promise<Asset> | req: updateAssetPermissionsRequestSchema; res: assetSchema | — | NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi) | yes | updateAssetPermissions | shape mismatch (schemas unverified) | OK | No route-level change indicated by this inventory. |
@@ -255,8 +255,6 @@ both sides, not that runtime JSON was proven incompatible.
 | Client method | Endpoint | Request | Response | Shared schemas (request / response) | Mock behaviors | Flag | PROPOSED | Backend handler | Before (Phase 1) | After (current) | Recommended owner/action |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | getClientVersion | HTTP GET /meta/client | — | Promise<{ minClientVersion: string; latestVersion: string }> | req: —; res: clientVersionSchema | — | NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi) | no | getClientVersion | Not present | OK | No route-level change indicated by this inventory. |
-| announcements | HTTP GET /announcements?{query} | opts?: { cursor?: string; limit?: number } | Promise<Paginated<Post>> | req: —; res: — | pagination-or-limit, ordered-results | NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi) | no | announcements | Not present | shape mismatch (schemas unverified) | Add shared request/response schemas on both sides before enabling real data. |
-| announcements | HTTP GET /announcements | opts?: { cursor?: string; limit?: number } | Promise<Paginated<Post>> | req: —; res: — | pagination-or-limit, ordered-results | NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi) | no | announcements | Not present | shape mismatch (schemas unverified) | Add shared request/response schemas on both sides before enabling real data. |
 | listClusterRules | HTTP GET /communities/:slug/rules | slug: string | Promise<ClusterRulesResponse> | req: —; res: — | ordered-results | NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi) | no | listRules | Not present | semantic mismatch | Resolve the contract behavior; backend remains authoritative for authorization. |
 | createClusterRule | HTTP POST /communities/:slug/rules | slug: string; data: ClusterRuleInput | Promise<ClusterRule> | req: —; res: — | pagination-or-limit, ordered-results, mutates-mock-state | NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi) | no | createRule | Not present | shape mismatch (schemas unverified) | Add shared request/response schemas on both sides before enabling real data. |
 | updateClusterRule | HTTP PATCH /communities/:slug/rules/:ruleId | slug: string; ruleId: string; data: ClusterRuleInput | Promise<ClusterRule> | req: —; res: — | — | NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi) | no | updateRule | Not present | shape mismatch (schemas unverified) | Add shared request/response schemas on both sides before enabling real data. |
@@ -361,10 +359,10 @@ All reflected gateway routes are included, including backend-only routes and ope
 | GET /v1/communities/:slug/assets/:key | resolveAsset | communities/assets | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/platform.controller.ts:1447 |
 | DELETE /v1/assets/:id | deleteAsset | communities/assets | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | deleteAsset | shape mismatch (schemas unverified) | shape mismatch (schemas unverified) | backend/gateway/src/platform.controller.ts:1469 |
 | POST /v1/assets/:id/read | markAssetRead | chat/dm/mentions/unread | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | readCursorSchema (local) | No direct route-handler limiter detected | markAssetRead | path mismatch | shape mismatch (schemas unverified) | backend/gateway/src/conversation.controller.ts:428 |
-| GET /v1/assets/:id/entries | listEntries | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/content.controller.ts:449 |
-| POST /v1/assets/:id/entries | createEntry | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/content.controller.ts:459 |
+| GET /v1/assets/:id/entries | listEntries | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/content.controller.ts:450 |
+| POST /v1/assets/:id/entries | createEntry | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/content.controller.ts:460 |
 | POST /v1/assets/:id/cards | createCard | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | createCardRequestSchema (shared) | — | No direct route-handler limiter detected | createCard | Not present | shape mismatch (schemas unverified) | backend/gateway/src/cards.controller.ts:49 |
-| GET /v1/assets/:id/card-permissions | cardPermissions | gateway | authenticated cookie session | JwtAuthGuard (global) | — | — | assetCardPermissionsSchema (shared) | No direct route-handler limiter detected | cardPermissions | Not present | OK | backend/gateway/src/cards.controller.ts:73 |
+| GET /v1/assets/:id/card-permissions | cardPermissions | gateway | authenticated cookie session | JwtAuthGuard (global) | — | — | assetCardPermissionsSchema (shared) | No direct route-handler limiter detected | cardPermissions | Not present | OK | backend/gateway/src/cards.controller.ts:68 |
 
 ### Auth and sessions
 
@@ -417,17 +415,17 @@ All reflected gateway routes are included, including backend-only routes and ope
 
 | Endpoint | Handler | Owning service | Auth | Guards | Roles | Request Zod schemas | Response Zod schemas | Rate-limit evidence | Typed client callers | Before (Phase 1) | After (current) | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| GET /v1/assets/:id/items | listBoardItems | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | listItems | shape mismatch (schemas unverified) | shape mismatch (schemas unverified) | backend/gateway/src/content.controller.ts:488 |
-| POST /v1/assets/:id/items | createBoardItem | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | createItem | shape mismatch (schemas unverified) | shape mismatch (schemas unverified) | backend/gateway/src/content.controller.ts:498 |
-| DELETE /v1/assets/:id/items/:itemId | deleteBoardItem | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | deleteItem | shape mismatch (schemas unverified) | shape mismatch (schemas unverified) | backend/gateway/src/content.controller.ts:512 |
+| GET /v1/assets/:id/items | listBoardItems | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | listItems | shape mismatch (schemas unverified) | shape mismatch (schemas unverified) | backend/gateway/src/content.controller.ts:489 |
+| POST /v1/assets/:id/items | createBoardItem | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | createItem | shape mismatch (schemas unverified) | shape mismatch (schemas unverified) | backend/gateway/src/content.controller.ts:499 |
+| DELETE /v1/assets/:id/items/:itemId | deleteBoardItem | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | deleteItem | shape mismatch (schemas unverified) | shape mismatch (schemas unverified) | backend/gateway/src/content.controller.ts:513 |
 
 ### Campaigns
 
 | Endpoint | Handler | Owning service | Auth | Guards | Roles | Request Zod schemas | Response Zod schemas | Rate-limit evidence | Typed client callers | Before (Phase 1) | After (current) | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| POST /v1/assets/:id/campaigns | createCampaign | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/content.controller.ts:571 |
-| GET /v1/assets/:id/campaigns | listCampaigns | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | listCampaigns | shape mismatch (schemas unverified) | shape mismatch (schemas unverified) | backend/gateway/src/content.controller.ts:594 |
-| POST /v1/campaigns/:id/join | joinCampaign | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | shape mismatch (schemas unverified) | missing frontend | backend/gateway/src/content.controller.ts:604 |
+| POST /v1/assets/:id/campaigns | createCampaign | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/content.controller.ts:572 |
+| GET /v1/assets/:id/campaigns | listCampaigns | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | listCampaigns | shape mismatch (schemas unverified) | shape mismatch (schemas unverified) | backend/gateway/src/content.controller.ts:595 |
+| POST /v1/campaigns/:id/join | joinCampaign | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | shape mismatch (schemas unverified) | missing frontend | backend/gateway/src/content.controller.ts:605 |
 
 ### Communities
 
@@ -444,7 +442,7 @@ All reflected gateway routes are included, including backend-only routes and ope
 | DELETE /v1/communities/:slug/members/:userId | removeCommunityMember | communities/assets | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | apiOkResponseSchema (shared) | No direct route-handler limiter detected | removeCommunityMember | missing frontend | OK | backend/gateway/src/platform.controller.ts:1144 |
 | PATCH /v1/assets/:id | updateCommunityAsset | communities/assets | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | updateCommunityAssetRequestSchema (shared) | assetSchema (shared) | No direct route-handler limiter detected | updateCommunityAsset | Not present | OK | backend/gateway/src/platform.controller.ts:1294 |
 | GET /v1/communities/:slug/audit-log | communityAuditLog | moderation | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/moderation.controller.ts:409 |
-| PATCH /v1/me/communities/:communityId/all-preference | setAllPreference | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | clusterAllPreferenceRequestSchema (shared) | apiOkResponseSchema (shared) | No direct route-handler limiter detected | setCommunityAllNotification | Not present | OK | backend/gateway/src/cards.controller.ts:81 |
+| PATCH /v1/me/communities/:communityId/all-preference | setAllPreference | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | clusterAllPreferenceRequestSchema (shared) | apiOkResponseSchema (shared) | No direct route-handler limiter detected | setCommunityAllNotification | Not present | OK | backend/gateway/src/cards.controller.ts:76 |
 
 ### DMs and presence
 
@@ -476,9 +474,9 @@ All reflected gateway routes are included, including backend-only routes and ope
 
 | Endpoint | Handler | Owning service | Auth | Guards | Roles | Request Zod schemas | Response Zod schemas | Rate-limit evidence | Typed client callers | Before (Phase 1) | After (current) | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| GET /v1/assets/:id/events | listEvents | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/content.controller.ts:405 |
-| POST /v1/assets/:id/events | createEvent | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/content.controller.ts:415 |
-| PUT /v1/events/:id/rsvp | rsvp | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/content.controller.ts:431 |
+| GET /v1/assets/:id/events | listEvents | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/content.controller.ts:406 |
+| POST /v1/assets/:id/events | createEvent | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/content.controller.ts:416 |
+| PUT /v1/events/:id/rsvp | rsvp | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/content.controller.ts:432 |
 | GET /v1/events/upcoming | upcomingEvents | gateway | authenticated cookie session | JwtAuthGuard (global) | — | upcomingEventsQuerySchema (shared) | upcomingEventsPageSchema (shared) | No direct route-handler limiter detected | upcomingEvents | Not present | OK | backend/gateway/src/utility.controller.ts:480 |
 
 ### Health and readiness
@@ -515,7 +513,7 @@ All reflected gateway routes are included, including backend-only routes and ope
 | PATCH /v1/messages/:id | editChat | chat/dm/mentions/unread | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/conversation.controller.ts:373 |
 | DELETE /v1/messages/:id | deleteChat | chat/dm/mentions/unread | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/conversation.controller.ts:397 |
 | GET /v1/assets/:id/posts | listPosts | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | listPosts | shape mismatch (schemas unverified) | shape mismatch (schemas unverified) | backend/gateway/src/content.controller.ts:173 |
-| POST /v1/assets/:id/posts | createPost | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | createPost | shape mismatch (schemas unverified) | shape mismatch (schemas unverified) | backend/gateway/src/content.controller.ts:281 |
+| POST /v1/assets/:id/posts | createPost | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | createPost | shape mismatch (schemas unverified) | shape mismatch (schemas unverified) | backend/gateway/src/content.controller.ts:282 |
 
 ### Notifications
 
@@ -539,8 +537,8 @@ All reflected gateway routes are included, including backend-only routes and ope
 | DELETE /v1/communities/:slug/invites/:code | revokeInvite | communities/assets | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | apiOkResponseSchema (shared) | No direct route-handler limiter detected | revokeCommunityInvite | missing frontend | OK | backend/gateway/src/platform.controller.ts:904 |
 | GET /v1/invites/:code | previewInvite | communities/assets | public | JwtAuthGuard (global) | — | — | communityInvitePreviewSchema (shared) | No direct route-handler limiter detected | previewCommunityInvite | missing frontend | OK | backend/gateway/src/platform.controller.ts:936 |
 | POST /v1/invites/:code/accept | acceptInvite | communities/assets | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | joinBodySchema (local) | apiOkResponseSchema (shared) | No direct route-handler limiter detected | acceptCommunityInvite | missing frontend | OK | backend/gateway/src/platform.controller.ts:966 |
-| PUT /v1/entries/:id/save | saveEntry | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/content.controller.ts:473 |
-| POST /v1/tasks/:id/complete | completeTask | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | shape mismatch (schemas unverified) | missing frontend | backend/gateway/src/content.controller.ts:619 |
+| PUT /v1/entries/:id/save | saveEntry | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | missing frontend | missing frontend | backend/gateway/src/content.controller.ts:474 |
+| POST /v1/tasks/:id/complete | completeTask | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | No typed client operation | shape mismatch (schemas unverified) | missing frontend | backend/gateway/src/content.controller.ts:620 |
 | GET /v1/communities/:slug/rules | listRules | gateway | public | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | listClusterRules | Not present | semantic mismatch | backend/gateway/src/cluster-moderation.controller.ts:181 |
 | POST /v1/communities/:slug/rules | createRule | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | createClusterRule | Not present | shape mismatch (schemas unverified) | backend/gateway/src/cluster-moderation.controller.ts:211 |
 | PATCH /v1/communities/:slug/rules/:ruleId | updateRule | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | updateClusterRule | Not present | shape mismatch (schemas unverified) | backend/gateway/src/cluster-moderation.controller.ts:276 |
@@ -565,14 +563,13 @@ All reflected gateway routes are included, including backend-only routes and ope
 | PUT /v1/stream/rooms | subscribeRoom | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | apiOkResponseSchema (shared) | No direct route-handler limiter detected | No typed client operation | Not present | missing frontend | backend/gateway/src/utility.controller.ts:626 |
 | DELETE /v1/stream/rooms | unsubscribeRoom | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | apiOkResponseSchema (shared) | No direct route-handler limiter detected | No typed client operation | Not present | missing frontend | backend/gateway/src/utility.controller.ts:634 |
 | POST /v1/cards/attachments | stageAttachment | gateway | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | stagedAttachmentResponseSchema (shared) | No direct route-handler limiter detected | uploadCardAttachment | Not present | shape mismatch (schemas unverified) | backend/gateway/src/cards.controller.ts:28 |
-| GET /v1/announcements | announcements | gateway | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | announcements | Not present | shape mismatch (schemas unverified) | backend/gateway/src/cards.controller.ts:66 |
 
 ### Projects
 
 | Endpoint | Handler | Owning service | Auth | Guards | Roles | Request Zod schemas | Response Zod schemas | Rate-limit evidence | Typed client callers | Before (Phase 1) | After (current) | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| GET /v1/assets/:id/projects | listProjects | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | listProjects | Not present | shape mismatch (schemas unverified) | backend/gateway/src/content.controller.ts:534 |
-| POST /v1/assets/:id/projects | createProject | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | createProject | Not present | shape mismatch (schemas unverified) | backend/gateway/src/content.controller.ts:544 |
+| GET /v1/assets/:id/projects | listProjects | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global) | — | — | — | No direct route-handler limiter detected | listProjects | Not present | shape mismatch (schemas unverified) | backend/gateway/src/content.controller.ts:535 |
+| POST /v1/assets/:id/projects | createProject | assets/feeds/events/lists/boards/campaigns | authenticated cookie session | JwtAuthGuard (global), CsrfGuard (global; origin and double-submit when session cookie exists) | — | — | — | No direct route-handler limiter detected | createProject | Not present | shape mismatch (schemas unverified) | backend/gateway/src/content.controller.ts:545 |
 
 ### Ranks
 
@@ -648,7 +645,7 @@ Backend outbox events (not equivalent to a frontend SSE event unless explicitly 
 
 | Outbox event | Payload fields | Source |
 |---|---|---|
-| mention.all | messageId, assetId, communityId, kind, title | backend/gateway/src/cards.service.ts:575, backend/gateway/src/content.controller.ts:370, backend/gateway/src/conversation.controller.ts:319 |
+| mention.all | messageId, assetId, communityId, kind, title | backend/gateway/src/cards.service.ts:575, backend/gateway/src/content.controller.ts:371, backend/gateway/src/conversation.controller.ts:319 |
 | reaction.toggled | scope, roomId, messageId, emoji, op, userId, spread | backend/gateway/src/reactions.service.ts:234 |
 | reaction.updated | scope, roomId, messageId, emoji, count, op, userId, spread | backend/gateway/src/reactions.service.ts:536 |
 

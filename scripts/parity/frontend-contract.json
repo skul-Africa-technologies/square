@@ -14,7 +14,7 @@
       "field": "string|null|optional"
     }
   },
-  "apiMethodCount": 130,
+  "apiMethodCount": 129,
   "internalOperations": [
     {
       "transport": "http",
@@ -2192,6 +2192,18 @@
             "type": "optional",
             "inner": {
               "type": "string"
+            }
+          }
+        },
+        "icon": {
+          "type": "nullable",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "nullable",
+              "inner": {
+                "type": "string"
+              }
             }
           }
         },
@@ -5029,7 +5041,6 @@
       "deleteAsset",
       "markAssetRead",
       "listPosts",
-      "announcements",
       "createPost",
       "listItems",
       "createItem",
@@ -6018,7 +6029,7 @@
         },
         {
           "name": "data",
-          "type": "{ tone: CardTone; title: string; body: string; attachmentIds?: string[]; clientMsgId?: string; art?: CardArt | null; ctaLabel?: string | null; ctaUrl?: string | null }",
+          "type": "{ tone: CardTone; title: string; body: string; attachmentIds?: string[]; clientMsgId?: string; art?: CardArt | null; icon?: string | null; ctaLabel?: string | null; ctaUrl?: string | null }",
           "optional": false
         }
       ],
@@ -7067,39 +7078,6 @@
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
       "proposed": true,
       "mockBehaviors": [
-        "ordered-results"
-      ]
-    },
-    {
-      "method": "announcements",
-      "request": [
-        {
-          "name": "opts",
-          "type": "{ cursor?: string; limit?: number }",
-          "optional": true
-        }
-      ],
-      "response": "Promise<Paginated<Post>>",
-      "operations": [
-        {
-          "transport": "http",
-          "method": "GET",
-          "hasBody": false,
-          "paths": [
-            "/announcements?{query}",
-            "/announcements"
-          ],
-          "queryParameters": [
-            "cursor",
-            "limit"
-          ]
-        }
-      ],
-      "sharedSchemas": [],
-      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
-      "proposed": false,
-      "mockBehaviors": [
-        "pagination-or-limit",
         "ordered-results"
       ]
     },
@@ -9636,7 +9614,6 @@
       "frontend/lib/query/client.ts"
     ],
     "cacheInvalidationFiles": [
-      "frontend/app/(app)/announcements/page.tsx",
       "frontend/app/appeal/[actionId]/page.tsx",
       "frontend/app/invite/[code]/page.tsx",
       "frontend/components/communities/CommunitySettingsModal.tsx",

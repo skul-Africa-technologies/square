@@ -994,13 +994,6 @@ export const realApi: ApiClient = {
     normalizePostList(await req(
       `/assets/${assetId}/posts${opts?.after ? `?after=${encodeURIComponent(opts.after)}` : opts?.cursor ? `?cursor=${encodeURIComponent(opts.cursor)}` : ''}`
     )),
-  announcements: async (opts) => {
-    const params = new URLSearchParams();
-    if (opts?.cursor) params.set('cursor', opts.cursor);
-    if (opts?.limit) params.set('limit', String(opts.limit));
-    const qs = params.toString();
-    return normalizePostList(await req(`/announcements${qs ? `?${qs}` : ''}`));
-  },
   // PROPOSED: not in backend doc (reply fields)
   createPost: (assetId, data) =>
     req(`/assets/${assetId}/posts`, { method: 'POST', body: JSON.stringify({ content: data.content, mediaIds: data.mediaIds, replyToId: data.replyToId, replyPreview: data.replyPreview }) }),
@@ -1188,6 +1181,10 @@ export const realApi: ApiClient = {
       mentions:
         summary.dm.mentions + summary.assets.reduce((total, asset) => total + asset.mentions, 0),
     };
+  },
+  unreadSummary: async () => {
+    const rawSummary: unknown = await req('/me/unread');
+    return unreadSummarySchema.parse(rawSummary);
   },
 
   // PROPOSED: not in backend doc

@@ -3,11 +3,11 @@
 Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-gateway.onrender.com/docs/openapi.json (Swagger UI: https://square-gateway.onrender.com/docs).
 
 - OpenAPI version: 3.1.0
-- Published paths / operations: 138 / 169
-- Typed client methods / HTTP or SSE operations: 130 / 130
-- Client operations with a matching route and method: 130 / 130
+- Published paths / operations: 137 / 168
+- Typed client methods / HTTP or SSE operations: 129 / 129
+- Client operations with a matching route and method: 129 / 129
 - Client operations that send JSON bodies / with a documented request body: 51 / 26
-- Operations with a documented response schema: 169 / 169
+- Operations with a documented response schema: 168 / 168
 
 ## Typed client operations
 
@@ -69,7 +69,6 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `updateAssetPermissions` | `PATCH /v1/assets/:assetId/permissions` | OK | `updateAssetPermissionsRequestSchema` | OK | `assetSchema` |
 | `markAssetRead` | `POST /v1/assets/:assetId/read` | OK | — | OK | — |
 | `listPosts` | `GET /v1/assets/:assetId/posts` | OK | — | OK | — |
-| `announcements` | `GET /v1/announcements` | OK | — | OK | — |
 | `createPost` | `POST /v1/assets/:assetId/posts` | MISSING IN SPEC | — | OK | — |
 | `listItems` | `GET /v1/assets/:assetId/items` | OK | — | OK | — |
 | `createItem` | `POST /v1/assets/:assetId/items` | MISSING IN SPEC | — | OK | — |

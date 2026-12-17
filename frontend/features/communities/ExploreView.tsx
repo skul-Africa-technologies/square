@@ -155,7 +155,7 @@ function ExploreInner() {
           type="button"
           onClick={() => setCreating(true)}
           aria-label={copy.unit.create}
-          className="relative inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-lime px-3.5 text-sm font-semibold text-bg before:absolute before:-inset-0.5 before:content-[''] hover:bg-lime-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+          className="relative inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#38c0ff] px-3.5 text-sm font-semibold text-[#0B0D0B] before:absolute before:-inset-0.5 before:content-[''] hover:bg-[#5ccbff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38c0ff]"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Create

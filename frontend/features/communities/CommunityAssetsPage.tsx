@@ -28,6 +28,11 @@ export default function CommunityAssetsPage({ community }: { community: string }
     queryKey: ["community", community],
     queryFn: () => api.getCommunity(community),
     });
+  const { data: unreadSummary } = useQuery({
+    queryKey: ["unread-summary"],
+    queryFn: () => api.unreadSummary(),
+    staleTime: 30_000,
+  });
   const membership = useCommunityMembership({
     slug: community,
     detail,
@@ -77,7 +82,12 @@ export default function CommunityAssetsPage({ community }: { community: string }
   const comm = detail.community;
   const myRole = membership.status === "member" ? (membership.role ?? comm.role ?? null) : null;
   const canManageCommunity = myRole === "owner" || myRole === "admin";
-  const assets = detail.assets ?? [];
+  const unreadByAsset = new Map((unreadSummary?.assets ?? []).map((entry) => [entry.assetId, entry]));
+  const assets = (detail.assets ?? []).map((asset) => {
+    const summary = unreadByAsset.get(asset.id);
+    if (!summary) return asset;
+    return { ...asset, unreadCount: summary.unread, mentions: summary.mentions };
+  });
   if (assets.length === 0) return <Empty title="No assets yet" hint="Add an asset to get started." />;
   const assetGroups = ASSET_CATEGORY_ORDER.map((category) => ({
     category,
@@ -125,7 +135,7 @@ export default function CommunityAssetsPage({ community }: { community: string }
             <Share2 className="h-4 w-4" aria-hidden="true" />
           </button>
           {canAdd && (
-            <button type="button" aria-label="Add an asset" title="Add an asset" onClick={() => { setAddDialogCategory(undefined); setAddDialogOpen(true); }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-lime text-bg hover:bg-lime-hover">
+            <button type="button" aria-label="Add an asset" title="Add an asset" onClick={() => { setAddDialogCategory(undefined); setAddDialogOpen(true); }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#38c0ff] text-[#0B0D0B] hover:bg-[#5ccbff]">
               <Plus className="h-5 w-5" aria-hidden="true" />
             </button>
           )}
@@ -176,7 +186,7 @@ export default function CommunityAssetsPage({ community }: { community: string }
                   <span className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">{assetCategoryLabel(category)}</span>
                 </button>
                 {canAdd && (
-                  <button type="button" onClick={() => { setAddDialogCategory(category); setAddDialogOpen(true); }} aria-label={`Add asset to ${category}`} title={`Add an asset to ${category}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-lime focus-visible:text-lime">
+                  <button type="button" onClick={() => { setAddDialogCategory(category); setAddDialogOpen(true); }} aria-label={`Add asset to ${category}`} title={`Add an asset to ${category}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#38c0ff] hover:bg-surface hover:text-[#5ccbff] focus-visible:text-[#5ccbff]">
                     <Plus className="h-4 w-4" aria-hidden="true" />
                   </button>
                 )}

@@ -11,6 +11,7 @@ import { openReactionPicker, closeReactionPicker, useReactionPicker } from "./re
 import { friendlyErrorMessage, showErrorToast } from "@/lib/errors";
 import { OverlayPortal } from "@/components/ui/OverlayPortal";
 import { NotificationCardView } from "./NotificationCard";
+import { useReactionAnimation } from "./useReactionAnimation";
 import type { NotificationCard as NotificationCardData } from "@square/shared";
 
 const LazyReactionPicker = lazy(() => import("./ReactionPicker").then(module => ({ default: module.ReactionPicker })));
@@ -144,6 +145,7 @@ retryLabel = "Retry",
 retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionDisabledReason, currentUsername = "amaka-eze", onFloatingUiChange, onReaction, onReactionUsers }, ref) {
   const self = isSelf(item.authorId, currentUserId);
   const reactions = item.reactions || [];
+  const reactionAnim = useReactionAnimation(reactions);
   const { messageId: openMessageId } = useReactionPicker();
   const pickerOpen = openMessageId === item.id;
   const [usersEmoji, setUsersEmoji] = useState<string | null>(null);
@@ -349,8 +351,32 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
                   }}
                   onPointerUp={() => { if (longPress.current) clearTimeout(longPress.current); }}
                   onPointerLeave={() => { if (longPress.current) clearTimeout(longPress.current); }}
-                  className={clsx("flex h-7 items-center gap-1 rounded-lg border px-2 text-xs transition-colors hover:bg-surface-hi", reaction.me ? "border-blue-border bg-blue-soft text-blue" : "border-border bg-surface text-muted")}
+                  className={clsx("relative flex h-7 items-center gap-1 rounded-lg border px-2 text-xs transition-colors hover:border-[#3a463f]", reaction.me ? "border-[#38c0ff] bg-[rgba(56,192,255,0.14)] text-[#38c0ff]" : "border-[#222c27] bg-transparent text-[#F5F7F2]", reactionAnim.popEmoji === reaction.emoji && "reaction-anim-pop", reactionAnim.reverseEmoji === reaction.emoji && "reaction-anim-reverse", reactionAnim.lightCount === reaction.emoji && "reaction-anim-count")}
                 >
+                  {reactionAnim.pulseEmoji === reaction.emoji && !reactionAnim.reducedMotion && (
+                    <span className="pointer-events-none absolute inset-0 rounded-lg border border-[#38c0ff] reaction-anim-pulse" aria-hidden="true" />
+                  )}
+                  {reactionAnim.burst?.emoji === reaction.emoji && !reactionAnim.reducedMotion && (
+                    <span className="pointer-events-none absolute left-1/2 top-1/2" aria-hidden="true">
+                      {Array.from({ length: 9 }, (_, i) => {
+                        const angle = (i / 9) * Math.PI * 2;
+                        const distance = 24 + (i % 3) * 6;
+                        return (
+                          <span
+                            key={i}
+                            className="absolute left-0 top-0 text-sm"
+                            style={{
+                              ["--bx" as string]: `${Math.cos(angle) * distance}px`,
+                              ["--by" as string]: `${Math.sin(angle) * distance}px`,
+                              animation: `reaction-burst-bit 700ms ease-out ${i * 18}ms both`,
+                            }}
+                          >
+                            {reaction.emoji}
+                          </span>
+                        );
+                      })}
+                    </span>
+                  )}
                   <span className="text-base leading-none">{reaction.emoji}</span>
                   <span>{reaction.count > 999 ? "999+" : reaction.count}</span>
                 </button>
@@ -364,7 +390,7 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
                 aria-haspopup="dialog"
                 aria-expanded={pickerOpen}
                 onClick={() => openReactionPicker(item.id)}
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-muted opacity-60 transition-opacity hover:bg-surface-hi hover:text-blue-strong focus-visible:opacity-100 disabled:cursor-not-allowed disabled:opacity-40 md:group-hover:opacity-100"
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#222c27] bg-transparent text-[#38c0ff] opacity-60 transition-opacity hover:border-[#3a463f] hover:text-[#5ccbff] focus-visible:opacity-100 disabled:cursor-not-allowed disabled:opacity-40 md:group-hover:opacity-100"
               >
                 <SmilePlus className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -384,14 +410,14 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
               {usersEmoji && mobileViewport && (
                 <OverlayPortal>
                   <div className="flex min-h-0 flex-1 items-end">
-                    <div role="dialog" aria-modal="true" aria-label={`Who reacted with ${usersEmoji}`} className="max-h-[50%] w-full overflow-y-auto rounded-t-[var(--sheet-radius)] border border-blue-border bg-bg-2 p-4 shadow-2xl">
+                    <div role="dialog" aria-modal="true" aria-label={`Who reacted with ${usersEmoji}`} className="max-h-[50%] w-full overflow-y-auto rounded-t-[var(--sheet-radius)] border border-[#222c27] bg-[#121a16] p-4 shadow-2xl">
                       {reactorsContent}
                     </div>
                   </div>
                 </OverlayPortal>
               )}
               {usersEmoji && !mobileViewport && (
-                <div role="dialog" aria-label={`Who reacted with ${usersEmoji}`} className="absolute bottom-8 left-0 z-panels max-h-[50vh] w-72 overflow-y-auto rounded-xl border border-blue-border bg-bg-2 p-4 shadow-2xl">
+                <div role="dialog" aria-label={`Who reacted with ${usersEmoji}`} className="absolute bottom-8 left-0 z-panels max-h-[50vh] w-72 overflow-y-auto rounded-xl border border-[#222c27] bg-[#121a16] p-4 shadow-2xl">
                   {reactorsContent}
                 </div>
               )}

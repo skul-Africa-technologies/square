@@ -10,6 +10,7 @@ import { prefetchIfNeeded } from "@/lib/query/prefetch";
 import { getInitials, type User } from "@square/shared";
 import { CreateCommunityModal } from "./CreateCommunityModal";
 import { ClusterIcon } from "@/components/ui/redesign";
+import { UnreadBadge } from "@/components/messages/UnreadBadge";
 import { LocalErrorBoundary } from "@/components/ui/error-boundary";
 import { Logo } from "@/components/brand/Logo";
 
@@ -89,6 +90,11 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
     queryKey: ["my-communities"],
     queryFn: () => api.myCommunities(),
     });
+  const { data: unreadSummary } = useQuery({
+    queryKey: ["unread-summary"],
+    queryFn: () => api.unreadSummary(),
+    staleTime: 30_000,
+  });
   // Shared with UserPanel/ProfileView — no extra request.
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
   const isHub = pathname === "/home" || pathname.startsWith("/dm");
@@ -140,6 +146,12 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
         {(myCommunities || []).map(c => {
           const href = `/c/${c.slug}`;
           const active = pathname.startsWith(`/c/${c.slug}`);
+          const clusterUnread = (unreadSummary?.assets ?? [])
+            .filter((entry) => entry.communityId === c.id)
+            .reduce((sum, entry) => sum + (entry.unread || 0), 0);
+          const clusterMentions = (unreadSummary?.assets ?? [])
+            .filter((entry) => entry.communityId === c.id)
+            .reduce((sum, entry) => sum + (entry.mentions || 0), 0);
           return (
             <Link
               key={c.id}
@@ -167,6 +179,11 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
               {active && (
                 <span aria-hidden="true" className="pointer-events-none absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-full bg-blue-strong transition-[height] duration-150 group-hover:h-5" />
               )}
+              {clusterUnread > 0 && (
+                <span className="pointer-events-none absolute bottom-0 right-0">
+                  <UnreadBadge unread={clusterUnread} mentions={clusterMentions} size="mobile" ringClassName="ring-bg" />
+                </span>
+              )}
             </Link>
           );
         })}
@@ -184,10 +201,10 @@ export function CommunityStrip({ variant = "desktop" }: { variant?: "desktop" | 
         >
           <span className="relative flex items-center justify-center" style={{ width: ICON_SIZE, height: ICON_SIZE * 58 / 52 }}>
             <svg viewBox="0 0 52 58" aria-hidden="true" className="absolute inset-0 h-full w-full">
-              <polygon points="26,3 49,16 49,42 26,55 3,42 3,16" fill="none" stroke="#3a463f" strokeDasharray="3 4" strokeWidth="1.5" strokeLinejoin="round" />
+              <polygon points="26,3 49,16 49,42 26,55 3,42 3,16" fill="none" stroke="#38c0ff" strokeDasharray="3 4" strokeWidth="1.5" strokeLinejoin="round" />
             </svg>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" className="text-lime" />
+              <path d="M12 5v14M5 12h14" className="text-[#38c0ff]" />
             </svg>
           </span>
         </button>

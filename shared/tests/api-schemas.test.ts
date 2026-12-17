@@ -124,7 +124,7 @@ describe('shared API contract schemas', () => {
     expect(
       unreadSummarySchema.safeParse({
         dm: { unread: 2, mentions: 1 },
-        assets: [{ assetId: 'asset-1', unread: 3, mentions: 2 }],
+        assets: [{ assetId: 'asset-1', communityId: 'community-1', unread: 3, mentions: 2 }],
       }).success
     ).toBe(true);
     expect(

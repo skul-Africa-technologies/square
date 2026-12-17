@@ -4,26 +4,6 @@
  */
 
 export interface paths {
-    "/v1/announcements": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Announcements
-         * @description Requires an authenticated cookie session.
-         */
-        get: operations["Cards_announcements"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/appeals/{actionId}": {
         parameters: {
             query?: never;
@@ -3204,6 +3184,7 @@ export interface components {
             url: string;
             width?: number;
         };
+        cardIconSchema: string | null;
         cardSchema: {
             art?: (("welcome" | "event" | "update" | "announcement" | "code" | "alert" | "hero") | null) | null;
             /** @default [] */
@@ -3226,6 +3207,7 @@ export interface components {
             body: string;
             ctaLabel?: string | null;
             ctaUrl?: string | null;
+            icon?: (string | null) | null;
             title: string;
             /** @enum {string} */
             tone: "red" | "green" | "orange" | "blue" | "purple";
@@ -3569,6 +3551,7 @@ export interface components {
             clientMsgId?: string;
             ctaLabel?: string | null;
             ctaUrl?: string | null;
+            icon?: (string | null) | null;
             title?: string;
             /** @enum {string} */
             tone: "red" | "green" | "orange" | "blue" | "purple";
@@ -4552,36 +4535,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    Cards_announcements: {
-        parameters: {
-            query?: {
-                cursor?: string;
-                limit?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
-                };
-            };
-        };
-    };
     ClusterGovernance_memberAppeal: {
         parameters: {
             query?: never;

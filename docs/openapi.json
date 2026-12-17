@@ -1450,6 +1450,18 @@
         ],
         "type": "object"
       },
+      "cardIconSchema": {
+        "anyOf": [
+          {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "cardSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1568,6 +1580,25 @@
               {
                 "maxLength": 2048,
                 "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               {
                 "type": "null"
@@ -3091,6 +3122,25 @@
               {
                 "maxLength": 2048,
                 "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               {
                 "type": "null"
@@ -7430,55 +7480,6 @@
   },
   "openapi": "3.1.0",
   "paths": {
-    "/v1/announcements": {
-      "get": {
-        "description": "Requires an authenticated cookie session.",
-        "operationId": "Cards_announcements",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
-                }
-              }
-            },
-            "description": "Error response"
-          }
-        },
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ],
-        "summary": "Announcements",
-        "tags": [
-          "gateway"
-        ],
-        "x-rate-limit": "No route-local limiter detected."
-      }
-    },
     "/v1/appeals/{actionId}": {
       "get": {
         "description": "Requires an authenticated cookie session.",

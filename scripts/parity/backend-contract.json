@@ -4,13 +4,13 @@
     "introspection": "Nest controller/method PATH_METADATA and METHOD_METADATA",
     "compiledModule": "backend/gateway/dist/app.module.js",
     "controllerCount": 13,
-    "routeCount": 172,
+    "routeCount": 171,
     "prefix": "/v1 except /healthz, /readyz, /metrics"
   },
   "services": [
     {
       "name": "gateway",
-      "routeCount": 172,
+      "routeCount": 171,
       "ownsControllers": [
         "HealthController",
         "GatewayController",
@@ -143,7 +143,7 @@
         "source": "backend/gateway/src/cards.service.ts:575",
         "sources": [
           "backend/gateway/src/cards.service.ts:575",
-          "backend/gateway/src/content.controller.ts:370",
+          "backend/gateway/src/content.controller.ts:371",
           "backend/gateway/src/conversation.controller.ts:319"
         ]
       },
@@ -4389,6 +4389,12 @@
         ]
       }
     },
+    "cardIconSchema": {
+      "type": "nullable",
+      "inner": {
+        "type": "string"
+      }
+    },
     "cardToneSchema": {
       "type": "enum",
       "values": [
@@ -4554,6 +4560,18 @@
             }
           }
         },
+        "icon": {
+          "type": "nullable",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "nullable",
+              "inner": {
+                "type": "string"
+              }
+            }
+          }
+        },
         "title": {
           "type": "string"
         },
@@ -4630,6 +4648,18 @@
             "type": "optional",
             "inner": {
               "type": "string"
+            }
+          }
+        },
+        "icon": {
+          "type": "nullable",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "nullable",
+              "inner": {
+                "type": "string"
+              }
             }
           }
         },
@@ -12144,7 +12174,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:281"
+      "source": "backend/gateway/src/content.controller.ts:282"
     },
     {
       "method": "GET",
@@ -12186,7 +12216,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:405"
+      "source": "backend/gateway/src/content.controller.ts:406"
     },
     {
       "method": "POST",
@@ -12238,7 +12268,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:415"
+      "source": "backend/gateway/src/content.controller.ts:416"
     },
     {
       "method": "PUT",
@@ -12290,7 +12320,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:431"
+      "source": "backend/gateway/src/content.controller.ts:432"
     },
     {
       "method": "GET",
@@ -12332,7 +12362,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:449"
+      "source": "backend/gateway/src/content.controller.ts:450"
     },
     {
       "method": "POST",
@@ -12384,7 +12414,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:459"
+      "source": "backend/gateway/src/content.controller.ts:460"
     },
     {
       "method": "PUT",
@@ -12427,7 +12457,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:473"
+      "source": "backend/gateway/src/content.controller.ts:474"
     },
     {
       "method": "GET",
@@ -12469,7 +12499,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:488"
+      "source": "backend/gateway/src/content.controller.ts:489"
     },
     {
       "method": "POST",
@@ -12521,7 +12551,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:498"
+      "source": "backend/gateway/src/content.controller.ts:499"
     },
     {
       "method": "DELETE",
@@ -12574,7 +12604,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:512"
+      "source": "backend/gateway/src/content.controller.ts:513"
     },
     {
       "method": "GET",
@@ -12616,7 +12646,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:534"
+      "source": "backend/gateway/src/content.controller.ts:535"
     },
     {
       "method": "POST",
@@ -12668,7 +12698,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:544"
+      "source": "backend/gateway/src/content.controller.ts:545"
     },
     {
       "method": "POST",
@@ -12720,7 +12750,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:571"
+      "source": "backend/gateway/src/content.controller.ts:572"
     },
     {
       "method": "GET",
@@ -12762,7 +12792,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:594"
+      "source": "backend/gateway/src/content.controller.ts:595"
     },
     {
       "method": "POST",
@@ -12805,7 +12835,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:604"
+      "source": "backend/gateway/src/content.controller.ts:605"
     },
     {
       "method": "POST",
@@ -12857,7 +12887,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:619"
+      "source": "backend/gateway/src/content.controller.ts:620"
     },
     {
       "method": "POST",
@@ -16968,6 +16998,7 @@
             "clientMsgId",
             "ctaLabel",
             "ctaUrl",
+            "icon",
             "title",
             "tone"
           ]
@@ -16981,58 +17012,6 @@
       "owningService": "gateway",
       "controller": "CardsController",
       "source": "backend/gateway/src/cards.controller.ts:49"
-    },
-    {
-      "method": "GET",
-      "paths": [
-        "/v1/announcements"
-      ],
-      "handler": "announcements",
-      "auth": "authenticated cookie session",
-      "guards": [
-        "JwtAuthGuard (global)"
-      ],
-      "roles": [],
-      "requestParameters": [
-        {
-          "name": "request",
-          "type": "CardsRequest",
-          "decorators": [
-            {
-              "name": "Req"
-            }
-          ]
-        },
-        {
-          "name": "cursor",
-          "type": "string",
-          "decorators": [
-            {
-              "name": "Query",
-              "argument": "cursor"
-            }
-          ]
-        },
-        {
-          "name": "limit",
-          "type": "string",
-          "decorators": [
-            {
-              "name": "Query",
-              "argument": "limit"
-            }
-          ]
-        }
-      ],
-      "requestSchemas": [],
-      "responseSchemas": [],
-      "eventSchemas": [],
-      "rateLimits": [],
-      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
-      "inlineAuthorizationPresent": false,
-      "owningService": "gateway",
-      "controller": "CardsController",
-      "source": "backend/gateway/src/cards.controller.ts:66"
     },
     {
       "method": "GET",
@@ -17086,7 +17065,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "CardsController",
-      "source": "backend/gateway/src/cards.controller.ts:73"
+      "source": "backend/gateway/src/cards.controller.ts:68"
     },
     {
       "method": "PATCH",
@@ -17158,7 +17137,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "CardsController",
-      "source": "backend/gateway/src/cards.controller.ts:81"
+      "source": "backend/gateway/src/cards.controller.ts:76"
     }
   ]
 }

@@ -55,6 +55,7 @@ import {
   usernameAvailableQuerySchema,
   usernameAvailableResponseSchema,
   unreadCountsSchema,
+  unreadSummarySchema,
   userSettingsSchema,
   setAvatarRequestSchema,
   setAvatarResponseSchema,
@@ -1945,25 +1946,6 @@ export const mockApi: ApiClient = withTimeout({
     ).map((p) => ({ ...p, authorAvatar: p.authorAvatar ?? users.find((u) => u.id === p.authorId)?.avatar }));
     return paginate(itemsOut);
   },
-  async announcements(opts) {
-    await delay(100);
-    const limit = opts?.limit ?? 20;
-    const joinedCommunityIds = new Set(communitiesState.filter((c) => roleIn(c.id)).map((c) => c.id));
-    let filtered = posts.filter((p) => p.kind === "card" && p.communityId && joinedCommunityIds.has(p.communityId));
-    filtered = filtered.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
-    if (opts?.cursor) {
-      const idx = filtered.findIndex((p) => p.id === opts.cursor);
-      if (idx >= 0) filtered = filtered.slice(idx + 1);
-      else {
-        const cursorItem = filtered.find((p) => p.id === opts.cursor);
-        if (cursorItem) filtered = filtered.filter((p) => p.createdAt < cursorItem.createdAt || (p.createdAt === cursorItem.createdAt && p.id < cursorItem.id));
-      }
-    }
-    const page = filtered.slice(0, limit);
-    const nextCursor = filtered.length > limit ? page[page.length - 1]?.id ?? null : null;
-    const itemsOut = page.map((p) => ({ ...p, authorAvatar: p.authorAvatar ?? users.find((u) => u.id === p.authorId)?.avatar }));
-    return { items: itemsOut, nextCursor };
-  },
   async createPost(assetId, data) {
     await delay(120);
     const a = assetById(assetId);
@@ -2454,6 +2436,21 @@ export const mockApi: ApiClient = withTimeout({
       mentions:
         assetSummaries.reduce((total, asset) => total + (asset.mentions || 0), 0) +
         dmSummaries.reduce((total, conversation) => total + (conversation.mentions || 0), 0),
+    });
+  },
+  async unreadSummary() {
+    await delay(50);
+    const userId = requireMockSession();
+    if (userId !== currentUser.id)
+      throw new ClientApiError({ code: 'unauthenticated', message: 'Sign in to continue' });
+    const assetSummaries = assets
+      .filter((asset) => roleIn(asset.communityId) && canRead(asset, roleIn(asset.communityId)))
+      .map(summarizeAsset);
+    const dmUnread = conversationsState.reduce((total, conversation) => total + conversation.unreadCount, 0);
+    const dmMentions = conversationsState.reduce((total, conversation) => total + (conversation.mentions || 0), 0);
+    return unreadSummarySchema.parse({
+      dm: { unread: dmUnread, mentions: dmMentions },
+      assets: assetSummaries.map((asset) => ({ assetId: asset.id, communityId: asset.communityId, unread: asset.unreadCount || 0, mentions: asset.mentions || 0 })),
     });
   },
 

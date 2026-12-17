@@ -58,17 +58,12 @@ export class CardsController {
       attachmentIds: input.attachmentIds ?? [],
       clientMsgId: input.clientMsgId,
       art: input.art ?? null,
+      icon: input.icon ?? null,
       ctaLabel: input.ctaLabel ?? null,
       ctaUrl: input.ctaUrl ?? null,
     });
   }
 
-  @Get("announcements")
-  async announcements(@Req() request: CardsRequest, @Query("cursor") cursor?: string, @Query("limit") limit?: string) {
-    if (!request.user?.id) throw new ApiException(401, "unauthenticated", "Sign in to continue");
-    const parsedLimit = limit ? Number(limit) : 20;
-    return this.cards.listAnnouncements(request.user.id, cursor ?? null, Number.isFinite(parsedLimit) ? parsedLimit : 20);
-  }
 
   @Get("assets/:id/card-permissions")
   async cardPermissions(@Param("id") assetId: string, @Req() request: CardsRequest) {

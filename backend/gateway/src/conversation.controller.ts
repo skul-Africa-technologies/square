@@ -123,8 +123,9 @@ export class ConversationController {
     if (!userId) throw new ApiException(401, "unauthenticated", "Sign in to continue");
 
     const [assets, dm] = await Promise.all([
-      this.database.pool.query<{ assetId: string; unread: number; mentions: number }>(
+      this.database.pool.query<{ assetId: string; communityId: string; unread: number; mentions: number }>(
         `SELECT asset.id AS "assetId",
+               asset.community_id AS "communityId",
                 (COUNT(message.id) FILTER (
                   WHERE message.author_id<>$1 AND message.seq>COALESCE(cursor.seq,0)
                 ))::int AS unread,

@@ -511,7 +511,7 @@ function RulesTab({ slug }: { slug: string }) {
 
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted">{active.length}/20 active</p>
-        <button type="button" className={actionButton} onClick={() => { reset(); setCreating(true); }}><Plus className="mr-1 h-4 w-4" aria-hidden="true" />Add rule</button>
+        <button type="button" className={`${actionButton} border-[#38c0ff]`} onClick={() => { reset(); setCreating(true); }}><Plus className="mr-1 h-4 w-4 text-[#38c0ff]" aria-hidden="true" />Add rule</button>
       </div>
 
       {(creating || editing) && (
@@ -873,7 +873,7 @@ function LadderTab({ slug }: { slug: string }) {
         ))}
       </ul>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={actionButton} disabled={currentSteps.length >= 5} onClick={() => setSteps([...currentSteps, { count: (currentSteps.at(-1)?.count ?? 0) + 1, action: "flag" }])}><Plus className="mr-1 h-4 w-4" aria-hidden="true" />Add step</button>
+        <button type="button" className={`${actionButton} border-[#38c0ff]`} disabled={currentSteps.length >= 5} onClick={() => setSteps([...currentSteps, { count: (currentSteps.at(-1)?.count ?? 0) + 1, action: "flag" }])}><Plus className="mr-1 h-4 w-4 text-[#38c0ff]" aria-hidden="true" />Add step</button>
         <button type="button" className={primaryButton} disabled={save.isPending || currentSteps.length === 0} onClick={() => save.mutate()}>{save.isPending ? "Saving…" : "Save steps"}</button>
       </div>
     </div>
