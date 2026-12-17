@@ -65,6 +65,7 @@ import type {
   AssetCardPermissions,
   CardAttachment,
   CardTone,
+  CardArt,
 } from '@square/shared';
 import { assetCardPermissionsSchema, stagedAttachmentSchema } from '@square/shared';
 
@@ -373,7 +374,7 @@ export interface ApiClient {
   uploadCardAttachment(file: File, onProgress?: (percent: number) => void): Promise<CardAttachment>;
   createCard(
     assetId: string,
-    data: { tone: CardTone; title: string; body: string; attachmentIds?: string[]; clientMsgId?: string }
+    data: { tone: CardTone; title: string; body: string; attachmentIds?: string[]; clientMsgId?: string; art?: CardArt | null; ctaLabel?: string | null; ctaUrl?: string | null }
   ): Promise<Post>;
 
   // PROPOSED: not in backend doc
@@ -437,6 +438,7 @@ export interface ApiClient {
 
   // PROPOSED: not in backend doc
   listPosts(assetId: string, opts?: { cursor?: string; after?: string }): Promise<Paginated<Post>>;
+  announcements(opts?: { cursor?: string; limit?: number }): Promise<Paginated<Post>>;
   // PROPOSED: not in backend doc (reply fields)
   createPost(
     assetId: string,

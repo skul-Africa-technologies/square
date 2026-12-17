@@ -43,6 +43,7 @@ import type {
   mentionScopeSchema,
   mentionableMemberSchema,
   cardAttachmentSchema,
+  cardArtSchema,
   cardSchema,
   cardToneSchema,
   assetCardPermissionsSchema,
@@ -149,6 +150,7 @@ export type ReactionStreamEvent = z.infer<typeof reactionStreamEventSchema>;
 export type UnreadSummary = z.infer<typeof unreadSummarySchema>;
 
 export type CardTone = z.infer<typeof cardToneSchema>;
+export type CardArt = z.infer<typeof cardArtSchema>;
 export type CardAttachment = z.infer<typeof cardAttachmentSchema>;
 export type NotificationCard = z.infer<typeof cardSchema>;
 export type AssetCardPermissions = z.infer<typeof assetCardPermissionsSchema>;

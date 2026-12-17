@@ -183,7 +183,7 @@ export class ContentController {
       `SELECT p.*,
               CASE WHEN p.moderator_hidden AND COALESCE(membership.role,'') NOT IN ('owner','admin')
                    THEN '' ELSE p.body END AS body,
-              m.kind AS card_kind, m.card_tone, m.card_title, m.card_body, m.mentions_all,
+              m.kind AS card_kind, m.card_tone, m.card_title, m.card_body, m.card_art, m.card_cta_label, m.card_cta_url, m.mentions_all,
               asset.name AS asset_name,
               COALESCE((SELECT array_agg(mention.user_id ORDER BY mention.created_at, mention.user_id)
                         FROM chat.mentions mention WHERE mention.message_id = p.id), '{}') AS mentioned_user_ids,
@@ -263,6 +263,9 @@ export class ContentController {
           tone: row.card_tone,
           title: row.card_title ?? row.title ?? "",
           body: row.card_body ?? row.body ?? "",
+          art: row.card_art ?? null,
+          ctaLabel: row.card_cta_label ?? null,
+          ctaUrl: row.card_cta_url ?? null,
           attachments: mappedAtts,
         };
         base.assetName = (row as { asset_name?: string }).asset_name ?? assetId;

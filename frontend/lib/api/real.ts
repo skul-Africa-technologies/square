@@ -758,6 +758,9 @@ export const realApi: ApiClient = {
       body: data.body,
       attachmentIds: data.attachmentIds ?? [],
       clientMsgId: data.clientMsgId,
+      art: data.art ?? null,
+      ctaLabel: data.ctaLabel ?? null,
+      ctaUrl: data.ctaUrl ?? null,
     });
     const response: unknown = await req(`/assets/${encodeURIComponent(assetId)}/cards`, {
       method: 'POST',
@@ -990,6 +993,10 @@ export const realApi: ApiClient = {
   listPosts: async (assetId, opts) =>
     normalizePostList(await req(
       `/assets/${assetId}/posts${opts?.after ? `?after=${encodeURIComponent(opts.after)}` : opts?.cursor ? `?cursor=${encodeURIComponent(opts.cursor)}` : ''}`
+    )),
+  announcements: async (opts) =>
+    normalizePostList(await req(
+      `/announcements${opts?.cursor ? `?cursor=${encodeURIComponent(opts.cursor)}` : ''}${opts?.limit ? `${opts?.cursor ? '&' : '?'}limit=${opts.limit}` : ''}`
     )),
   // PROPOSED: not in backend doc (reply fields)
   createPost: (assetId, data) =>

@@ -79,6 +79,7 @@ const featureByMethod: Record<string, keyof typeof appConfig.mockFeatureFlags> =
   discover: 'discover',
   dismissPerson: 'discover',
   homeFeed: 'discover',
+  announcements: 'discover',
   listNotifications: 'notifications',
   markNotificationsRead: 'notifications',
   listEvents: 'events',

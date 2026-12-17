@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, X, Paperclip, FileText, FileSpreadsheet, FileArchive, File, Trash2, RotateCcw } from "lucide-react";
 import clsx from "clsx";
-import type { AvatarReference, CardAttachment, CardTone } from "@square/shared";
+import type { AvatarReference, CardAttachment, CardTone, CardArt } from "@square/shared";
 import { api } from "@/lib/api";
 import { ClientApiError } from "@/lib/api/errors";
 import { friendlyErrorMessage } from "@/lib/errors";
@@ -29,7 +29,7 @@ type StagedItem = {
   attachment?: CardAttachment;
 };
 
-type Draft = { tone: CardTone; title: string; body: string };
+type Draft = { tone: CardTone; title: string; body: string; art?: string | null; ctaLabel?: string | null; ctaUrl?: string | null };
 
 function draftKey(assetId: string) {
   return `square:card-draft:${assetId}`;
@@ -44,6 +44,9 @@ function loadDraft(assetId: string): Draft {
       tone: TONE_ORDER.includes(parsed.tone) ? parsed.tone : "blue",
       title: typeof parsed.title === "string" ? parsed.title : "",
       body: typeof parsed.body === "string" ? parsed.body : "",
+      art: typeof parsed.art === "string" ? parsed.art : parsed.art === null ? null : undefined,
+      ctaLabel: typeof parsed.ctaLabel === "string" ? parsed.ctaLabel : null,
+      ctaUrl: typeof parsed.ctaUrl === "string" ? parsed.ctaUrl : null,
     };
   } catch {
     return { tone: "blue", title: "", body: "" };
@@ -93,6 +96,10 @@ export function CreateCardScreen({
   onClearOptimistic?: (id: string) => void;
 }) {
   const [draft, setDraft] = useState<Draft>(() => loadDraft(assetId));
+  const [art, setArt] = useState<CardArt>(() => (loadDraft(assetId).art as CardArt) ?? null);
+  const [ctaOpen, setCtaOpen] = useState(() => !!(loadDraft(assetId).ctaLabel || loadDraft(assetId).ctaUrl));
+  const [ctaLabel, setCtaLabel] = useState<string>(() => loadDraft(assetId).ctaLabel ?? "");
+  const [ctaUrl, setCtaUrl] = useState<string>(() => loadDraft(assetId).ctaUrl ?? "");
   const [items, setItems] = useState<StagedItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [posting, setPosting] = useState(false);
@@ -103,9 +110,9 @@ export function CreateCardScreen({
 
   useEffect(() => {
     try {
-      window.sessionStorage.setItem(draftKey(assetId), JSON.stringify(draft));
+      window.sessionStorage.setItem(draftKey(assetId), JSON.stringify({ ...draft, art, ctaLabel, ctaUrl }));
     } catch {}
-  }, [assetId, draft]);
+  }, [assetId, draft, art, ctaLabel, ctaUrl]);
 
   const titleTrimmed = draft.title.trim();
   const bodyTrimmed = draft.body.trim();
@@ -189,7 +196,7 @@ export function CreateCardScreen({
       status: "sending",
       mine: true,
       kind: "card",
-      card: { tone: draft.tone, title: draft.title.trim(), body: draft.body.trim(), attachments: doneAttachments },
+      card: { tone: draft.tone, title: draft.title.trim(), body: draft.body.trim(), attachments: doneAttachments, art, ctaLabel: ctaLabel || null, ctaUrl: ctaUrl || null },
       mentionsAll: canUseAll && MENTION_ALL_RE.test(`${draft.title} ${draft.body}`),
       assetName,
       communityName,
@@ -202,6 +209,9 @@ export function CreateCardScreen({
         body: draft.body.trim(),
         attachmentIds: items.filter((i) => i.status === "done" && i.attachment).map((i) => i.attachment!.id),
         clientMsgId,
+        art,
+        ctaLabel: ctaLabel || null,
+        ctaUrl: ctaUrl || null,
       });
       try { window.sessionStorage.removeItem(draftKey(assetId)); } catch {}
       onPosted(clientMsgId);
@@ -237,9 +247,9 @@ export function CreateCardScreen({
             <section aria-labelledby="card-templates-title">
               <h3 id="card-templates-title" className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Templates</h3>
               <div className="flex flex-wrap gap-2" role="group" aria-label="Card templates">
-                <button type="button" onClick={() => setDraft((d) => ({ ...d, tone: "blue", title: `Welcome to ${communityName || "this cluster"}`, body: "Say hello in #general and tell us what you are working on." }))} className="inline-flex h-11 items-center rounded-full border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-hi">Welcome</button>
-                <button type="button" onClick={() => setDraft((d) => ({ ...d, tone: "green", title: "New event", body: "" }))} className="inline-flex h-11 items-center rounded-full border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-hi">Event</button>
-                <button type="button" onClick={() => setDraft((d) => ({ ...d, tone: "orange", title: "Update", body: "" }))} className="inline-flex h-11 items-center rounded-full border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-hi">Update</button>
+                <button type="button" onClick={() => { setDraft((d) => ({ ...d, tone: "blue", title: `Welcome to ${communityName || "this cluster"}`, body: "Say hello in #general and tell us what you are working on." })); setArt("welcome"); }} className="inline-flex h-11 items-center rounded-full border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-hi">Welcome</button>
+                <button type="button" onClick={() => { setDraft((d) => ({ ...d, tone: "green", title: "New event", body: "" })); setArt("event"); }} className="inline-flex h-11 items-center rounded-full border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-hi">Event</button>
+                <button type="button" onClick={() => { setDraft((d) => ({ ...d, tone: "orange", title: "Update", body: "" })); setArt("update"); }} className="inline-flex h-11 items-center rounded-full border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-hi">Update</button>
               </div>
               <p className="mt-1 text-xs text-muted">Templates only fill the fields. Check them, then post.</p>
             </section>
@@ -248,7 +258,7 @@ export function CreateCardScreen({
               <h3 id="card-preview-title" className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Live preview</h3>
               <div className="space-y-2 rounded-[26px] bg-bg-2 p-3 md:hidden" data-testid="card-preview-compact">
                 <NotificationCardView
-                  card={{ tone: draft.tone, title: draft.title.trim() || "Card title", body: draft.body.trim() || "Card text will appear here.", attachments: previewAttachments }}
+                  card={{ tone: draft.tone, title: draft.title.trim() || "Card title", body: draft.body.trim() || "Card text will appear here.", attachments: previewAttachments, art, ctaLabel: ctaLabel || null, ctaUrl: ctaUrl || null }}
                   assetName={assetName}
                   communityName={communityName}
                   authorUsername={currentUsername}
@@ -263,7 +273,7 @@ export function CreateCardScreen({
               </div>
               <div className="hidden md:block">
                 <NotificationCardView
-                  card={{ tone: draft.tone, title: draft.title.trim() || "Card title", body: draft.body.trim() || "Card text will appear here.", attachments: previewAttachments }}
+                  card={{ tone: draft.tone, title: draft.title.trim() || "Card title", body: draft.body.trim() || "Card text will appear here.", attachments: previewAttachments, art, ctaLabel: ctaLabel || null, ctaUrl: ctaUrl || null }}
                   assetName={assetName}
                   communityName={communityName}
                   authorUsername={currentUsername}
@@ -295,7 +305,7 @@ export function CreateCardScreen({
                       aria-label={CARD_TONES[tone].label}
                       onClick={() => setDraft((d) => ({ ...d, tone }))}
                       className={clsx("flex h-[46px] w-[46px] items-center justify-center rounded-full transition-transform hover:scale-105", selected && "ring-2 ring-text ring-offset-2 ring-offset-bg")}
-                      style={{ background: CARD_TONES[tone].gradient }}
+                      style={{ background: CARD_TONES[tone].accent }}
                     >
                       {selected && <span className="h-2 w-2 rounded-full bg-white" aria-hidden="true" />}
                     </button>
@@ -304,12 +314,25 @@ export function CreateCardScreen({
               </div>
             </section>
 
+            <section aria-labelledby="card-art-title">
+              <h3 id="card-art-title" className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Art</h3>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Card art">
+                <button type="button" role="radio" aria-checked={art === null} aria-label="None" onClick={() => setArt(null)} className={clsx("flex h-12 w-12 items-center justify-center rounded-lg border border-border bg-surface text-xs text-muted hover:bg-surface-hi", art === null && "ring-2 ring-text")}>None</button>
+                {(["welcome","event","update","announcement","code","alert"] as const).map((key) => (
+                  <button key={key} type="button" role="radio" aria-checked={art === key} aria-label={key} onClick={() => setArt(key)} className={clsx("flex h-12 w-12 items-center justify-center rounded-lg border border-border bg-surface hover:bg-surface-hi", art === key && "ring-2 ring-text")}>
+                    <span className="text-[10px] font-semibold uppercase text-lime">{key.slice(0,3)}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
             <label className="block">
               <span className="flex items-center justify-between text-xs font-medium text-muted">
                 <span>Title</span>
                 <span>{draft.title.length} / 60</span>
               </span>
-              <MentionInput
+              <div className="mt-1 flex items-center gap-2">
+                <MentionInput
                 value={draft.title}
                 onChange={(v) => setDraft((d) => ({ ...d, title: v.slice(0, 60) }))}
                 scope="asset"
@@ -317,8 +340,15 @@ export function CreateCardScreen({
                 canAll={canUseAll}
                 onSubmit={() => {}}
                 placeholder="What is this card about?"
-                className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 text-sm text-text outline-none focus:border-blue-strong focus:ring-2 focus:ring-blue-strong/20"
+                className="h-11 flex-1 rounded-lg border border-border bg-bg px-3 text-sm text-text outline-none focus:border-blue-strong focus:ring-2 focus:ring-blue-strong/20"
               />
+                <button type="button" onClick={() => {
+                  const v = draft.title.trim();
+                  if (!v) return;
+                  if (v.startsWith("*") && v.endsWith("*")) setDraft((d) => ({ ...d, title: v.slice(1, -1) }));
+                  else setDraft((d) => ({ ...d, title: `*${v}*` }));
+                }} className="h-11 rounded-lg border border-border bg-surface px-3 text-xs font-medium hover:bg-surface-hi">Highlight</button>
+              </div>
             </label>
 
             <label className="block">
@@ -419,6 +449,25 @@ export function CreateCardScreen({
                     </li>
                   ))}
                 </ul>
+              )}
+            </section>
+
+            <section aria-labelledby="card-cta-title">
+              <button type="button" onClick={() => setCtaOpen((v) => !v)} className="flex w-full items-center justify-between text-xs font-semibold uppercase tracking-wide text-muted">
+                <span id="card-cta-title">Add a button</span>
+                <span>{ctaOpen ? "−" : "+"}</span>
+              </button>
+              {ctaOpen && (
+                <div className="mt-2 space-y-2">
+                  <label className="block">
+                    <span className="text-xs font-medium text-muted">Label (max 24)</span>
+                    <input value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value.slice(0, 24))} className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 text-sm text-text outline-none focus:border-blue-strong" placeholder="Join the Hackathon" />
+                  </label>
+                  <label className="block">
+                    <span className="text-xs font-medium text-muted">Link (https or internal path)</span>
+                    <input value={ctaUrl} onChange={(e) => setCtaUrl(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 text-sm text-text outline-none focus:border-blue-strong" placeholder="https://example.com or /c/..." />
+                  </label>
+                </div>
               )}
             </section>
 

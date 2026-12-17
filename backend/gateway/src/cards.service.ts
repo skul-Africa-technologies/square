@@ -452,7 +452,7 @@ export class CardsService implements OnApplicationBootstrap, OnApplicationShutdo
   async createCard(
     request: CardRequest,
     assetId: string,
-    input: { tone: CardTone; title?: string; body?: string; attachmentIds: string[]; clientMsgId?: string },
+    input: { tone: CardTone; title?: string; body?: string; attachmentIds: string[]; clientMsgId?: string; art?: string | null; ctaLabel?: string | null; ctaUrl?: string | null },
   ) {
     const userId = String(request.user?.id ?? "");
     if (!userId) throw new ApiException(401, "unauthenticated", "Sign in to continue");
@@ -556,9 +556,9 @@ export class CardsService implements OnApplicationBootstrap, OnApplicationShutdo
       const feedBody = `${title}\n${body}`;
       await client.query(
         `INSERT INTO chat.messages
-           (id,asset_id,author_id,body,content,seq,client_msg_id,kind,card_title,card_body,card_tone,mentions_all,created_at)
-         VALUES ($1,$2,$3,$4,$4,$5,$6,'card',$7,$8,$9,$10,now())`,
-        [id, assetId, userId, feedBody, seq, clientMsgId, title, body, input.tone, mentionsAll],
+           (id,asset_id,author_id,body,content,seq,client_msg_id,kind,card_title,card_body,card_tone,card_art,card_cta_label,card_cta_url,mentions_all,created_at)
+         VALUES ($1,$2,$3,$4,$4,$5,$6,'card',$7,$8,$9,$10,$11,$12,$13,now())`,
+        [id, assetId, userId, feedBody, seq, clientMsgId, title, body, input.tone, input.art ?? null, input.ctaLabel ?? null, input.ctaUrl ?? null, mentionsAll],
       );
       await client.query(
         `INSERT INTO feeds.posts (id,asset_id,author_id,title,body,media_ids,pinned,comments_enabled,status)
@@ -655,6 +655,9 @@ export class CardsService implements OnApplicationBootstrap, OnApplicationShutdo
         tone: input.tone,
         title,
         body,
+        art: input.art ?? null,
+        ctaLabel: input.ctaLabel ?? null,
+        ctaUrl: input.ctaUrl ?? null,
         attachments: attachments.rows.map((att) => ({
           id: att.id,
           kind: att.kind,
@@ -676,6 +679,81 @@ export class CardsService implements OnApplicationBootstrap, OnApplicationShutdo
       mentionedUserIds,
       deleted: false,
     };
+  }
+
+  async listAnnouncements(userId: string, cursor: string | null, limit = 20) {
+    const pageLimit = Math.min(Math.max(limit, 1), 50);
+    const cursorClause = cursor
+      ? `AND (m.created_at, m.id) < (SELECT created_at, id FROM chat.messages WHERE id=$3)`
+      : "";
+    const params: unknown[] = [userId, pageLimit];
+    if (cursor) params.push(cursor);
+    const result = await this.database.pool.query<Record<string, unknown>>(
+      `SELECT m.id, m.asset_id, m.author_id, m.body, m.content, m.created_at, m.card_tone, m.card_title, m.card_body, m.card_art, m.card_cta_label, m.card_cta_url, m.mentions_all,
+              a.name AS asset_name, a.slug AS asset_slug, c.id AS community_id, c.name AS community_name, c.slug AS community_slug,
+              u.username AS author_username, u.avatar_id AS author_avatar_id
+       FROM chat.messages m
+       JOIN assets.assets a ON a.id=m.asset_id AND a.deleted_at IS NULL
+       JOIN communities.communities c ON c.id=a.community_id AND c.deleted_at IS NULL
+       JOIN users.profiles u ON u.id=m.author_id
+       JOIN communities.memberships mem ON mem.community_id=c.id AND mem.user_id=$1
+       WHERE m.kind='card' AND m.deleted_at IS NULL
+         ${cursor ? "AND (m.created_at, m.id) < (SELECT mm.created_at, mm.id FROM chat.messages mm WHERE mm.id=$3)" : ""}
+       ORDER BY m.created_at DESC, m.id DESC
+       LIMIT $2`,
+      params,
+    );
+    const rows = result.rows;
+    const hasMore = rows.length > pageLimit;
+    const pageRows = hasMore ? rows.slice(0, pageLimit) : rows;
+    // attachments
+    const items = await Promise.all(pageRows.map(async (row) => {
+      const atts = await this.database.pool.query<{ id: string; kind: string; name: string; size_bytes: string; mime: string; storage_url: string; thumb_url: string | null; display_url: string | null; width: number | null; height: number | null }>(
+        "SELECT id,kind,name,size_bytes::text AS size_bytes,mime,storage_url,thumb_url,display_url,width,height FROM chat.message_attachments WHERE message_id=$1 ORDER BY position,created_at",
+        [String(row.id)],
+      );
+      const attachments = atts.rows.map((att) => ({
+        id: att.id,
+        kind: att.kind,
+        name: att.name,
+        sizeBytes: Number(att.size_bytes),
+        mime: att.mime,
+        url: att.storage_url,
+        ...(att.thumb_url ? { thumbUrl: att.thumb_url } : {}),
+        ...(att.display_url ? { displayUrl: att.display_url } : {}),
+        ...(att.width ? { width: att.width } : {}),
+        ...(att.height ? { height: att.height } : {}),
+      }));
+      const authorAvatar = row.author_avatar_id ? { id: String(row.author_avatar_id) } : undefined;
+      return {
+        id: String(row.id),
+        assetId: String(row.asset_id),
+        authorId: String(row.author_id),
+        authorUsername: String(row.author_username ?? ""),
+        ...(authorAvatar ? { authorAvatar } : {}),
+        content: String(row.content ?? row.body ?? ""),
+        createdAt: row.created_at instanceof Date ? (row.created_at as Date).toISOString() : String(row.created_at),
+        communityId: String(row.community_id),
+        communityName: String(row.community_name),
+        communitySlug: String(row.community_slug),
+        assetName: String(row.asset_name),
+        assetSlug: String(row.asset_slug),
+        kind: "card" as const,
+        card: {
+          tone: row.card_tone,
+          title: String(row.card_title ?? ""),
+          body: String(row.card_body ?? ""),
+          art: row.card_art ?? null,
+          ctaLabel: row.card_cta_label ?? null,
+          ctaUrl: row.card_cta_url ?? null,
+          attachments,
+        },
+        mentionsAll: Boolean(row.mentions_all),
+        reactions: [],
+      };
+    }));
+    const nextCursor = hasMore && pageRows.length > 0 ? pageRows[pageRows.length - 1].id : null;
+    return { items, page: { next: nextCursor, prev: null } };
   }
 
   /**

@@ -183,6 +183,9 @@ export function normalizePostList(value: unknown): Paginated<Post> {
         tone: (rawCard.tone === "red" || rawCard.tone === "green" || rawCard.tone === "orange" || rawCard.tone === "blue" || rawCard.tone === "purple") ? rawCard.tone : "blue",
         title: optionalString(rawCard.title) ?? "",
         body: optionalString(rawCard.body) ?? content,
+        art: (rawCard.art === "welcome" || rawCard.art === "event" || rawCard.art === "update" || rawCard.art === "announcement" || rawCard.art === "code" || rawCard.art === "alert" || rawCard.art === "hero") ? rawCard.art : null,
+        ctaLabel: optionalString(rawCard.ctaLabel ?? rawCard.cta_label),
+        ctaUrl: optionalString(rawCard.ctaUrl ?? rawCard.cta_url),
         attachments,
       } : undefined,
       cardPermissions: isRecord(raw.cardPermissions) ? {

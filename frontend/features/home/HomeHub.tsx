@@ -18,6 +18,8 @@ import { appConfig } from "@/lib/config";
 import { SeasonalGreetingHero, useSeasonId } from "./SeasonalGreetingHero";
 import { LocalErrorBoundary } from "@/components/ui/error-boundary";
 import { ProfileTile, ProfileTileRow } from "./ProfileTile";
+import { CardArt, useCardArtManifest } from "@/components/messages/CardIllustrations";
+import { NotificationCardView } from "@/components/messages/NotificationCard";
 
 // ─── localStorage key ────────────────────────────────────────────────────────
 const DISMISSED_KEY = "square:dismissedPeople";
@@ -168,6 +170,11 @@ export function HomeHub() {
     queryKey: ["home-suggested-clusters"],
     queryFn: () => api.exploreCommunities({ sort: "top", category: "All" }),
   });
+  const { data: announcementsPage } = useQuery({
+    queryKey: ["announcements", "home"],
+    queryFn: () => api.announcements({ limit: 4 }),
+  });
+  const cardArtManifest = useCardArtManifest();
   const suggestedClusters = ((suggestedPage?.items ?? []) as any[]).filter(
     (c) => c.relation !== "member" && !joinedSlugs.includes(c.slug)
   );
@@ -227,6 +234,59 @@ export function HomeHub() {
 
           {/* ── HERO ─────────────────────────────────────────────────── */}
           <HeroCard me={me} now={now} />
+
+          {/* ── ANNOUNCEMENTS ───────────────────────────────────────── */}
+          {(announcementsPage?.items?.length ?? 0) > 0 && (
+            <section aria-labelledby="h-announcements" className="mb-6">
+              <div className="flex items-center justify-between gap-3 mb-2">
+                <div className="flex items-center gap-3">
+                  <div className="h-12 w-12 shrink-0">
+                    <CardArt artKey="hero" toneAccent="#B6FF3B" />
+                  </div>
+                  <div>
+                    <h2 id="h-announcements" className="font-heading text-sm font-semibold">Announcements</h2>
+                    <p className="text-xs text-muted">Stay in the loop with the latest updates, events and important news across Square.</p>
+                    <div className="mt-1 h-0.5 w-12 bg-lime" />
+                  </div>
+                </div>
+                <Link href="/announcements" className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs font-medium hover:bg-surface">
+                  View all <span aria-hidden="true">→</span>
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {(announcementsPage?.items ?? []).slice(0, 4).map((card: any) => (
+                  <div key={card.id} onClick={() => {
+                    const slug = card.communitySlug;
+                    const asset = card.assetSlug;
+                    if (slug && asset) window.location.href = `/c/${slug}/${asset}?m=${card.id}`;
+                  }} className="cursor-pointer">
+                    <NotificationCardView
+                      card={card.card}
+                      assetName={card.assetName}
+                      communityName={card.communityName}
+                      communitySlug={card.communitySlug}
+                      authorUsername={card.authorUsername}
+                      authorAvatar={card.authorAvatar}
+                      rank={card.rank}
+                      createdAt={card.createdAt}
+                      reactions={card.reactions ?? []}
+                      canReact={true}
+                      currentUsername={me?.username}
+                      mentionsAll={card.mentionsAll}
+                      showTail={false}
+                      onReact={async (emoji) => {
+                        const clientId = `react:${card.id}:${me?.id ?? "u"}`;
+                        const mine = (card.reactions ?? []).find((r: any) => r.me && r.emoji === emoji);
+                        if (mine) await api.removeMyReaction("asset", card.assetId, card.id, clientId);
+                        else await api.setMyReaction("asset", card.assetId, card.id, emoji, clientId);
+                        qc.invalidateQueries({ queryKey: ["announcements"] });
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* ── loading / error states ── */}
           {isLoading && <DiscoverSkeletons />}

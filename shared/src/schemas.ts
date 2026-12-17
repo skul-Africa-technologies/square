@@ -492,6 +492,8 @@ export const MAX_MENTIONS = 5;
 
 // --- Notification cards + @all (cluster assets only) ---
 export const CARD_TONES = ['red', 'green', 'orange', 'blue', 'purple'] as const;
+export const CARD_ART_KEYS = ['welcome', 'event', 'update', 'announcement', 'code', 'alert', 'hero'] as const;
+export const cardArtSchema = z.enum(CARD_ART_KEYS).nullable();
 export const cardToneSchema = z.enum(CARD_TONES);
 export const CARD_MAX_TITLE = 60;
 export const CARD_MAX_BODY = 300;
@@ -520,7 +522,21 @@ export const cardSchema = z.object({
     message: `Text can have at most ${CARD_MAX_LINE_BREAKS} line breaks`,
   }),
   attachments: z.array(cardAttachmentSchema).max(CARD_MAX_ATTACHMENTS).default([]),
+  art: cardArtSchema.optional().nullable(),
+  ctaLabel: z.string().max(24).optional().nullable(),
+  ctaUrl: z.string().max(2048).optional().nullable(),
 }).strict();
+export const isSafeCardUrl = (value: string): boolean => {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('/')) return true;
+  try {
+    const url = new URL(trimmed);
+    return url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
 export const createCardRequestSchema = z.object({
   tone: cardToneSchema,
   title: z.string().trim().max(CARD_MAX_TITLE).optional(),
@@ -529,9 +545,26 @@ export const createCardRequestSchema = z.object({
   }).optional(),
   attachmentIds: z.array(idSchema).max(CARD_MAX_ATTACHMENTS).default([]),
   clientMsgId: z.string().min(1).max(128).optional(),
+  art: cardArtSchema.optional().nullable(),
+  ctaLabel: z.string().trim().max(24).optional().nullable(),
+  ctaUrl: z.string().trim().max(2048).optional().nullable(),
 }).strict().refine((input) => Boolean((input.title ?? "").trim() || (input.body ?? "").trim()), {
   message: "A card needs a title or text",
   path: ["title"],
+}).refine((input) => {
+  if (input.ctaUrl == null || input.ctaUrl === '') return true;
+  return isSafeCardUrl(input.ctaUrl);
+}, {
+  message: "Button link must be an https URL or an internal path",
+  path: ["ctaUrl"],
+}).refine((input) => {
+  // ctaLabel and ctaUrl must be provided together
+  const hasLabel = Boolean(input.ctaLabel && input.ctaLabel.trim());
+  const hasUrl = Boolean(input.ctaUrl && input.ctaUrl.trim());
+  return hasLabel === hasUrl;
+}, {
+  message: "Button needs both a label and a link",
+  path: ["ctaUrl"],
 });
 export const stagedAttachmentSchema = z.object({
   id: idSchema,

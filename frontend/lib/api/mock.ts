@@ -1367,7 +1367,7 @@ export const mockApi: ApiClient = withTimeout({
       assetName: a?.name,
       assetSlug: a?.slug,
       kind: 'card',
-      card: { tone: data.tone, title: data.title, body: data.body, attachments: attachments as never },
+      card: { tone: data.tone, title: data.title, body: data.body, attachments: attachments as never, art: data.art ?? null, ctaLabel: data.ctaLabel ?? null, ctaUrl: data.ctaUrl ?? null },
       mentionsAll: /(?:^|[^A-Za-z0-9_])@all(?![A-Za-z0-9_-])/i.test(`${data.title} ${data.body}`) && (roleIn(c?.id || '') === 'owner' || roleIn(c?.id || '') === 'admin' || c?.allowMemberAll !== false),
       reactions: [],
     };
@@ -1944,6 +1944,25 @@ export const mockApi: ApiClient = withTimeout({
       opts?.after
     ).map((p) => ({ ...p, authorAvatar: p.authorAvatar ?? users.find((u) => u.id === p.authorId)?.avatar }));
     return paginate(itemsOut);
+  },
+  async announcements(opts) {
+    await delay(100);
+    const limit = opts?.limit ?? 20;
+    const joinedCommunityIds = new Set(communitiesState.filter((c) => roleIn(c.id)).map((c) => c.id));
+    let filtered = posts.filter((p) => p.kind === "card" && p.communityId && joinedCommunityIds.has(p.communityId));
+    filtered = filtered.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
+    if (opts?.cursor) {
+      const idx = filtered.findIndex((p) => p.id === opts.cursor);
+      if (idx >= 0) filtered = filtered.slice(idx + 1);
+      else {
+        const cursorItem = filtered.find((p) => p.id === opts.cursor);
+        if (cursorItem) filtered = filtered.filter((p) => p.createdAt < cursorItem.createdAt || (p.createdAt === cursorItem.createdAt && p.id < cursorItem.id));
+      }
+    }
+    const page = filtered.slice(0, limit);
+    const nextCursor = filtered.length > limit ? page[page.length - 1]?.id ?? null : null;
+    const itemsOut = page.map((p) => ({ ...p, authorAvatar: p.authorAvatar ?? users.find((u) => u.id === p.authorId)?.avatar }));
+    return { items: itemsOut, nextCursor };
   },
   async createPost(assetId, data) {
     await delay(120);
