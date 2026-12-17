@@ -20,6 +20,8 @@ const postSchema = z.object({
   content: z.string().trim().min(1).max(10_000).optional(),
   title: z.string().trim().max(200).optional(),
   mediaIds: z.array(z.string().min(1).max(256)).max(CARD_MAX_ATTACHMENTS).optional(),
+  replyToId: z.string().min(1).max(256).optional(),
+  replyPreview: z.any().optional(),
   pin: z.boolean().optional(),
   commentsEnabled: z.boolean().optional(),
   status: z.enum(["open", "planned", "done"]).optional(),
