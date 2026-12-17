@@ -6583,6 +6583,11 @@
                   "minLength": 1,
                   "type": "string"
                 },
+                "communityId": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
                 "mentions": {
                   "maximum": 9007199254740991,
                   "minimum": 0,
@@ -6596,6 +6601,7 @@
               },
               "required": [
                 "assetId",
+                "communityId",
                 "unread",
                 "mentions"
               ],

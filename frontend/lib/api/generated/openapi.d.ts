@@ -4337,6 +4337,7 @@ export interface components {
         unreadSummarySchema: {
             assets: {
                 assetId: string;
+                communityId: string;
                 mentions: number;
                 unread: number;
             }[];
