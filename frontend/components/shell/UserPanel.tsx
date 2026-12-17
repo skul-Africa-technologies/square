@@ -110,7 +110,6 @@ export function UserPanel({ onOpenProfile, className }: { onOpenProfile?: () => 
               <InstallButton variant="menu" onActivate={() => closeMenu()} />
               <Link href="/settings" prefetch={false} role="menuitem" onClick={() => closeMenu()} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-sm hover:bg-surface-hi md:min-h-10">Settings</Link>
               {onOpenProfile && <button type="button" role="menuitem" onClick={() => { closeMenu(); onOpenProfile(); }} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-sm hover:bg-surface-hi md:min-h-10">Profile</button>}
-              <button type="button" role="menuitem" onClick={async () => { closeMenu(); await clearSession(); router.replace("/login"); }} className="flex min-h-11 w-full items-center rounded-lg px-2 text-sm hover:bg-surface-hi md:min-h-10">Log out</button>
             </>
           )}
         </Menu>

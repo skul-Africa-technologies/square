@@ -137,7 +137,11 @@ function ExploreInner() {
     return () => io.disconnect();
   }, [communities]);
 
-  const items = communities.data?.pages.flatMap(p => p.items) ?? [];
+  const rawItems = communities.data?.pages.flatMap(p => p.items) ?? [];
+  const items = q.trim()
+    ? rawItems
+    : rawItems.filter((c: any) => c.relation !== 'member');
+  const allJoined = !q.trim() && rawItems.length > 0 && items.length === 0;
   const noMatch = !communities.isLoading && items.length === 0;
 
   return (
@@ -212,8 +216,14 @@ function ExploreInner() {
           </div>
         ) : noMatch ? (
           <div className="rounded-2xl border bg-surface p-8 text-center">
-            <p className="text-sm text-muted">No {copy.unit.plural} match{q ? ` “${q}”` : " this filter"}.</p>
-            <button type="button" onClick={() => { setTerm(""); setParam({ q: null, category: null }); }} className="mt-3 text-sm text-lime hover:underline">Clear filters</button>
+            {allJoined ? (
+              <p className="text-sm text-muted">You've joined every cluster here</p>
+            ) : (
+              <>
+                <p className="text-sm text-muted">No {copy.unit.plural} match{q ? ` “${q}”` : " this filter"}.</p>
+                <button type="button" onClick={() => { setTerm(""); setParam({ q: null, category: null }); }} className="mt-3 text-sm text-lime hover:underline">Clear filters</button>
+              </>
+            )}
           </div>
         ) : (
           <>
@@ -310,7 +320,7 @@ function ClusterRow({ c, onOpen, onJoin, joining }: { c: ExploreCommunity; onOpe
         className="flex min-w-0 flex-1 items-center gap-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
         aria-label={`Open ${c.name}`}
       >
-        <ClusterIcon label={c.name} initials={c.avatar || getInitials(c.name)} imageSrc={c.iconThumbUrl || c.iconUrl} size={48} />
+        <ClusterIcon label={c.name} initials={c.avatar || getInitials(c.name)} imageSrc={c.iconThumbUrl || c.iconUrl} size={56} />
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-semibold">{c.name}</h3>
           <p className="truncate text-[11px] text-muted">

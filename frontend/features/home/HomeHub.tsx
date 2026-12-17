@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { copy } from "@/lib/copy";
 import { formatUsername, getInitials, plural, pluralWord } from "@square/shared";
@@ -13,6 +13,7 @@ import { AngleButton, ClusterIcon, RobotAvatar } from "@/components/ui/redesign"
 import { HomeFamily } from "./HomeFamily";
 import { Username } from "@/components/ui/Username";
 import { useStartConversation } from "@/features/dm/useStartConversation";
+import { setCommunityMembership } from "@/lib/community-membership";
 import { appConfig } from "@/lib/config";
 import { SeasonalGreetingHero, useSeasonId } from "./SeasonalGreetingHero";
 import { LocalErrorBoundary } from "@/components/ui/error-boundary";
@@ -163,6 +164,29 @@ export function HomeHub() {
     .filter(c => !joinedSlugs.includes(c.slug) && !topSlugs.includes(c.slug))
     .slice(0, 6);
 
+  const { data: suggestedPage, isLoading: suggestedLoading } = useQuery({
+    queryKey: ["home-suggested-clusters"],
+    queryFn: () => api.exploreCommunities({ sort: "top", category: "All" }),
+  });
+  const suggestedClusters = ((suggestedPage?.items ?? []) as any[]).filter(
+    (c) => c.relation !== "member" && !joinedSlugs.includes(c.slug)
+  );
+  const joinSuggested = useMutation({
+    mutationFn: (c: any) => api.joinCommunity(c.id),
+    onMutate: async (c: any) => {
+      await qc.cancelQueries({ queryKey: ["home-suggested-clusters"] });
+      setCommunityMembership(qc, { slug: c.slug, id: c.id, community: c }, { status: "member", role: "member" });
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["home-suggested-clusters"] });
+      qc.invalidateQueries({ queryKey: ["my-communities"] });
+      qc.invalidateQueries({ queryKey: ["discover"] });
+    },
+    onError: () => {
+      qc.invalidateQueries({ queryKey: ["home-suggested-clusters"] });
+    },
+  });
+
   return (
     <div className="main-area">
       {/* ── 56 px top bar ── */}
@@ -216,29 +240,50 @@ export function HomeHub() {
           {/* ── sections (only render when loaded) ── */}
           {!isLoading && (!isError || !!discover) && (
             <>
-              {/* Top communities */}
-              <section aria-labelledby="h-top-communities">
-                {topCommunities.filter(c => !joinedSlugs.includes(c.slug)).length === 0 ? (
-                  <EmptyState
-                    message={`No new ${copy.unit.plural} to suggest right now.`}
-                    cta={{ label: "Browse Explore", href: "/explore" }}
-                  />
-                ) : (
-                  <CommunityCarousel
-                    id="h-top-communities"
-                    title={`Top ${copy.unit.plural} to join`}
-                    seeAll="/explore"
-                    communities={topCommunities.filter(c => !joinedSlugs.includes(c.slug))}
-                    joinedSlugs={joinedSlugs}
-                    onJoin={(slug) => {
-                      api.joinCommunity(slug).then(() => {
-                        qc.invalidateQueries({ queryKey: ["discover"] });
-                        qc.invalidateQueries({ queryKey: ["my-communities"] });
-                      }).catch(() => {});
-                    }}
-                  />
-                )}
-              </section>
+              {/* Clusters you may like */}
+              {suggestedLoading ? (
+                <section aria-labelledby="h-suggested-clusters" className="mb-6">
+                  <h2 id="h-suggested-clusters" className="mb-3 font-heading text-sm font-semibold">Clusters you may like</h2>
+                  <div className="flex gap-3 overflow-x-auto pb-2">
+                    {[0,1,2,3].map(i => (
+                      <div key={i} className="h-[120px] w-[220px] shrink-0 animate-pulse rounded-2xl border bg-[#121a16]" />
+                    ))}
+                  </div>
+                </section>
+              ) : suggestedClusters.length > 0 ? (
+                <section aria-labelledby="h-suggested-clusters" className="mb-6">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h2 id="h-suggested-clusters" className="font-heading text-sm font-semibold">Clusters you may like</h2>
+                    <Link href="/explore" className="text-xs text-muted hover:text-text">See all</Link>
+                  </div>
+                  <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+                    {suggestedClusters.map((c: any) => (
+                      <article
+                        key={c.id}
+                        className="w-[220px] shrink-0 rounded-2xl border bg-[#121a16] p-3 transition hover:-translate-y-0.5 hover:border-[#38c0ff]"
+                        style={{ borderColor: "#222c27" }}
+                      >
+                        <div className="flex items-center gap-2">
+                          <ClusterIcon label={c.name} initials={c.avatar || getInitials(c.name)} imageSrc={c.iconThumbUrl || c.iconUrl} size={56} />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold">{c.name}</p>
+                            <p className="text-[11px] text-muted">{c.memberCount || 0} members</p>
+                          </div>
+                        </div>
+                        {c.blurb && <p className="mt-2 line-clamp-1 text-[11px] text-muted">{c.blurb}</p>}
+                        <button
+                          type="button"
+                          onClick={() => joinSuggested.mutate(c)}
+                          disabled={joinSuggested.isPending && joinSuggested.variables?.id === c.id}
+                          className="mt-3 inline-flex h-8 w-full items-center justify-center rounded-xl bg-[#38c0ff] text-xs font-semibold text-black hover:opacity-90 disabled:opacity-50"
+                        >
+                          {joinSuggested.isPending && joinSuggested.variables?.id === c.id ? "Joining…" : "Join"}
+                        </button>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
 
               {/* Connect with other creatives (full width) */}
               {visiblePeople.length > 0 && (

@@ -30,7 +30,8 @@ test('unknown Google email on login creates an account and routes to setup', asy
 });
 
 test('new Google signup creates an account only after setup', async ({ page }) => {
-  await page.goto('/signup');
+  await page.addInitScript(() => localStorage.setItem('square.mock-google-unknown', '1'));
+  await page.goto('/login');
   await page.getByRole('button', { name: 'Continue with Google' }).click();
   await expect(page).toHaveURL(/\/signup\/setup/);
   await expect(page.getByRole('heading', { name: 'Set up your profile' })).toBeVisible();
@@ -91,7 +92,8 @@ test('login and signup screens retain their layout at desktop and mobile sizes',
         path: `test-results/google-auth-${route.slice(1)}-${viewport.width}.png`,
       });
     }
-    await page.goto('/signup');
+    await page.addInitScript(() => localStorage.setItem('square.mock-google-unknown', '1'));
+    await page.goto('/login');
     await page.getByRole('button', { name: 'Continue with Google' }).click();
     await expect(page).toHaveURL(/\/signup\/setup/);
     await expect(page.getByRole('heading', { name: 'Set up your profile' })).toBeVisible();

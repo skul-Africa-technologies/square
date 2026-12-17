@@ -64,6 +64,10 @@ export function LoginFlow({
   const [flow, setFlow] = useState<FlowState>({ mode });
   const [toast, setToast] = useState('');
   const [inAppBrowser, setInAppBrowser] = useState(false);
+  const REDIRECT_TRACER = process.env.NEXT_PUBLIC_AUTH_REDIRECT_TRACER === '1';
+  const logRedirect = (reason: string, route: string) => {
+    if (REDIRECT_TRACER) console.info('[auth-redirect]', reason, route);
+  };
 
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_AUTH_RELOAD_TRACER !== '1') return;
@@ -103,6 +107,18 @@ export function LoginFlow({
             `${window.location.pathname}${window.location.search}`
           );
           setupFlow.current = stored;
+          try { sessionStorage.setItem('square:signup-setup-flow', JSON.stringify(stored)); } catch {}
+        } else {
+          try {
+            const raw = sessionStorage.getItem('square:signup-setup-flow');
+            if (raw) {
+              const parsed = JSON.parse(raw) as FlowState;
+              if (parsed?.ticket && parsed.ticketExpiresAt && parsed.ticketExpiresAt > Date.now()) {
+                stored = parsed;
+                setupFlow.current = stored;
+              }
+            }
+          } catch {}
         }
       }
       if (
@@ -111,6 +127,7 @@ export function LoginFlow({
         !stored.ticketExpiresAt ||
         stored.ticketExpiresAt <= Date.now()
       ) {
+        logRedirect('setup-missing-or-expired-ticket', '/signup?error=failed');
         router.replace('/signup?error=failed');
         return;
       }
@@ -277,6 +294,7 @@ export function LoginFlow({
               onDone={async (userId) => {
                 try {
                   if (mockAuthEnabled) await establishMockSession(userId);
+                  try { sessionStorage.removeItem('square:signup-setup-flow'); sessionStorage.removeItem('square:signup-setup-draft'); } catch {}
                   let destination = '/home';
                   try {
                     const next = new URLSearchParams(window.location.search).get('next');
@@ -293,27 +311,20 @@ export function LoginFlow({
               }}
               onExpired={() => {
                 setupFlow.current = null;
+                try { sessionStorage.removeItem('square:signup-setup-flow'); sessionStorage.removeItem('square:signup-setup-draft'); } catch {}
+                logRedirect('setup-ticket-expired', '/signup?error=failed');
                 router.replace('/signup?error=failed');
               }}
             />
           )}
-          {(step === 'email' || step === 'no-account') && (
+          {(step === 'email' || step === 'no-account') && mode !== 'login' && (
             <p className="text-muted mt-6 text-center text-sm">
-              {mode === 'login' ? (
-                <>
-                  New to Square?{' '}
-                  <Link href="/signup" className="text-text underline">
-                    Sign up
-                  </Link>
-                </>
-              ) : (
-                <>
-                  Already have an account?{' '}
-                  <Link href="/login" className="text-text underline">
-                    Log in
-                  </Link>
-                </>
-              )}
+              <>
+                Already have an account?{' '}
+                <Link href="/login" className="text-text underline">
+                  Log in
+                </Link>
+              </>
             </p>
           )}
         </div>
@@ -366,10 +377,10 @@ function GoogleStep({ mode, onContinue }: { mode: Mode; onContinue: () => void }
     <section className="space-y-4">
       <div>
         <h2 className="font-heading text-2xl font-semibold">
-          {mode === 'login' ? 'Welcome back' : 'Create your account'}
+          {mode === 'login' ? 'Welcome to Square' : 'Create your account'}
         </h2>
         <p className="text-muted mt-1 text-sm">
-          {mode === 'login' ? 'Log in with your Google account' : 'Join your campus on Square'}
+          {mode === 'login' ? 'Continue with your Google account' : 'Join your campus on Square'}
         </p>
       </div>
       <Button
@@ -433,6 +444,28 @@ function SetupStep({
   const [loading, setLoading] = useState(false);
   const completed = useRef(false);
   const [avatarId, setAvatarId] = useState('');
+  const DRAFT_KEY = 'square:signup-setup-draft';
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw) as Partial<{
+        username: string; schoolId: string; schoolQuery: string;
+        educationStatus: 'student' | 'alumni'; dob: string; avatarId: string;
+      }>;
+      if (d.username) setUsername(d.username);
+      if (d.schoolId) setSchoolId(d.schoolId);
+      if (d.schoolQuery) setSchoolQuery(d.schoolQuery);
+      if (d.educationStatus) setEducationStatus(d.educationStatus);
+      if (d.dob) setDob(d.dob);
+      if (d.avatarId) setAvatarId(d.avatarId);
+    } catch {}
+  }, []);
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ username, schoolId, schoolQuery, educationStatus, dob, avatarId }));
+    } catch {}
+  }, [username, schoolId, schoolQuery, educationStatus, dob, avatarId]);
   const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
 
   useEffect(() => {
