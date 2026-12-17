@@ -240,14 +240,14 @@ export function NotificationCardView({
 
   return (
     <div
-      className="ml-auto w-full max-w-[560px] pr-3 relative"
+      className="ml-auto w-full max-w-[480px] pr-3 relative"
       style={{ filter: (glow || glowNow) && !reducedMotion() ? `drop-shadow(0 0 24px ${tone.accent})` : "drop-shadow(0 22px 44px rgba(0,0,0,.55))", ["--tail-fill" as string]: tone.tailFill }}
       data-tail="top-right"
     >
       <div className="relative w-full" style={{ contain: "layout paint" }}>
         <div
           data-testid="notification-card"
-          className={clsx(sora.className, "relative w-full overflow-hidden p-[18px] text-white sm:p-[22px]")}
+          className={clsx(sora.className, "relative w-full overflow-hidden p-3 text-white sm:p-4")}
           style={{
             background: `linear-gradient(135deg, ${tone.dark} 0%, ${tone.deep} 55%, #0b0d0b 100%)`,
             borderRadius: showTail ? "20px 0 20px 20px" : "28px",
@@ -287,10 +287,10 @@ export function NotificationCardView({
           <div className="relative mt-4 flex gap-4">
             {/* text column */}
             <div className="min-w-0 flex-1" style={{ maxWidth: "62%" }}>
-              <h3 className={clsx(sora.className, "text-[22px] font-bold leading-tight text-white sm:text-[28px]")} style={{ textShadow: "0 2px 4px rgba(0,0,0,.30)" }}>
+              <h3 className={clsx(sora.className, "text-[18px] font-bold leading-tight text-white sm:text-[22px]")} style={{ textShadow: "0 2px 4px rgba(0,0,0,.30)" }}>
                 {renderTitle(card.title, tone.highlight)}
               </h3>
-              <p ref={bodyRef} className="mt-2 whitespace-pre-wrap break-words text-[14px] leading-[1.6] text-white/90 sm:text-[15px]" style={!expanded ? { display: "-webkit-box", WebkitLineClamp: 6, WebkitBoxOrient: "vertical", overflow: "hidden" } : undefined}>
+              <p ref={bodyRef} className="mt-2 whitespace-pre-wrap break-words text-[14px] leading-[1.6] text-white/90 sm:text-[15px]" style={!expanded ? { display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" } : undefined}>
                 {renderCardText(card.body, currentUsername, mentionsAll)}
               </p>
               {hasOverflow && (
@@ -367,11 +367,11 @@ export function NotificationCardView({
             {/* illustration */}
             <div
               ref={artRef}
-              className="relative hidden w-[38%] shrink-0 items-center justify-center sm:flex"
-              style={{ minHeight: 140 }}
+              className="relative hidden w-[30%] shrink-0 items-center justify-center sm:flex"
+              style={{ minHeight: 110 }}
             >
               <div
-                className={clsx("h-32 w-32 sm:h-40 sm:w-40", artVisible && !reducedMotion() && "card-float-anim")}
+                className={clsx("h-24 w-24 sm:h-32 sm:w-32", artVisible && !reducedMotion() && "card-float-anim")}
                 style={artVisible && !reducedMotion() ? { animation: "card-float 6s ease-in-out infinite" } : undefined}
               >
                 <CardArt artKey={artKey} toneAccent={tone.accent} />
@@ -380,12 +380,12 @@ export function NotificationCardView({
           </div>
 
           {/* mobile illustration bottom-right */}
-          <div className="pointer-events-none absolute bottom-2 right-2 h-24 w-24 sm:hidden" style={{ opacity: 0.9 }}>
+          <div className="pointer-events-none absolute bottom-1 right-1 h-16 w-16 sm:hidden" style={{ opacity: 0.9 }}>
             <CardArt artKey={artKey} toneAccent={tone.accent} />
           </div>
 
           {/* footer */}
-          <div className="relative mt-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="relative mt-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5" data-testid="card-reaction-row">
               {(reactions ?? []).map((reaction) => (
                 <button
