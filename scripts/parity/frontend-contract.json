@@ -14,7 +14,7 @@
       "field": "string|null|optional"
     }
   },
-  "apiMethodCount": 129,
+  "apiMethodCount": 130,
   "internalOperations": [
     {
       "transport": "http",
@@ -2135,6 +2135,27 @@
     "createCardRequestSchema": {
       "type": "object",
       "properties": {
+        "art": {
+          "type": "nullable",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "nullable",
+              "inner": {
+                "type": "enum",
+                "values": [
+                  "alert",
+                  "announcement",
+                  "code",
+                  "event",
+                  "hero",
+                  "update",
+                  "welcome"
+                ]
+              }
+            }
+          }
+        },
         "attachmentIds": {
           "type": "default",
           "inner": {
@@ -2145,7 +2166,10 @@
           }
         },
         "body": {
-          "type": "string"
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
         },
         "clientMsgId": {
           "type": "optional",
@@ -2153,8 +2177,29 @@
             "type": "string"
           }
         },
+        "ctaLabel": {
+          "type": "nullable",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "string"
+            }
+          }
+        },
+        "ctaUrl": {
+          "type": "nullable",
+          "inner": {
+            "type": "optional",
+            "inner": {
+              "type": "string"
+            }
+          }
+        },
         "title": {
-          "type": "string"
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
         },
         "tone": {
           "type": "enum",
@@ -4984,6 +5029,7 @@
       "deleteAsset",
       "markAssetRead",
       "listPosts",
+      "announcements",
       "createPost",
       "listItems",
       "createItem",
@@ -5972,7 +6018,7 @@
         },
         {
           "name": "data",
-          "type": "{ tone: CardTone; title: string; body: string; attachmentIds?: string[]; clientMsgId?: string }",
+          "type": "{ tone: CardTone; title: string; body: string; attachmentIds?: string[]; clientMsgId?: string; art?: CardArt | null; ctaLabel?: string | null; ctaUrl?: string | null }",
           "optional": false
         }
       ],
@@ -6536,7 +6582,7 @@
           "optional": true
         }
       ],
-      "response": "Promise<{ ok: true }>",
+      "response": "Promise<{ ok: true; membership?: { role: string; status: string } | null; memberCount?: number }>",
       "operations": [
         {
           "transport": "http",
@@ -7021,6 +7067,39 @@
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
       "proposed": true,
       "mockBehaviors": [
+        "ordered-results"
+      ]
+    },
+    {
+      "method": "announcements",
+      "request": [
+        {
+          "name": "opts",
+          "type": "{ cursor?: string; limit?: number }",
+          "optional": true
+        }
+      ],
+      "response": "Promise<Paginated<Post>>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/announcements?{query}",
+            "/announcements"
+          ],
+          "queryParameters": [
+            "cursor",
+            "limit"
+          ]
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": [
+        "pagination-or-limit",
         "ordered-results"
       ]
     },
@@ -9546,13 +9625,18 @@
       "frontend/components/shell/UserPanel.tsx",
       "frontend/features/assets/AddAssetDialog.tsx",
       "frontend/features/communities/CommunityAssetView.tsx",
+      "frontend/features/communities/CommunityAssetsPage.tsx",
       "frontend/features/communities/ExploreView.tsx",
+      "frontend/features/communities/community-membership.test.tsx",
       "frontend/features/dm/ThreadView.tsx",
+      "frontend/features/home/HomeHub.tsx",
       "frontend/features/settings/SettingsScreens.tsx",
+      "frontend/lib/community-membership.ts",
       "frontend/lib/query/QueryCachePersistence.tsx",
       "frontend/lib/query/client.ts"
     ],
     "cacheInvalidationFiles": [
+      "frontend/app/(app)/announcements/page.tsx",
       "frontend/app/appeal/[actionId]/page.tsx",
       "frontend/app/invite/[code]/page.tsx",
       "frontend/components/communities/CommunitySettingsModal.tsx",
@@ -9563,7 +9647,9 @@
       "frontend/features/assets/AddAssetDialog.tsx",
       "frontend/features/assets/AssetRowActions.tsx",
       "frontend/features/communities/CommunityAssetView.tsx",
+      "frontend/features/communities/CommunityAssetsPage.tsx",
       "frontend/features/communities/ExploreView.tsx",
+      "frontend/features/communities/community-membership.test.tsx",
       "frontend/features/dm/MessagesPanel.tsx",
       "frontend/features/dm/MobileHub.tsx",
       "frontend/features/dm/ThreadView.tsx",
@@ -9574,6 +9660,7 @@
       "frontend/features/profile/EditProfileView.tsx",
       "frontend/features/profile/SettingsView.tsx",
       "frontend/features/settings/SettingsScreens.tsx",
+      "frontend/lib/community-membership.ts",
       "frontend/lib/query/QueryCachePersistence.tsx",
       "frontend/lib/query/client.ts"
     ],

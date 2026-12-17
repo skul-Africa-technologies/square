@@ -337,6 +337,12 @@
       ]
     },
     {
+      "clientMethod": "announcements",
+      "endpoints": [
+        "GET /v1/announcements"
+      ]
+    },
+    {
       "clientMethod": "createPost",
       "endpoints": [
         "POST /v1/assets/:id/posts"
@@ -791,22 +797,22 @@
     {
       "endpoint": "DELETE /v1/communities/:slug/join-request",
       "handler": "cancelJoinRequest",
-      "source": "backend/gateway/src/platform.controller.ts:709"
+      "source": "backend/gateway/src/platform.controller.ts:729"
     },
     {
       "endpoint": "GET /v1/communities/:slug/join-requests",
       "handler": "listJoinRequests",
-      "source": "backend/gateway/src/platform.controller.ts:723"
+      "source": "backend/gateway/src/platform.controller.ts:743"
     },
     {
       "endpoint": "POST /v1/communities/:slug/join-requests/:id/decision",
       "handler": "decideJoinRequest",
-      "source": "backend/gateway/src/platform.controller.ts:749"
+      "source": "backend/gateway/src/platform.controller.ts:769"
     },
     {
       "endpoint": "GET /v1/communities/:slug/assets/:key",
       "handler": "resolveAsset",
-      "source": "backend/gateway/src/platform.controller.ts:1427"
+      "source": "backend/gateway/src/platform.controller.ts:1447"
     },
     {
       "endpoint": "GET /v1/assets/:id/messages",
@@ -836,47 +842,47 @@
     {
       "endpoint": "GET /v1/assets/:id/events",
       "handler": "listEvents",
-      "source": "backend/gateway/src/content.controller.ts:397"
+      "source": "backend/gateway/src/content.controller.ts:405"
     },
     {
       "endpoint": "POST /v1/assets/:id/events",
       "handler": "createEvent",
-      "source": "backend/gateway/src/content.controller.ts:407"
+      "source": "backend/gateway/src/content.controller.ts:415"
     },
     {
       "endpoint": "PUT /v1/events/:id/rsvp",
       "handler": "rsvp",
-      "source": "backend/gateway/src/content.controller.ts:423"
+      "source": "backend/gateway/src/content.controller.ts:431"
     },
     {
       "endpoint": "GET /v1/assets/:id/entries",
       "handler": "listEntries",
-      "source": "backend/gateway/src/content.controller.ts:441"
+      "source": "backend/gateway/src/content.controller.ts:449"
     },
     {
       "endpoint": "POST /v1/assets/:id/entries",
       "handler": "createEntry",
-      "source": "backend/gateway/src/content.controller.ts:451"
+      "source": "backend/gateway/src/content.controller.ts:459"
     },
     {
       "endpoint": "PUT /v1/entries/:id/save",
       "handler": "saveEntry",
-      "source": "backend/gateway/src/content.controller.ts:465"
+      "source": "backend/gateway/src/content.controller.ts:473"
     },
     {
       "endpoint": "POST /v1/assets/:id/campaigns",
       "handler": "createCampaign",
-      "source": "backend/gateway/src/content.controller.ts:563"
+      "source": "backend/gateway/src/content.controller.ts:571"
     },
     {
       "endpoint": "POST /v1/campaigns/:id/join",
       "handler": "joinCampaign",
-      "source": "backend/gateway/src/content.controller.ts:596"
+      "source": "backend/gateway/src/content.controller.ts:604"
     },
     {
       "endpoint": "POST /v1/tasks/:id/complete",
       "handler": "completeTask",
-      "source": "backend/gateway/src/content.controller.ts:611"
+      "source": "backend/gateway/src/content.controller.ts:619"
     },
     {
       "endpoint": "POST /v1/reports/:id/resolve",
@@ -1085,6 +1091,18 @@
       "clientMethod": "listPosts",
       "direction": "response",
       "endpoint": "GET /assets/:assetId/posts",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "announcements",
+      "direction": "response",
+      "endpoint": "GET /announcements?{query}",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "announcements",
+      "direction": "response",
+      "endpoint": "GET /announcements",
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
     },
     {
@@ -1581,10 +1599,10 @@
             "kind",
             "title"
           ],
-          "source": "backend/gateway/src/cards.service.ts:552",
+          "source": "backend/gateway/src/cards.service.ts:575",
           "sources": [
-            "backend/gateway/src/cards.service.ts:552",
-            "backend/gateway/src/content.controller.ts:362",
+            "backend/gateway/src/cards.service.ts:575",
+            "backend/gateway/src/content.controller.ts:370",
             "backend/gateway/src/conversation.controller.ts:319"
           ]
         },

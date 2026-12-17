@@ -994,10 +994,13 @@ export const realApi: ApiClient = {
     normalizePostList(await req(
       `/assets/${assetId}/posts${opts?.after ? `?after=${encodeURIComponent(opts.after)}` : opts?.cursor ? `?cursor=${encodeURIComponent(opts.cursor)}` : ''}`
     )),
-  announcements: async (opts) =>
-    normalizePostList(await req(
-      `/announcements${opts?.cursor ? `?cursor=${encodeURIComponent(opts.cursor)}` : ''}${opts?.limit ? `${opts?.cursor ? '&' : '?'}limit=${opts.limit}` : ''}`
-    )),
+  announcements: async (opts) => {
+    const params = new URLSearchParams();
+    if (opts?.cursor) params.set('cursor', opts.cursor);
+    if (opts?.limit) params.set('limit', String(opts.limit));
+    const qs = params.toString();
+    return normalizePostList(await req(`/announcements${qs ? `?${qs}` : ''}`));
+  },
   // PROPOSED: not in backend doc (reply fields)
   createPost: (assetId, data) =>
     req(`/assets/${assetId}/posts`, { method: 'POST', body: JSON.stringify({ content: data.content, mediaIds: data.mediaIds, replyToId: data.replyToId, replyPreview: data.replyPreview }) }),
