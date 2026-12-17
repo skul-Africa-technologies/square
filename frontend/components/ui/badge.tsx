@@ -64,7 +64,6 @@ export function Badge({
     >
       {state.kind !== "count" && <AtSign aria-hidden="true" className="h-3 w-3 shrink-0" strokeWidth={2.5} />}
       {state.kind === "mentions" ? state.count || null : state.count}
-      {mobile && state.kind !== "mentions" && <span className="text-[9px] font-bold">NEW</span>}
     </span>
   );
 }

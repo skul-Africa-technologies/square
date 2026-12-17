@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -64,6 +64,7 @@ export default function CommunityAssetsPage({ community }: { community: string }
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [addDialogCategory, setAddDialogCategory] = useState<AssetCategory | undefined>();
   const [communitySettingsOpen, setCommunitySettingsOpen] = useState(false);
+  const markedClusterRef = useRef<string | null>(null);
 
   useEffect(() => {
     try {
@@ -71,6 +72,23 @@ export default function CommunityAssetsPage({ community }: { community: string }
       if (stored) setCollapsed(JSON.parse(stored));
     } catch {}
   }, []);
+
+  useEffect(() => {
+    if (!detail?.community || !unreadSummary) return;
+    if (markedClusterRef.current === community) return;
+    const unreadByAssetLocal = new Map((unreadSummary.assets ?? []).map((entry) => [entry.assetId, entry]));
+    const unreadAssets = (detail.assets ?? []).filter((asset) => {
+      const summary = unreadByAssetLocal.get(asset.id);
+      return (summary?.unread ?? asset.unreadCount ?? 0) > 0;
+    });
+    markedClusterRef.current = community;
+    if (unreadAssets.length === 0) return;
+    void Promise.all(unreadAssets.map((asset) => api.markAssetRead(asset.id))).then(() => {
+      qc.invalidateQueries({ queryKey: ["unread-summary"] });
+      qc.invalidateQueries({ queryKey: ["community", community] });
+      qc.invalidateQueries({ queryKey: ["my-communities"] });
+    });
+  }, [detail, unreadSummary, community, qc]);
 
   if (isLoading) return <AssetsSkeleton />;
   if (isError && error instanceof ClientApiError && (error.status === 404 || error.code.toLowerCase() === "not_found")) {
