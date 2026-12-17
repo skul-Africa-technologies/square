@@ -186,6 +186,20 @@ describe("CreateCardScreen attachments", () => {
     expect(apiMocks.uploadCardAttachment).toHaveBeenCalledTimes(2);
   });
 
+  it("renders one tail svg with the expected path and no clipPath leftovers", async () => {
+    await render();
+    await waitFor(() => {
+      const card = document.querySelector('[data-testid="notification-card"]') as HTMLElement | null;
+      expect(card).not.toBeNull();
+      expect(card?.style.borderRadius).toBe("20px 0px 20px 20px");
+      const tails = Array.from(document.querySelectorAll('svg')).filter((svg) => svg.getAttribute("viewBox") === "0 0 12 16");
+      expect(tails).toHaveLength(2);
+      const path = tails[0].querySelector("path");
+      expect(path?.getAttribute("d")).toBe("M0 0 H12 C 7 1.5 2 6 0 16 Z");
+      expect(document.querySelectorAll("clipPath")).toHaveLength(0);
+    });
+  });
+
   it("removes a failed attachment cleanly", async () => {
     apiMocks.uploadCardAttachment.mockRejectedValueOnce(
       new ClientApiError({ code: "card_attachment_upload_failed", message: "Upload failed. Try again." }, 500),

@@ -13,12 +13,12 @@ import { OverlayPortal } from "@/components/ui/OverlayPortal";
 const sora = Sora({ subsets: ["latin"], weight: ["400", "700"], display: "swap" });
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], display: "swap" });
 
-export const CARD_TONES: Record<CardTone, { label: string; tag: string; gradient: string; accent: string }> = {
-  red: { label: "Red", tag: "URGENT", gradient: "linear-gradient(135deg,#d6283b,#9c1128 55%,#520716)", accent: "#d6283b" },
-  green: { label: "Green", tag: "OPEN", gradient: "linear-gradient(135deg,#12803f,#0a5c2e 55%,#04301a)", accent: "#12803f" },
-  orange: { label: "Orange", tag: "HEADS UP", gradient: "linear-gradient(135deg,#d9480f,#a8330a 55%,#5c1b06)", accent: "#d9480f" },
-  blue: { label: "Blue", tag: "INFO", gradient: "linear-gradient(135deg,#2a6df0,#1b48b8 55%,#0e2662)", accent: "#2a6df0" },
-  purple: { label: "Purple", tag: "NEW", gradient: "linear-gradient(135deg,#7a3ae8,#5321b0 55%,#2a0f5c)", accent: "#7a3ae8" },
+export const CARD_TONES: Record<CardTone, { label: string; tag: string; gradient: string; accent: string; tailFill: string }> = {
+  red: { label: "Red", tag: "URGENT", gradient: "linear-gradient(135deg,#d6283b,#9c1128 55%,#520716)", accent: "#d6283b", tailFill: "#820e22" },
+  green: { label: "Green", tag: "OPEN", gradient: "linear-gradient(135deg,#12803f,#0a5c2e 55%,#04301a)", accent: "#12803f", tailFill: "#084d27" },
+  orange: { label: "Orange", tag: "HEADS UP", gradient: "linear-gradient(135deg,#d9480f,#a8330a 55%,#5c1b06)", accent: "#d9480f", tailFill: "#8d2b09" },
+  blue: { label: "Blue", tag: "INFO", gradient: "linear-gradient(135deg,#2a6df0,#1b48b8 55%,#0e2662)", accent: "#2a6df0", tailFill: "#163c9a" },
+  purple: { label: "Purple", tag: "NEW", gradient: "linear-gradient(135deg,#7a3ae8,#5321b0 55%,#2a0f5c)", accent: "#7a3ae8", tailFill: "#451b93" },
 };
 
 function formatSize(bytes: number): string {
@@ -150,7 +150,6 @@ export function NotificationCardView({
   const [expanded, setExpanded] = useState(false);
   const [hasOverflow, setHasOverflow] = useState(false);
   const rankName = getRank(rank ?? "")?.name ?? getRank(FIRST_RANK)!.name;
-  const clipId = `card-tail-${React.useId().replace(/:/g, "")}`;
   const [burst, setBurst] = useState<Burst | null>(null);
   const [glowNow, setGlowNow] = useState(false);
   const glowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -213,25 +212,20 @@ export function NotificationCardView({
 
   return (
     <div
-      className="ml-auto w-full max-w-[560px]"
-      style={{ filter: (glow || glowNow) && !reducedMotion() ? `drop-shadow(0 0 24px ${tone.accent})` : "drop-shadow(0 22px 44px rgba(0,0,0,.55))" }}
+      className="ml-auto w-full max-w-[560px] pr-3 relative"
+      style={{ filter: (glow || glowNow) && !reducedMotion() ? `drop-shadow(0 0 24px ${tone.accent})` : "drop-shadow(0 22px 44px rgba(0,0,0,.55))", ["--tail-fill" as string]: tone.tailFill }}
       data-tail="top-right"
     >
-      <svg width="0" height="0" className="absolute" aria-hidden="true">
-        <defs>
-          <clipPath id={clipId} clipPathUnits="objectBoundingBox">
-            <path d="M 0.04,0 L 0.82,0 L 0.88,-0.07 L 0.94,0.06 L 0.96,0 Q 1,0 1,0.04 L 1,0.96 Q 1,1 0.96,1 L 0.04,1 Q 0,1 0,0.96 L 0,0.04 Q 0,0 0.04,0 Z" />
-          </clipPath>
-        </defs>
-      </svg>
+      <div className="relative w-full">
       <div
         data-testid="notification-card"
-        className={clsx(sora.className, "relative w-full rounded-[20px] p-[18px] text-white sm:p-[22px]", (glow || glowNow) && !reducedMotion() && "card-anim-glow")}
+        className={clsx(sora.className, "relative w-full p-[18px] text-white sm:p-[22px]", (glow || glowNow) && !reducedMotion() && "card-anim-glow")}
         style={{
           background: tone.gradient,
-          clipPath: `url(#${clipId})`,
+          borderRadius: "20px 0 20px 20px",
           boxShadow: "inset 0 1px 0 rgba(255,255,255,.30), inset 0 0 0 1px rgba(255,255,255,.14)",
           ["--glow-color" as string]: `${tone.accent}55`,
+          ["--tail-fill" as string]: tone.tailFill,
         }}
       >
         <style>{burstKeyframes}</style>
@@ -309,6 +303,17 @@ export function NotificationCardView({
             </span>
           </div>
         </div>
+      </div>
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute overflow-visible"
+        style={{ top: 0, left: "calc(100% - 1px)", width: 12, height: 16 }}
+        viewBox="0 0 12 16"
+        fill="none"
+      >
+        <path d="M0 0 H12 C 7 1.5 2 6 0 16 Z" fill="var(--tail-fill)" />
+        <path d="M0 0 H12 C 7 1.5 2 6 0 16" fill="none" stroke="var(--tail-fill)" strokeWidth="1" />
+      </svg>
       </div>
 
       <div className="relative mt-2 flex min-h-8 flex-wrap items-center gap-1.5" data-testid="card-reaction-row">
