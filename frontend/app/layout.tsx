@@ -48,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link id="square-apple-touch-icon" rel="apple-touch-icon" href={brandAssets.normal.icons.appleTouch} />
         <link id="square-manifest" rel="manifest" href="/manifest.webmanifest?season=normal" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Square" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <link data-square-splash="0" rel="apple-touch-startup-image" href={brandAssets.normal.splash[0]} media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)" />

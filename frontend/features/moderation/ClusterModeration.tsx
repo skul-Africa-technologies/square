@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useAuthState } from "@/lib/auth-state";
+import { isPublicAuthRoute } from "@/lib/auth-routes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Archive, Check, Flag, Plus, RotateCcw, Shield, X } from "lucide-react";
 import { api } from "@/lib/api";
@@ -925,7 +928,11 @@ export function ClusterModerationModal({ slug, onClose }: { slug: string; onClos
 }
 
 export function ClusterNoticeToasts() {
+  const pathname = usePathname();
+  const authState = useAuthState();
   useEffect(() => {
+    if (authState !== "authenticated") return;
+    if (isPublicAuthRoute(pathname)) return;
     let cancelled = false;
     const seen = new Set<string>();
     async function poll() {
@@ -947,7 +954,7 @@ export function ClusterNoticeToasts() {
     void poll();
     const timer = setInterval(() => void poll(), 60_000);
     return () => { cancelled = true; clearInterval(timer); };
-  }, []);
+  }, [authState, pathname]);
   return null;
 }
 

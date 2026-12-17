@@ -86,6 +86,12 @@ import {
   normalizePostList,
 } from './community-normalizer';
 
+declare global {
+  interface Window {
+    __squareRedirectToLogin?: () => void;
+  }
+}
+
 let refreshInFlight: Promise<boolean> | undefined;
 
 const REFRESH_STATE_KEY = 'square.auth.refresh-state.v1';
@@ -130,16 +136,30 @@ function changedRefreshStateResult(state: string): boolean {
   }
 }
 
+function isPublicAuthRoutePath(pathname: string): boolean {
+  return pathname === '/login' || pathname === '/signup' || pathname.startsWith('/signup/');
+}
+
 function redirectToLogin(reason?: 'no_refresh_cookie' | 'refresh_rejected' | 'refresh_revoked'): void {
   if (typeof window === 'undefined') return;
+  const pathname = typeof window.location?.pathname === 'string' ? window.location.pathname : '';
+  if (isPublicAuthRoutePath(pathname)) return;
+  try {
+    const key = 'square.auth.redirect-at.v1';
+    const now = Date.now();
+    const last = Number(window.sessionStorage?.getItem(key) || 0);
+    if (Number.isFinite(last) && now - last < 30_000) return;
+    window.sessionStorage?.setItem(key, String(now));
+  } catch {
+    // Storage may be blocked; still attempt one redirect.
+  }
   if (reason) recordAuthReason(reason);
-  const location = window.location;
-  if (
-    typeof location?.pathname === 'string' &&
-    typeof location.replace === 'function' &&
-    !location.pathname.startsWith('/login')
-  ) {
-    location.replace('/login');
+  if (typeof window.__squareRedirectToLogin === 'function') {
+    window.__squareRedirectToLogin();
+    return;
+  }
+  if (typeof window.location?.replace === 'function') {
+    window.location.replace('/login');
   }
 }
 
