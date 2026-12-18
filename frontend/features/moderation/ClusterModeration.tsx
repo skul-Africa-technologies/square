@@ -64,18 +64,6 @@ export function RulesList({ slug, guidelines, description, canManage, onAddGuide
     onError: (error) => showErrorToast(friendlyErrorMessage(error)),
   });
 
-  if (isLoading) return <div className="space-y-2 p-4"><Skeleton className="h-16" /><Skeleton className="h-16" /></div>;
-  if (isError) {
-    return (
-      <div className="p-4 text-sm text-muted">
-        Could not load the rules. <button type="button" className="text-lime underline" onClick={() => void refetch()}>Retry</button>
-      </div>
-    );
-  }
-  const rules = data?.items.filter(rule => rule.status === "active") ?? [];
-  const hasGuidelines = Boolean(guidelines?.trim());
-  const hasRules = rules.length > 0;
-
   // Parse pasted guidelines into headings, bullet lists and paragraphs.
   const parsed = parseGuidelinesText(guidelines || "");
   const headings = parsed.filter((b) => b.type === "heading");
@@ -100,6 +88,18 @@ export function RulesList({ slug, guidelines, description, canManage, onAddGuide
     elements.forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   }, [guidelines, showToc]);
+
+  if (isLoading) return <div className="space-y-2 p-4"><Skeleton className="h-16" /><Skeleton className="h-16" /></div>;
+  if (isError) {
+    return (
+      <div className="p-4 text-sm text-muted">
+        Could not load the rules. <button type="button" className="text-lime underline" onClick={() => void refetch()}>Retry</button>
+      </div>
+    );
+  }
+  const rules = data?.items.filter(rule => rule.status === "active") ?? [];
+  const hasGuidelines = Boolean(guidelines?.trim());
+  const hasRules = rules.length > 0;
 
   return (
     <div className="mx-auto w-full max-w-[720px] px-4 md:px-6 pb-24">

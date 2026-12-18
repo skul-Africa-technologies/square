@@ -4,13 +4,13 @@
     "introspection": "Nest controller/method PATH_METADATA and METHOD_METADATA",
     "compiledModule": "backend/gateway/dist/app.module.js",
     "controllerCount": 13,
-    "routeCount": 171,
+    "routeCount": 174,
     "prefix": "/v1 except /healthz, /readyz, /metrics"
   },
   "services": [
     {
       "name": "gateway",
-      "routeCount": 171,
+      "routeCount": 174,
       "ownsControllers": [
         "HealthController",
         "GatewayController",
@@ -144,7 +144,7 @@
         "sources": [
           "backend/gateway/src/cards.service.ts:575",
           "backend/gateway/src/content.controller.ts:426",
-          "backend/gateway/src/conversation.controller.ts:320"
+          "backend/gateway/src/conversation.controller.ts:321"
         ]
       },
       {
@@ -159,9 +159,9 @@
           "userId",
           "spread"
         ],
-        "source": "backend/gateway/src/reactions.service.ts:234",
+        "source": "backend/gateway/src/reactions.service.ts:297",
         "sources": [
-          "backend/gateway/src/reactions.service.ts:234"
+          "backend/gateway/src/reactions.service.ts:297"
         ]
       },
       {
@@ -177,9 +177,9 @@
           "userId",
           "spread"
         ],
-        "source": "backend/gateway/src/reactions.service.ts:536",
+        "source": "backend/gateway/src/reactions.service.ts:599",
         "sources": [
-          "backend/gateway/src/reactions.service.ts:536"
+          "backend/gateway/src/reactions.service.ts:599"
         ]
       }
     ],
@@ -1660,36 +1660,106 @@
         {
           "type": "enum",
           "values": [
+            "activity",
+            "alert",
             "announcements",
+            "archive",
+            "award",
+            "banknote",
+            "bell",
+            "blocks",
             "board",
             "book",
+            "brain",
+            "briefcase",
+            "building",
             "bulb",
             "calendar",
+            "camera",
+            "car",
+            "check",
+            "clipboard",
+            "clock",
+            "cloud",
+            "code",
             "coffee",
+            "coins",
+            "compass",
+            "cpu",
+            "creditcard",
+            "crown",
+            "database",
+            "file",
             "flag",
+            "flame",
             "folder",
+            "gamepad",
+            "gem",
             "general",
             "gift",
             "globe",
+            "globe2",
+            "graduation",
             "guidelines",
+            "handshake",
             "hash",
             "heart",
+            "hotel",
+            "image",
+            "info",
+            "laptop",
             "lifebuoy",
+            "link",
             "list",
             "lock",
+            "luggage",
+            "map",
             "megaphone",
             "message",
+            "mic",
+            "monitor",
+            "mountain",
+            "music",
+            "newspaper",
+            "notebook",
+            "package",
+            "party",
+            "pen",
+            "piggybank",
             "pin",
+            "plane",
+            "printer",
+            "puzzle",
+            "refresh",
             "rocket",
             "scroll",
+            "search",
+            "server",
+            "settings",
+            "shield",
+            "ship",
+            "shopping",
             "sparkles",
             "star",
             "support",
+            "tag",
             "target",
+            "terminal",
+            "thumbsup",
             "ticket",
             "tickets",
+            "train",
+            "trending",
             "trophy",
-            "users"
+            "user",
+            "usercheck",
+            "userplus",
+            "users",
+            "video",
+            "wallet",
+            "wifi",
+            "wrench",
+            "zap"
           ]
         },
         {
@@ -1862,6 +1932,12 @@
             "Resources"
           ]
         },
+        "description": {
+          "type": "optional",
+          "inner": {
+            "type": "string"
+          }
+        },
         "icon": {
           "type": "optional",
           "inner": {
@@ -1872,36 +1948,106 @@
                 {
                   "type": "enum",
                   "values": [
+                    "activity",
+                    "alert",
                     "announcements",
+                    "archive",
+                    "award",
+                    "banknote",
+                    "bell",
+                    "blocks",
                     "board",
                     "book",
+                    "brain",
+                    "briefcase",
+                    "building",
                     "bulb",
                     "calendar",
+                    "camera",
+                    "car",
+                    "check",
+                    "clipboard",
+                    "clock",
+                    "cloud",
+                    "code",
                     "coffee",
+                    "coins",
+                    "compass",
+                    "cpu",
+                    "creditcard",
+                    "crown",
+                    "database",
+                    "file",
                     "flag",
+                    "flame",
                     "folder",
+                    "gamepad",
+                    "gem",
                     "general",
                     "gift",
                     "globe",
+                    "globe2",
+                    "graduation",
                     "guidelines",
+                    "handshake",
                     "hash",
                     "heart",
+                    "hotel",
+                    "image",
+                    "info",
+                    "laptop",
                     "lifebuoy",
+                    "link",
                     "list",
                     "lock",
+                    "luggage",
+                    "map",
                     "megaphone",
                     "message",
+                    "mic",
+                    "monitor",
+                    "mountain",
+                    "music",
+                    "newspaper",
+                    "notebook",
+                    "package",
+                    "party",
+                    "pen",
+                    "piggybank",
                     "pin",
+                    "plane",
+                    "printer",
+                    "puzzle",
+                    "refresh",
                     "rocket",
                     "scroll",
+                    "search",
+                    "server",
+                    "settings",
+                    "shield",
+                    "ship",
+                    "shopping",
                     "sparkles",
                     "star",
                     "support",
+                    "tag",
                     "target",
+                    "terminal",
+                    "thumbsup",
                     "ticket",
                     "tickets",
+                    "train",
+                    "trending",
                     "trophy",
-                    "users"
+                    "user",
+                    "usercheck",
+                    "userplus",
+                    "users",
+                    "video",
+                    "wallet",
+                    "wifi",
+                    "wrench",
+                    "zap"
                   ]
                 },
                 {
@@ -2004,6 +2150,12 @@
                 "Resources"
               ]
             },
+            "description": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
             "icon": {
               "type": "optional",
               "inner": {
@@ -2014,36 +2166,106 @@
                     {
                       "type": "enum",
                       "values": [
+                        "activity",
+                        "alert",
                         "announcements",
+                        "archive",
+                        "award",
+                        "banknote",
+                        "bell",
+                        "blocks",
                         "board",
                         "book",
+                        "brain",
+                        "briefcase",
+                        "building",
                         "bulb",
                         "calendar",
+                        "camera",
+                        "car",
+                        "check",
+                        "clipboard",
+                        "clock",
+                        "cloud",
+                        "code",
                         "coffee",
+                        "coins",
+                        "compass",
+                        "cpu",
+                        "creditcard",
+                        "crown",
+                        "database",
+                        "file",
                         "flag",
+                        "flame",
                         "folder",
+                        "gamepad",
+                        "gem",
                         "general",
                         "gift",
                         "globe",
+                        "globe2",
+                        "graduation",
                         "guidelines",
+                        "handshake",
                         "hash",
                         "heart",
+                        "hotel",
+                        "image",
+                        "info",
+                        "laptop",
                         "lifebuoy",
+                        "link",
                         "list",
                         "lock",
+                        "luggage",
+                        "map",
                         "megaphone",
                         "message",
+                        "mic",
+                        "monitor",
+                        "mountain",
+                        "music",
+                        "newspaper",
+                        "notebook",
+                        "package",
+                        "party",
+                        "pen",
+                        "piggybank",
                         "pin",
+                        "plane",
+                        "printer",
+                        "puzzle",
+                        "refresh",
                         "rocket",
                         "scroll",
+                        "search",
+                        "server",
+                        "settings",
+                        "shield",
+                        "ship",
+                        "shopping",
                         "sparkles",
                         "star",
                         "support",
+                        "tag",
                         "target",
+                        "terminal",
+                        "thumbsup",
                         "ticket",
                         "tickets",
+                        "train",
+                        "trending",
                         "trophy",
-                        "users"
+                        "user",
+                        "usercheck",
+                        "userplus",
+                        "users",
+                        "video",
+                        "wallet",
+                        "wifi",
+                        "wrench",
+                        "zap"
                       ]
                     },
                     {
@@ -2128,36 +2350,106 @@
                 {
                   "type": "enum",
                   "values": [
+                    "activity",
+                    "alert",
                     "announcements",
+                    "archive",
+                    "award",
+                    "banknote",
+                    "bell",
+                    "blocks",
                     "board",
                     "book",
+                    "brain",
+                    "briefcase",
+                    "building",
                     "bulb",
                     "calendar",
+                    "camera",
+                    "car",
+                    "check",
+                    "clipboard",
+                    "clock",
+                    "cloud",
+                    "code",
                     "coffee",
+                    "coins",
+                    "compass",
+                    "cpu",
+                    "creditcard",
+                    "crown",
+                    "database",
+                    "file",
                     "flag",
+                    "flame",
                     "folder",
+                    "gamepad",
+                    "gem",
                     "general",
                     "gift",
                     "globe",
+                    "globe2",
+                    "graduation",
                     "guidelines",
+                    "handshake",
                     "hash",
                     "heart",
+                    "hotel",
+                    "image",
+                    "info",
+                    "laptop",
                     "lifebuoy",
+                    "link",
                     "list",
                     "lock",
+                    "luggage",
+                    "map",
                     "megaphone",
                     "message",
+                    "mic",
+                    "monitor",
+                    "mountain",
+                    "music",
+                    "newspaper",
+                    "notebook",
+                    "package",
+                    "party",
+                    "pen",
+                    "piggybank",
                     "pin",
+                    "plane",
+                    "printer",
+                    "puzzle",
+                    "refresh",
                     "rocket",
                     "scroll",
+                    "search",
+                    "server",
+                    "settings",
+                    "shield",
+                    "ship",
+                    "shopping",
                     "sparkles",
                     "star",
                     "support",
+                    "tag",
                     "target",
+                    "terminal",
+                    "thumbsup",
                     "ticket",
                     "tickets",
+                    "train",
+                    "trending",
                     "trophy",
-                    "users"
+                    "user",
+                    "usercheck",
+                    "userplus",
+                    "users",
+                    "video",
+                    "wallet",
+                    "wifi",
+                    "wrench",
+                    "zap"
                   ]
                 },
                 {
@@ -2261,36 +2553,106 @@
                 {
                   "type": "enum",
                   "values": [
+                    "activity",
+                    "alert",
                     "announcements",
+                    "archive",
+                    "award",
+                    "banknote",
+                    "bell",
+                    "blocks",
                     "board",
                     "book",
+                    "brain",
+                    "briefcase",
+                    "building",
                     "bulb",
                     "calendar",
+                    "camera",
+                    "car",
+                    "check",
+                    "clipboard",
+                    "clock",
+                    "cloud",
+                    "code",
                     "coffee",
+                    "coins",
+                    "compass",
+                    "cpu",
+                    "creditcard",
+                    "crown",
+                    "database",
+                    "file",
                     "flag",
+                    "flame",
                     "folder",
+                    "gamepad",
+                    "gem",
                     "general",
                     "gift",
                     "globe",
+                    "globe2",
+                    "graduation",
                     "guidelines",
+                    "handshake",
                     "hash",
                     "heart",
+                    "hotel",
+                    "image",
+                    "info",
+                    "laptop",
                     "lifebuoy",
+                    "link",
                     "list",
                     "lock",
+                    "luggage",
+                    "map",
                     "megaphone",
                     "message",
+                    "mic",
+                    "monitor",
+                    "mountain",
+                    "music",
+                    "newspaper",
+                    "notebook",
+                    "package",
+                    "party",
+                    "pen",
+                    "piggybank",
                     "pin",
+                    "plane",
+                    "printer",
+                    "puzzle",
+                    "refresh",
                     "rocket",
                     "scroll",
+                    "search",
+                    "server",
+                    "settings",
+                    "shield",
+                    "ship",
+                    "shopping",
                     "sparkles",
                     "star",
                     "support",
+                    "tag",
                     "target",
+                    "terminal",
+                    "thumbsup",
                     "ticket",
                     "tickets",
+                    "train",
+                    "trending",
                     "trophy",
-                    "users"
+                    "user",
+                    "usercheck",
+                    "userplus",
+                    "users",
+                    "video",
+                    "wallet",
+                    "wifi",
+                    "wrench",
+                    "zap"
                   ]
                 },
                 {
@@ -2470,36 +2832,106 @@
                         {
                           "type": "enum",
                           "values": [
+                            "activity",
+                            "alert",
                             "announcements",
+                            "archive",
+                            "award",
+                            "banknote",
+                            "bell",
+                            "blocks",
                             "board",
                             "book",
+                            "brain",
+                            "briefcase",
+                            "building",
                             "bulb",
                             "calendar",
+                            "camera",
+                            "car",
+                            "check",
+                            "clipboard",
+                            "clock",
+                            "cloud",
+                            "code",
                             "coffee",
+                            "coins",
+                            "compass",
+                            "cpu",
+                            "creditcard",
+                            "crown",
+                            "database",
+                            "file",
                             "flag",
+                            "flame",
                             "folder",
+                            "gamepad",
+                            "gem",
                             "general",
                             "gift",
                             "globe",
+                            "globe2",
+                            "graduation",
                             "guidelines",
+                            "handshake",
                             "hash",
                             "heart",
+                            "hotel",
+                            "image",
+                            "info",
+                            "laptop",
                             "lifebuoy",
+                            "link",
                             "list",
                             "lock",
+                            "luggage",
+                            "map",
                             "megaphone",
                             "message",
+                            "mic",
+                            "monitor",
+                            "mountain",
+                            "music",
+                            "newspaper",
+                            "notebook",
+                            "package",
+                            "party",
+                            "pen",
+                            "piggybank",
                             "pin",
+                            "plane",
+                            "printer",
+                            "puzzle",
+                            "refresh",
                             "rocket",
                             "scroll",
+                            "search",
+                            "server",
+                            "settings",
+                            "shield",
+                            "ship",
+                            "shopping",
                             "sparkles",
                             "star",
                             "support",
+                            "tag",
                             "target",
+                            "terminal",
+                            "thumbsup",
                             "ticket",
                             "tickets",
+                            "train",
+                            "trending",
                             "trophy",
-                            "users"
+                            "user",
+                            "usercheck",
+                            "userplus",
+                            "users",
+                            "video",
+                            "wallet",
+                            "wifi",
+                            "wrench",
+                            "zap"
                           ]
                         },
                         {
@@ -10988,6 +11420,15 @@
               "name": "Body"
             }
           ]
+        },
+        {
+          "name": "reply",
+          "type": "FastifyReply",
+          "decorators": [
+            {
+              "name": "Res"
+            }
+          ]
         }
       ],
       "requestSchemas": [],
@@ -11050,7 +11491,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:374"
+      "source": "backend/gateway/src/conversation.controller.ts:380"
     },
     {
       "method": "DELETE",
@@ -11093,7 +11534,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:398"
+      "source": "backend/gateway/src/conversation.controller.ts:404"
     },
     {
       "method": "POST",
@@ -11136,7 +11577,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:413"
+      "source": "backend/gateway/src/conversation.controller.ts:419"
     },
     {
       "method": "POST",
@@ -11198,7 +11639,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:429"
+      "source": "backend/gateway/src/conversation.controller.ts:435"
     },
     {
       "method": "GET",
@@ -11252,7 +11693,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:455"
+      "source": "backend/gateway/src/conversation.controller.ts:461"
     },
     {
       "method": "POST",
@@ -11322,7 +11763,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:478"
+      "source": "backend/gateway/src/conversation.controller.ts:484"
     },
     {
       "method": "GET",
@@ -11417,7 +11858,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:507"
+      "source": "backend/gateway/src/conversation.controller.ts:513"
     },
     {
       "method": "GET",
@@ -11512,7 +11953,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:547"
+      "source": "backend/gateway/src/conversation.controller.ts:553"
     },
     {
       "method": "GET",
@@ -11565,7 +12006,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:583"
+      "source": "backend/gateway/src/conversation.controller.ts:589"
     },
     {
       "method": "POST",
@@ -11627,7 +12068,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:636"
+      "source": "backend/gateway/src/conversation.controller.ts:642"
     },
     {
       "method": "GET",
@@ -11727,7 +12168,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:668"
+      "source": "backend/gateway/src/conversation.controller.ts:674"
     },
     {
       "method": "POST",
@@ -11767,6 +12208,15 @@
           "decorators": [
             {
               "name": "Body"
+            }
+          ]
+        },
+        {
+          "name": "reply",
+          "type": "FastifyReply",
+          "decorators": [
+            {
+              "name": "Res"
             }
           ]
         }
@@ -11811,7 +12261,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:749"
+      "source": "backend/gateway/src/conversation.controller.ts:755"
     },
     {
       "method": "GET",
@@ -11853,7 +12303,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:873"
+      "source": "backend/gateway/src/conversation.controller.ts:885"
     },
     {
       "method": "DELETE",
@@ -11906,7 +12356,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:906"
+      "source": "backend/gateway/src/conversation.controller.ts:918"
     },
     {
       "method": "PATCH",
@@ -11958,7 +12408,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:921"
+      "source": "backend/gateway/src/conversation.controller.ts:933"
     },
     {
       "method": "DELETE",
@@ -12001,7 +12451,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:933"
+      "source": "backend/gateway/src/conversation.controller.ts:945"
     },
     {
       "method": "POST",
@@ -12063,7 +12513,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:947"
+      "source": "backend/gateway/src/conversation.controller.ts:959"
     },
     {
       "method": "GET",
@@ -12326,6 +12776,144 @@
       "source": "backend/gateway/src/content.controller.ts:489"
     },
     {
+      "method": "PUT",
+      "paths": [
+        "/v1/events/:id"
+      ],
+      "handler": "updateEvent",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "eventId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ContentRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "type": "unknown",
+          "decorators": [
+            {
+              "name": "Body"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "assets/feeds/events/lists/boards/campaigns",
+      "controller": "ContentController",
+      "source": "backend/gateway/src/content.controller.ts:507"
+    },
+    {
+      "method": "PUT",
+      "paths": [
+        "/v1/events/:id/cancel"
+      ],
+      "handler": "cancelEvent",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "eventId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ContentRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "assets/feeds/events/lists/boards/campaigns",
+      "controller": "ContentController",
+      "source": "backend/gateway/src/content.controller.ts:523"
+    },
+    {
+      "method": "DELETE",
+      "paths": [
+        "/v1/events/:id"
+      ],
+      "handler": "deleteEvent",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)",
+        "CsrfGuard (global; origin and double-submit when session cookie exists)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "eventId",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "id"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "ContentRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "assets/feeds/events/lists/boards/campaigns",
+      "controller": "ContentController",
+      "source": "backend/gateway/src/content.controller.ts:535"
+    },
+    {
       "method": "GET",
       "paths": [
         "/v1/assets/:id/entries"
@@ -12365,7 +12953,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:507"
+      "source": "backend/gateway/src/content.controller.ts:547"
     },
     {
       "method": "POST",
@@ -12417,7 +13005,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:517"
+      "source": "backend/gateway/src/content.controller.ts:557"
     },
     {
       "method": "PUT",
@@ -12460,7 +13048,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:531"
+      "source": "backend/gateway/src/content.controller.ts:571"
     },
     {
       "method": "GET",
@@ -12502,7 +13090,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:546"
+      "source": "backend/gateway/src/content.controller.ts:586"
     },
     {
       "method": "POST",
@@ -12554,7 +13142,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:556"
+      "source": "backend/gateway/src/content.controller.ts:596"
     },
     {
       "method": "DELETE",
@@ -12607,7 +13195,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:570"
+      "source": "backend/gateway/src/content.controller.ts:610"
     },
     {
       "method": "GET",
@@ -12649,7 +13237,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:592"
+      "source": "backend/gateway/src/content.controller.ts:632"
     },
     {
       "method": "POST",
@@ -12701,7 +13289,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:602"
+      "source": "backend/gateway/src/content.controller.ts:642"
     },
     {
       "method": "POST",
@@ -12753,7 +13341,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:629"
+      "source": "backend/gateway/src/content.controller.ts:669"
     },
     {
       "method": "GET",
@@ -12795,7 +13383,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:652"
+      "source": "backend/gateway/src/content.controller.ts:692"
     },
     {
       "method": "POST",
@@ -12838,7 +13426,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:662"
+      "source": "backend/gateway/src/content.controller.ts:702"
     },
     {
       "method": "POST",
@@ -12890,7 +13478,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:677"
+      "source": "backend/gateway/src/content.controller.ts:717"
     },
     {
       "method": "POST",
@@ -15073,7 +15661,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "reactions",
       "controller": "ReactionsController",
-      "source": "backend/gateway/src/reactions.controller.ts:54"
+      "source": "backend/gateway/src/reactions.controller.ts:93"
     },
     {
       "method": "DELETE",
@@ -15146,7 +15734,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "reactions",
       "controller": "ReactionsController",
-      "source": "backend/gateway/src/reactions.controller.ts:69"
+      "source": "backend/gateway/src/reactions.controller.ts:108"
     },
     {
       "method": "GET",
@@ -15239,7 +15827,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "reactions",
       "controller": "ReactionsController",
-      "source": "backend/gateway/src/reactions.controller.ts:82"
+      "source": "backend/gateway/src/reactions.controller.ts:121"
     },
     {
       "method": "DELETE",
@@ -15303,7 +15891,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "reactions",
       "controller": "ReactionsController",
-      "source": "backend/gateway/src/reactions.controller.ts:97"
+      "source": "backend/gateway/src/reactions.controller.ts:136"
     },
     {
       "method": "DELETE",
@@ -15356,7 +15944,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "reactions",
       "controller": "ReactionsController",
-      "source": "backend/gateway/src/reactions.controller.ts:109"
+      "source": "backend/gateway/src/reactions.controller.ts:148"
     },
     {
       "method": "PUT",
@@ -15447,7 +16035,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "reactions",
       "controller": "ReactionsController",
-      "source": "backend/gateway/src/reactions.controller.ts:120"
+      "source": "backend/gateway/src/reactions.controller.ts:159"
     },
     {
       "method": "DELETE",
@@ -15520,7 +16108,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "reactions",
       "controller": "ReactionsController",
-      "source": "backend/gateway/src/reactions.controller.ts:135"
+      "source": "backend/gateway/src/reactions.controller.ts:174"
     },
     {
       "method": "GET",
@@ -15613,7 +16201,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "reactions",
       "controller": "ReactionsController",
-      "source": "backend/gateway/src/reactions.controller.ts:148"
+      "source": "backend/gateway/src/reactions.controller.ts:187"
     },
     {
       "method": "GET",
@@ -15721,7 +16309,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "reactions",
       "controller": "ReactionsController",
-      "source": "backend/gateway/src/reactions.controller.ts:163"
+      "source": "backend/gateway/src/reactions.controller.ts:202"
     },
     {
       "method": "GET",
@@ -16797,7 +17385,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:626"
+      "source": "backend/gateway/src/utility.controller.ts:629"
     },
     {
       "method": "DELETE",
@@ -16849,7 +17437,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:634"
+      "source": "backend/gateway/src/utility.controller.ts:637"
     },
     {
       "method": "POST",
@@ -16892,7 +17480,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "gateway",
       "controller": "UtilityController",
-      "source": "backend/gateway/src/utility.controller.ts:641"
+      "source": "backend/gateway/src/utility.controller.ts:644"
     },
     {
       "method": "POST",

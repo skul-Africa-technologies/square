@@ -43,6 +43,10 @@
                 ],
                 "type": "string"
               },
+              "description": {
+                "maxLength": 80,
+                "type": "string"
+              },
               "icon": {
                 "anyOf": [
                   {
@@ -78,7 +82,77 @@
                           "pin",
                           "heart",
                           "users",
-                          "folder"
+                          "folder",
+                          "alert",
+                          "archive",
+                          "activity",
+                          "award",
+                          "banknote",
+                          "bell",
+                          "blocks",
+                          "brain",
+                          "briefcase",
+                          "building",
+                          "camera",
+                          "car",
+                          "check",
+                          "clipboard",
+                          "clock",
+                          "cloud",
+                          "code",
+                          "coins",
+                          "compass",
+                          "cpu",
+                          "creditcard",
+                          "crown",
+                          "database",
+                          "file",
+                          "flame",
+                          "gamepad",
+                          "gem",
+                          "globe2",
+                          "graduation",
+                          "handshake",
+                          "hotel",
+                          "image",
+                          "info",
+                          "laptop",
+                          "link",
+                          "luggage",
+                          "map",
+                          "mic",
+                          "monitor",
+                          "mountain",
+                          "music",
+                          "newspaper",
+                          "notebook",
+                          "package",
+                          "party",
+                          "pen",
+                          "piggybank",
+                          "plane",
+                          "printer",
+                          "puzzle",
+                          "refresh",
+                          "search",
+                          "server",
+                          "settings",
+                          "shield",
+                          "ship",
+                          "shopping",
+                          "tag",
+                          "terminal",
+                          "thumbsup",
+                          "train",
+                          "trending",
+                          "user",
+                          "usercheck",
+                          "userplus",
+                          "video",
+                          "wallet",
+                          "wifi",
+                          "wrench",
+                          "zap"
                         ],
                         "type": "string"
                       },
@@ -314,7 +388,77 @@
               "pin",
               "heart",
               "users",
-              "folder"
+              "folder",
+              "alert",
+              "archive",
+              "activity",
+              "award",
+              "banknote",
+              "bell",
+              "blocks",
+              "brain",
+              "briefcase",
+              "building",
+              "camera",
+              "car",
+              "check",
+              "clipboard",
+              "clock",
+              "cloud",
+              "code",
+              "coins",
+              "compass",
+              "cpu",
+              "creditcard",
+              "crown",
+              "database",
+              "file",
+              "flame",
+              "gamepad",
+              "gem",
+              "globe2",
+              "graduation",
+              "handshake",
+              "hotel",
+              "image",
+              "info",
+              "laptop",
+              "link",
+              "luggage",
+              "map",
+              "mic",
+              "monitor",
+              "mountain",
+              "music",
+              "newspaper",
+              "notebook",
+              "package",
+              "party",
+              "pen",
+              "piggybank",
+              "plane",
+              "printer",
+              "puzzle",
+              "refresh",
+              "search",
+              "server",
+              "settings",
+              "shield",
+              "ship",
+              "shopping",
+              "tag",
+              "terminal",
+              "thumbsup",
+              "train",
+              "trending",
+              "user",
+              "usercheck",
+              "userplus",
+              "video",
+              "wallet",
+              "wifi",
+              "wrench",
+              "zap"
             ],
             "type": "string"
           },
@@ -448,7 +592,77 @@
                       "pin",
                       "heart",
                       "users",
-                      "folder"
+                      "folder",
+                      "alert",
+                      "archive",
+                      "activity",
+                      "award",
+                      "banknote",
+                      "bell",
+                      "blocks",
+                      "brain",
+                      "briefcase",
+                      "building",
+                      "camera",
+                      "car",
+                      "check",
+                      "clipboard",
+                      "clock",
+                      "cloud",
+                      "code",
+                      "coins",
+                      "compass",
+                      "cpu",
+                      "creditcard",
+                      "crown",
+                      "database",
+                      "file",
+                      "flame",
+                      "gamepad",
+                      "gem",
+                      "globe2",
+                      "graduation",
+                      "handshake",
+                      "hotel",
+                      "image",
+                      "info",
+                      "laptop",
+                      "link",
+                      "luggage",
+                      "map",
+                      "mic",
+                      "monitor",
+                      "mountain",
+                      "music",
+                      "newspaper",
+                      "notebook",
+                      "package",
+                      "party",
+                      "pen",
+                      "piggybank",
+                      "plane",
+                      "printer",
+                      "puzzle",
+                      "refresh",
+                      "search",
+                      "server",
+                      "settings",
+                      "shield",
+                      "ship",
+                      "shopping",
+                      "tag",
+                      "terminal",
+                      "thumbsup",
+                      "train",
+                      "trending",
+                      "user",
+                      "usercheck",
+                      "userplus",
+                      "video",
+                      "wallet",
+                      "wifi",
+                      "wrench",
+                      "zap"
                     ],
                     "type": "string"
                   },
@@ -1777,7 +1991,77 @@
                             "pin",
                             "heart",
                             "users",
-                            "folder"
+                            "folder",
+                            "alert",
+                            "archive",
+                            "activity",
+                            "award",
+                            "banknote",
+                            "bell",
+                            "blocks",
+                            "brain",
+                            "briefcase",
+                            "building",
+                            "camera",
+                            "car",
+                            "check",
+                            "clipboard",
+                            "clock",
+                            "cloud",
+                            "code",
+                            "coins",
+                            "compass",
+                            "cpu",
+                            "creditcard",
+                            "crown",
+                            "database",
+                            "file",
+                            "flame",
+                            "gamepad",
+                            "gem",
+                            "globe2",
+                            "graduation",
+                            "handshake",
+                            "hotel",
+                            "image",
+                            "info",
+                            "laptop",
+                            "link",
+                            "luggage",
+                            "map",
+                            "mic",
+                            "monitor",
+                            "mountain",
+                            "music",
+                            "newspaper",
+                            "notebook",
+                            "package",
+                            "party",
+                            "pen",
+                            "piggybank",
+                            "plane",
+                            "printer",
+                            "puzzle",
+                            "refresh",
+                            "search",
+                            "server",
+                            "settings",
+                            "shield",
+                            "ship",
+                            "shopping",
+                            "tag",
+                            "terminal",
+                            "thumbsup",
+                            "train",
+                            "trending",
+                            "user",
+                            "usercheck",
+                            "userplus",
+                            "video",
+                            "wallet",
+                            "wifi",
+                            "wrench",
+                            "zap"
                           ],
                           "type": "string"
                         },
@@ -3180,6 +3464,10 @@
             ],
             "type": "string"
           },
+          "description": {
+            "maxLength": 80,
+            "type": "string"
+          },
           "icon": {
             "anyOf": [
               {
@@ -3215,7 +3503,77 @@
                       "pin",
                       "heart",
                       "users",
-                      "folder"
+                      "folder",
+                      "alert",
+                      "archive",
+                      "activity",
+                      "award",
+                      "banknote",
+                      "bell",
+                      "blocks",
+                      "brain",
+                      "briefcase",
+                      "building",
+                      "camera",
+                      "car",
+                      "check",
+                      "clipboard",
+                      "clock",
+                      "cloud",
+                      "code",
+                      "coins",
+                      "compass",
+                      "cpu",
+                      "creditcard",
+                      "crown",
+                      "database",
+                      "file",
+                      "flame",
+                      "gamepad",
+                      "gem",
+                      "globe2",
+                      "graduation",
+                      "handshake",
+                      "hotel",
+                      "image",
+                      "info",
+                      "laptop",
+                      "link",
+                      "luggage",
+                      "map",
+                      "mic",
+                      "monitor",
+                      "mountain",
+                      "music",
+                      "newspaper",
+                      "notebook",
+                      "package",
+                      "party",
+                      "pen",
+                      "piggybank",
+                      "plane",
+                      "printer",
+                      "puzzle",
+                      "refresh",
+                      "search",
+                      "server",
+                      "settings",
+                      "shield",
+                      "ship",
+                      "shopping",
+                      "tag",
+                      "terminal",
+                      "thumbsup",
+                      "train",
+                      "trending",
+                      "user",
+                      "usercheck",
+                      "userplus",
+                      "video",
+                      "wallet",
+                      "wifi",
+                      "wrench",
+                      "zap"
                     ],
                     "type": "string"
                   },
@@ -6848,7 +7206,77 @@
                       "pin",
                       "heart",
                       "users",
-                      "folder"
+                      "folder",
+                      "alert",
+                      "archive",
+                      "activity",
+                      "award",
+                      "banknote",
+                      "bell",
+                      "blocks",
+                      "brain",
+                      "briefcase",
+                      "building",
+                      "camera",
+                      "car",
+                      "check",
+                      "clipboard",
+                      "clock",
+                      "cloud",
+                      "code",
+                      "coins",
+                      "compass",
+                      "cpu",
+                      "creditcard",
+                      "crown",
+                      "database",
+                      "file",
+                      "flame",
+                      "gamepad",
+                      "gem",
+                      "globe2",
+                      "graduation",
+                      "handshake",
+                      "hotel",
+                      "image",
+                      "info",
+                      "laptop",
+                      "link",
+                      "luggage",
+                      "map",
+                      "mic",
+                      "monitor",
+                      "mountain",
+                      "music",
+                      "newspaper",
+                      "notebook",
+                      "package",
+                      "party",
+                      "pen",
+                      "piggybank",
+                      "plane",
+                      "printer",
+                      "puzzle",
+                      "refresh",
+                      "search",
+                      "server",
+                      "settings",
+                      "shield",
+                      "ship",
+                      "shopping",
+                      "tag",
+                      "terminal",
+                      "thumbsup",
+                      "train",
+                      "trending",
+                      "user",
+                      "usercheck",
+                      "userplus",
+                      "video",
+                      "wallet",
+                      "wifi",
+                      "wrench",
+                      "zap"
                     ],
                     "type": "string"
                   },
@@ -13723,6 +14151,154 @@
           }
         ],
         "summary": "Save Entry",
+        "tags": [
+          "assets/feeds/events/lists/boards/campaigns"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/events/{id}": {
+      "delete": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "Content_deleteEvent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Delete Event",
+        "tags": [
+          "assets/feeds/events/lists/boards/campaigns"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      },
+      "put": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "Content_updateEvent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Update Event",
+        "tags": [
+          "assets/feeds/events/lists/boards/campaigns"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
+    "/v1/events/{id}/cancel": {
+      "put": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "Content_cancelEvent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Double-submit CSRF token for writes using the session cookie.",
+            "in": "header",
+            "name": "X-Square-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Cancel Event",
         "tags": [
           "assets/feeds/events/lists/boards/campaigns"
         ],

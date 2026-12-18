@@ -1960,6 +1960,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Event
+         * @description Requires an authenticated cookie session.
+         */
+        put: operations["Content_updateEvent"];
+        post?: never;
+        /**
+         * Delete Event
+         * @description Requires an authenticated cookie session.
+         */
+        delete: operations["Content_deleteEvent"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cancel Event
+         * @description Requires an authenticated cookie session.
+         */
+        put: operations["Content_cancelEvent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/events/{id}/rsvp": {
         parameters: {
             query?: never;
@@ -2880,7 +2924,8 @@ export interface components {
         } | {
             /** @enum {string} */
             category: "Information" | "Community" | "Resources" | "Build";
-            icon?: (("announcements" | "megaphone" | "guidelines" | "calendar" | "general" | "message" | "tickets" | "ticket" | "support" | "lifebuoy" | "hash" | "book" | "bulb" | "rocket" | "sparkles" | "target" | "coffee" | "gift" | "trophy" | "lock" | "list" | "board" | "scroll" | "star" | "flag" | "globe" | "pin" | "heart" | "users" | "folder") | string) | null;
+            description?: string;
+            icon?: (("announcements" | "megaphone" | "guidelines" | "calendar" | "general" | "message" | "tickets" | "ticket" | "support" | "lifebuoy" | "hash" | "book" | "bulb" | "rocket" | "sparkles" | "target" | "coffee" | "gift" | "trophy" | "lock" | "list" | "board" | "scroll" | "star" | "flag" | "globe" | "pin" | "heart" | "users" | "folder" | "alert" | "archive" | "activity" | "award" | "banknote" | "bell" | "blocks" | "brain" | "briefcase" | "building" | "camera" | "car" | "check" | "clipboard" | "clock" | "cloud" | "code" | "coins" | "compass" | "cpu" | "creditcard" | "crown" | "database" | "file" | "flame" | "gamepad" | "gem" | "globe2" | "graduation" | "handshake" | "hotel" | "image" | "info" | "laptop" | "link" | "luggage" | "map" | "mic" | "monitor" | "mountain" | "music" | "newspaper" | "notebook" | "package" | "party" | "pen" | "piggybank" | "plane" | "printer" | "puzzle" | "refresh" | "search" | "server" | "settings" | "shield" | "ship" | "shopping" | "tag" | "terminal" | "thumbsup" | "train" | "trending" | "user" | "usercheck" | "userplus" | "video" | "wallet" | "wifi" | "wrench" | "zap") | string) | null;
             /** @enum {string} */
             kind: "chat" | "feed" | "rules" | "events" | "list" | "board" | "campaigns";
             name: string;
@@ -2930,7 +2975,7 @@ export interface components {
         };
         /** @enum {string} */
         assetCategorySchema: "Information" | "Community" | "Resources" | "Build";
-        assetIconSchema: ("announcements" | "megaphone" | "guidelines" | "calendar" | "general" | "message" | "tickets" | "ticket" | "support" | "lifebuoy" | "hash" | "book" | "bulb" | "rocket" | "sparkles" | "target" | "coffee" | "gift" | "trophy" | "lock" | "list" | "board" | "scroll" | "star" | "flag" | "globe" | "pin" | "heart" | "users" | "folder") | string;
+        assetIconSchema: ("announcements" | "megaphone" | "guidelines" | "calendar" | "general" | "message" | "tickets" | "ticket" | "support" | "lifebuoy" | "hash" | "book" | "bulb" | "rocket" | "sparkles" | "target" | "coffee" | "gift" | "trophy" | "lock" | "list" | "board" | "scroll" | "star" | "flag" | "globe" | "pin" | "heart" | "users" | "folder" | "alert" | "archive" | "activity" | "award" | "banknote" | "bell" | "blocks" | "brain" | "briefcase" | "building" | "camera" | "car" | "check" | "clipboard" | "clock" | "cloud" | "code" | "coins" | "compass" | "cpu" | "creditcard" | "crown" | "database" | "file" | "flame" | "gamepad" | "gem" | "globe2" | "graduation" | "handshake" | "hotel" | "image" | "info" | "laptop" | "link" | "luggage" | "map" | "mic" | "monitor" | "mountain" | "music" | "newspaper" | "notebook" | "package" | "party" | "pen" | "piggybank" | "plane" | "printer" | "puzzle" | "refresh" | "search" | "server" | "settings" | "shield" | "ship" | "shopping" | "tag" | "terminal" | "thumbsup" | "train" | "trending" | "user" | "usercheck" | "userplus" | "video" | "wallet" | "wifi" | "wrench" | "zap") | string;
         /** @enum {string} */
         assetKindSchema: "chat" | "feed" | "rules" | "events" | "list" | "board" | "campaigns";
         assetPermissionsSchema: {
@@ -2949,7 +2994,7 @@ export interface components {
             description?: string;
             /** @default false */
             hiddenFromMembers: boolean;
-            icon?: (("announcements" | "megaphone" | "guidelines" | "calendar" | "general" | "message" | "tickets" | "ticket" | "support" | "lifebuoy" | "hash" | "book" | "bulb" | "rocket" | "sparkles" | "target" | "coffee" | "gift" | "trophy" | "lock" | "list" | "board" | "scroll" | "star" | "flag" | "globe" | "pin" | "heart" | "users" | "folder") | string) | null;
+            icon?: (("announcements" | "megaphone" | "guidelines" | "calendar" | "general" | "message" | "tickets" | "ticket" | "support" | "lifebuoy" | "hash" | "book" | "bulb" | "rocket" | "sparkles" | "target" | "coffee" | "gift" | "trophy" | "lock" | "list" | "board" | "scroll" | "star" | "flag" | "globe" | "pin" | "heart" | "users" | "folder" | "alert" | "archive" | "activity" | "award" | "banknote" | "bell" | "blocks" | "brain" | "briefcase" | "building" | "camera" | "car" | "check" | "clipboard" | "clock" | "cloud" | "code" | "coins" | "compass" | "cpu" | "creditcard" | "crown" | "database" | "file" | "flame" | "gamepad" | "gem" | "globe2" | "graduation" | "handshake" | "hotel" | "image" | "info" | "laptop" | "link" | "luggage" | "map" | "mic" | "monitor" | "mountain" | "music" | "newspaper" | "notebook" | "package" | "party" | "pen" | "piggybank" | "plane" | "printer" | "puzzle" | "refresh" | "search" | "server" | "settings" | "shield" | "ship" | "shopping" | "tag" | "terminal" | "thumbsup" | "train" | "trending" | "user" | "usercheck" | "userplus" | "video" | "wallet" | "wifi" | "wrench" | "zap") | string) | null;
             id: string;
             /** @default false */
             isDefault: boolean;
@@ -3239,7 +3284,7 @@ export interface components {
                 description?: string;
                 /** @default false */
                 hiddenFromMembers: boolean;
-                icon?: (("announcements" | "megaphone" | "guidelines" | "calendar" | "general" | "message" | "tickets" | "ticket" | "support" | "lifebuoy" | "hash" | "book" | "bulb" | "rocket" | "sparkles" | "target" | "coffee" | "gift" | "trophy" | "lock" | "list" | "board" | "scroll" | "star" | "flag" | "globe" | "pin" | "heart" | "users" | "folder") | string) | null;
+                icon?: (("announcements" | "megaphone" | "guidelines" | "calendar" | "general" | "message" | "tickets" | "ticket" | "support" | "lifebuoy" | "hash" | "book" | "bulb" | "rocket" | "sparkles" | "target" | "coffee" | "gift" | "trophy" | "lock" | "list" | "board" | "scroll" | "star" | "flag" | "globe" | "pin" | "heart" | "users" | "folder" | "alert" | "archive" | "activity" | "award" | "banknote" | "bell" | "blocks" | "brain" | "briefcase" | "building" | "camera" | "car" | "check" | "clipboard" | "clock" | "cloud" | "code" | "coins" | "compass" | "cpu" | "creditcard" | "crown" | "database" | "file" | "flame" | "gamepad" | "gem" | "globe2" | "graduation" | "handshake" | "hotel" | "image" | "info" | "laptop" | "link" | "luggage" | "map" | "mic" | "monitor" | "mountain" | "music" | "newspaper" | "notebook" | "package" | "party" | "pen" | "piggybank" | "plane" | "printer" | "puzzle" | "refresh" | "search" | "server" | "settings" | "shield" | "ship" | "shopping" | "tag" | "terminal" | "thumbsup" | "train" | "trending" | "user" | "usercheck" | "userplus" | "video" | "wallet" | "wifi" | "wrench" | "zap") | string) | null;
                 id: string;
                 /** @default false */
                 isDefault: boolean;
@@ -3559,7 +3604,8 @@ export interface components {
         createCommunityAssetRequestSchema: {
             /** @enum {string} */
             category: "Information" | "Community" | "Resources" | "Build";
-            icon?: (("announcements" | "megaphone" | "guidelines" | "calendar" | "general" | "message" | "tickets" | "ticket" | "support" | "lifebuoy" | "hash" | "book" | "bulb" | "rocket" | "sparkles" | "target" | "coffee" | "gift" | "trophy" | "lock" | "list" | "board" | "scroll" | "star" | "flag" | "globe" | "pin" | "heart" | "users" | "folder") | string) | null;
+            description?: string;
+            icon?: (("announcements" | "megaphone" | "guidelines" | "calendar" | "general" | "message" | "tickets" | "ticket" | "support" | "lifebuoy" | "hash" | "book" | "bulb" | "rocket" | "sparkles" | "target" | "coffee" | "gift" | "trophy" | "lock" | "list" | "board" | "scroll" | "star" | "flag" | "globe" | "pin" | "heart" | "users" | "folder" | "alert" | "archive" | "activity" | "award" | "banknote" | "bell" | "blocks" | "brain" | "briefcase" | "building" | "camera" | "car" | "check" | "clipboard" | "clock" | "cloud" | "code" | "coins" | "compass" | "cpu" | "creditcard" | "crown" | "database" | "file" | "flame" | "gamepad" | "gem" | "globe2" | "graduation" | "handshake" | "hotel" | "image" | "info" | "laptop" | "link" | "luggage" | "map" | "mic" | "monitor" | "mountain" | "music" | "newspaper" | "notebook" | "package" | "party" | "pen" | "piggybank" | "plane" | "printer" | "puzzle" | "refresh" | "search" | "server" | "settings" | "shield" | "ship" | "shopping" | "tag" | "terminal" | "thumbsup" | "train" | "trending" | "user" | "usercheck" | "userplus" | "video" | "wallet" | "wifi" | "wrench" | "zap") | string) | null;
             /** @enum {string} */
             kind: "chat" | "feed" | "rules" | "events" | "list" | "board" | "campaigns";
             name: string;
@@ -4380,7 +4426,7 @@ export interface components {
             };
         };
         updateCommunityAssetRequestSchema: {
-            icon?: (("announcements" | "megaphone" | "guidelines" | "calendar" | "general" | "message" | "tickets" | "ticket" | "support" | "lifebuoy" | "hash" | "book" | "bulb" | "rocket" | "sparkles" | "target" | "coffee" | "gift" | "trophy" | "lock" | "list" | "board" | "scroll" | "star" | "flag" | "globe" | "pin" | "heart" | "users" | "folder") | string) | null;
+            icon?: (("announcements" | "megaphone" | "guidelines" | "calendar" | "general" | "message" | "tickets" | "ticket" | "support" | "lifebuoy" | "hash" | "book" | "bulb" | "rocket" | "sparkles" | "target" | "coffee" | "gift" | "trophy" | "lock" | "list" | "board" | "scroll" | "star" | "flag" | "globe" | "pin" | "heart" | "users" | "folder" | "alert" | "archive" | "activity" | "award" | "banknote" | "bell" | "blocks" | "brain" | "briefcase" | "building" | "camera" | "car" | "check" | "clipboard" | "clock" | "cloud" | "code" | "coins" | "compass" | "cpu" | "creditcard" | "crown" | "database" | "file" | "flame" | "gamepad" | "gem" | "globe2" | "graduation" | "handshake" | "hotel" | "image" | "info" | "laptop" | "link" | "luggage" | "map" | "mic" | "monitor" | "mountain" | "music" | "newspaper" | "notebook" | "package" | "party" | "pen" | "piggybank" | "plane" | "printer" | "puzzle" | "refresh" | "search" | "server" | "settings" | "shield" | "ship" | "shopping" | "tag" | "terminal" | "thumbsup" | "train" | "trending" | "user" | "usercheck" | "userplus" | "video" | "wallet" | "wifi" | "wrench" | "zap") | string) | null;
             name?: string;
             permissions?: {
                 canPin: ("owner" | "admin" | "member")[];
@@ -8316,6 +8362,102 @@ export interface operations {
         };
     };
     Content_saveEntry: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Double-submit CSRF token for writes using the session cookie. */
+                "X-Square-CSRF"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
+    Content_updateEvent: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Double-submit CSRF token for writes using the session cookie. */
+                "X-Square-CSRF"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
+    Content_deleteEvent: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Double-submit CSRF token for writes using the session cookie. */
+                "X-Square-CSRF"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
+    Content_cancelEvent: {
         parameters: {
             query?: never;
             header?: {
