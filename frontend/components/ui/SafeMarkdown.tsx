@@ -11,7 +11,7 @@ function isSafeUrl(url: string): boolean {
   }
 }
 
-function parseInline(text: string): React.ReactNode[] {
+export function parseInline(text: string): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
   const regex = /(\*\*([^*]+)\*\*|\*([^*]+)\*|\[([^\]]+)\]\(([^)]+)\))/g;
   let lastIndex = 0;

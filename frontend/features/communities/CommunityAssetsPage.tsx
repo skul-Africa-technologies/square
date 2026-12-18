@@ -103,11 +103,13 @@ export default function CommunityAssetsPage({ community }: { community: string }
   const myRole = membership.status === "member" ? (membership.role ?? comm.role ?? null) : null;
   const canManageCommunity = myRole === "owner" || myRole === "admin";
   const unreadByAsset = new Map((unreadSummary?.assets ?? []).map((entry) => [entry.assetId, entry]));
-  const assets = (detail.assets ?? []).map((asset) => {
-    const summary = unreadByAsset.get(asset.id);
-    if (!summary) return asset;
-    return { ...asset, unreadCount: summary.unread, mentions: summary.mentions };
-  });
+  const assets = (detail.assets ?? [])
+    .filter((asset) => ["chat", "feed", "rules", "events", "list", "board"].includes(asset.kind))
+    .map((asset) => {
+      const summary = unreadByAsset.get(asset.id);
+      if (!summary) return asset;
+      return { ...asset, unreadCount: summary.unread, mentions: summary.mentions };
+    });
   if (assets.length === 0) return <Empty title="No assets yet" hint="Add an asset to get started." />;
   const assetGroups = ASSET_CATEGORY_ORDER.map((category) => ({
     category,

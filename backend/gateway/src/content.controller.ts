@@ -30,13 +30,13 @@ const postSchema = z.object({
   message: "Post body is required",
 });
 const eventSchema = z.object({
-  title: z.string().trim().min(1).max(200),
+  title: z.string().trim().min(1).max(80),
   startsAt: z.iso.datetime(),
   endsAt: z.iso.datetime().optional(),
   timezone: z.string().trim().min(1).max(64).optional(),
   place: z.string().trim().max(200).optional(),
-  onlineUrl: z.url().refine(value => ["http:", "https:"].includes(new URL(value).protocol)).optional(),
-  description: z.string().max(10_000).optional(),
+  onlineUrl: z.url().refine(value => new URL(value).protocol === "https:").optional(),
+  description: z.string().max(1_000).optional(),
   coverUploadId: z.string().max(256).optional(),
 }).strict().refine(input => !input.endsAt || Date.parse(input.endsAt) > Date.parse(input.startsAt), {
   path: ["endsAt"],
@@ -501,6 +501,46 @@ export class ContentController {
        ON CONFLICT (event_id,user_id) DO UPDATE SET state=$3,updated_at=now()`,
       [eventId, request.user?.id, state],
     );
+    return { ok: true };
+  }
+
+  @Put("events/:id")
+  async updateEvent(@Param("id") eventId: string, @Req() request: ContentRequest, @Body() body: unknown) {
+    const input = parseBody(eventSchema.partial(), body);
+    const event = await this.database.pool.query<{ asset_id: string }>(
+      "SELECT asset_id FROM events.events WHERE id=$1",
+      [eventId],
+    );
+    if (!event.rows[0]) throw new ApiException(404, "not_found", "Event not found");
+    await this.assetAccess(event.rows[0].asset_id, request.user!.id, "admin");
+    await this.database.pool.query(
+      `UPDATE events.events SET title=COALESCE($2,title), starts_at=COALESCE($3,starts_at), ends_at=$4, timezone=COALESCE($5,timezone), place=$6, online_url=$7, description=$8, cover_upload_id=$9 WHERE id=$1`,
+      [eventId, input.title ?? null, input.startsAt ?? null, input.endsAt ?? null, input.timezone ?? null, input.place ?? null, input.onlineUrl ?? null, input.description ?? null, input.coverUploadId ?? null],
+    );
+    return { ok: true };
+  }
+
+  @Put("events/:id/cancel")
+  async cancelEvent(@Param("id") eventId: string, @Req() request: ContentRequest) {
+    const event = await this.database.pool.query<{ asset_id: string }>(
+      "SELECT asset_id FROM events.events WHERE id=$1",
+      [eventId],
+    );
+    if (!event.rows[0]) throw new ApiException(404, "not_found", "Event not found");
+    await this.assetAccess(event.rows[0].asset_id, request.user!.id, "admin");
+    await this.database.pool.query("UPDATE events.events SET cancelled_at=now() WHERE id=$1", [eventId]);
+    return { ok: true };
+  }
+
+  @Delete("events/:id")
+  async deleteEvent(@Param("id") eventId: string, @Req() request: ContentRequest) {
+    const event = await this.database.pool.query<{ asset_id: string }>(
+      "SELECT asset_id FROM events.events WHERE id=$1",
+      [eventId],
+    );
+    if (!event.rows[0]) throw new ApiException(404, "not_found", "Event not found");
+    await this.assetAccess(event.rows[0].asset_id, request.user!.id, "admin");
+    await this.database.pool.query("DELETE FROM events.events WHERE id=$1", [eventId]);
     return { ok: true };
   }
 

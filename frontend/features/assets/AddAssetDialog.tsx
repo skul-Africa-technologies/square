@@ -3,17 +3,37 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ASSET_CATEGORY_ORDER, assetCategoryLabel, getAssetCatalogEntry, type Asset, type AssetCategory, type AssetCatalogEntry, type CommunityDetail } from "@square/shared";
-import { Button } from "@/components/ui/button";
+import { ASSET_CATEGORY_ORDER, assetCategoryLabel, getAssetCatalogEntry, DEFAULT_ASSETS, ASSET_CATALOG, type Asset, type AssetCategory, type AssetCatalogEntry, type CommunityDetail } from "@square/shared";
 import { QueryError } from "@/components/ui/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { copy } from "@/lib/copy";
-import { AssetKindIcon, AssetIconPicker } from "./AssetKindIcon";
+import { AssetKindIcon, AssetIconPicker, AssetIconGlyph } from "./AssetKindIcon";
 import clsx from "clsx";
 import { OverlayPortal } from "@/components/ui/OverlayPortal";
+import { ArrowLeft, Check, Plus, X } from "lucide-react";
 
 type MutationContext = { previous?: CommunityDetail; optimisticId?: string };
+
+function normaliseAssetName(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .replace(/-+/g, "-")
+    .slice(0, 24);
+}
+
+const RESERVED_NAMES = new Set([
+  ...DEFAULT_ASSETS.map((asset) => asset.key),
+  ...DEFAULT_ASSETS.map((asset) => asset.name),
+  ...ASSET_CATALOG.map((asset) => asset.key),
+  ...ASSET_CATALOG.map((asset) => asset.name),
+  "settings",
+  "admin",
+  "new",
+]);
 
 export function AddAssetDialog({ communitySlug, existing, initialCategory, onClose }: {
   communitySlug: string;
@@ -37,11 +57,12 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
   const [customKind, setCustomKind] = useState<Asset["kind"]>("chat");
   const [customCategory, setCustomCategory] = useState<AssetCategory>("Community");
   const [customIcon, setCustomIcon] = useState<string | null>(null);
+  const [customDescription, setCustomDescription] = useState("");
   const [membersCanPost, setMembersCanPost] = useState(false);
   const { data: catalog, isLoading, isError, refetch } = useQuery({
     queryKey: ["asset-catalog"],
     queryFn: () => api.getAssetCatalog(),
-    });
+  });
 
   useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
@@ -54,9 +75,8 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
         onCloseRef.current();
         return;
       }
-
       const focusable = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
       ) ?? []);
       if (event.key === "Tab" && focusable.length > 0) {
         const first = focusable[0];
@@ -71,27 +91,6 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
         } else if (!event.shiftKey && document.activeElement === last) {
           event.preventDefault();
           first.focus();
-        }
-      }
-
-      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-        const rows = Array.from(dialogRef.current?.querySelectorAll<HTMLButtonElement>("[data-add-asset]") ?? [])
-          .filter((button) => !button.disabled);
-        if (rows.length === 0) return;
-        event.preventDefault();
-        const current = rows.indexOf(document.activeElement as HTMLButtonElement);
-        const direction = event.key === "ArrowDown" ? 1 : -1;
-        const next = current < 0
-          ? (direction > 0 ? 0 : rows.length - 1)
-          : (current + direction + rows.length) % rows.length;
-        rows[next]?.focus();
-      }
-
-      if (event.key === "Enter" && document.activeElement === searchRef.current) {
-        const first = dialogRef.current?.querySelector<HTMLButtonElement>("[data-add-asset]:not([disabled])");
-        if (first) {
-          event.preventDefault();
-          first.click();
         }
       }
     };
@@ -116,6 +115,7 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
       entries: entries.filter((entry) => {
         const catalogEntry = getAssetCatalogEntry(entry.key);
         if (catalogEntry?.category !== category) return false;
+        if (!["chat", "feed", "rules", "events", "list", "board"].includes(entry.kind)) return false;
         return !normalizedQuery || `${entry.name} ${entry.key} ${entry.description}`.toLocaleLowerCase().includes(normalizedQuery);
       }),
     })).filter((group) => group.entries.length > 0);
@@ -188,9 +188,10 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
 
   const addCustom = useMutation({
     mutationFn: () => api.createCommunityAsset(communitySlug, {
-      name: customName.trim(),
+      name: customName,
       kind: customKind,
       category: customCategory,
+      description: customDescription.trim() || undefined,
       ...(customIcon ? { icon: customIcon } : {}),
       permissions: {
         canRead: ["owner", "admin", "member"],
@@ -203,6 +204,7 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
       setCreatingCustom(false);
       setCustomName("");
       setCustomIcon(null);
+      setCustomDescription("");
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["community", communitySlug] }),
         queryClient.invalidateQueries({ queryKey: ["community-assets", communitySlug] }),
@@ -211,6 +213,20 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
     onError: (cause) => setError(cause.message || "Could not create that asset."),
   });
 
+
+  const existingNames = useMemo(() => new Set(existing.flatMap((asset) => [asset.slug, asset.name].filter(Boolean).map(normaliseAssetName))), [existing]);
+  const customCount = existing.filter((asset) => !asset.isDefault).length;
+  const nameError = useMemo(() => {
+    if (!creatingCustom) return null;
+    if (!customName) return null;
+    if (customName.length < 2) return "Name must be at least 2 characters.";
+    if (existingNames.has(customName)) return "That asset name is already used in this cluster.";
+    if (RESERVED_NAMES.has(customName)) return "That name is reserved.";
+    if (customCount >= 20) return "A cluster can have at most 20 custom assets.";
+    return null;
+  }, [creatingCustom, customName, existingNames, customCount]);
+  const canCreateCustom = creatingCustom && customName.length >= 2 && !nameError && !addCustom.isPending;
+
   const goToAsset = (asset: Asset) => {
     onCloseRef.current();
     router.push(`/c/${communitySlug}/${asset.slug}`);
@@ -218,148 +234,216 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
 
   return (
     <OverlayPortal>
-    <>
       <div
-        className="flex min-h-0 flex-1 items-end justify-center bg-black/65 p-0 sm:items-center sm:p-6"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="add-asset-title"
+        className="flex min-h-0 flex-1 items-end justify-center p-0 sm:items-center sm:p-6"
+        role="presentation"
         onMouseDown={(event) => { if (event.target === event.currentTarget) onCloseRef.current(); }}
       >
-        <div ref={dialogRef} className="flex max-h-full w-full max-w-[480px] flex-col overflow-hidden rounded-t-[var(--sheet-radius)] border border-border bg-bg-2 sm:max-h-[90%] sm:rounded-2xl">
-          <div className="flex items-start justify-between gap-3 border-b border-border p-4">
-            <div>
-              <h2 id="add-asset-title" className="font-heading text-lg font-semibold">Add an asset</h2>
-              <p className="mt-1 text-xs text-muted">Pick a suggestion or create a custom asset.</p>
-            </div>
-            <button type="button" onClick={() => onCloseRef.current()} aria-label="Close" className="rounded-lg p-1.5 text-muted hover:bg-surface hover:text-text">×</button>
-          </div>
-          <div className="border-b border-border px-4 py-3">
-            <label htmlFor="asset-catalog-search" className="sr-only">Search suggestions</label>
-            <input
-              ref={searchRef}
-              id="asset-catalog-search"
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search suggestions"
-              className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text outline-none focus:border-lime"
-            />
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-3">
-            <section className="mb-3 rounded-xl border border-border bg-surface p-3">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-sm font-medium">Custom asset</h3>
-                  <p className="mt-1 text-xs text-muted">Up to 20 custom assets per {copy.unit.name}.</p>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  disabled={existing.filter((asset) => !asset.isDefault).length >= 20}
-                  onClick={() => setCreatingCustom((value) => !value)}
-                >
-                  {creatingCustom ? "Cancel" : "Create"}
-                </Button>
-              </div>
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-asset-title"
+          className="flex max-h-[85vh] w-full max-w-[480px] flex-col overflow-hidden rounded-t-[16px] border border-border bg-panel shadow-[0_16px_48px_rgba(0,0,0,0.45)] sm:max-h-[90vh] sm:rounded-2xl"
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+            <div className="flex min-w-0 items-center gap-2">
               {creatingCustom && (
-                <div className="mt-3 space-y-3">
-                  <label className="block text-xs text-muted">
-                    Asset name
-                    <input
-                      type="text"
-                      value={customName}
-                      onChange={(event) => setCustomName(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
-                      maxLength={24}
-                      placeholder="project-help"
-                      className="mt-1 h-10 w-full rounded-lg border border-border bg-bg-2 px-3 text-sm text-text outline-none focus:border-lime"
-                    />
-                  </label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <label className="block text-xs text-muted">
-                      Type
-                      <select value={customKind} onChange={(event) => setCustomKind(event.target.value as Asset["kind"])} className="mt-1 h-10 w-full rounded-lg border border-border bg-bg-2 px-2 text-sm text-text">
-                        {(["chat", "feed", "rules", "events", "list", "board", "campaigns"] as const).map((kind) => <option key={kind} value={kind}>{kind}</option>)}
-                      </select>
-                    </label>
-                    <label className="block text-xs text-muted">
-                      Category
-                      <select value={customCategory} onChange={(event) => setCustomCategory(event.target.value as AssetCategory)} className="mt-1 h-10 w-full rounded-lg border border-border bg-bg-2 px-2 text-sm text-text">
-                        {ASSET_CATEGORY_ORDER.map((category) => <option key={category} value={category}>{category}</option>)}
-                      </select>
-                    </label>
-                  </div>
-                  <label className="flex items-center gap-2 text-xs text-muted">
-                    <input type="checkbox" checked={membersCanPost} onChange={(event) => setMembersCanPost(event.target.checked)} />
-                    Members can post
-                  </label>
-                  <AssetIconPicker value={customIcon} onChange={setCustomIcon} />
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={customName.trim().length < 2 || addCustom.isPending}
-                    onClick={() => addCustom.mutate()}
-                  >
-                    {addCustom.isPending ? "Creating…" : "Create asset"}
-                  </Button>
-                </div>
+                <button type="button" onClick={() => setCreatingCustom(false)} aria-label="Back" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
               )}
-            </section>
-            {isLoading && <div className="space-y-2 p-4"><Skeleton className="h-14" /><Skeleton className="h-14" /><Skeleton className="h-14" /></div>}
-            {isError && <QueryError message="Could not load asset suggestions." onRetry={() => { void refetch(); }} />}
-            {!isLoading && !isError && visibleByCategory.length === 0 && <p className="p-4 text-center text-sm text-muted">No suggestions match your search.</p>}
-            {!isError && visibleByCategory.map(({ category, entries: categoryEntries }) => (
-              <section
-                key={category}
-                ref={(element) => { if (element) sectionRefs.current.set(category, element); else sectionRefs.current.delete(category); }}
-                aria-label={assetCategoryLabel(category)}
-                className={clsx("scroll-mt-3 rounded-xl p-2 transition-colors", highlightedCategory === category && "bg-lime-tint ring-1 ring-lime/40")}
-              >
-                <h3 className="px-1 pb-2 text-[10px] font-semibold uppercase tracking-wider text-muted">{assetCategoryLabel(category)}</h3>
-                <ul className="space-y-2">
-                  {categoryEntries.map((entry: AssetCatalogEntry) => {
-                    const added = addedKeys.has(entry.key);
-                    return (
-                      <li key={entry.key} className={clsx("flex items-center gap-3 rounded-xl border border-border bg-surface p-3", added && "opacity-55")}>
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-2 text-muted">
-                          <AssetKindIcon asset={{ catalogKey: entry.key, kind: entry.kind, icon: undefined, slug: entry.key }} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 truncate text-sm font-medium"><span className="inline-flex shrink-0 items-center justify-center text-blue" style={{ color: "var(--blue)", opacity: 0.6 }} aria-hidden="true"><AssetKindIcon asset={{ catalogKey: entry.key, kind: entry.kind }} size={16} /></span>{entry.name}</div>
-                          <p className="truncate text-xs text-muted">{entry.description}</p>
-                          {entry.key === "mods-only" && <p className="mt-0.5 text-[10px] text-muted">Hidden from members</p>}
-                        </div>
-                        <Button
-                          data-add-asset
-                          size="sm"
-                          variant={added ? "secondary" : "primary"}
-                          disabled={added || add.isPending}
-                          onClick={() => add.mutate(entry.key)}
-                          className="shrink-0"
-                        >
-                          {added ? "Added" : add.isPending && add.variables === entry.key ? "Adding…" : "Add"}
-                        </Button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ))}
-            {error && <p className="p-2 text-xs text-red-300" role="alert">{error}</p>}
+              <div className="min-w-0">
+                <h2 id="add-asset-title" className="font-heading text-lg font-semibold">{creatingCustom ? "Create custom asset" : "Add an asset"}</h2>
+                {!creatingCustom && <p className="mt-0.5 text-xs text-muted">Pick a suggestion or create a custom asset.</p>}
+              </div>
+            </div>
+            <button type="button" onClick={() => onCloseRef.current()} aria-label="Close" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
-          <div className="flex justify-end border-t border-border p-3">
-            <Button variant="ghost" onClick={() => onCloseRef.current()}>Done</Button>
-          </div>
+
+          {creatingCustom ? (
+            <>
+              <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-4">
+                <label className="block">
+                  <span className="flex items-center justify-between text-[13px] font-medium text-text">
+                    <span>Name</span>
+                    <span className="text-xs text-muted">{customName.length}/24</span>
+                  </span>
+                  <input
+                    type="text"
+                    value={customName}
+                    onChange={(event) => setCustomName(normaliseAssetName(event.target.value))}
+                    maxLength={24}
+                    placeholder="flights"
+                    aria-label="Asset name"
+                    className="mt-1 h-10 w-full rounded-[10px] border border-border bg-bg px-3 text-sm text-text outline-none focus:border-[#38c0ff] focus:ring-2 focus:ring-[#38c0ff]/20"
+                  />
+                  <p className="mt-1 text-xs text-muted">Preview: # {customName || "flights"}</p>
+                  {nameError && <p className="mt-1 text-xs text-red-300" role="alert">{nameError}</p>}
+                </label>
+
+                <label className="block">
+                  <span className="flex items-center justify-between text-[13px] font-medium text-text">
+                    <span>Description</span>
+                    <span className="text-xs text-muted">{customDescription.length}/80</span>
+                  </span>
+                  <input
+                    type="text"
+                    value={customDescription}
+                    onChange={(event) => setCustomDescription(event.target.value.slice(0, 80))}
+                    maxLength={80}
+                    placeholder="Optional description"
+                    aria-label="Asset description"
+                    className="mt-1 h-10 w-full rounded-[10px] border border-border bg-bg px-3 text-sm text-text outline-none focus:border-[#38c0ff] focus:ring-2 focus:ring-[#38c0ff]/20"
+                  />
+                </label>
+
+                <div>
+                  <span className="block text-[13px] font-medium text-text">Icon</span>
+                  <div className="mt-2 flex items-center gap-3">
+                    <AssetIconPicker value={customIcon} onChange={setCustomIcon} />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-[10px] border border-border bg-bg text-blue">
+                      <AssetIconGlyph value={customIcon ?? "hash"} size={20} />
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block text-[13px] font-medium text-text">Who can post</span>
+                  <div className="mt-2 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setMembersCanPost(true)}
+                      className={clsx("h-9 rounded-[10px] border px-3 text-sm", membersCanPost ? "border-[#38c0ff] bg-[#38c0ff]/10 text-[#38c0ff]" : "border-border text-muted hover:text-text")}
+                    >
+                      Everyone
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMembersCanPost(false)}
+                      className={clsx("h-9 rounded-[10px] border px-3 text-sm", !membersCanPost ? "border-[#38c0ff] bg-[#38c0ff]/10 text-[#38c0ff]" : "border-border text-muted hover:text-text")}
+                    >
+                      Admins only
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block text-[13px] font-medium text-text">Sidebar preview</span>
+                  <div className="mt-2 flex h-9 items-center gap-2 rounded-lg bg-surface px-3 text-[15px]">
+                    <span className="inline-flex w-4 shrink-0 items-center justify-center text-blue opacity-60">
+                      <AssetIconGlyph value={customIcon ?? "hash"} size={16} />
+                    </span>
+                    <span className="truncate text-blue opacity-80"># {customName || "flights"}</span>
+                  </div>
+                </div>
+
+                {error && <p className="text-xs text-red-300" role="alert">{error}</p>}
+              </div>
+              <div className="flex items-center justify-between border-t border-border px-4 py-3">
+                <button type="button" onClick={() => setCreatingCustom(false)} className="text-sm text-muted hover:text-text">Back</button>
+                <button
+                  type="button"
+                  disabled={!canCreateCustom}
+                  onClick={() => addCustom.mutate()}
+                  className="inline-flex h-9 items-center justify-center rounded-[10px] bg-[#38c0ff] px-4 text-sm font-semibold text-[#0B0D0B] hover:bg-[#5ccbff] disabled:opacity-40"
+                >
+                  {addCustom.isPending ? "Creating…" : "Create asset"}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="border-b border-border px-4 py-3">
+                <label htmlFor="asset-catalog-search" className="sr-only">Search suggestions</label>
+                <input
+                  ref={searchRef}
+                  id="asset-catalog-search"
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search suggestions"
+                  className="h-10 w-full rounded-[10px] border border-border bg-surface px-3 text-sm text-text outline-none focus:border-[#38c0ff] focus:ring-2 focus:ring-[#38c0ff]/20"
+                />
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto p-2">
+                <section className="mb-2 rounded-xl border border-border bg-surface p-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-medium">Custom asset</h3>
+                      <p className="mt-1 text-xs text-muted">Up to 20 custom assets per {copy.unit.name}.</p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={customCount >= 20}
+                      onClick={() => setCreatingCustom(true)}
+                      className="inline-flex h-9 items-center justify-center rounded-[10px] bg-[#38c0ff] px-3 text-sm font-semibold text-[#0B0D0B] hover:bg-[#5ccbff] disabled:opacity-40"
+                    >
+                      Create
+                    </button>
+                  </div>
+                </section>
+
+                {isLoading && <div className="space-y-2 p-4"><Skeleton className="h-14" /><Skeleton className="h-14" /><Skeleton className="h-14" /></div>}
+                {isError && <QueryError message="Could not load asset suggestions." onRetry={() => { void refetch(); }} />}
+                {!isLoading && !isError && visibleByCategory.length === 0 && <p className="p-4 text-center text-sm text-muted">No suggestions match your search.</p>}
+                {!isError && visibleByCategory.map(({ category, entries: categoryEntries }) => (
+                  <section
+                    key={category}
+                    ref={(element) => { if (element) sectionRefs.current.set(category, element); else sectionRefs.current.delete(category); }}
+                    aria-label={assetCategoryLabel(category)}
+                    className={clsx("scroll-mt-3 rounded-xl p-2 transition-colors", highlightedCategory === category && "bg-lime-tint ring-1 ring-lime/40")}
+                  >
+                    <h3 className="px-1 pb-2 text-[10px] font-semibold uppercase tracking-wider text-muted">{assetCategoryLabel(category)}</h3>
+                    <div className="divide-y divide-border">
+                      {categoryEntries.map((entry: AssetCatalogEntry) => {
+                        const added = addedKeys.has(entry.key);
+                        return (
+                          <div key={entry.key} className={clsx("flex items-center gap-3 px-1 py-3", added && "opacity-55")}>
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-bg-2 text-blue">
+                              <AssetKindIcon asset={{ catalogKey: entry.key, kind: entry.kind, icon: undefined, slug: entry.key }} size={18} />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate text-sm font-medium">{entry.name}</div>
+                              <p className="truncate text-xs text-muted">{entry.description}</p>
+                            </div>
+                            <button
+                              type="button"
+                              data-add-asset
+                              disabled={added || add.isPending}
+                              onClick={() => add.mutate(entry.key)}
+                              className={clsx(
+                                "inline-flex h-9 shrink-0 items-center justify-center rounded-[10px] px-3 text-xs font-semibold",
+                                added
+                                  ? "border border-border text-muted"
+                                  : "bg-[#38c0ff] text-[#0B0D0B] hover:bg-[#5ccbff] disabled:opacity-40",
+                              )}
+                            >
+                              {added ? <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5" aria-hidden="true" />Added</span> : add.isPending && add.variables === entry.key ? "Adding…" : "Add"}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                ))}
+                {error && <p className="p-2 text-xs text-red-300" role="alert">{error}</p>}
+              </div>
+              <div className="flex justify-end border-t border-border px-4 py-3">
+                <button type="button" onClick={() => onCloseRef.current()} className="text-sm text-muted hover:text-text">Done</button>
+              </div>
+            </>
+          )}
         </div>
       </div>
       {lastAdded && (
         <div role="status" className="fixed bottom-20 left-1/2 z-toast flex -translate-x-1/2 items-center gap-4 rounded-xl border border-border bg-surface px-4 py-3 text-sm shadow-xl">
           <span># {lastAdded.name} added</span>
-          <button type="button" onClick={() => goToAsset(lastAdded)} className="font-semibold text-lime hover:text-lime-hover">Open</button>
+          <button type="button" onClick={() => goToAsset(lastAdded)} className="font-semibold text-[#38c0ff] hover:text-[#5ccbff]">Open</button>
         </div>
       )}
-    </>
     </OverlayPortal>
   );
 }

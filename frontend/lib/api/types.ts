@@ -440,6 +440,13 @@ export interface ApiClient {
 
   // PROPOSED: not in backend doc
   listPosts(assetId: string, opts?: { cursor?: string; after?: string }): Promise<Paginated<Post>>;
+  // PROPOSED: not in backend doc
+  listEvents(assetId: string): Promise<{ items: Record<string, unknown>[]; page: { next: string | null; prev: string | null } }>;
+  createEvent(assetId: string, data: { title: string; startsAt: string; endsAt?: string; timezone?: string; place?: string; onlineUrl?: string; description?: string }): Promise<{ id: string; title: string; startsAt: string }>;
+  updateEvent(eventId: string, data: { title?: string; startsAt?: string; endsAt?: string; timezone?: string; place?: string; onlineUrl?: string; description?: string }): Promise<{ ok: true }>;
+  cancelEvent(eventId: string): Promise<{ ok: true }>;
+  deleteEvent(eventId: string): Promise<{ ok: true }>;
+  rsvpEvent(eventId: string, state: "going" | "interested" | "not_going"): Promise<{ ok: true }>;
   // PROPOSED: not in backend doc (reply fields)
   createPost(
     assetId: string,

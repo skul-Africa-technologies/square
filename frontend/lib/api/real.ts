@@ -994,6 +994,12 @@ export const realApi: ApiClient = {
     normalizePostList(await req(
       `/assets/${assetId}/posts${opts?.after ? `?after=${encodeURIComponent(opts.after)}` : opts?.cursor ? `?cursor=${encodeURIComponent(opts.cursor)}` : ''}`
     )),
+  listEvents: (assetId) => req(`/assets/${assetId}/events`),
+  createEvent: (assetId, data) => req(`/assets/${assetId}/events`, { method: 'POST', body: JSON.stringify(data) }),
+  updateEvent: (eventId, data) => req(`/events/${eventId}`, { method: 'PUT', body: JSON.stringify(data) }),
+  cancelEvent: (eventId) => req(`/events/${eventId}/cancel`, { method: 'PUT' }),
+  deleteEvent: (eventId) => req(`/events/${eventId}`, { method: 'DELETE' }),
+  rsvpEvent: (eventId, state) => req(`/events/${eventId}/rsvp`, { method: 'PUT', body: JSON.stringify({ state }) }),
   // PROPOSED: not in backend doc (reply fields)
   createPost: (assetId, data) =>
     req(`/assets/${assetId}/posts`, { method: 'POST', body: JSON.stringify({ content: data.content, mediaIds: data.mediaIds, replyToId: data.replyToId, replyPreview: data.replyPreview, clientMsgId: data.clientMsgId }) }),

@@ -1946,6 +1946,30 @@ export const mockApi: ApiClient = withTimeout({
     ).map((p) => ({ ...p, authorAvatar: p.authorAvatar ?? users.find((u) => u.id === p.authorId)?.avatar }));
     return paginate(itemsOut);
   },
+  async listEvents(assetId) {
+    await delay(100);
+    return { items: [], page: { next: null, prev: null } };
+  },
+  async createEvent(assetId, data) {
+    await delay(100);
+    return { id: `e_${Date.now()}`, title: data.title, startsAt: data.startsAt };
+  },
+  async updateEvent(eventId, data) {
+    await delay(100);
+    return { ok: true };
+  },
+  async cancelEvent(eventId) {
+    await delay(100);
+    return { ok: true };
+  },
+  async deleteEvent(eventId) {
+    await delay(100);
+    return { ok: true };
+  },
+  async rsvpEvent(eventId, state) {
+    await delay(100);
+    return { ok: true };
+  },
   async createPost(assetId, data) {
     await delay(120);
     const a = assetById(assetId);

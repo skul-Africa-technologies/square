@@ -142,6 +142,15 @@ export const ASSET_LUCIDE_ICON_KEYS = [
   'tickets', 'ticket', 'support', 'lifebuoy', 'hash', 'book', 'bulb', 'rocket',
   'sparkles', 'target', 'coffee', 'gift', 'trophy', 'lock', 'list', 'board',
   'scroll', 'star', 'flag', 'globe', 'pin', 'heart', 'users', 'folder',
+  'alert', 'archive', 'activity', 'award', 'banknote', 'bell', 'blocks', 'brain',
+  'briefcase', 'building', 'camera', 'car', 'check', 'clipboard', 'clock', 'cloud',
+  'code', 'coins', 'compass', 'cpu', 'creditcard', 'crown', 'database', 'file',
+  'flame', 'gamepad', 'gem', 'globe2', 'graduation', 'handshake', 'hotel', 'image',
+  'info', 'laptop', 'link', 'luggage', 'map', 'mic', 'monitor', 'mountain',
+  'music', 'newspaper', 'notebook', 'package', 'party', 'pen', 'piggybank',
+  'plane', 'printer', 'puzzle', 'refresh', 'search', 'server', 'settings',
+  'shield', 'ship', 'shopping', 'tag', 'terminal', 'thumbsup', 'train', 'trending',
+  'user', 'usercheck', 'userplus', 'video', 'wallet', 'wifi', 'wrench', 'zap',
 ] as const;
 export type AssetLucideIconKey = typeof ASSET_LUCIDE_ICON_KEYS[number];
 const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
@@ -181,6 +190,7 @@ export const createCommunityAssetRequestSchema = z.object({
   name: z.string().trim().min(2).max(24).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   kind: assetKindSchema,
   category: assetCategorySchema,
+  description: z.string().max(80).optional(),
   permissions: editableAssetPermissionsSchema.default({
     canRead: ['owner', 'admin', 'member'],
     canPost: ['owner', 'admin', 'member'],

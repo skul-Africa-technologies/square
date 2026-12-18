@@ -54,7 +54,6 @@ export const ASSET_CATALOG: AssetCatalogEntry[] = [
   { key: "opportunities", name: "opportunities", description: "Internships, grants and jobs with deadlines.", kind: "list", category: "Resources", permissions: perms(ALL), unique: true },
   { key: "feedback", name: "feedback", description: "Get feedback on work in progress.", kind: "feed", category: "Community", permissions: perms(ALL), unique: true },
   { key: "projects", name: "projects", description: "Ideas, builds and launches with teams.", kind: "board", category: "Build", permissions: perms(ALL), unique: true },
-    { key: "campaigns", name: "campaigns", description: "Cluster campaigns with tasks and a leaderboard.", kind: "campaigns", category: "Build", permissions: perms(ADMINS), unique: true },
   { key: "hackathons", name: "hackathons", description: "Run and track hackathon projects.", kind: "board", category: "Build", permissions: perms(ADMINS), unique: true },
   { key: "mods-only", name: "admins-only", description: "Private space for owners and admins.", kind: "chat", category: "Community", permissions: perms(ADMINS), unique: true, hiddenFromMembers: true },
 ];

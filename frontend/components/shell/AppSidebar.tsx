@@ -51,11 +51,13 @@ export function AppSidebar() {
   const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
 
   const unreadByAsset = new Map((unreadSummary?.assets ?? []).map((entry) => [entry.assetId, entry]));
-  const assets = (communityDetail?.assets || []).map((asset) => {
-    const summary = unreadByAsset.get(asset.id);
-    if (!summary) return asset;
-    return { ...asset, unreadCount: summary.unread, mentions: summary.mentions };
-  });
+  const assets = (communityDetail?.assets || [])
+    .filter((asset) => ["chat", "feed", "rules", "events", "list", "board"].includes(asset.kind))
+    .map((asset) => {
+      const summary = unreadByAsset.get(asset.id);
+      if (!summary) return asset;
+      return { ...asset, unreadCount: summary.unread, mentions: summary.mentions };
+    });
   const assetGroups = ASSET_CATEGORY_ORDER.map((category) => ({
     category,
     assets: assets

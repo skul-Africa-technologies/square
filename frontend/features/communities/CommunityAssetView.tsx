@@ -157,6 +157,11 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     enabled: !commLoading && !!currentAsset,
   });
   const mentionJump = useMentionJump("asset", currentAsset?.id || "", listRef, posts?.items?.length || 0, !!currentAsset);
+  const { data: eventsData, isLoading: eventsLoading, isError: eventsError, refetch: refetchEvents } = useQuery({
+    queryKey: ["events", community, asset],
+    queryFn: () => api.listEvents(requireAssetId()),
+    enabled: !commLoading && !!currentAsset && currentAsset?.kind === "events",
+  });
 
   const {
     data: items,
@@ -351,6 +356,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   const isBoard = currentAsset?.kind === "board";
   const isList = currentAsset?.kind === "list";
   const isRules = currentAsset?.kind === "rules";
+  const isEvents = currentAsset?.kind === "events";
 
   async function react(messageId: string, selectedEmoji: string, clientId: string) {
     if (!currentAsset) throw new Error("Asset is no longer available");
@@ -534,6 +540,20 @@ export function CommunityAssetView({ community, asset }: { community: string; as
           </div>
         ) : isRules ? (
           <RulesList slug={community} guidelines={communityDetail?.community?.guidelines} description={communityDetail?.community?.description} canManage={canManageCommunity} onAddGuidelines={() => router.push(`/c/${community}/settings/guidelines`)} />
+        ) : isEvents ? (
+          <div className="p-4 space-y-3">
+            {eventsError ? <QueryError message="Could not load events." onRetry={() => { void refetchEvents(); }} /> : eventsLoading ? <div className="space-y-2"><Skeleton className="h-16" /><Skeleton className="h-16" /></div> : (eventsData?.items?.length ? eventsData.items.map((event: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+            return (
+              <div key={event.id} className="rounded-xl border bg-surface p-3">
+                <Link href={`/c/${community}/${currentAsset.slug}/${event.id}`} className="font-medium text-blue-strong underline">{event.title}</Link>
+                <div className="text-sm text-muted">{new Date(event.starts_at ?? event.startsAt).toLocaleString()}</div>
+                {event.place && <div className="text-sm text-muted">{event.place}</div>}
+                {event.online_url && <a className="text-sm text-blue-strong underline" href={event.online_url} target="_blank" rel="noopener noreferrer">Online</a>}
+              </div>
+            );
+          }) : <p className="py-8 text-center text-sm text-muted">No upcoming events</p>)}
+            {canManageCommunity && <button type="button" className="rounded-lg bg-blue-strong px-3 py-2 text-sm font-semibold text-bg" onClick={() => router.push(`/c/${community}/${currentAsset.slug}/new`)}>Create event</button>}
+          </div>
         ) : isList ? (
           <div className="p-3">
             {itemsError ? (
@@ -594,7 +614,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
             )}
           </div>
         ) : (
-          <div className="p-8 text-center text-muted">Asset view for {currentAsset.kind} coming soon.</div>
+          <div className="p-8 text-center text-muted">This asset is not available.</div>
         )}
         <div className="sr-only" aria-live="polite">{mentionJump.announcement}</div>
         {!floatingUiOpen && mentionJump.button && <div className="absolute bottom-3 right-3 z-strip">{mentionJump.button}</div>}

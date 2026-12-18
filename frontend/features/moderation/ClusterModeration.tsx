@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAuthState } from "@/lib/auth-state";
 import { isPublicAuthRoute } from "@/lib/auth-routes";
@@ -21,7 +21,7 @@ import { OverlayPortal } from "@/components/ui/OverlayPortal";
 import { Select } from "@/components/ui/dropdown";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Empty } from "@/components/ui/empty";
-import { SafeMarkdown } from "@/components/ui/SafeMarkdown";
+import { SafeMarkdown, parseInline } from "@/components/ui/SafeMarkdown";
 
 import { Username } from "@/components/ui/Username";
 
@@ -73,65 +73,200 @@ export function RulesList({ slug, guidelines, description, canManage, onAddGuide
     );
   }
   const rules = data?.items.filter(rule => rule.status === "active") ?? [];
+  const hasGuidelines = Boolean(guidelines?.trim());
+  const hasRules = rules.length > 0;
+
+  // Parse pasted guidelines into headings, bullet lists and paragraphs.
+  const parsed = parseGuidelinesText(guidelines || "");
+  const headings = parsed.filter((b) => b.type === "heading");
+  const showToc = headings.length >= 3;
+  const [activeHeading, setActiveHeading] = useState<string | null>(headings[0]?.id ?? null);
+
+  useEffect(() => {
+    if (!showToc) return;
+    const elements = headings
+      .map((heading) => (heading.id ? document.getElementById(heading.id) : null))
+      .filter((element): element is HTMLElement => Boolean(element));
+    if (elements.length === 0) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0) setActiveHeading(visible[0].target.id);
+      },
+      { rootMargin: "-20% 0px -70% 0px", threshold: [0, 1] },
+    );
+    elements.forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, [guidelines, showToc]);
+
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 p-4 pb-24">
-      <header>
-        <h1 className="font-heading text-xl font-semibold">{copy.unit.rules}</h1>
-        <p className="mt-1 text-sm text-muted">What this {copy.unit.name} expects from every member.</p>
+    <div className="mx-auto w-full max-w-[720px] px-4 md:px-6 pb-24">
+      <header className="mb-6">
+        <h1 className="font-heading text-[28px] font-semibold text-text">Guidelines</h1>
+        <p className="mt-1 text-sm text-muted">The rules and expectations for this cluster.</p>
+        {description?.trim() && (
+          <p className="mt-3 text-sm text-muted">About this cluster: {description}</p>
+        )}
       </header>
-      {description?.trim() && (
-        <section className={card}>
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">About this cluster</h2>
-          <p className="mt-2 whitespace-pre-wrap break-words text-sm text-text/90">{description}</p>
-        </section>
-      )}
-      {guidelines?.trim() ? (
-        <section className={card}>
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">Guidelines</h2>
-          <div className="mt-2">
-            <SafeMarkdown text={guidelines} />
-          </div>
-        </section>
-      ) : (
-        <section className={card}>
+
+      {!hasGuidelines && !hasRules ? (
+        <div className="py-12 text-center">
           <p className="text-sm text-muted">No guidelines yet</p>
           {canManage && (
-            <button type="button" onClick={onAddGuidelines} className="mt-3 rounded-lg border border-border px-3 py-2 text-sm text-text hover:bg-surface">
+            <button type="button" onClick={onAddGuidelines} className="mt-4 rounded-lg bg-[#38c0ff] px-4 py-2 text-sm font-semibold text-[#0B0D0B] hover:bg-[#5ccbff]">
               Add guidelines
             </button>
           )}
-        </section>
-      )}
-      {data?.agreementRequired && !data.acknowledged && (
-        <section className="rounded-xl border border-lime/40 bg-lime/[0.06] p-4">
-          <p className="text-sm font-medium">Accept the rules to take part in this {copy.unit.name}.</p>
-          <button type="button" className={`${primaryButton} mt-3`} disabled={agree.isPending} onClick={() => agree.mutate(data.rulesVersion)}>
-            {agree.isPending ? "Saving…" : `Accept ${copy.unit.rules.toLowerCase()}`}
-          </button>
-        </section>
-      )}
-      {rules.length === 0 ? (
-        <Empty title="No rules yet" hint={`This ${copy.unit.name} has not added structured rules.`} />
+        </div>
       ) : (
-        <ol className="space-y-3">
-          {rules.map((rule, index) => (
-            <li key={rule.id} className={card}>
-              <div className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-semibold text-lime">{index + 1}</span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="min-w-0 break-words text-sm font-semibold">{rule.title}</h2>
-                    <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted">{CATEGORY_LABELS[rule.category]}</span>
+        <>
+          {hasGuidelines && (
+            <div className="guidelines-body">
+              {parsed.map((block, index) => {
+                if (block.type === "heading") {
+                  return (
+                    <h2 key={index} id={block.id} className="font-heading mt-8 mb-2 text-[20px] font-semibold text-[#F5F7F2] scroll-mt-24">
+                      {block.text}
+                    </h2>
+                  );
+                }
+                if (block.type === "list") {
+                  return (
+                    <ul key={index} className="my-3 space-y-2 pl-5">
+                      {(block.items ?? []).map((item, itemIndex) => (
+                        <li key={itemIndex} className="relative text-[15px] leading-[1.65] text-[#C9D1CC]">
+                          <span className="absolute -left-4 top-[9px] h-1.5 w-1.5 rounded-full bg-[#38c0ff]" />
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  );
+                }
+                return (
+                  <p key={index} className="my-3 text-[15px] leading-[1.65] text-[#C9D1CC]">
+                    {parseInline(block.text ?? "")}
+                  </p>
+                );
+              })}
+            </div>
+          )}
+
+          {data?.agreementRequired && !data.acknowledged && (
+            <section className="mt-6 rounded-xl border border-[#38c0ff]/40 bg-[#38c0ff]/[0.06] p-4">
+              <p className="text-sm font-medium">Accept the rules to take part in this {copy.unit.name}.</p>
+              <button type="button" className="mt-3 rounded-lg bg-[#38c0ff] px-4 py-2 text-sm font-semibold text-[#0B0D0B]" disabled={agree.isPending} onClick={() => agree.mutate(data.rulesVersion)}>
+                {agree.isPending ? "Saving…" : `Accept ${copy.unit.rules.toLowerCase()}`}
+              </button>
+            </section>
+          )}
+
+          {hasRules && (
+            <ol className="mt-6 space-y-3">
+              {rules.map((rule, index) => (
+                <li key={rule.id} className="rounded-xl border border-[#222c27] bg-[#121a16] p-4">
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#18211c] text-xs font-semibold text-[#38c0ff]">{index + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="min-w-0 break-words text-sm font-semibold text-[#F5F7F2]">{rule.title}</h3>
+                        <span className="rounded-full border border-[#222c27] px-2 py-0.5 text-[10px] uppercase tracking-wide text-[#7f8c85]">{CATEGORY_LABELS[rule.category]}</span>
+                      </div>
+                      {rule.description && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[#7f8c85]">{rule.description}</p>}
+                    </div>
                   </div>
-                  {rule.description && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted">{rule.description}</p>}
-                </div>
-              </div>
-            </li>
-          ))}
-        </ol>
+                </li>
+              ))}
+            </ol>
+          )}
+
+          {!hasRules && canManage && (
+            <p className="mt-8 text-sm text-[#7f8c85]">
+              <button type="button" onClick={onAddGuidelines} className="text-[#7f8c85] underline hover:text-[#F5F7F2]">Add structured rules</button>
+            </p>
+          )}
+        </>
+      )}
+
+      {showToc && (
+        <aside className="hidden lg:block fixed right-6 top-32 w-48">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#7f8c85]">On this page</p>
+          <ul className="space-y-1">
+            {headings.map((heading) => (
+              <li key={heading.id}>
+                <a
+                  href={`#${heading.id}`}
+                  onClick={(event) => {
+                    const target = heading.id ? document.getElementById(heading.id) : null;
+                    if (target) {
+                      event.preventDefault();
+                      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                      target.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+                      history.replaceState(null, "", `#${heading.id}`);
+                      setActiveHeading(heading.id ?? null);
+                    }
+                  }}
+                  className={`block text-xs transition-colors ${activeHeading === heading.id ? "font-semibold text-[#38c0ff]" : "text-[#7f8c85] hover:text-[#38c0ff]"}`}
+                  aria-current={activeHeading === heading.id ? "true" : undefined}
+                >
+                  {heading.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </aside>
       )}
     </div>
   );
+}
+
+function parseGuidelinesText(text: string): Array<{ type: "heading" | "list" | "paragraph"; text?: string; id?: string; items?: React.ReactNode[] }> {
+  const lines = text.split(/\r?\n/);
+  const blocks: Array<{ type: "heading" | "list" | "paragraph"; text?: string; id?: string; items?: React.ReactNode[] }> = [];
+  let i = 0;
+  while (i < lines.length) {
+    if (!lines[i].trim()) { i += 1; continue; }
+    // Bullet list
+    if (/^[•\-–—*]\s+/.test(lines[i])) {
+      const items: React.ReactNode[] = [];
+      while (i < lines.length && /^[•\-–—*]\s+/.test(lines[i])) {
+        const raw = lines[i].replace(/^[•\-–—*]\s+/, "");
+        const labelMatch = raw.match(/^([^:]{1,40}):\s+(.*)$/);
+        if (labelMatch) {
+          items.push(
+            <span key={items.length}>
+              <strong className="font-semibold text-[#F5F7F2]">{labelMatch[1]}:</strong> {parseInline(labelMatch[2])}
+            </span>
+          );
+        } else {
+          items.push(parseInline(raw));
+        }
+        i += 1;
+      }
+      blocks.push({ type: "list", items });
+      continue;
+    }
+    // Heading: short line starting number+dot/paren followed by list/blank
+    const isShort = lines[i].trim().length < 80;
+    const isNumbered = /^\d+[.)]\s+/.test(lines[i].trim());
+    const nextIsListOrBlank = i + 1 >= lines.length || !lines[i + 1].trim() || /^[•\-–—*]\s+/.test(lines[i + 1]) || /^\d+[.)]\s+/.test(lines[i + 1].trim());
+    if (isShort && isNumbered && nextIsListOrBlank) {
+      const textValue = lines[i].trim();
+      const id = textValue.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      blocks.push({ type: "heading", text: textValue, id });
+      i += 1;
+      continue;
+    }
+    // Paragraph
+    const para: string[] = [];
+    while (i < lines.length && lines[i].trim() && !/^[•\-–—*]\s+/.test(lines[i]) && !(lines[i].trim().length < 80 && /^\d+[.)]\s+/.test(lines[i].trim()))) {
+      para.push(lines[i]);
+      i += 1;
+    }
+    blocks.push({ type: "paragraph", text: para.join("\n") });
+  }
+  return blocks;
 }
 
 export function RestrictedComposerBar({ restriction }: {

@@ -1415,7 +1415,7 @@ export class PlatformController {
         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,false,$9,$10,$11,$12,true,$13,$14)
         RETURNING *`,
         [
-          id, communityId, catalogKey, name, slugKey, kind, category, entry?.description ?? null,
+          id, communityId, catalogKey, name, slugKey, kind, category, custom?.description ?? entry?.description ?? null,
           entry?.hiddenFromMembers ?? false, permissions.canRead, permissions.canPost,
           permissions.canPin, Number(maxOrder.rows[0]?.max_order ?? -1) + 1,
           (custom && 'icon' in custom ? custom.icon ?? null : null),
