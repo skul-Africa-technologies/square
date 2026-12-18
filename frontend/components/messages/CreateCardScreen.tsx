@@ -490,16 +490,16 @@ export function CreateCardScreen({
         </div>
 
         <footer
-          className="fixed bottom-0 left-0 right-0 z-60 flex items-center justify-end gap-2 border-t border-border bg-panel px-4 py-3 md:static md:z-auto"
-          style={{ bottom: keyboardInset }}
+          className="fixed bottom-0 left-0 right-0 z-60 flex items-center justify-end gap-2 border-t border-border bg-panel/80 px-4 py-3 backdrop-blur-md md:static md:z-auto"
+          style={{ bottom: keyboardInset, pointerEvents: "auto" }}
         >
-          <button type="button" onClick={onClose} disabled={posting} className="rounded-lg px-3 py-2 text-sm text-muted hover:bg-surface disabled:opacity-50">Cancel</button>
+          <button type="button" onClick={onClose} disabled={posting} className="rounded-2xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-muted backdrop-blur-md transition hover:bg-white/10 disabled:opacity-50">Cancel</button>
           {failedClientMsgId ? (
-            <button type="button" onClick={() => void post(failedClientMsgId)} disabled={posting || uploadsBusy} className="rounded-[10px] bg-[#38C0FF] px-4 py-2 text-sm font-semibold text-[#0B0D0B] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" onClick={() => void post(failedClientMsgId)} disabled={posting || uploadsBusy} className="rounded-2xl border border-[#38C0FF]/40 bg-[#38C0FF]/20 px-4 py-2 text-sm font-semibold text-[#38C0FF] backdrop-blur-md transition hover:bg-[#38C0FF]/30 disabled:cursor-not-allowed disabled:opacity-50">
               {posting ? "Posting…" : "Retry posting"}
             </button>
           ) : (
-            <button type="button" onClick={requestPost} disabled={!canPost} className="rounded-[10px] bg-[#38C0FF] px-4 py-2 text-sm font-semibold text-[#0B0D0B] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" onClick={requestPost} disabled={!canPost} className="rounded-2xl border border-[#38C0FF]/40 bg-[#38C0FF]/20 px-4 py-2 text-sm font-semibold text-[#38C0FF] backdrop-blur-md transition hover:bg-[#38C0FF]/30 disabled:cursor-not-allowed disabled:opacity-50">
               {posting ? "Posting…" : "Post card"}
             </button>
           )}
