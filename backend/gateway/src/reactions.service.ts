@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Injectable, Optional } from "@nestjs/common";
+import { Injectable, Logger, Optional } from "@nestjs/common";
 import {
   ApiException,
   DatabaseService,
@@ -36,6 +36,7 @@ const tables = {
 
 @Injectable()
 export class ReactionsService {
+  private readonly logger = new Logger(ReactionsService.name);
   constructor(
     private readonly database: DatabaseService,
     private readonly rateLimiter: RedisRateLimiter,
@@ -111,7 +112,19 @@ export class ReactionsService {
     }
     await this.consumeWriteLimits(user);
 
-    return this.database.transaction(async (client) => {
+    let resultReactions: ReactionSummary[] = [];
+    let sideEffect: {
+      scope: ReactionScope;
+      roomId: string;
+      messageId: string;
+      reactions: ReactionSummary[];
+      previousEmoji: string | null;
+      nextEmoji: string | null;
+      userId: string;
+      clientId?: string;
+    } | null = null;
+
+    await this.database.transaction(async (client) => {
       const context = scope === "asset"
         ? await this.assertAssetAccess(client, messageId, user.id, "post", true)
         : await this.assertDmAccess(client, messageId, user.id, true);
@@ -123,8 +136,16 @@ export class ReactionsService {
       const mine = own.rows[0]?.emoji ?? null;
 
       // Idempotent no-ops.
-      if (emoji !== null && mine === emoji) return this.aggregate(client, table, messageId, user.id);
-      if (emoji === null && mine === null) return this.aggregate(client, table, messageId, user.id);
+      if (emoji !== null && mine === emoji) {
+        const aggregated = await this.aggregate(client, table, messageId, user.id);
+        resultReactions = aggregated;
+        return aggregated;
+      }
+      if (emoji === null && mine === null) {
+        const aggregated = await this.aggregate(client, table, messageId, user.id);
+        resultReactions = aggregated;
+        return aggregated;
+      }
 
       if (emoji !== null) {
         const existingEmoji = await client.query(
@@ -165,8 +186,50 @@ export class ReactionsService {
       }
 
       const reactions = await this.aggregate(client, table, messageId, user.id);
-      await this.emitAggregated(client, scope, context.roomId, messageId, reactions, mine, emoji, user.id, clientId);
+      resultReactions = reactions;
+      sideEffect = {
+        scope,
+        roomId: context.roomId,
+        messageId,
+        reactions,
+        previousEmoji: mine,
+        nextEmoji: emoji,
+        userId: user.id,
+        clientId,
+      };
       return reactions;
+    });
+
+    if (sideEffect) {
+      void this.runReactionSideEffects(sideEffect).catch((error) => {
+        this.logger.warn(`reaction.side_effect_failed messageId=${sideEffect?.messageId} reason=${String((error as { message?: unknown })?.message ?? error)}`);
+      });
+    }
+    return resultReactions;
+  }
+
+  private async runReactionSideEffects(payload: {
+    scope: ReactionScope;
+    roomId: string;
+    messageId: string;
+    reactions: ReactionSummary[];
+    previousEmoji: string | null;
+    nextEmoji: string | null;
+    userId: string;
+    clientId?: string;
+  }): Promise<void> {
+    await this.database.transaction(async (client) => {
+      await this.emitAggregated(
+        client,
+        payload.scope,
+        payload.roomId,
+        payload.messageId,
+        payload.reactions,
+        payload.previousEmoji,
+        payload.nextEmoji,
+        payload.userId,
+        payload.clientId,
+      );
     });
   }
 

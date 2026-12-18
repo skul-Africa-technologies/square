@@ -603,7 +603,7 @@ export class UtilityController {
         );
         for (const notice of notices.rows) {
           noticeCursor = notice.created_at instanceof Date ? notice.created_at.toISOString() : String(notice.created_at);
-          reply.raw.write(`event: notice\ndata: ${JSON.stringify({
+          reply.raw.write(`id: ${String(notice.id)}\nevent: notice\ndata: ${JSON.stringify({
             id: String(notice.id),
             communityId: notice.community_id ? String(notice.community_id) : null,
             kind: String(notice.kind),

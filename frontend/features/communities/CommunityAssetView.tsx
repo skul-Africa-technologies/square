@@ -94,6 +94,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   const pickRef = useRef<HTMLInputElement>(null);
   const plusButtonRef = useRef<HTMLButtonElement>(null);
   const [optimisticCards, setOptimisticCards] = useState<MessageItem[]>([]);
+  const [optimisticMessages, setOptimisticMessages] = useState<MessageItem[]>([]);
   const [composerAttachments, setComposerAttachments] = useState<CardAttachment[]>([]);
   const [composerUploading, setComposerUploading] = useState(false);
   const [showUnreadBanner, setShowUnreadBanner] = useState(false);
@@ -230,17 +231,41 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   }, [community, asset]);
 
   const sendPost = useMutation({
-    mutationFn: (vars: { content: string; mediaIds?: string[] }) => api.createPost(requireAssetId(), { content: vars.content, mediaIds: vars.mediaIds, replyToId: replyTo?.id, replyPreview: buildReplyPreview() }),
-    onSuccess: (_data, variables) => {
+    mutationFn: (vars: { content: string; mediaIds?: string[]; clientMsgId?: string }) => api.createPost(requireAssetId(), { content: vars.content, mediaIds: vars.mediaIds, replyToId: replyTo?.id, replyPreview: buildReplyPreview(), clientMsgId: vars.clientMsgId }),
+    onMutate: async (vars) => {
+      await qc.cancelQueries({ queryKey: ["posts", community, asset] });
+      const clientMsgId = vars.clientMsgId || `client-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const optimisticId = `tmp_${clientMsgId}`;
+      const optimistic: MessageItem = {
+        id: optimisticId,
+        authorId: "u1",
+        authorUsername: "you",
+        rank: "nobis",
+        content: vars.content,
+        createdAt: new Date().toISOString(),
+        reactions: [],
+        mine: true,
+        kind: "message",
+        status: "sending",
+      };
+      setOptimisticMessages((current) => [...current, optimistic]);
+      return { optimisticId, clientMsgId };
+    },
+    onSuccess: (_data, _vars, context) => {
       setAllNotice(null);
       setMessageText("");
       setComposerAttachments([]);
       setReplyTo(null);
+      if (context?.optimisticId) {
+        setOptimisticMessages((current) => current.filter((message) => message.id !== context.optimisticId));
+      }
       qc.invalidateQueries({ queryKey: ["posts", community, asset] });
       qc.invalidateQueries({ queryKey: ["home-feed"] });
-      void variables;
     },
-    onError: (error) => {
+    onError: (error, _vars, context) => {
+      if (context?.optimisticId) {
+        setOptimisticMessages((current) => current.map((message) => message.id === context.optimisticId ? { ...message, status: "failed" } : message));
+      }
       if (error instanceof ClientApiError && error.code === "all_rate_limited") setAllNotice(error.message);
     },
   });
@@ -311,7 +336,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     assetName: p.assetName,
     communityName: p.communityName,
   }));
-  const displayPosts: MessageItem[] = [...postsList, ...optimisticCards.filter(card => !postsList.some(p => p.id === card.id))].sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "") || a.id.localeCompare(b.id));
+  const displayPosts: MessageItem[] = [...postsList, ...optimisticMessages.filter(message => !postsList.some(p => p.id === message.id)), ...optimisticCards.filter(card => !postsList.some(p => p.id === card.id))].sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "") || a.id.localeCompare(b.id));
 
   const peer = currentAsset?.name || asset;
   const assetIcon = currentAsset ? (
@@ -380,7 +405,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     if (!text) { setAllNotice("Write a message to send with your attachments."); return; }
     const memberCount = cardPermissions?.memberCount ?? communityDetail?.community?.memberCount ?? 0;
     if (!force && /(?:^|[^A-Za-z0-9_])@all(?![A-Za-z0-9_-])/i.test(text) && memberCount > 20) { setConfirmAllText(text); return; }
-    sendPost.mutate({ content: text, mediaIds: composerAttachments.map((a) => a.id) });
+    sendPost.mutate({ content: text, mediaIds: composerAttachments.map((a) => a.id), clientMsgId: `client-${Date.now()}-${Math.random().toString(36).slice(2)}` });
   }
 
   function handleOptimisticCard(item: MessageItem) {

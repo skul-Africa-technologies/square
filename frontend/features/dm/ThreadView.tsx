@@ -204,12 +204,19 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
       }
     };
     document.addEventListener("visibilitychange", onVis);
+    const onOnline = () => {
+      streamFailures = 0;
+      if (!es) connect();
+      schedulePoll();
+    };
+    window.addEventListener("online", onOnline);
     return () => {
       stopped = true;
       es?.close();
       if (pollTimer) clearTimeout(pollTimer);
       if (reconnectTimer) clearTimeout(reconnectTimer);
       document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("online", onOnline);
     };
   }, [conversationId, qc]);
 

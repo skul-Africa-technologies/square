@@ -449,6 +449,7 @@ export interface ApiClient {
       mediaIds?: string[];
       replyToId?: string;
       replyPreview?: ReplyPreview;
+      clientMsgId?: string;
     }
   ): Promise<Post>;
   // PROPOSED: not in backend doc

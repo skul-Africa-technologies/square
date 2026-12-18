@@ -996,7 +996,7 @@ export const realApi: ApiClient = {
     )),
   // PROPOSED: not in backend doc (reply fields)
   createPost: (assetId, data) =>
-    req(`/assets/${assetId}/posts`, { method: 'POST', body: JSON.stringify({ content: data.content, mediaIds: data.mediaIds, replyToId: data.replyToId, replyPreview: data.replyPreview }) }),
+    req(`/assets/${assetId}/posts`, { method: 'POST', body: JSON.stringify({ content: data.content, mediaIds: data.mediaIds, replyToId: data.replyToId, replyPreview: data.replyPreview, clientMsgId: data.clientMsgId }) }),
   // PROPOSED: not in backend doc
   listItems: (assetId) => req(`/assets/${assetId}/items`),
   // PROPOSED: not in backend doc
