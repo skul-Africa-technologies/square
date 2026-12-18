@@ -1969,7 +1969,7 @@
                 "type": "string"
               },
               "guidelines": {
-                "maxLength": 2000,
+                "maxLength": 5000,
                 "type": "string"
               },
               "iconThumbUrl": {
@@ -2851,7 +2851,7 @@
             "type": "string"
           },
           "guidelines": {
-            "maxLength": 2000,
+            "maxLength": 5000,
             "type": "string"
           },
           "iconThumbUrl": {
@@ -3361,7 +3361,7 @@
             "type": "string"
           },
           "guidelines": {
-            "maxLength": 2000,
+            "maxLength": 5000,
             "type": "string"
           },
           "isPublic": {
@@ -6970,7 +6970,7 @@
             "type": "string"
           },
           "guidelines": {
-            "maxLength": 2000,
+            "maxLength": 5000,
             "type": "string"
           },
           "isPublic": {
