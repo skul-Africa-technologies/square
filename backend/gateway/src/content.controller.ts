@@ -16,6 +16,7 @@ import { insertOutboxEvent } from "@square/kernel";
 type ContentRequest = FastifyRequest & { user?: AuthenticatedUser };
 
 const postSchema = z.object({
+  clientMsgId: z.string().min(1).max(128).optional(),
   body: z.string().trim().min(1).max(10_000).optional(),
   content: z.string().trim().min(1).max(10_000).optional(),
   title: z.string().trim().max(200).optional(),

@@ -34,6 +34,8 @@ export type MessageItem = {
   reactions?: ReactionSummary[];
   mentionedUserIds?: string[];
   kind?: "message" | "card";
+  clientMsgId?: string;
+  error?: string;
   card?: NotificationCardData;
   mentionsAll?: boolean;
   attachments?: NotificationCardData["attachments"];
@@ -434,7 +436,7 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
           )}
           <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted">
             {item.mine && item.status === "sending" && <span>Sending…</span>}
-            {item.mine && item.status === "failed" && <><span className="text-red-400">{retryExhausted ? "Couldn't send. Try again later." : "Failed"}</span>{onRetry && !retryExhausted && <button type="button" className="text-lime hover:underline disabled:cursor-not-allowed disabled:opacity-50" disabled={retryDisabled} onClick={() => onRetry(item)}>{retryLabel}</button>}</>}
+            {item.mine && item.status === "failed" && <><span className="text-red-400">{retryExhausted ? "Couldn't send. Try again later." : (item.error || "Failed")}</span>{onRetry && !retryExhausted && <button type="button" className="text-lime hover:underline disabled:cursor-not-allowed disabled:opacity-50" disabled={retryDisabled} onClick={() => onRetry(item)}>{retryLabel}</button>}{onDelete && <button type="button" className="text-muted hover:underline disabled:cursor-not-allowed disabled:opacity-50" disabled={retryDisabled} onClick={() => onDelete(item)}>Delete</button>}</>}
             {showSeen && item.mine && item.status === "seen" && <span>Seen</span>}
           </div>
         </div>

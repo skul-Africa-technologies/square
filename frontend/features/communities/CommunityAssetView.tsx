@@ -33,6 +33,7 @@ import { QueryError } from "@/components/ui/query-error";
 import { Empty } from "@/components/ui/empty";
 import clsx from "clsx";
 import { ClientApiError } from "@/lib/api/errors";
+import { friendlyErrorMessage, showErrorToast } from "@/lib/errors";
 import { Wrench } from "lucide-react";
 
 const KIND_ICON: Record<AssetKind, string> = {
@@ -243,9 +244,11 @@ export function CommunityAssetView({ community, asset }: { community: string; as
       const optimisticId = `tmp_${clientMsgId}`;
       const optimistic: MessageItem = {
         id: optimisticId,
-        authorId: "u1",
-        authorUsername: "you",
-        rank: "nobis",
+        clientMsgId,
+        authorId: currentUser?.id || "u1",
+        authorUsername: currentUser?.username || "you",
+        rank: currentUser?.rank || "nobis",
+        authorAvatar: currentUser?.avatar,
         content: vars.content,
         createdAt: new Date().toISOString(),
         reactions: [],
@@ -269,9 +272,10 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     },
     onError: (error, _vars, context) => {
       if (context?.optimisticId) {
-        setOptimisticMessages((current) => current.map((message) => message.id === context.optimisticId ? { ...message, status: "failed" } : message));
+        setOptimisticMessages((current) => current.map((message) => message.id === context.optimisticId ? { ...message, status: "failed", error: error instanceof ClientApiError ? error.message : friendlyErrorMessage(error, "Couldn't send message.") } : message));
       }
       if (error instanceof ClientApiError && error.code === "all_rate_limited") setAllNotice(error.message);
+      else if (error instanceof ClientApiError) showErrorToast(error.message);
     },
   });
 
@@ -333,7 +337,8 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     moderatorHidden: (p as { moderator_hidden?: boolean }).moderator_hidden === true,
     reactions: p.reactions || [],
     mentionedUserIds: p.mentionedUserIds,
-    mine: p.authorId === "u1",
+    mine: p.authorId === (currentUser?.id || "u1"),
+    clientMsgId: (p as { clientMsgId?: string }).clientMsgId,
     kind: p.kind,
     card: p.card,
     mentionsAll: p.mentionsAll,
@@ -513,7 +518,14 @@ export function CommunityAssetView({ community, asset }: { community: string; as
                       grouped={!!isGrouped}
                       flash={flashId === p.id || mentionJump.flashId === p.id}
                       onReply={canPost ? setReplyTo : undefined}
-                      onDelete={p.mine ? (it) => qc.invalidateQueries({ queryKey: ["posts", community, asset] }) : undefined}
+                      onRetry={p.status === "failed" ? (it) => {
+                        sendPost.mutate({ content: it.content || "", mediaIds: it.attachments?.map((a) => a.id), clientMsgId: it.clientMsgId || it.id.replace(/^tmp_/, "") });
+                        setOptimisticMessages((current) => current.filter((m) => m.id !== it.id));
+                      } : undefined}
+                      onDelete={p.mine ? (it) => {
+                        if (String(it.id).startsWith("tmp_")) setOptimisticMessages((current) => current.filter((m) => m.id !== it.id));
+                        else qc.invalidateQueries({ queryKey: ["posts", community, asset] });
+                      } : undefined}
                       onReport={myRole ? () => setReportTarget({ kind: "message", targetId: p.id, label: (p.content ?? "").slice(0, 120) }) : undefined}
                       onJumpToReply={jumpTo}
                       showReactions={isChat}

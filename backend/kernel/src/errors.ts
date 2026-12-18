@@ -37,6 +37,11 @@ export class ApiExceptionFilter implements ExceptionFilter {
       if (exception.status === 429) {
         reply.header("Retry-After", String(Math.max(1, exception.retryAfterSeconds ?? 60)));
       }
+      if (exception.status >= 400 && exception.status < 500 && /\/posts(\?|$)/.test(request.url)) {
+        this.logger.warn(
+          `message send failed route=${request.routeOptions?.url ?? request.url} status=${exception.status} code=${exception.code} field=${exception.field ?? "null"}`,
+        );
+      }
       reply.status(exception.status).send({
         error: {
           code: exception.code,
@@ -51,6 +56,11 @@ export class ApiExceptionFilter implements ExceptionFilter {
 
     if (exception instanceof ZodError) {
       const issue = exception.issues[0];
+      if (/\/posts(\?|$)/.test(request.url)) {
+        this.logger.warn(
+          `message send failed route=${request.routeOptions?.url ?? request.url} status=400 code=validation_failed field=${issue?.path.join(".") || "null"}`,
+        );
+      }
       reply.status(HttpStatus.BAD_REQUEST).send({
         error: {
           code: "validation_failed",

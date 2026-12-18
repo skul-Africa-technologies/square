@@ -47,7 +47,8 @@ export const DEFAULT_ASSETS: AssetCatalogEntry[] = [
 
 /** Optional suggestions offered in the Add an asset dialog. One instance per entry per community. */
 export const ASSET_CATALOG: AssetCatalogEntry[] = [
-    { key: "introductions", name: "introductions", description: "Say hello and meet the cluster.", kind: "chat", category: "Community", permissions: perms(ALL), unique: true },
+    { key: "campaigns", name: "campaigns", description: "Track campaigns and outreach.", kind: "board", category: "Build", permissions: perms(ALL), unique: true },
+  { key: "introductions", name: "introductions", description: "Say hello and meet the cluster.", kind: "chat", category: "Community", permissions: perms(ALL), unique: true },
   { key: "off-topic", name: "off-topic", description: "Everything that is not on topic.", kind: "chat", category: "Community", permissions: perms(ALL), unique: true },
   { key: "showcase", name: "showcase", description: "Share what you built.", kind: "feed", category: "Community", permissions: perms(ALL), unique: true },
   { key: "resources", name: "resources", description: "Links, guides, and tools worth keeping.", kind: "list", category: "Resources", permissions: perms(ALL), unique: true },
