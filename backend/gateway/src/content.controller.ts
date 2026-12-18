@@ -370,7 +370,7 @@ export class ContentController {
     const mediaIds = [...new Set(input.mediaIds ?? [])];
     if (input.replyToId) {
       const target = await this.database.pool.query<{ id: string }>(
-        "SELECT id FROM chat.messages WHERE id=$1 AND asset_id=$2 AND deleted_at IS NULL",
+        "SELECT id FROM feeds.posts WHERE id=$1 AND asset_id=$2 AND deleted_at IS NULL",
         [input.replyToId, assetId],
       );
       if (!target.rows[0]) {
@@ -407,14 +407,13 @@ export class ContentController {
         [id, assetId, request.user!.id, input.title ?? null, text,
           mediaIds, input.pin ?? false, input.commentsEnabled ?? true, input.status ?? null],
       );
-      if (claimed.length > 0 || notifyAll || input.replyToId) {
-        const seqRow = await client.query<{ seq: string }>("SELECT COALESCE(max(seq),0)::text AS seq FROM chat.messages WHERE asset_id=$1", [assetId]);
-        const seq = Number(seqRow.rows[0]?.seq ?? 0) + 1;
-        await client.query(
-          `INSERT INTO chat.messages (id,asset_id,author_id,body,content,reply_to_id,seq,mentions_all,created_at) VALUES ($1,$2,$3,$4,$4,$5,$6,$7,now())`,
-          [id, assetId, request.user!.id, text, input.replyToId ?? null, seq, notifyAll],
-        );
-      }
+      const seqRow = await client.query<{ seq: string }>("SELECT COALESCE(max(seq),0)::text AS seq FROM chat.messages WHERE asset_id=$1", [assetId]);
+      const seq = Number(seqRow.rows[0]?.seq ?? 0) + 1;
+      await client.query(
+        `INSERT INTO chat.messages (id,asset_id,author_id,body,content,reply_to_id,seq,mentions_all,created_at) VALUES ($1,$2,$3,$4,$4,$5,$6,$7,now())
+         ON CONFLICT (id) DO NOTHING`,
+        [id, assetId, request.user!.id, text, input.replyToId ?? null, seq, notifyAll],
+      );
       if (claimed.length > 0) {
         for (const [index, att] of claimed.entries()) {
           await client.query(

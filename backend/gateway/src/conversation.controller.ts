@@ -711,8 +711,12 @@ export class ConversationController {
     }
     const isAfter = Boolean(query.after);
     const result = await this.database.pool.query<Record<string, unknown>>(
-      `SELECT m.*,p.username AS author_username,p.avatar_id AS author_avatar
+      `SELECT m.*,p.username AS author_username,p.avatar_id AS author_avatar,
+              reply.id AS reply_id, reply.body AS reply_body, reply.deleted_at AS reply_deleted_at,
+              reply_user.username AS reply_author_username, reply_user.avatar_id AS reply_author_avatar_id
        FROM dm.messages m JOIN users.profiles p ON p.id=m.author_id
+       LEFT JOIN dm.messages reply ON reply.id=m.reply_to_id
+       LEFT JOIN users.profiles reply_user ON reply_user.id=reply.author_id
        WHERE m.conversation_id=$1 AND m.deleted_at IS NULL
         AND ($2::bigint IS NULL OR (m.seq,m.id) ${isAfter ? ">" : "<"} ($2::bigint,$3::text))
        ORDER BY m.seq ${isAfter ? "ASC" : "DESC"},m.id ${isAfter ? "ASC" : "DESC"} LIMIT $4`,
@@ -729,6 +733,18 @@ export class ConversationController {
       const avatar = row.author_avatar
         ? avatarReferenceForId(String(row.author_avatar))
         : undefined;
+      const replyToId = row.reply_to_id ? String(row.reply_to_id) : undefined;
+      const replyDeleted = Boolean(row.reply_deleted_at);
+      const replyPreview = replyToId
+        ? {
+            id: replyToId,
+            authorUsername: (row.reply_author_username as string | null) ?? "unknown",
+            rank: "nobis",
+            ...(row.reply_author_avatar_id ? { authorAvatar: avatarReferenceForId(String(row.reply_author_avatar_id)) } : {}),
+            snippet: replyDeleted ? "" : String(row.reply_body ?? "").trim().slice(0, 80),
+            deleted: replyDeleted,
+          }
+        : undefined;
       return {
         id: String(row.id),
         conversationId: String(row.conversation_id),
@@ -741,7 +757,8 @@ export class ConversationController {
         text: String(row.body ?? row.content ?? ""),
         createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
         status: "sent" as const,
-        ...(row.reply_to_id ? { replyToId: String(row.reply_to_id) } : {}),
+        ...(replyToId ? { replyToId } : {}),
+        ...(replyPreview ? { replyPreview } : {}),
         reactions: [],
       };
     });
@@ -824,9 +841,13 @@ export class ConversationController {
       }
       const canonical = await client.query<Record<string, unknown>>(
         `SELECT m.id,m.conversation_id,m.author_id,m.sender_id,m.body,m.content,
-                m.client_msg_id,m.reply_to_id,m.created_at,p.username,p.avatar_id
+                m.client_msg_id,m.reply_to_id,m.created_at,p.username,p.avatar_id,
+                reply.id AS reply_id, reply.body AS reply_body, reply.deleted_at AS reply_deleted_at,
+                reply_user.username AS reply_author_username, reply_user.avatar_id AS reply_author_avatar_id
          FROM dm.messages m
          JOIN users.profiles p ON p.id=m.author_id
+         LEFT JOIN dm.messages reply ON reply.id=m.reply_to_id
+         LEFT JOIN users.profiles reply_user ON reply_user.id=reply.author_id
          WHERE m.conversation_id=$1 AND m.client_msg_id=$2`,
         [id, clientMsgId],
       );
@@ -853,6 +874,18 @@ export class ConversationController {
     const avatar = message.avatar_id
       ? avatarReferenceForId(String(message.avatar_id))
       : undefined;
+    const replyToId = message.reply_to_id ? String(message.reply_to_id) : undefined;
+    const replyDeleted = Boolean(message.reply_deleted_at);
+    const replyPreview = replyToId
+      ? {
+          id: replyToId,
+          authorUsername: (message.reply_author_username as string | null) ?? "unknown",
+          rank: "nobis",
+          ...(message.reply_author_avatar_id ? { authorAvatar: avatarReferenceForId(String(message.reply_author_avatar_id)) } : {}),
+          snippet: replyDeleted ? "" : String(message.reply_body ?? "").trim().slice(0, 80),
+          deleted: replyDeleted,
+        }
+      : undefined;
     const totalMs = performance.now() - timingStart;
     if (process.env.SQUARE_TIMING_LOG === "true" || process.env.TIMING_LOG === "true") {
       this.logger.log(JSON.stringify({ event: "message.send", scope: "dm", totalMs, messageId: String(message.id) }));
@@ -877,7 +910,8 @@ export class ConversationController {
         ? message.created_at.toISOString()
         : String(message.created_at),
       status: "sent",
-      ...(message.reply_to_id ? { replyToId: String(message.reply_to_id) } : {}),
+      ...(replyToId ? { replyToId } : {}),
+      ...(replyPreview ? { replyPreview } : {}),
       reactions: [],
     });
   }
