@@ -39,7 +39,7 @@ function fileIcon(name: string) {
   return <File className="h-4 w-4 shrink-0" aria-hidden="true" />;
 }
 
-function CardIcon({ value, size = 16, color }: { value?: string | null; size?: number; color: string }) {
+export function CardIcon({ value, size = 16, color }: { value?: string | null; size?: number; color: string }) {
   if (value?.startsWith("emoji:")) {
     return <span style={{ fontSize: size, lineHeight: 1 }} aria-hidden="true">{value.slice(6)}</span>;
   }
@@ -191,20 +191,18 @@ export function NotificationCardView({
   const showDateResolved = showDate ?? !showTail;
 
   return (
-    <div className="ml-auto w-full max-w-[480px] pr-3 relative" data-tail="top-right">
-      <div className="relative w-full" style={{ contain: "layout paint" }}>
+          <div className="ml-auto w-full max-w-[480px] pl-3 pr-3 relative" data-tail="top-left">
+      <div className="relative w-full" style={{ overflow: "visible" }}>
         <div
           data-testid="notification-card"
-          className={clsx(sora.className, "relative w-full overflow-hidden p-3 text-[#F5F7F2] sm:p-4")}
+          className={clsx(sora.className, "relative w-full overflow-hidden px-[14px] py-3 text-[#F5F7F2]")}
           style={{
             background: surface,
-            borderRadius: showTail ? "20px 0 20px 20px" : "20px",
+            borderRadius: showTail ? "0 16px 16px 16px" : "16px",
             border: `1px solid ${border}`,
             ["--tail-fill" as string]: surface,
           }}
         >
-          <div className="absolute left-0 top-0 bottom-0 w-1 rounded-l-[20px]" style={{ background: tone.accent }} aria-hidden="true" />
-
           <div className="relative flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ background: `${tone.accent}2e` }}>
@@ -376,12 +374,12 @@ export function NotificationCardView({
           <svg
             aria-hidden="true"
             className="pointer-events-none absolute overflow-visible"
-            style={{ top: 0, left: "calc(100% - 1px)", width: 12, height: 16 }}
+            style={{ top: 0, right: "100%", marginRight: -1, width: 12, height: 16, zIndex: 1 }}
             viewBox="0 0 12 16"
             fill="none"
           >
-            <path d="M0 0 H12 C 7 1.5 2 6 0 16 Z" fill={surface} />
-            <path d="M0 0 H12 C 7 1.5 2 6 0 16" fill="none" stroke={border} strokeWidth="1" />
+            <path d="M12 0H0C5 1.5 10 6 12 16Z" fill={surface} />
+            <path d="M12 .5H.8C5.2 2 9.8 6.4 11.8 16" fill="none" stroke={border} strokeWidth="1" />
           </svg>
         )}
       </div>

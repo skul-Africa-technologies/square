@@ -188,7 +188,11 @@ export class ContentController {
               m.kind AS card_kind, m.card_tone, m.card_title, m.card_body, m.card_art, m.card_icon, m.card_cta_label, m.card_cta_url, m.mentions_all,
               m.reply_to_id AS reply_to_id,
               reply_message.body AS reply_to_body,
+              reply_message.kind AS reply_to_kind,
+              reply_message.card_title AS reply_to_card_title,
+              reply_message.card_icon AS reply_to_card_icon,
               reply_message.deleted_at AS reply_to_deleted_at,
+              (SELECT ma.kind FROM chat.message_attachments ma WHERE ma.message_id = reply_message.id ORDER BY ma.position, ma.created_at LIMIT 1) AS reply_attachment_kind,
               reply_user.username AS reply_author_username,
               reply_user.avatar_id AS reply_author_avatar_id,
               asset.name AS asset_name,
@@ -285,14 +289,35 @@ export class ContentController {
       }
       if (row.reply_to_id) {
         const replyAvatar = avatarReferenceForId(row.reply_author_avatar_id);
+        const replyKind = row.reply_to_kind === "card" ? "card" : "message";
+        const replyDeleted = Boolean(row.reply_to_deleted_at);
+        let snippet = "";
+        if (!replyDeleted) {
+          if (replyKind === "card") {
+            snippet = String(row.reply_to_card_title ?? "").slice(0, 80);
+          } else {
+            const body = String(row.reply_to_body ?? "").trim();
+            if (body) {
+              snippet = body.slice(0, 80);
+            } else if (row.reply_attachment_kind === "image") {
+              snippet = "Photo";
+            } else if (row.reply_attachment_kind === "file") {
+              snippet = "File";
+            } else {
+              snippet = "Message";
+            }
+          }
+        }
         base.replyToId = String(row.reply_to_id);
         base.replyPreview = {
           id: String(row.reply_to_id),
+          kind: replyKind,
           authorUsername: row.reply_author_username ?? "unknown",
           rank: "nobis",
           ...(replyAvatar ? { authorAvatar: replyAvatar } : {}),
-          snippet: row.reply_to_deleted_at ? "" : String(row.reply_to_body ?? "").slice(0, 80),
-          deleted: Boolean(row.reply_to_deleted_at),
+          ...(row.reply_to_card_icon ? { icon: row.reply_to_card_icon } : {}),
+          snippet,
+          deleted: replyDeleted,
         };
       }
       return base;
@@ -342,6 +367,15 @@ export class ContentController {
       }
     }
     const mediaIds = [...new Set(input.mediaIds ?? [])];
+    if (input.replyToId) {
+      const target = await this.database.pool.query<{ id: string }>(
+        "SELECT id FROM chat.messages WHERE id=$1 AND asset_id=$2 AND deleted_at IS NULL",
+        [input.replyToId, assetId],
+      );
+      if (!target.rows[0]) {
+        throw new ApiException(400, "validation_failed", "Reply target not found in this asset", "replyToId");
+      }
+    }
     await this.database.transaction(async (client) => {
       const claimed: CardAttachmentRow[] = [];
       if (mediaIds.length > 0) {
@@ -372,7 +406,7 @@ export class ContentController {
         [id, assetId, request.user!.id, input.title ?? null, text,
           mediaIds, input.pin ?? false, input.commentsEnabled ?? true, input.status ?? null],
       );
-      if (claimed.length > 0 || notifyAll) {
+      if (claimed.length > 0 || notifyAll || input.replyToId) {
         const seqRow = await client.query<{ seq: string }>("SELECT COALESCE(max(seq),0)::text AS seq FROM chat.messages WHERE asset_id=$1", [assetId]);
         const seq = Number(seqRow.rows[0]?.seq ?? 0) + 1;
         await client.query(

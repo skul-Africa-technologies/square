@@ -3,14 +3,14 @@ import React, { forwardRef, lazy, Suspense, useEffect, useRef, useState } from "
 import Link from "next/link";
 import { getInitials, type Paginated, type ReactionSummary, type ReactionUser, type ReplyPreview } from "@square/shared";
 import clsx from "clsx";
-import { SmilePlus } from "lucide-react";
+import { SmilePlus, CornerUpLeft } from "lucide-react";
 import { isSelf } from "@/lib/nameColor";
 import { Avatar } from "@/components/ui/redesign";
 import { Username } from "@/components/ui/Username";
 import { openReactionPicker, closeReactionPicker, useReactionPicker } from "./reactionPickerStore";
 import { friendlyErrorMessage, showErrorToast } from "@/lib/errors";
 import { OverlayPortal } from "@/components/ui/OverlayPortal";
-import { NotificationCardView } from "./NotificationCard";
+import { NotificationCardView, CardIcon } from "./NotificationCard";
 import { useReactionAnimation } from "./useReactionAnimation";
 import type { NotificationCard as NotificationCardData } from "@square/shared";
 
@@ -256,12 +256,21 @@ retryExhausted = false, onJumpToReply, showReactions, canReact = true, reactionD
           )}
           {item.replyPreview && (
             <button type="button" onClick={() => item.replyPreview && onJumpToReply?.(item.replyPreview.id)} className="mb-1 flex items-center gap-2 text-xs text-muted hover:text-text w-full min-w-0">
-              <span className="w-4 h-3 border-l-2 border-t-2 border-blue rounded-tl-sm translate-y-1 shrink-0" aria-hidden />
-              <span className="shrink-0">
-                <Username username={item.replyPreview.authorUsername || "unknown"} rank={item.replyPreview.rank ?? "nobis"} size={12} />
-                {currentUserId === "u1" && item.replyPreview.authorUsername === "amaka-eze" && <span className="sr-only"> (you)</span>}
-              </span>
-              <span className="truncate min-w-0">{item.replyPreview.deleted ? "Original message deleted" : item.replyPreview.snippet || "Message"}</span>
+              <CornerUpLeft className="h-3 w-3 shrink-0" aria-hidden />
+              {item.replyPreview.kind === "card" ? (
+                <>
+                  {item.replyPreview.icon && <CardIcon value={item.replyPreview.icon} size={12} color="var(--muted)" />}
+                  <span className="shrink-0">Replying to card:</span>
+                  <span className="truncate min-w-0">{item.replyPreview.deleted ? "Original message was deleted" : item.replyPreview.snippet || "Card"}</span>
+                </>
+              ) : (
+                <>
+                  <span className="shrink-0">
+                    <Username username={item.replyPreview.authorUsername || "unknown"} rank={item.replyPreview.rank ?? "nobis"} size={12} />
+                  </span>
+                  <span className="truncate min-w-0">{item.replyPreview.deleted ? "Original message was deleted" : item.replyPreview.snippet || "Message"}</span>
+                </>
+              )}
             </button>
           )}
                     {item.deleted ? (

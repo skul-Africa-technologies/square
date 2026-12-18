@@ -131,9 +131,11 @@ export type CommunityDetail = z.infer<typeof communityDetailSchema>;
 // PROPOSED: not in backend doc
 export interface ReplyPreview {
   id: string;
+  kind?: "message" | "card";
   authorUsername: string;
   rank?: string;
   authorAvatar?: AvatarReference;
+  icon?: string | null;
   snippet: string;
   deleted?: boolean;
 }

@@ -51,6 +51,37 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   const [communitySettingsOpen, setCommunitySettingsOpen] = useState(false);
   const [reportTarget, setReportTarget] = useState<{ kind: "message" | "user"; targetId: string; label: string } | null>(null);
   const [replyTo, setReplyTo] = useState<MessageItem | null>(null);
+  useEffect(() => {
+    if (!replyTo) return;
+    const handler = (event: KeyboardEvent) => { if (event.key === "Escape") setReplyTo(null); };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [replyTo]);
+  function buildReplyPreview() {
+    if (!replyTo) return undefined;
+    let snippet = "";
+    if (!replyTo.deleted) {
+      if (replyTo.kind === "card") {
+        snippet = (replyTo.card?.title ?? "").slice(0, 80);
+      } else {
+        const content = (replyTo.content ?? "").trim();
+        if (content) snippet = content.slice(0, 80);
+        else if (replyTo.attachments?.some((a) => a.kind === "image")) snippet = "Photo";
+        else if (replyTo.attachments?.length) snippet = "File";
+        else snippet = "Message";
+      }
+    }
+    return {
+      id: replyTo.id,
+      kind: replyTo.kind,
+      authorUsername: replyTo.authorUsername || "unknown",
+      rank: replyTo.rank ?? "nobis",
+      authorAvatar: replyTo.authorAvatar,
+      icon: replyTo.card?.icon ?? null,
+      snippet,
+      deleted: replyTo.deleted,
+    };
+  }
   const [flashId, setFlashId] = useState<string | null>(null);
   const [messageText, setMessageText] = useState("");
   const [cardOpen, setCardOpen] = useState(false);
@@ -197,7 +228,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   }, [community, asset]);
 
   const sendPost = useMutation({
-    mutationFn: (vars: { content: string; mediaIds?: string[] }) => api.createPost(requireAssetId(), { content: vars.content, mediaIds: vars.mediaIds, replyToId: replyTo?.id, replyPreview: replyTo ? { id: replyTo.id, authorUsername: replyTo.authorUsername || "unknown", rank: replyTo.rank ?? "nobis", authorAvatar: replyTo.authorAvatar, snippet: replyTo.deleted ? "" : (replyTo.content ?? "").slice(0, 80), deleted: replyTo.deleted } : undefined }),
+    mutationFn: (vars: { content: string; mediaIds?: string[] }) => api.createPost(requireAssetId(), { content: vars.content, mediaIds: vars.mediaIds, replyToId: replyTo?.id, replyPreview: buildReplyPreview() }),
     onSuccess: (_data, variables) => {
       setAllNotice(null);
       setMessageText("");
@@ -553,9 +584,9 @@ export function CommunityAssetView({ community, asset }: { community: string; as
             <div className="min-w-0">
               <span className="text-muted">Replying to </span>
               <span className="font-medium">{replyTo.authorUsername ? `@${replyTo.authorUsername}` : "message"}</span>
-              <span className="text-muted"> — {replyTo.deleted ? "Original message deleted" : (replyTo.content ?? "").slice(0, 60)}</span>
+              <span className="text-muted"> — {replyTo.deleted ? "Original message was deleted" : (replyTo.kind === "card" ? (replyTo.card?.title ?? replyTo.content ?? "") : (replyTo.content ?? "")).slice(0, 60)}</span>
             </div>
-            <button className="text-muted hover:text-text" onClick={() => setReplyTo(null)}>Cancel</button>
+            <button aria-label="Cancel reply" className="text-muted hover:text-text" onClick={() => setReplyTo(null)}><X className="h-4 w-4" aria-hidden="true" /></button>
           </div>
         )}
         {activeRestriction ? (
