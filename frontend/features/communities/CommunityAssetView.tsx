@@ -20,7 +20,7 @@ import { Plus, Sparkles, ImagePlus, FilePlus2, X } from "lucide-react";
 import { OverlayPortal } from "@/components/ui/OverlayPortal";
 import { Menu } from "@/components/ui/dropdown";
 import { useMentionJump } from "@/components/messages/useMentionJump";
-import { applyReactionCount, config, normalizeReactionEmoji, setMyReactionSummary, type Asset, type AssetItem, type AssetKind, type CardAttachment, type Community, type Post, type Project, type Campaign, type ReactionStreamEvent } from "@square/shared";
+import { applyReactionCount, config, normalizeReactionEmoji, setMyReactionSummary, type Asset, type AssetItem, type AssetKind, type CardAttachment, type Community, type Post, type Project, type Campaign, type ReactionStreamEvent, type ReplyPreview } from "@square/shared";
 import { setCommunityMembership } from "@/lib/community-membership";
 import { useCommunityMembership } from "@/lib/useCommunityMembership";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -87,6 +87,8 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   }
   const [flashId, setFlashId] = useState<string | null>(null);
   const [messageText, setMessageText] = useState("");
+  const messageTextRef = useRef("");
+  const [sendToken, setSendToken] = useState(0);
   const [cardOpen, setCardOpen] = useState(false);
   const [allNotice, setAllNotice] = useState<string | null>(null);
   const [confirmAllText, setConfirmAllText] = useState<string | null>(null);
@@ -237,42 +239,29 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   }, [community, asset]);
 
   const sendPost = useMutation({
-    mutationFn: (vars: { content: string; mediaIds?: string[]; clientMsgId?: string }) => api.createPost(requireAssetId(), { content: vars.content, mediaIds: vars.mediaIds, replyToId: replyTo?.id, replyPreview: buildReplyPreview(), clientMsgId: vars.clientMsgId }),
+    mutationFn: (vars: { content: string; mediaIds?: string[]; clientMsgId?: string; optimisticId?: string; attachments?: CardAttachment[]; replyToId?: string; replyPreview?: ReplyPreview }) => api.createPost(requireAssetId(), { content: vars.content, mediaIds: vars.mediaIds, replyToId: vars.replyToId, replyPreview: vars.replyPreview, clientMsgId: vars.clientMsgId }),
     onMutate: async (vars) => {
       await qc.cancelQueries({ queryKey: ["posts", community, asset] });
       const clientMsgId = vars.clientMsgId || `client-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      const optimisticId = `tmp_${clientMsgId}`;
-      const optimistic: MessageItem = {
-        id: optimisticId,
-        clientMsgId,
-        authorId: currentUser?.id || "u1",
-        authorUsername: currentUser?.username || "you",
-        rank: currentUser?.rank || "nobis",
-        authorAvatar: currentUser?.avatar,
-        content: vars.content,
-        createdAt: new Date().toISOString(),
-        reactions: [],
-        mine: true,
-        kind: "message",
-        status: "sending",
-      };
-      setOptimisticMessages((current) => [...current, optimistic]);
+      const optimisticId = vars.optimisticId || `tmp_${clientMsgId}`;
+      setOptimisticMessages((current) => current.map((message) => message.id === optimisticId ? { ...message, status: "sending", error: undefined } : message));
       return { optimisticId, clientMsgId };
     },
-    onSuccess: (_data, _vars, context) => {
+    onSuccess: (data, vars, context) => {
       setAllNotice(null);
-      setMessageText("");
-      setComposerAttachments([]);
-      setReplyTo(null);
-      if (context?.optimisticId) {
-        setOptimisticMessages((current) => current.filter((message) => message.id !== context.optimisticId));
+      const optimisticId = context?.optimisticId || vars.optimisticId;
+      const clientMsgId = context?.clientMsgId || vars.clientMsgId;
+      if (optimisticId || clientMsgId) {
+        setOptimisticMessages((current) => current.map((message) => (message.id === optimisticId || (clientMsgId && message.clientMsgId === clientMsgId)) ? { ...message, id: data?.id || message.id, createdAt: data?.createdAt || message.createdAt, status: "sent", error: undefined } : message));
       }
       qc.invalidateQueries({ queryKey: ["posts", community, asset] });
       qc.invalidateQueries({ queryKey: ["home-feed"] });
     },
-    onError: (error, _vars, context) => {
-      if (context?.optimisticId) {
-        setOptimisticMessages((current) => current.map((message) => message.id === context.optimisticId ? { ...message, status: "failed", error: error instanceof ClientApiError ? error.message : friendlyErrorMessage(error, "Couldn't send message.") } : message));
+    onError: (error, vars, context) => {
+      const optimisticId = context?.optimisticId || vars.optimisticId;
+      const clientMsgId = context?.clientMsgId || vars.clientMsgId;
+      if (optimisticId || clientMsgId) {
+        setOptimisticMessages((current) => current.map((message) => (message.id === optimisticId || (clientMsgId && message.clientMsgId === clientMsgId)) ? { ...message, status: "failed", error: error instanceof ClientApiError ? error.message : friendlyErrorMessage(error, "Couldn't send message.") } : message));
       }
       if (error instanceof ClientApiError && error.code === "all_rate_limited") setAllNotice(error.message);
       else if (error instanceof ClientApiError) showErrorToast(error.message);
@@ -346,7 +335,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     assetName: p.assetName,
     communityName: p.communityName,
   }));
-  const displayPosts: MessageItem[] = [...postsList, ...optimisticMessages.filter(message => !postsList.some(p => p.id === message.id)), ...optimisticCards.filter(card => !postsList.some(p => p.id === card.id))].sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "") || a.id.localeCompare(b.id));
+  const displayPosts: MessageItem[] = [...postsList, ...optimisticMessages.filter(message => !postsList.some(p => p.id === message.id || (message.clientMsgId && p.clientMsgId === message.clientMsgId))), ...optimisticCards.filter(card => !postsList.some(p => p.id === card.id))].sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "") || a.id.localeCompare(b.id));
 
   const peer = currentAsset?.name || asset;
   const assetIcon = currentAsset ? (
@@ -410,13 +399,50 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   if (!canRead) return <div className="flex h-full items-center justify-center p-8 text-center text-muted">You don't have permission to view this asset.</div>;
 
   function submitMessage(force = false) {
-    const text = messageText.trim();
-    if (sendPost.isPending || composerUploading) return;
+    const text = messageTextRef.current.trim();
+    if (composerUploading) return;
     if (!text && composerAttachments.length === 0) return;
     if (!text) { setAllNotice("Write a message to send with your attachments."); return; }
     const memberCount = cardPermissions?.memberCount ?? communityDetail?.community?.memberCount ?? 0;
     if (!force && /(?:^|[^A-Za-z0-9_])@all(?![A-Za-z0-9_-])/i.test(text) && memberCount > 20) { setConfirmAllText(text); return; }
-    sendPost.mutate({ content: text, mediaIds: composerAttachments.map((a) => a.id), clientMsgId: `client-${Date.now()}-${Math.random().toString(36).slice(2)}` });
+    const attachments = composerAttachments;
+    const replyToId = replyTo?.id;
+    const replyPreview = buildReplyPreview();
+    const clientMsgId = `client-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const optimisticId = `tmp_${clientMsgId}`;
+    messageTextRef.current = "";
+    setMessageText("");
+    setComposerAttachments([]);
+    setReplyTo(null);
+    setPlusOpen(false);
+    setSendToken((t) => t + 1);
+    const optimistic: MessageItem = {
+      id: optimisticId,
+      clientMsgId,
+      authorId: currentUser?.id || "u1",
+      authorUsername: currentUser?.username || "you",
+      rank: currentUser?.rank || "nobis",
+      authorAvatar: currentUser?.avatar,
+      content: text,
+      createdAt: new Date().toISOString(),
+      reactions: [],
+      mine: true,
+      kind: "message",
+      status: "sending",
+      attachments,
+      replyToId,
+      replyPreview,
+    };
+    setOptimisticMessages((current) => [...current, optimistic]);
+    requestAnimationFrame(() => {
+      const el = listRef.current;
+      if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    });
+    requestAnimationFrame(() => {
+      const input = document.querySelector('input[aria-label="Message"], textarea[aria-label="Message"]') as HTMLElement | null;
+      input?.focus();
+    });
+    sendPost.mutate({ content: text, mediaIds: attachments.map((a) => a.id), clientMsgId, optimisticId, attachments, replyToId, replyPreview });
   }
 
   function handleOptimisticCard(item: MessageItem) {
@@ -519,8 +545,9 @@ export function CommunityAssetView({ community, asset }: { community: string; as
                       flash={flashId === p.id || mentionJump.flashId === p.id}
                       onReply={canPost ? setReplyTo : undefined}
                       onRetry={p.status === "failed" ? (it) => {
-                        sendPost.mutate({ content: it.content || "", mediaIds: it.attachments?.map((a) => a.id), clientMsgId: it.clientMsgId || it.id.replace(/^tmp_/, "") });
-                        setOptimisticMessages((current) => current.filter((m) => m.id !== it.id));
+                        const clientMsgId = it.clientMsgId || it.id.replace(/^tmp_/, "");
+                        setOptimisticMessages((current) => current.map((m) => m.id === it.id ? { ...m, status: "sending", error: undefined } : m));
+                        sendPost.mutate({ content: it.content || "", mediaIds: it.attachments?.map((a) => a.id), clientMsgId, optimisticId: it.id, attachments: it.attachments, replyToId: it.replyToId, replyPreview: it.replyPreview });
                       } : undefined}
                       onDelete={p.mine ? (it) => {
                         if (String(it.id).startsWith("tmp_")) setOptimisticMessages((current) => current.filter((m) => m.id !== it.id));
@@ -730,8 +757,8 @@ export function CommunityAssetView({ community, asset }: { community: string; as
                     </Menu>
                   )}
                   <input ref={pickRef} type="file" className="sr-only" aria-hidden="true" tabIndex={-1} accept={pickKind === "image" ? "image/png,image/jpeg,image/webp" : ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip"} onChange={async (event) => { const file = event.target.files?.[0]; event.target.value = ""; if (!file) return; if (composerAttachments.length >= 5) { setAllNotice("A message can have at most 5 attachments."); return; } setComposerUploading(true); try { const att = await api.uploadCardAttachment(file); setComposerAttachments((current) => [...current, att]); setAllNotice("Attached. It will send with your next message."); } catch (err) { setAllNotice(err instanceof ClientApiError ? err.message : "Couldn't upload that file. Try again."); } finally { setComposerUploading(false); } }} />
-                  <MentionInput value={messageText} onChange={(v) => { setMessageText(v); setAllNotice(null); }} scope="asset" roomId={currentAsset.id} canAll={canUseAll} onSubmit={() => submitMessage()} placeholder="Message" className="w-full rounded-lg border bg-bg px-3 py-2 text-sm outline-none focus:border-blue-strong" />
-                  <SendButton hasText={!!messageText.trim()} disabled={sendPost.isPending} onSend={() => submitMessage()} />
+                  <MentionInput value={messageText} onChange={(v) => { setMessageText(v); messageTextRef.current = v; setAllNotice(null); }} scope="asset" roomId={currentAsset.id} canAll={canUseAll} onSubmit={() => submitMessage()} placeholder="Message" className="w-full rounded-lg border bg-bg px-3 py-2 text-sm outline-none focus:border-blue-strong" />
+                  <SendButton hasText={!!messageText.trim()} disabled={composerUploading} trigger={sendToken} onSend={() => submitMessage()} />
                 </div>
               </div>
             )}
@@ -774,7 +801,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
               <p className="mt-2 text-sm text-muted">This message mentions everyone in this {copy.unit.name}. They will get a mention notification.</p>
               <div className="mt-5 flex justify-end gap-2">
                 <button type="button" onClick={() => setConfirmAllText(null)} className="rounded-lg border border-border px-3 py-2 text-sm text-muted hover:bg-surface">Cancel</button>
-                <button type="button" onClick={() => { const text = confirmAllText; setConfirmAllText(null); setMessageText(text); sendPost.mutate({ content: text, mediaIds: composerAttachments.map((a) => a.id) }); }} className="rounded-lg bg-lime px-3 py-2 text-sm font-semibold text-bg hover:bg-lime-hover">Notify everyone</button>
+                <button type="button" onClick={() => { const text = confirmAllText; setConfirmAllText(null); messageTextRef.current = text; setMessageText(text); submitMessage(true); }} className="rounded-lg bg-lime px-3 py-2 text-sm font-semibold text-bg hover:bg-lime-hover">Notify everyone</button>
               </div>
             </section>
           </div>

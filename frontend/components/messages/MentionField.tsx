@@ -172,6 +172,7 @@ export function MentionField({
   const totalOptions = (showAllEntry ? 1 : 0) + members.length;
 
   function onKeyDown(event: React.KeyboardEvent<MentionTextControl>) {
+    if (event.nativeEvent.isComposing) return;
     if (active && limitReached && (event.key === "Enter" || event.key === "Tab")) {
       event.preventDefault();
       return;
@@ -219,7 +220,7 @@ export function MentionField({
         return;
       }
     }
-    if (submitOnEnter && event.key === "Enter" && !event.shiftKey) {
+    if (submitOnEnter && event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       onSubmit?.();
     }

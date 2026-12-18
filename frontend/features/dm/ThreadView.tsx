@@ -40,6 +40,8 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
       return "";
     }
   });
+  const textRef = useRef(text);
+  const [sendToken, setSendToken] = useState(0);
   const [replyTo, setReplyTo] = useState<MessageItem | null>(null);
   const [flashId, setFlashId] = useState<string | null>(null);
   const [showJumpLatest, setShowJumpLatest] = useState(false);
@@ -357,7 +359,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
       qc.setQueryData<DmMessagesPage>(["messages", conversationId], (old) => ({
         ...(old ?? emptyMessagePage()),
         items: (old?.items || []).map(m => m.id === ctx.optimisticId
-          ? { ...m, clientMsgId: payload.clientMsgId, status: "failed" }
+          ? { ...m, clientMsgId: payload.clientMsgId, status: "failed", error: error instanceof ClientApiError ? error.message : (error instanceof Error ? error.message : "Couldn't send message.") }
           : m),
       }));
       if (error instanceof ClientApiError && error.status === 429 && error.retryAfterSeconds) {
@@ -384,15 +386,30 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
     },
   });
 
-  function startNewMessage(value: string) {
-    if (!value.trim() || send.isPending) return;
+  function startNewMessage() {
+    const value = textRef.current;
+    if (!value.trim()) return;
+    const reply = replyTo;
     const clientMsgId = crypto.randomUUID();
     const optimisticId = `tmp_${clientMsgId}`;
-    send.mutate({ value: value.trim(), clientMsgId, optimisticId, reply: replyTo });
+    textRef.current = "";
+    setText("");
+    setReplyTo(null);
+    try { window.sessionStorage.removeItem(draftKey); } catch {}
+    setSendToken((t) => t + 1);
+    requestAnimationFrame(() => {
+      const el = listRef.current;
+      if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    });
+    requestAnimationFrame(() => {
+      const input = document.querySelector('input[aria-label="Message"]') as HTMLElement | null;
+      input?.focus();
+    });
+    send.mutate({ value: value.trim(), clientMsgId, optimisticId, reply });
   }
 
   function retryMessage(item: MessageItem) {
-    if (item.status !== "failed" || send.isPending || !item.mine) return;
+    if (item.status !== "failed" || !item.mine) return;
     const retries = manualRetriesRef.current.get(item.id) ?? 0;
     if (retries >= 5) {
       exhaustedRetriesRef.current.add(item.id);
@@ -412,7 +429,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
       setRetryClock(now);
       return;
     }
-    const clientMsgId = (data?.items.find(message => message.id === item.id)?.clientMsgId) ?? item.id;
+    const clientMsgId = item.clientMsgId || item.id.replace(/^tmp_/, "");
     if (item.id.startsWith("tmp_") && !clientMsgId) return;
     manualRetriesRef.current.set(item.id, retries + 1);
     lastRetryAtRef.current.set(item.id, now);
@@ -488,6 +505,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
     reactions: m.reactions || [],
     plainMentions: true,
     mine: (m.sender?.id ?? m.senderId) === (currentUser?.id ?? "u1"),
+    clientMsgId: m.clientMsgId,
   }));
   const lastMine = [...items].reverse().find(m => m.mine && !m.deleted);
   const grouped = config.GROUP_CONSECUTIVE_MESSAGES;
@@ -607,8 +625,8 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
             <div className="rounded-lg border bg-surface p-3 text-sm text-muted">You can&apos;t message this user</div>
           ) : (
             <div className="flex gap-2">
-              <input value={text} onChange={event => setText(event.target.value)} placeholder="Message" aria-label="Message" autoFocus={searchParams.get("focus") === "1"} className="w-full rounded-lg border bg-bg px-3 py-2 text-sm outline-none focus:border-blue-strong" onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); startNewMessage(text); } }} />
-              <SendButton hasText={!!text.trim()} disabled={send.isPending} onSend={() => startNewMessage(text)} />
+              <input value={text} onChange={event => { setText(event.target.value); textRef.current = event.target.value; }} placeholder="Message" aria-label="Message" autoFocus={searchParams.get("focus") === "1"} className="w-full rounded-lg border bg-bg px-3 py-2 text-sm outline-none focus:border-blue-strong" onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); startNewMessage(); } }} />
+              <SendButton hasText={!!text.trim()} trigger={sendToken} onSend={() => startNewMessage()} />
             </div>
           )}
         </div>

@@ -4,44 +4,36 @@ import { useEffect, useRef, useState } from "react";
 import { Ellipsis, SendHorizontal } from "lucide-react";
 import clsx from "clsx";
 
-/**
- * Composer send button.
- * - Empty: three dots, muted, disabled (does nothing).
- * - Has text: paper plane in the active lime state (120ms crossfade/rotate in).
- * - On send: plane flies out (translate up-right, scale 0.8, fade, ~220ms ease-in),
- *   then fresh dots fade in (~150ms) because the composer is empty again.
- * CSS transforms/opacity only; fixed box, no layout shift. With
- * prefers-reduced-motion the flight is replaced by a quick fade (handled by
- * the motion-reduce variants below). The send itself is triggered by the
- * caller via `onSend` and is guarded so a double-tap cannot double-send.
- */
 export function SendButton({
   hasText,
   onSend,
   disabled = false,
   className,
+  trigger = 0,
 }: {
   hasText: boolean;
   onSend: () => void;
   disabled?: boolean;
   className?: string;
+  trigger?: number;
 }) {
   const [phase, setPhase] = useState<"idle" | "sending">("idle");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastSentAt = useRef(0);
 
   useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
+
+  useEffect(() => {
+    if (!trigger) return;
+    if (timerRef.current) clearTimeout(timerRef.current);
+    setPhase("sending");
+    timerRef.current = setTimeout(() => setPhase("idle"), 240);
+  }, [trigger]);
 
   const flying = phase === "sending";
 
   const handleClick = () => {
-    if (!hasText || disabled || flying) return;
-    const now = Date.now();
-    if (lastSentAt.current && now - lastSentAt.current < 400) return;
-    lastSentAt.current = now;
-    setPhase("sending");
+    if (!hasText || disabled) return;
     onSend();
-    timerRef.current = setTimeout(() => setPhase("idle"), 220);
   };
 
   return (
@@ -68,11 +60,10 @@ export function SendButton({
         )}
       >
         <SendHorizontal
+          key={flying ? `fly-${trigger}` : "plane"}
           className={clsx(
-            "h-4 w-4 transition-all ease-in motion-reduce:transition-opacity",
-            flying
-              ? "translate-x-6 -translate-y-6 scale-[0.8] opacity-0 duration-[220ms] motion-reduce:translate-x-0 motion-reduce:translate-y-0 motion-reduce:scale-100"
-              : "translate-x-0 translate-y-0 scale-100 opacity-100 duration-150",
+            "h-4 w-4",
+            flying ? "send-button-fly" : "transition-all duration-150",
           )}
           aria-hidden="true"
         />

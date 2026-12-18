@@ -1337,3 +1337,12 @@ html[data-square-season="christmas"] .home-hero-default {
 @media (prefers-reduced-motion: reduce) {
   .reaction-anim-pop,.reaction-anim-count,.reaction-anim-reverse,.reaction-anim-pulse { animation:none !important; }
 }
+
+
+@keyframes send-fly { 0% { transform: translate(0,0) scale(1); opacity: 1; } 100% { transform: translate(24px,-24px) scale(0.8); opacity: 0; } }
+@keyframes send-fade { 0% { opacity: 1; } 100% { opacity: 0; } }
+.send-button-fly { animation: send-fly 240ms ease-in both; }
+.send-button-fade { animation: send-fade 240ms ease-in both; }
+@media (prefers-reduced-motion: reduce) {
+  .send-button-fly { animation: send-fade 240ms ease-in both; }
+}
