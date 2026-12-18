@@ -12,7 +12,9 @@ import {
   Query,
   Req,
   Res,
+  UseInterceptors,
 } from "@nestjs/common";
+import { Observable, catchError, throwError } from "rxjs";
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import type { AuthenticatedUser } from "@square/kernel";
 import { ApiException, DatabaseService } from "@square/kernel";
@@ -32,7 +34,43 @@ import {
 import { ReactionsService } from "./reactions.service";
 import { PublicRankCacheService } from "./public-rank-cache.service";
 
+import { CallHandler, ExecutionContext, NestInterceptor } from "@nestjs/common";
+
 type RequestWithUser = FastifyRequest & { user?: AuthenticatedUser };
+
+class ReactionEndpointLoggingInterceptor implements NestInterceptor {
+  private readonly logger = new Logger("ReactionsController");
+  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
+    const request = context.switchToHttp().getRequest<FastifyRequest>();
+    const params = (request.params ?? {}) as Record<string, string>;
+    const messageId = params.id ?? params.messageId ?? "unknown";
+    const user = (request as RequestWithUser).user;
+    return next.handle().pipe(
+      catchError((error: unknown) => {
+        const status =
+          typeof (error as { status?: unknown })?.status === "number"
+            ? (error as { status: number }).status
+            : typeof (error as { statusCode?: unknown })?.statusCode === "number"
+              ? (error as { statusCode: number }).statusCode
+              : 500;
+        if (status >= 400 && status < 500) {
+          const code =
+            (error as { code?: unknown })?.code ??
+            (error as { response?: { code?: unknown } })?.response?.code ??
+            "unknown";
+          const reason =
+            (error as { message?: unknown })?.message ??
+            (error as { response?: { message?: unknown } })?.response?.message ??
+            "unknown";
+          this.logger.warn(
+            `route=${request.method} ${request.url} status=${status} code=${String(code)} userId=${user?.id ?? "anonymous"} messageId=${messageId} reason=${String(reason)}`,
+          );
+        }
+        return throwError(() => error);
+      }),
+    );
+  }
+}
 
 function authenticatedUser(request: FastifyRequest): AuthenticatedUser {
   const user = (request as RequestWithUser).user;
@@ -42,6 +80,7 @@ function authenticatedUser(request: FastifyRequest): AuthenticatedUser {
 
 @Controller()
 @ApiTags("message reactions")
+@UseInterceptors(ReactionEndpointLoggingInterceptor)
 export class ReactionsController {
   private readonly logger = new Logger(ReactionsController.name);
 
@@ -236,11 +275,13 @@ export class ReactionsController {
         "X-Accel-Buffering": "no",
       });
       reply.raw.flushHeaders();
+      // Initial padding so proxies begin streaming immediately.
+      reply.raw.write(`: ${" ".repeat(2048)}\n\n`);
       reply.raw.on("drain", () => { backedUp = false; });
       writeEvent(resync.type, `resync-${Date.now()}`, resync);
       ready = true;
       for (const eventId of pendingIds.splice(0)) void deliver(eventId);
-      heartbeat = setInterval(() => { if (!closed && !backedUp && !reply.raw.destroyed) reply.raw.write(": keep-alive\n\n"); }, 20_000);
+      heartbeat = setInterval(() => { if (!closed && !backedUp && !reply.raw.destroyed) reply.raw.write(": keep-alive\n\n"); }, 15_000);
       reply.raw.on("close", cleanup);
     } catch (error) {
       client.removeListener("notification", onNotification);

@@ -60,7 +60,7 @@ const baseHandler = (mine: string | null, distinct = 0) => (sql: string) => {
 describe("ReactionsService.setMyReaction", () => {
   it("rejects emoji outside the RGI allowlist before accessing dependencies", async () => {
     const { service, queries, client } = serviceWithQuery(() => undefined);
-    await expect(service.setMyReaction("asset", "message-1", "❤", user)).rejects.toMatchObject({
+    await expect(service.setMyReaction("asset", "message-1", "not an emoji", user)).rejects.toMatchObject({
       status: 400,
       code: "emoji_not_allowed",
     });

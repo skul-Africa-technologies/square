@@ -12,7 +12,7 @@ describe("message reaction rules", () => {
     expect(isAllowedReactionEmoji("❤️")).toBe(true);
     expect(isAllowedReactionEmoji("👍🏽")).toBe(true);
     expect(isAllowedReactionEmoji("👨‍👩‍👧‍👦")).toBe(true);
-    expect(isAllowedReactionEmoji("❤")).toBe(false);
+    expect(isAllowedReactionEmoji("❤")).toBe(true);
     expect(isAllowedReactionEmoji("not emoji")).toBe(false);
     expect(isAllowedReactionEmoji("")).toBe(false);
   });

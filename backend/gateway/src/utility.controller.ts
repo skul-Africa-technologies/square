@@ -581,12 +581,15 @@ export class UtilityController {
       throw new ApiException(429, "too_many_connections", "Too many realtime connections");
     }
     reply.raw.setHeader("Content-Type", "text/event-stream");
-    reply.raw.setHeader("Cache-Control", "no-cache");
+    reply.raw.setHeader("Cache-Control", "no-cache, no-transform");
     reply.raw.setHeader("Connection", "keep-alive");
+    reply.raw.setHeader("X-Accel-Buffering", "no");
     reply.raw.write("retry: 3000\n\n");
+    reply.raw.write(`: ${" ".repeat(2048)}\n\n`);
+    await reply.raw.flushHeaders?.();
     const heartbeat = setInterval(() => {
       if (!reply.raw.destroyed) reply.raw.write(": heartbeat\n\n");
-    }, 25_000);
+    }, 15_000);
     let noticeCursor = new Date().toISOString();
     const sendNotices = async () => {
       if (reply.raw.destroyed) return;

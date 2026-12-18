@@ -459,6 +459,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
       }));
     } catch (error) {
       if (previous) qc.setQueryData(key, previous);
+      void qc.invalidateQueries({ queryKey: key });
       throw error;
     }
   }

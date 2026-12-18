@@ -360,6 +360,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
       }));
     } catch (error) {
       if (previous) qc.setQueryData(key, previous);
+      void qc.invalidateQueries({ queryKey: key });
       throw error;
     }
   }

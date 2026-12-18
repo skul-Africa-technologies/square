@@ -18,12 +18,18 @@ export function normalizeReactionEmoji(value: string): string {
 }
 
 export function isAllowedReactionEmoji(value: string): boolean {
-  if (!value || new TextEncoder().encode(value).byteLength > 32) return false;
-  if (RGI_BASE_EMOJI.has(value)) return true;
-  if (!/\p{Emoji_Modifier}/u.test(value)) return false;
+  const normalized = normalizeReactionEmoji(value);
+  if (!normalized || new TextEncoder().encode(normalized).byteLength > 32) return false;
+  // Compare against the normalized allowlist so emoji that differ only by a
+  // text-presentation selector (FE0F) group consistently with normalization.
+  const normalizedAllowlist = new Set(
+    [...RGI_BASE_EMOJI].map((emoji) => normalizeReactionEmoji(emoji)),
+  );
+  if (normalizedAllowlist.has(normalized)) return true;
+  if (!/\p{Emoji_Modifier}/u.test(normalized)) return false;
   const expression = emojiRegex();
-  const match = expression.exec(value);
-  return match?.index === 0 && match[0] === value && expression.exec(value) === null;
+  const match = expression.exec(normalized);
+  return match?.index === 0 && match[0] === normalized && expression.exec(normalized) === null;
 }
 
 function increment(

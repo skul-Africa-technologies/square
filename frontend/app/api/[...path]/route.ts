@@ -105,13 +105,14 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     : undefined;
   let upstream: Response;
   const isReactionEventStream = path.join("/") === "reactions/stream";
+  const isMeEventStream = path.join("/") === "me/stream";
   const sendUpstream = () => fetch(url, {
     method,
     headers: gatewayRequestHeaders(request, trustedOrigin, requestId),
     body,
     cache: "no-store",
     redirect: "manual",
-    signal: isReactionEventStream
+    signal: isReactionEventStream || isMeEventStream
       ? request.signal
       : AbortSignal.any([request.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
   });

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { Body, Controller, Delete, Get, Inject, Logger, Optional, Param, Patch, Post, Query, Req } from "@nestjs/common";
-import type { FastifyRequest } from "fastify";
+import { Body, Controller, Delete, Get, Inject, Logger, Optional, Param, Patch, Post, Query, Req, Res } from "@nestjs/common";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import type { AuthenticatedUser, BackendConfig } from "@square/kernel";
 import { ApiException, DatabaseService, RedisRateLimiter, RedisService } from "@square/kernel";
 import {
@@ -215,7 +215,8 @@ export class ConversationController {
   }
 
   @Post("assets/:id/messages")
-  async sendChat(@Param("id") assetId: string, @Req() request: ConversationRequest, @Body() body: unknown) {
+  async sendChat(@Param("id") assetId: string, @Req() request: ConversationRequest, @Body() body: unknown, @Res({ passthrough: true }) reply?: FastifyReply) {
+    const timingStart = performance.now();
     const input = parseSendMessage(body);
     const text = input.body ?? input.text ?? "";
     if (!text.trim()) throw new ApiException(400, "validation_failed", "Message is required", "body");
@@ -367,6 +368,11 @@ export class ConversationController {
     const chatItem: Record<string, unknown> = { ...message, rank: ranks.get(authorId) ?? "nobis" };
     delete chatItem.author_avatar;
     if (chatAvatar) chatItem.authorAvatar = chatAvatar;
+    const totalMs = performance.now() - timingStart;
+    if (process.env.SQUARE_TIMING_LOG === "true" || process.env.TIMING_LOG === "true") {
+      this.logger.log(JSON.stringify({ event: "message.send", scope: "asset", totalMs, messageId: String(message.id ?? ""), assetId }));
+    }
+    if (reply) reply.header("Server-Timing", `total;dur=${totalMs.toFixed(1)}`);
     this.logger.log(`message.created source=client kind=chat messageId=${String(message.id ?? "")} assetId=${assetId} authorId=${authorId} mentionsAll=${Boolean((message as { mentions_all?: unknown }).mentions_all)}`);
     return chatItem;
   }
@@ -747,7 +753,8 @@ export class ConversationController {
   }
 
   @Post("dm/conversations/:id/messages")
-  async sendDm(@Param("id") id: string, @Req() request: ConversationRequest, @Body() body: unknown) {
+  async sendDm(@Param("id") id: string, @Req() request: ConversationRequest, @Body() body: unknown, @Res({ passthrough: true }) reply?: FastifyReply) {
+    const timingStart = performance.now();
     this.assertDirectMessagesEnabled();
     const input = parseSendMessage(body);
     const text = input.body ?? input.text ?? "";
@@ -846,6 +853,11 @@ export class ConversationController {
     const avatar = message.avatar_id
       ? avatarReferenceForId(String(message.avatar_id))
       : undefined;
+    const totalMs = performance.now() - timingStart;
+    if (process.env.SQUARE_TIMING_LOG === "true" || process.env.TIMING_LOG === "true") {
+      this.logger.log(JSON.stringify({ event: "message.send", scope: "dm", totalMs, messageId: String(message.id) }));
+    }
+    if (reply) reply.header("Server-Timing", `total;dur=${totalMs.toFixed(1)}`);
     return dmMessageSchema.parse({
       id: String(message.id),
       conversationId: String(message.conversation_id),
