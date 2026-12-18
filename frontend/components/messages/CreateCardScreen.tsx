@@ -117,6 +117,7 @@ export function CreateCardScreen({
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const pointerHandledRef = useRef(false);
 
   useEffect(() => {
     try {
@@ -127,7 +128,7 @@ export function CreateCardScreen({
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
-    const update = () => setKeyboardInset(Math.max(0, window.innerHeight - vv.height));
+    const update = () => setKeyboardInset(Math.max(0, window.innerHeight - (vv.offsetTop + vv.height)));
     vv.addEventListener("resize", update);
     update();
     return () => vv.removeEventListener("resize", update);
@@ -499,11 +500,11 @@ export function CreateCardScreen({
         >
           <button type="button" onClick={onClose} disabled={posting} className="rounded-2xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-muted backdrop-blur-md transition hover:bg-white/10 disabled:opacity-50">Cancel</button>
           {failedClientMsgId ? (
-            <button type="button" onClick={() => void post(failedClientMsgId)} disabled={posting || uploadsBusy} className="rounded-2xl border border-[#38C0FF]/40 bg-[#38C0FF]/20 px-4 py-2 text-sm font-semibold text-[#38C0FF] backdrop-blur-md transition hover:bg-[#38C0FF]/30 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" onPointerDown={(e) => { if (e.pointerType === "touch" || e.pointerType === "pen") { pointerHandledRef.current = true; void post(failedClientMsgId); } }} onClick={() => { if (pointerHandledRef.current) { pointerHandledRef.current = false; return; } void post(failedClientMsgId); }} disabled={posting || uploadsBusy} className="rounded-2xl border border-[#38C0FF]/40 bg-[#38C0FF]/20 px-4 py-2 text-sm font-semibold text-[#38C0FF] backdrop-blur-md transition hover:bg-[#38C0FF]/30 disabled:cursor-not-allowed disabled:opacity-50">
               {posting ? "Posting…" : "Retry posting"}
             </button>
           ) : (
-            <button type="button" onClick={requestPost} disabled={posting || uploadsBusy} className="rounded-2xl border border-[#38C0FF]/40 bg-[#38C0FF]/20 px-4 py-2 text-sm font-semibold text-[#38C0FF] backdrop-blur-md transition hover:bg-[#38C0FF]/30 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" onPointerDown={(e) => { if (e.pointerType === "touch" || e.pointerType === "pen") { pointerHandledRef.current = true; requestPost(); } }} onClick={() => { if (pointerHandledRef.current) { pointerHandledRef.current = false; return; } requestPost(); }} disabled={posting || uploadsBusy} className="rounded-2xl border border-[#38C0FF]/40 bg-[#38C0FF]/20 px-4 py-2 text-sm font-semibold text-[#38C0FF] backdrop-blur-md transition hover:bg-[#38C0FF]/30 disabled:cursor-not-allowed disabled:opacity-50" style={{ touchAction: "manipulation" }}>
               {posting ? "Posting…" : "Post card"}
             </button>
           )}
