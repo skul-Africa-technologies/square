@@ -143,7 +143,7 @@
         "source": "backend/gateway/src/cards.service.ts:575",
         "sources": [
           "backend/gateway/src/cards.service.ts:575",
-          "backend/gateway/src/content.controller.ts:373",
+          "backend/gateway/src/content.controller.ts:392",
           "backend/gateway/src/conversation.controller.ts:320"
         ]
       },
@@ -12177,7 +12177,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:284"
+      "source": "backend/gateway/src/content.controller.ts:303"
     },
     {
       "method": "GET",
@@ -12219,7 +12219,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:408"
+      "source": "backend/gateway/src/content.controller.ts:429"
     },
     {
       "method": "POST",
@@ -12271,7 +12271,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:418"
+      "source": "backend/gateway/src/content.controller.ts:439"
     },
     {
       "method": "PUT",
@@ -12323,7 +12323,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:434"
+      "source": "backend/gateway/src/content.controller.ts:455"
     },
     {
       "method": "GET",
@@ -12365,7 +12365,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:452"
+      "source": "backend/gateway/src/content.controller.ts:473"
     },
     {
       "method": "POST",
@@ -12417,7 +12417,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:462"
+      "source": "backend/gateway/src/content.controller.ts:483"
     },
     {
       "method": "PUT",
@@ -12460,7 +12460,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:476"
+      "source": "backend/gateway/src/content.controller.ts:497"
     },
     {
       "method": "GET",
@@ -12502,7 +12502,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:491"
+      "source": "backend/gateway/src/content.controller.ts:512"
     },
     {
       "method": "POST",
@@ -12554,7 +12554,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:501"
+      "source": "backend/gateway/src/content.controller.ts:522"
     },
     {
       "method": "DELETE",
@@ -12607,7 +12607,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:515"
+      "source": "backend/gateway/src/content.controller.ts:536"
     },
     {
       "method": "GET",
@@ -12649,7 +12649,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:537"
+      "source": "backend/gateway/src/content.controller.ts:558"
     },
     {
       "method": "POST",
@@ -12701,7 +12701,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:547"
+      "source": "backend/gateway/src/content.controller.ts:568"
     },
     {
       "method": "POST",
@@ -12753,7 +12753,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:574"
+      "source": "backend/gateway/src/content.controller.ts:595"
     },
     {
       "method": "GET",
@@ -12795,7 +12795,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:597"
+      "source": "backend/gateway/src/content.controller.ts:618"
     },
     {
       "method": "POST",
@@ -12838,7 +12838,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:607"
+      "source": "backend/gateway/src/content.controller.ts:628"
     },
     {
       "method": "POST",
@@ -12890,7 +12890,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:622"
+      "source": "backend/gateway/src/content.controller.ts:643"
     },
     {
       "method": "POST",

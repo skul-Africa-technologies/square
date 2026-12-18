@@ -6,6 +6,7 @@ import {
   type ExploreCommunity,
   type Paginated,
   type Post,
+  type ReplyPreview,
 } from "@square/shared";
 
 type JsonRecord = Record<string, unknown>;
@@ -171,6 +172,9 @@ export function normalizePostList(value: unknown): Paginated<Post> {
       assetName: optionalString(raw.assetName ?? raw.asset_name),
       assetSlug: optionalString(raw.assetSlug ?? raw.asset_slug),
       replyToId: optionalString(raw.replyToId ?? raw.reply_to_id),
+      replyPreview: isRecord(raw.replyPreview ?? raw.reply_preview)
+        ? (raw.replyPreview ?? raw.reply_preview) as ReplyPreview
+        : undefined,
       deleted: raw.deleted === true,
       reactions: Array.isArray(raw.reactions) ? raw.reactions : [],
       mentionedUserIds: Array.isArray(raw.mentionedUserIds ?? raw.mentioned_user_ids)

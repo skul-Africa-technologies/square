@@ -186,6 +186,11 @@ export class ContentController {
               CASE WHEN p.moderator_hidden AND COALESCE(membership.role,'') NOT IN ('owner','admin')
                    THEN '' ELSE p.body END AS body,
               m.kind AS card_kind, m.card_tone, m.card_title, m.card_body, m.card_art, m.card_icon, m.card_cta_label, m.card_cta_url, m.mentions_all,
+              m.reply_to_id AS reply_to_id,
+              reply_message.body AS reply_to_body,
+              reply_message.deleted_at AS reply_to_deleted_at,
+              reply_user.username AS reply_author_username,
+              reply_user.avatar_id AS reply_author_avatar_id,
               asset.name AS asset_name,
               COALESCE((SELECT array_agg(mention.user_id ORDER BY mention.created_at, mention.user_id)
                         FROM chat.mentions mention WHERE mention.message_id = p.id), '{}') AS mentioned_user_ids,
@@ -196,6 +201,8 @@ export class ContentController {
        LEFT JOIN communities.memberships membership
          ON membership.community_id=asset.community_id AND membership.user_id=$3
        LEFT JOIN chat.messages m ON m.id=p.id
+       LEFT JOIN chat.messages reply_message ON reply_message.id = m.reply_to_id
+       LEFT JOIN users.profiles reply_user ON reply_user.id = reply_message.author_id
        WHERE p.asset_id=$1 AND p.deleted_at IS NULL
          AND ($2::text IS NULL OR (p.pinned,p.created_at,p.id) < (
            SELECT previous.pinned,previous.created_at,previous.id
@@ -275,6 +282,18 @@ export class ContentController {
         base.communityName = cRow?.name ?? "";
         base.mentionsAll = Boolean(row.mentions_all);
         }
+      }
+      if (row.reply_to_id) {
+        const replyAvatar = avatarReferenceForId(row.reply_author_avatar_id);
+        base.replyToId = String(row.reply_to_id);
+        base.replyPreview = {
+          id: String(row.reply_to_id),
+          authorUsername: row.reply_author_username ?? "unknown",
+          rank: "nobis",
+          ...(replyAvatar ? { authorAvatar: replyAvatar } : {}),
+          snippet: row.reply_to_deleted_at ? "" : String(row.reply_to_body ?? "").slice(0, 80),
+          deleted: Boolean(row.reply_to_deleted_at),
+        };
       }
       return base;
     }));
@@ -357,8 +376,8 @@ export class ContentController {
         const seqRow = await client.query<{ seq: string }>("SELECT COALESCE(max(seq),0)::text AS seq FROM chat.messages WHERE asset_id=$1", [assetId]);
         const seq = Number(seqRow.rows[0]?.seq ?? 0) + 1;
         await client.query(
-          `INSERT INTO chat.messages (id,asset_id,author_id,body,content,seq,mentions_all,created_at) VALUES ($1,$2,$3,$4,$4,$5,$6,now())`,
-          [id, assetId, request.user!.id, text, seq, notifyAll],
+          `INSERT INTO chat.messages (id,asset_id,author_id,body,content,reply_to_id,seq,mentions_all,created_at) VALUES ($1,$2,$3,$4,$4,$5,$6,$7,now())`,
+          [id, assetId, request.user!.id, text, input.replyToId ?? null, seq, notifyAll],
         );
       }
       if (claimed.length > 0) {
@@ -402,6 +421,8 @@ export class ContentController {
       rank: ranks.get(request.user!.id) ?? "nobis",
       body: text,
       title: input.title ?? null,
+      ...(input.replyToId ? { replyToId: input.replyToId } : {}),
+      ...(input.replyPreview ? { replyPreview: input.replyPreview } : {}),
     };
   }
 
