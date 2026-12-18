@@ -54,7 +54,8 @@ export function createQueryClient(): QueryClient {
     defaultOptions: {
       queries: {
         staleTime: (query) => cachePolicyFor(query.queryKey).staleTime,
-        gcTime: HOUR,
+        gcTime: 12 * HOUR,
+        refetchOnMount: false,
         refetchOnWindowFocus: true,
         refetchOnReconnect: true,
         retry: shouldRetryApiQuery,

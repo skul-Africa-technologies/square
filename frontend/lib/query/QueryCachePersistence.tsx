@@ -28,30 +28,6 @@ export function QueryCachePersistence() {
   useEffect(() => {
     let cancelled = false;
     const version = appVersion();
-    void (async () => {
-      const storedUserId = getActiveUserId();
-      if (storedUserId) {
-        const payload = await readPersistedCache(storedUserId, version);
-        if (cancelled) return;
-        if (isPayloadUsable(payload, { version, userId: storedUserId })) {
-          for (const entry of payload.entries) {
-            qc.setQueryData(entry.key, entry.data, { updatedAt: entry.updatedAt });
-          }
-          userIdRef.current = storedUserId;
-        } else {
-          // Wrong user, old app version, expired or corrupt: drop everything.
-          await clearPersistedQueryCache();
-        }
-      }
-      if (!cancelled) hydratedRef.current = true;
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [qc]);
-
-  useEffect(() => {
-    const version = appVersion();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let lastSaved = "";
 
@@ -92,16 +68,45 @@ export function QueryCachePersistence() {
       if (timer) clearTimeout(timer);
       timer = setTimeout(persist, 1_000);
     };
+
     const onVisibility = () => {
       if (document.visibilityState === "hidden") persist();
     };
-    const unsubscribe = qc.getQueryCache().subscribe(schedule);
-    document.addEventListener("visibilitychange", onVisibility);
-    schedule();
+
+    const cleanupRef = { current: () => {} };
+
+    void (async () => {
+      const storedUserId = getActiveUserId();
+      if (storedUserId) {
+        const payload = await readPersistedCache(storedUserId, version);
+        if (cancelled) return;
+        if (isPayloadUsable(payload, { version, userId: storedUserId })) {
+          for (const entry of payload.entries) {
+            qc.setQueryData(entry.key, entry.data, { updatedAt: entry.updatedAt });
+          }
+          userIdRef.current = storedUserId;
+        } else {
+          // Wrong user, old app version, expired or corrupt: drop everything.
+          await clearPersistedQueryCache();
+        }
+      }
+      if (cancelled) return;
+      hydratedRef.current = true;
+      // Now that hydration is done, start persisting and run an initial save.
+      const unsubscribe = qc.getQueryCache().subscribe(schedule);
+      document.addEventListener("visibilitychange", onVisibility);
+      schedule();
+      // Store cleanup via a ref so the outer cleanup can reach them.
+      cleanupRef.current = () => {
+        if (timer) clearTimeout(timer);
+        unsubscribe();
+        document.removeEventListener("visibilitychange", onVisibility);
+      };
+    })();
+
     return () => {
-      if (timer) clearTimeout(timer);
-      unsubscribe();
-      document.removeEventListener("visibilitychange", onVisibility);
+      cancelled = true;
+      cleanupRef.current();
     };
   }, [qc]);
 

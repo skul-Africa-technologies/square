@@ -51,7 +51,7 @@ const baseConfig = {
   },
   experimental: {
     // Keep visited dynamic pages in the client router cache for a short while.
-    staleTimes: { dynamic: 60, static: 300 },
+    staleTimes: { dynamic: 300, static: 1800 },
   },
   distDir: process.env.NEXT_DIST_DIR || ".next",
   async headers() {
