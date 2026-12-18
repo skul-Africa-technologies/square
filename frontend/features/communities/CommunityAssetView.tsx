@@ -439,8 +439,11 @@ export function CommunityAssetView({ community, asset }: { community: string; as
       if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
     });
     requestAnimationFrame(() => {
-      const input = document.querySelector('input[aria-label="Message"], textarea[aria-label="Message"]') as HTMLElement | null;
-      input?.focus();
+      const input = document.querySelector('input[aria-label="Message"], textarea[aria-label="Message"]') as HTMLInputElement | HTMLTextAreaElement | null;
+      if (input) {
+        input.value = "";
+        input.focus();
+      }
     });
     sendPost.mutate({ content: text, mediaIds: attachments.map((a) => a.id), clientMsgId, optimisticId, attachments, replyToId, replyPreview });
   }
@@ -580,7 +583,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
         ) : isRules ? (
           <RulesList slug={community} guidelines={communityDetail?.community?.guidelines} description={communityDetail?.community?.description} canManage={canManageCommunity} onAddGuidelines={() => router.push(`/c/${community}/settings/guidelines`)} />
         ) : isEvents ? (
-          <div className="p-4 space-y-3">
+          <div className="p-4 pb-24 space-y-3">
             {eventsError ? <QueryError message="Could not load events." onRetry={() => { void refetchEvents(); }} /> : eventsLoading ? <div className="space-y-2"><Skeleton className="h-16" /><Skeleton className="h-16" /></div> : (eventsData?.items?.length ? eventsData.items.map((event: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
             return (
               <div key={event.id} className="rounded-xl border bg-surface p-3">
@@ -591,7 +594,17 @@ export function CommunityAssetView({ community, asset }: { community: string; as
               </div>
             );
           }) : <p className="py-8 text-center text-sm text-muted">No upcoming events</p>)}
-            {canManageCommunity && <button type="button" className="rounded-lg bg-blue-strong px-3 py-2 text-sm font-semibold text-bg" onClick={() => router.push(`/c/${community}/${currentAsset.slug}/new`)}>Create event</button>}
+            {canManageCommunity && (
+              <button
+                type="button"
+                aria-label="Create event"
+                title="Create event"
+                onClick={() => router.push(`/c/${community}/${currentAsset.slug}/new`)}
+                className="fixed bottom-[calc(72px+env(safe-area-inset-bottom))] right-4 md:bottom-4 z-40 flex h-[52px] w-[52px] md:h-12 md:w-12 items-center justify-center rounded-full bg-[#38c0ff] text-[#0B0D0B] shadow-lg transition-transform duration-150 active:scale-[0.96] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#38c0ff]"
+              >
+                <Plus className="h-6 w-6" aria-hidden="true" />
+              </button>
+            )}
           </div>
         ) : isList ? (
           <div className="p-3">

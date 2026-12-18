@@ -33,3 +33,7 @@ export function showInfoToast(message: string): void {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent("square:toast", { detail: { message, type: "info" } }));
 }
+export function showSuccessToast(message: string): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("square:toast", { detail: { message, type: "success" } }));
+}

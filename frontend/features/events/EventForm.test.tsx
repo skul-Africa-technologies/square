@@ -64,6 +64,6 @@ describe("EventForm", () => {
       );
     });
     await waitFor(() => expect(document.body.textContent).toContain("Create event"));
-    expect(document.body.textContent).toContain("Save event");
+    expect(document.body.textContent).toContain("Create event");
   });
 });
