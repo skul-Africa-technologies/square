@@ -220,6 +220,10 @@ export function CreateCardScreen({
   }
 
   function requestPost() {
+    if (!valid) {
+      setError("Add a title or message (up to 300 characters and 8 line breaks).");
+      return;
+    }
     if (mentionsAll && canUseAll) setConfirmAll(true);
     else void post();
   }
@@ -499,7 +503,7 @@ export function CreateCardScreen({
               {posting ? "Posting…" : "Retry posting"}
             </button>
           ) : (
-            <button type="button" onClick={requestPost} disabled={!canPost} className="rounded-2xl border border-[#38C0FF]/40 bg-[#38C0FF]/20 px-4 py-2 text-sm font-semibold text-[#38C0FF] backdrop-blur-md transition hover:bg-[#38C0FF]/30 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" onClick={requestPost} disabled={posting || uploadsBusy} className="rounded-2xl border border-[#38C0FF]/40 bg-[#38C0FF]/20 px-4 py-2 text-sm font-semibold text-[#38C0FF] backdrop-blur-md transition hover:bg-[#38C0FF]/30 disabled:cursor-not-allowed disabled:opacity-50">
               {posting ? "Posting…" : "Post card"}
             </button>
           )}
