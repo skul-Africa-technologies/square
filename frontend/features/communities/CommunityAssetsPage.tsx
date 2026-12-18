@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -23,6 +24,7 @@ import { ChevronDown, Globe2, LockKeyhole, Plus, Share2, Wrench } from "lucide-r
 
 export default function CommunityAssetsPage({ community }: { community: string }) {
   const qc = useQueryClient();
+  const router = useRouter();
 
   const { data: detail, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: ["community", community],
@@ -128,7 +130,7 @@ export default function CommunityAssetsPage({ community }: { community: string }
           <button
             type="button"
             aria-label={canManageCommunity ? copy.unit.settings : `${copy.unit.title} menu`}
-            onClick={canManageCommunity ? () => setCommunitySettingsOpen(true) : undefined}
+            onClick={canManageCommunity ? () => router.push(`/c/${comm.slug}/settings`) : undefined}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text"
           >
             {canManageCommunity

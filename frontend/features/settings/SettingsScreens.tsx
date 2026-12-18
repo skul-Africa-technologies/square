@@ -10,6 +10,7 @@ import { setCommunityMembership } from '@/lib/community-membership';
 import { formatUsername, getInitials } from '@square/shared';
 import type { Community, User, UserSettings } from '@square/shared';
 import { useBack } from '@/lib/navigation';
+import { useRouter } from 'next/navigation';
 import { RobotAvatar, ClusterIcon } from '@/components/ui/redesign';
 import { Username } from '@/components/ui/Username';
 import { BackButton } from '@/components/ui/back-button';
@@ -244,8 +245,8 @@ function Toggle({
       }}
     >
       <span
-        className="absolute top-0.5 h-5 w-5 rounded-full bg-white transition-transform"
-        style={{ left: 2, transform: checked ? 'translateX(20px)' : 'translateX(0)' }}
+        className="absolute top-0.5 h-5 w-5 rounded-full transition-transform"
+        style={{ left: 2, transform: checked ? 'translateX(20px)' : 'translateX(0)', background: checked ? '#0B0D0B' : '#7f8c85' }}
       />
     </button>
   );
@@ -299,8 +300,8 @@ function SaveBar({
           style={{
             clipPath:
               'polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px)',
-            background: 'var(--lime)',
-            color: '#0a0e0c',
+            background: '#38c0ff',
+            color: '#0B0D0B',
             fontSize: 13,
             padding: '10px 16px',
           }}
@@ -813,6 +814,7 @@ export function AvatarPage() {
 
 export function CommunitiesPage() {
   const qc = useQueryClient();
+  const router = useRouter();
   const { data: communities } = useQuery({
     queryKey: ['communities'],
     queryFn: () => api.myCommunities(),
@@ -863,7 +865,7 @@ export function CommunitiesPage() {
               {(c.role === 'owner' || c.role === 'admin') && (
                 <button
                   type="button"
-                  onClick={() => setManage(c)}
+                  onClick={() => router.push(`/c/${c.slug}/settings`)}
                   className="rounded-lg border border-[#222c27] px-3 py-1.5 text-[13px] text-text hover:bg-surface"
                 >
                   Manage
@@ -933,7 +935,6 @@ export function CommunitiesPage() {
           </div>
         </Dialog>
       )}
-      {manage && <CommunitySettingsModal community={manage} onClose={() => setManage(null)} />}
     </SettingsSubPage>
   );
 }
@@ -1326,7 +1327,7 @@ export function HelpPage() {
           <div className="border-t border-[#222c27] p-3">
             <button
               type="submit"
-              className="bg-lime rounded-lg px-3 py-2 text-[13px] font-semibold text-[#0a0e0c]"
+              className="rounded-lg bg-[#38c0ff] px-3 py-2 text-[13px] font-semibold text-[#0B0D0B] hover:bg-[#5ccbff]"
             >
               Send
             </button>

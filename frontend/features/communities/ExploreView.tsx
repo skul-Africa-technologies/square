@@ -330,7 +330,7 @@ function ClusterRow({ c, onOpen, onJoin, joining }: { c: ExploreCommunity; onOpe
               {compactNumber(c.onlineCount || 0)} online
             </span>
           </p>
-          {c.blurb && <p className="truncate text-[11px] text-muted">{c.blurb}</p>}
+          {(c.description || c.blurb) && <p className="truncate text-[11px] text-muted">{c.description || c.blurb}</p>}
         </div>
       </Link>
       {membership.status === "unknown" ? (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -46,6 +47,7 @@ const KIND_ICON: Record<AssetKind, string> = {
 
 export function CommunityAssetView({ community, asset }: { community: string; asset: string }) {
   const qc = useQueryClient();
+  const router = useRouter();
   const now = useNow();
   const [membersOpen, setMembersOpen] = useState(false);
   const [communitySettingsOpen, setCommunitySettingsOpen] = useState(false);
@@ -415,7 +417,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
             </button>
             {canManageCommunity && (
-              <button type="button" onClick={() => setCommunitySettingsOpen(true)} aria-label={copy.unit.settings} title={copy.unit.settings} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
+              <button type="button" onClick={() => router.push(`/c/${community}/settings`)} aria-label={copy.unit.settings} title={copy.unit.settings} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
                 <Wrench className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
@@ -505,7 +507,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
             )}
           </div>
         ) : isRules ? (
-          <RulesList slug={community} guidelines={communityDetail?.community?.guidelines} />
+          <RulesList slug={community} guidelines={communityDetail?.community?.guidelines} description={communityDetail?.community?.description} canManage={canManageCommunity} onAddGuidelines={() => router.push(`/c/${community}/settings/guidelines`)} />
         ) : isList ? (
           <div className="p-3">
             {itemsError ? (

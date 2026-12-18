@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { copy } from "@/lib/copy";
@@ -11,7 +11,6 @@ import { UnreadBadge } from "@/components/messages/UnreadBadge";
 import { AddAssetDialog } from "@/features/assets/AddAssetDialog";
 import { AssetRowActions } from "@/features/assets/AssetRowActions";
 import { AssetKindIcon } from "@/features/assets/AssetKindIcon";
-import { CommunitySettingsModal } from "@/components/communities/CommunitySettingsModal";
 import { ASSET_CATEGORY_ORDER, ADD_ASSET_ROLES, assetCategoryLabel, getAssetCatalogEntry, type AssetCategory, type Role } from "@square/shared";
 import { plural } from "@square/shared";
 import clsx from "clsx";
@@ -21,6 +20,7 @@ import { useCommunityMembership } from "@/lib/useCommunityMembership";
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const isHome = pathname === "/home";
   const isExplore = pathname === "/explore";
   const communityMatch = pathname.match(/^\/c\/([^/]+)/);
@@ -107,7 +107,7 @@ export function AppSidebar() {
                 </button>
               )}
               {(myRole === "owner" || myRole === "admin") && (
-                <button type="button" onClick={() => setCommunitySettingsOpen(true)} aria-label={copy.unit.settings} title={copy.unit.settings} className="flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
+                <button type="button" onClick={() => communityDetail?.community?.slug && router.push(`/c/${communityDetail.community.slug}/settings`)} aria-label={copy.unit.settings} title={copy.unit.settings} className="flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
                   <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               )}
@@ -229,12 +229,6 @@ export function AppSidebar() {
           existing={assets}
           initialCategory={addDialogCategory}
           onClose={() => { setAddDialogOpen(false); setAddDialogCategory(undefined); }}
-        />
-      )}
-      {communitySettingsOpen && communityDetail?.community && (
-        <CommunitySettingsModal
-          community={communityDetail.community}
-          onClose={() => setCommunitySettingsOpen(false)}
         />
       )}
     </aside>

@@ -21,6 +21,8 @@ import { OverlayPortal } from "@/components/ui/OverlayPortal";
 import { Select } from "@/components/ui/dropdown";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Empty } from "@/components/ui/empty";
+import { SafeMarkdown } from "@/components/ui/SafeMarkdown";
+
 import { Username } from "@/components/ui/Username";
 
 const CATEGORY_LABELS: Record<ClusterRuleCategory, string> = {
@@ -50,7 +52,7 @@ function formatDate(value?: string | null) {
   return new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 }
 
-export function RulesList({ slug, guidelines }: { slug: string; guidelines?: string }) {
+export function RulesList({ slug, guidelines, description, canManage, onAddGuidelines }: { slug: string; guidelines?: string; description?: string; canManage?: boolean; onAddGuidelines?: () => void; }) {
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["cluster-rules", slug],
@@ -77,10 +79,27 @@ export function RulesList({ slug, guidelines }: { slug: string; guidelines?: str
         <h1 className="font-heading text-xl font-semibold">{copy.unit.rules}</h1>
         <p className="mt-1 text-sm text-muted">What this {copy.unit.name} expects from every member.</p>
       </header>
-      {guidelines?.trim() && (
+      {description?.trim() && (
+        <section className={card}>
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">About this cluster</h2>
+          <p className="mt-2 whitespace-pre-wrap break-words text-sm text-text/90">{description}</p>
+        </section>
+      )}
+      {guidelines?.trim() ? (
         <section className={card}>
           <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">Guidelines</h2>
-          <p className="mt-2 whitespace-pre-wrap break-words text-sm text-text/90">{guidelines}</p>
+          <div className="mt-2">
+            <SafeMarkdown text={guidelines} />
+          </div>
+        </section>
+      ) : (
+        <section className={card}>
+          <p className="text-sm text-muted">No guidelines yet</p>
+          {canManage && (
+            <button type="button" onClick={onAddGuidelines} className="mt-3 rounded-lg border border-border px-3 py-2 text-sm text-text hover:bg-surface">
+              Add guidelines
+            </button>
+          )}
         </section>
       )}
       {data?.agreementRequired && !data.acknowledged && (

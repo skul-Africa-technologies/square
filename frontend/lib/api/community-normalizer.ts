@@ -45,6 +45,8 @@ export function normalizeCommunity(value: unknown): Community {
     name: value.name,
     slug: value.slug,
     blurb: value.blurb,
+    description: optionalString(value.description),
+    guidelines: optionalString(value.guidelines),
     memberCount: numericValue(value.memberCount ?? value.member_count),
     category: value.category,
     schoolName: optionalString(value.schoolName ?? value.school_name),

@@ -76,9 +76,9 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (che
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-strong ${checked ? "border-lime bg-lime" : "border-border bg-surface"}`}
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#38c0ff] ${checked ? "border-[#38c0ff] bg-[#38c0ff]" : "border-[#222c27] bg-[#222c27]"}`}
     >
-      <span className={`h-4 w-4 rounded-full bg-text transition-transform duration-150 ${checked ? "translate-x-5 bg-bg" : "translate-x-1"}`} />
+      <span className={`h-5 w-5 rounded-full transition-transform duration-150 ${checked ? "translate-x-5 bg-[#0B0D0B]" : "translate-x-1 bg-[#7f8c85]"}`} />
     </button>
   );
 }
@@ -424,7 +424,7 @@ export function CommunitySettingsModal({ community, onClose }: {
 
                 <section aria-labelledby="community-rules-title" className={cardClass}>
                   <h3 id="community-rules-title" className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">Rules</h3>
-                  <GrowingTextarea label="Guidelines" value={form.guidelines} maxLength={2000} onChange={(value) => updateForm("guidelines", value)} />
+                  <GrowingTextarea label="Guidelines" value={form.guidelines} maxLength={5000} onChange={(value) => updateForm("guidelines", value)} />
                 </section>
 
                 <button type="button" onClick={() => setModerationOpen(true)} className={`${cardClass} flex w-full items-center gap-3 text-left hover:border-blue-border`}>
