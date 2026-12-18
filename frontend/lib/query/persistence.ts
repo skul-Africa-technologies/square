@@ -9,9 +9,9 @@ import { HOUR } from "./cache-policy";
 
 export const PERSIST_PREFIX = "square:query-cache";
 export const PERSIST_FORMAT = 2;
-export const PERSIST_MAX_AGE = 24 * HOUR;
-export const PERSIST_MAX_ENTRIES = 120;
-export const PERSIST_MAX_BYTES = 1_500_000;
+export const PERSIST_MAX_AGE = 14 * 24 * HOUR;
+export const PERSIST_MAX_ENTRIES = 500;
+export const PERSIST_MAX_BYTES = 25_000_000;
 const DB_NAME = "square-query-cache";
 const STORE = "entries";
 const ACTIVE_USER_KEY = `${PERSIST_PREFIX}:active-user`;

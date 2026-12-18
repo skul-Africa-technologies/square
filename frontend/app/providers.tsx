@@ -4,6 +4,7 @@ import { useState } from "react";
 import { createQueryClient } from "@/lib/query/client";
 import { QueryCachePersistence } from "@/lib/query/QueryCachePersistence";
 import { PwaManager } from "@/components/pwa/PwaManager";
+import { CacheWarmup } from "@/components/pwa/CacheWarmup";
 import { InstallProvider } from "@/components/pwa/InstallProvider";
 import { ClusterNoticeToasts } from "@/features/moderation/ClusterModeration";
 import { AuthRedirectHandler } from "@/components/auth/AuthRedirectHandler";
@@ -13,6 +14,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <QueryCachePersistence />
+      <CacheWarmup />
       <InstallProvider>
         <PwaManager>
           <AuthRedirectHandler />

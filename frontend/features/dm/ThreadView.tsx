@@ -166,8 +166,14 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
       try {
         es = new EventSource("/api/me/stream", { withCredentials: true } as EventSourceInit);
         es.onopen = () => {
+          const wasReconnecting = streamFailures > 0;
           streamFailures = 0;
           setStreamStatus("connected");
+          if (wasReconnecting) {
+            void qc.invalidateQueries({ queryKey: ["conversations"] });
+            void qc.invalidateQueries({ queryKey: ["unread"] });
+            void qc.invalidateQueries({ queryKey: ["messages", conversationId] });
+          }
         };
         es.onmessage = () => { void poll(); };
         es.onerror = () => {

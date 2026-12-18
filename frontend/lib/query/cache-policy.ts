@@ -35,7 +35,7 @@ const POLICIES: Record<CacheGroup, CachePolicy> = {
   dm: { staleTime: MINUTE, gcTime: HOUR },
   messages: { staleTime: 30 * SECOND, gcTime: HOUR },
   discovery: { staleTime: 5 * MINUTE, gcTime: HOUR },
-  profile: { staleTime: 10 * MINUTE, gcTime: HOUR },
+  profile: { staleTime: HOUR, gcTime: HOUR },
   counts: { staleTime: 30 * SECOND, gcTime: HOUR },
   search: { staleTime: 2 * MINUTE, gcTime: 30 * MINUTE },
   content: { staleTime: 2 * MINUTE, gcTime: HOUR },
