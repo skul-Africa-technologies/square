@@ -12,7 +12,7 @@ let root: Root;
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   (window as unknown as { matchMedia: unknown }).matchMedia = () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} });
-  HTMLCanvasElement.prototype.getContext = () => ({}) as unknown as CanvasRenderingContext2D;
+  HTMLCanvasElement.prototype.getContext = (() => ({})) as unknown as typeof HTMLCanvasElement.prototype.getContext;
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
