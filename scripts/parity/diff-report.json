@@ -97,6 +97,12 @@
       ]
     },
     {
+      "clientMethod": "getAvatarCatalog",
+      "endpoints": [
+        "GET /v1/me/avatars"
+      ]
+    },
+    {
       "clientMethod": "getSettings",
       "endpoints": [
         "GET /v1/me/settings"
@@ -331,9 +337,51 @@
       ]
     },
     {
+      "clientMethod": "unreadSummary",
+      "endpoints": [
+        "GET /v1/me/unread"
+      ]
+    },
+    {
       "clientMethod": "listPosts",
       "endpoints": [
         "GET /v1/assets/:id/posts"
+      ]
+    },
+    {
+      "clientMethod": "listEvents",
+      "endpoints": [
+        "GET /v1/assets/:id/events"
+      ]
+    },
+    {
+      "clientMethod": "createEvent",
+      "endpoints": [
+        "POST /v1/assets/:id/events"
+      ]
+    },
+    {
+      "clientMethod": "updateEvent",
+      "endpoints": [
+        "PUT /v1/events/:id"
+      ]
+    },
+    {
+      "clientMethod": "cancelEvent",
+      "endpoints": [
+        "PUT /v1/events/:id/cancel"
+      ]
+    },
+    {
+      "clientMethod": "deleteEvent",
+      "endpoints": [
+        "DELETE /v1/events/:id"
+      ]
+    },
+    {
+      "clientMethod": "rsvpEvent",
+      "endpoints": [
+        "PUT /v1/events/:id/rsvp"
       ]
     },
     {
@@ -789,94 +837,84 @@
       "source": "backend/gateway/src/identity.controller.ts:408"
     },
     {
+      "endpoint": "GET /v1/communities/:slug/preview",
+      "handler": "communityPreview",
+      "source": "backend/gateway/src/platform.controller.ts:237"
+    },
+    {
       "endpoint": "DELETE /v1/communities/:slug/join-request",
       "handler": "cancelJoinRequest",
-      "source": "backend/gateway/src/platform.controller.ts:729"
+      "source": "backend/gateway/src/platform.controller.ts:748"
     },
     {
       "endpoint": "GET /v1/communities/:slug/join-requests",
       "handler": "listJoinRequests",
-      "source": "backend/gateway/src/platform.controller.ts:743"
+      "source": "backend/gateway/src/platform.controller.ts:762"
     },
     {
       "endpoint": "POST /v1/communities/:slug/join-requests/:id/decision",
       "handler": "decideJoinRequest",
-      "source": "backend/gateway/src/platform.controller.ts:769"
+      "source": "backend/gateway/src/platform.controller.ts:788"
     },
     {
       "endpoint": "GET /v1/communities/:slug/assets/:key",
       "handler": "resolveAsset",
-      "source": "backend/gateway/src/platform.controller.ts:1447"
+      "source": "backend/gateway/src/platform.controller.ts:1466"
     },
     {
       "endpoint": "GET /v1/assets/:id/messages",
       "handler": "chatMessages",
-      "source": "backend/gateway/src/conversation.controller.ts:178"
+      "source": "backend/gateway/src/conversation.controller.ts:179"
     },
     {
       "endpoint": "POST /v1/assets/:id/messages",
       "handler": "sendChat",
-      "source": "backend/gateway/src/conversation.controller.ts:216"
+      "source": "backend/gateway/src/conversation.controller.ts:217"
     },
     {
       "endpoint": "PATCH /v1/messages/:id",
       "handler": "editChat",
-      "source": "backend/gateway/src/conversation.controller.ts:373"
+      "source": "backend/gateway/src/conversation.controller.ts:380"
     },
     {
       "endpoint": "DELETE /v1/messages/:id",
       "handler": "deleteChat",
-      "source": "backend/gateway/src/conversation.controller.ts:397"
+      "source": "backend/gateway/src/conversation.controller.ts:404"
     },
     {
       "endpoint": "POST /v1/assets/:id/typing",
       "handler": "typing",
-      "source": "backend/gateway/src/conversation.controller.ts:412"
-    },
-    {
-      "endpoint": "GET /v1/assets/:id/events",
-      "handler": "listEvents",
-      "source": "backend/gateway/src/content.controller.ts:406"
-    },
-    {
-      "endpoint": "POST /v1/assets/:id/events",
-      "handler": "createEvent",
-      "source": "backend/gateway/src/content.controller.ts:416"
-    },
-    {
-      "endpoint": "PUT /v1/events/:id/rsvp",
-      "handler": "rsvp",
-      "source": "backend/gateway/src/content.controller.ts:432"
+      "source": "backend/gateway/src/conversation.controller.ts:419"
     },
     {
       "endpoint": "GET /v1/assets/:id/entries",
       "handler": "listEntries",
-      "source": "backend/gateway/src/content.controller.ts:450"
+      "source": "backend/gateway/src/content.controller.ts:547"
     },
     {
       "endpoint": "POST /v1/assets/:id/entries",
       "handler": "createEntry",
-      "source": "backend/gateway/src/content.controller.ts:460"
+      "source": "backend/gateway/src/content.controller.ts:557"
     },
     {
       "endpoint": "PUT /v1/entries/:id/save",
       "handler": "saveEntry",
-      "source": "backend/gateway/src/content.controller.ts:474"
+      "source": "backend/gateway/src/content.controller.ts:571"
     },
     {
       "endpoint": "POST /v1/assets/:id/campaigns",
       "handler": "createCampaign",
-      "source": "backend/gateway/src/content.controller.ts:572"
+      "source": "backend/gateway/src/content.controller.ts:669"
     },
     {
       "endpoint": "POST /v1/campaigns/:id/join",
       "handler": "joinCampaign",
-      "source": "backend/gateway/src/content.controller.ts:605"
+      "source": "backend/gateway/src/content.controller.ts:702"
     },
     {
       "endpoint": "POST /v1/tasks/:id/complete",
       "handler": "completeTask",
-      "source": "backend/gateway/src/content.controller.ts:620"
+      "source": "backend/gateway/src/content.controller.ts:717"
     },
     {
       "endpoint": "POST /v1/reports/:id/resolve",
@@ -921,17 +959,17 @@
     {
       "endpoint": "DELETE /v1/messages/:id/reactions/:emoji",
       "handler": "clearAssetEmoji",
-      "source": "backend/gateway/src/reactions.controller.ts:97"
+      "source": "backend/gateway/src/reactions.controller.ts:136"
     },
     {
       "endpoint": "DELETE /v1/messages/:id/reactions",
       "handler": "clearAssetReactions",
-      "source": "backend/gateway/src/reactions.controller.ts:109"
+      "source": "backend/gateway/src/reactions.controller.ts:148"
     },
     {
       "endpoint": "GET /v1/reactions/stream",
       "handler": "streamRoomReactions",
-      "source": "backend/gateway/src/reactions.controller.ts:163"
+      "source": "backend/gateway/src/reactions.controller.ts:202"
     },
     {
       "endpoint": "POST /v1/client-errors",
@@ -946,12 +984,12 @@
     {
       "endpoint": "PUT /v1/stream/rooms",
       "handler": "subscribeRoom",
-      "source": "backend/gateway/src/utility.controller.ts:626"
+      "source": "backend/gateway/src/utility.controller.ts:629"
     },
     {
       "endpoint": "DELETE /v1/stream/rooms",
       "handler": "unsubscribeRoom",
-      "source": "backend/gateway/src/utility.controller.ts:634"
+      "source": "backend/gateway/src/utility.controller.ts:637"
     }
   ],
   "pathMethodMismatch": [],
@@ -967,6 +1005,12 @@
   "paginationMismatch": [],
   "errorShapeMismatch": [],
   "unverifiedShapes": [
+    {
+      "clientMethod": "getAvatarCatalog",
+      "direction": "response",
+      "endpoint": "GET /me/avatars",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
     {
       "clientMethod": "deleteAccount",
       "direction": "request",
@@ -1085,6 +1129,60 @@
       "clientMethod": "listPosts",
       "direction": "response",
       "endpoint": "GET /assets/:assetId/posts",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "listEvents",
+      "direction": "response",
+      "endpoint": "GET /assets/:assetId/events",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "createEvent",
+      "direction": "request",
+      "endpoint": "POST /assets/:assetId/events",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "createEvent",
+      "direction": "response",
+      "endpoint": "POST /assets/:assetId/events",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "updateEvent",
+      "direction": "request",
+      "endpoint": "PUT /events/:eventId",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "updateEvent",
+      "direction": "response",
+      "endpoint": "PUT /events/:eventId",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "cancelEvent",
+      "direction": "response",
+      "endpoint": "PUT /events/:eventId/cancel",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "deleteEvent",
+      "direction": "response",
+      "endpoint": "DELETE /events/:eventId",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "rsvpEvent",
+      "direction": "request",
+      "endpoint": "PUT /events/:eventId/rsvp",
+      "reason": "Neither side exposes a shared Zod schema for structural comparison."
+    },
+    {
+      "clientMethod": "rsvpEvent",
+      "direction": "response",
+      "endpoint": "PUT /events/:eventId/rsvp",
       "reason": "Neither side exposes a shared Zod schema for structural comparison."
     },
     {
@@ -1584,8 +1682,8 @@
           "source": "backend/gateway/src/cards.service.ts:575",
           "sources": [
             "backend/gateway/src/cards.service.ts:575",
-            "backend/gateway/src/content.controller.ts:371",
-            "backend/gateway/src/conversation.controller.ts:319"
+            "backend/gateway/src/content.controller.ts:426",
+            "backend/gateway/src/conversation.controller.ts:321"
           ]
         },
         {
@@ -1600,9 +1698,9 @@
             "userId",
             "spread"
           ],
-          "source": "backend/gateway/src/reactions.service.ts:234",
+          "source": "backend/gateway/src/reactions.service.ts:297",
           "sources": [
-            "backend/gateway/src/reactions.service.ts:234"
+            "backend/gateway/src/reactions.service.ts:297"
           ]
         },
         {
@@ -1618,9 +1716,9 @@
             "userId",
             "spread"
           ],
-          "source": "backend/gateway/src/reactions.service.ts:536",
+          "source": "backend/gateway/src/reactions.service.ts:599",
           "sources": [
-            "backend/gateway/src/reactions.service.ts:536"
+            "backend/gateway/src/reactions.service.ts:599"
           ]
         }
       ],

@@ -14,7 +14,7 @@
       "field": "string|null|optional"
     }
   },
-  "apiMethodCount": 129,
+  "apiMethodCount": 137,
   "internalOperations": [
     {
       "transport": "http",
@@ -51,6 +51,12 @@
                 "Resources"
               ]
             },
+            "description": {
+              "type": "optional",
+              "inner": {
+                "type": "string"
+              }
+            },
             "icon": {
               "type": "optional",
               "inner": {
@@ -61,36 +67,106 @@
                     {
                       "type": "enum",
                       "values": [
+                        "activity",
+                        "alert",
                         "announcements",
+                        "archive",
+                        "award",
+                        "banknote",
+                        "bell",
+                        "blocks",
                         "board",
                         "book",
+                        "brain",
+                        "briefcase",
+                        "building",
                         "bulb",
                         "calendar",
+                        "camera",
+                        "car",
+                        "check",
+                        "clipboard",
+                        "clock",
+                        "cloud",
+                        "code",
                         "coffee",
+                        "coins",
+                        "compass",
+                        "cpu",
+                        "creditcard",
+                        "crown",
+                        "database",
+                        "file",
                         "flag",
+                        "flame",
                         "folder",
+                        "gamepad",
+                        "gem",
                         "general",
                         "gift",
                         "globe",
+                        "globe2",
+                        "graduation",
                         "guidelines",
+                        "handshake",
                         "hash",
                         "heart",
+                        "hotel",
+                        "image",
+                        "info",
+                        "laptop",
                         "lifebuoy",
+                        "link",
                         "list",
                         "lock",
+                        "luggage",
+                        "map",
                         "megaphone",
                         "message",
+                        "mic",
+                        "monitor",
+                        "mountain",
+                        "music",
+                        "newspaper",
+                        "notebook",
+                        "package",
+                        "party",
+                        "pen",
+                        "piggybank",
                         "pin",
+                        "plane",
+                        "printer",
+                        "puzzle",
+                        "refresh",
                         "rocket",
                         "scroll",
+                        "search",
+                        "server",
+                        "settings",
+                        "shield",
+                        "ship",
+                        "shopping",
                         "sparkles",
                         "star",
                         "support",
+                        "tag",
                         "target",
+                        "terminal",
+                        "thumbsup",
                         "ticket",
                         "tickets",
+                        "train",
+                        "trending",
                         "trophy",
-                        "users"
+                        "user",
+                        "usercheck",
+                        "userplus",
+                        "users",
+                        "video",
+                        "wallet",
+                        "wifi",
+                        "wrench",
+                        "zap"
                       ]
                     },
                     {
@@ -232,36 +308,106 @@
                 {
                   "type": "enum",
                   "values": [
+                    "activity",
+                    "alert",
                     "announcements",
+                    "archive",
+                    "award",
+                    "banknote",
+                    "bell",
+                    "blocks",
                     "board",
                     "book",
+                    "brain",
+                    "briefcase",
+                    "building",
                     "bulb",
                     "calendar",
+                    "camera",
+                    "car",
+                    "check",
+                    "clipboard",
+                    "clock",
+                    "cloud",
+                    "code",
                     "coffee",
+                    "coins",
+                    "compass",
+                    "cpu",
+                    "creditcard",
+                    "crown",
+                    "database",
+                    "file",
                     "flag",
+                    "flame",
                     "folder",
+                    "gamepad",
+                    "gem",
                     "general",
                     "gift",
                     "globe",
+                    "globe2",
+                    "graduation",
                     "guidelines",
+                    "handshake",
                     "hash",
                     "heart",
+                    "hotel",
+                    "image",
+                    "info",
+                    "laptop",
                     "lifebuoy",
+                    "link",
                     "list",
                     "lock",
+                    "luggage",
+                    "map",
                     "megaphone",
                     "message",
+                    "mic",
+                    "monitor",
+                    "mountain",
+                    "music",
+                    "newspaper",
+                    "notebook",
+                    "package",
+                    "party",
+                    "pen",
+                    "piggybank",
                     "pin",
+                    "plane",
+                    "printer",
+                    "puzzle",
+                    "refresh",
                     "rocket",
                     "scroll",
+                    "search",
+                    "server",
+                    "settings",
+                    "shield",
+                    "ship",
+                    "shopping",
                     "sparkles",
                     "star",
                     "support",
+                    "tag",
                     "target",
+                    "terminal",
+                    "thumbsup",
                     "ticket",
                     "tickets",
+                    "train",
+                    "trending",
                     "trophy",
-                    "users"
+                    "user",
+                    "usercheck",
+                    "userplus",
+                    "users",
+                    "video",
+                    "wallet",
+                    "wifi",
+                    "wrench",
+                    "zap"
                   ]
                 },
                 {
@@ -1034,36 +1180,106 @@
                         {
                           "type": "enum",
                           "values": [
+                            "activity",
+                            "alert",
                             "announcements",
+                            "archive",
+                            "award",
+                            "banknote",
+                            "bell",
+                            "blocks",
                             "board",
                             "book",
+                            "brain",
+                            "briefcase",
+                            "building",
                             "bulb",
                             "calendar",
+                            "camera",
+                            "car",
+                            "check",
+                            "clipboard",
+                            "clock",
+                            "cloud",
+                            "code",
                             "coffee",
+                            "coins",
+                            "compass",
+                            "cpu",
+                            "creditcard",
+                            "crown",
+                            "database",
+                            "file",
                             "flag",
+                            "flame",
                             "folder",
+                            "gamepad",
+                            "gem",
                             "general",
                             "gift",
                             "globe",
+                            "globe2",
+                            "graduation",
                             "guidelines",
+                            "handshake",
                             "hash",
                             "heart",
+                            "hotel",
+                            "image",
+                            "info",
+                            "laptop",
                             "lifebuoy",
+                            "link",
                             "list",
                             "lock",
+                            "luggage",
+                            "map",
                             "megaphone",
                             "message",
+                            "mic",
+                            "monitor",
+                            "mountain",
+                            "music",
+                            "newspaper",
+                            "notebook",
+                            "package",
+                            "party",
+                            "pen",
+                            "piggybank",
                             "pin",
+                            "plane",
+                            "printer",
+                            "puzzle",
+                            "refresh",
                             "rocket",
                             "scroll",
+                            "search",
+                            "server",
+                            "settings",
+                            "shield",
+                            "ship",
+                            "shopping",
                             "sparkles",
                             "star",
                             "support",
+                            "tag",
                             "target",
+                            "terminal",
+                            "thumbsup",
                             "ticket",
                             "tickets",
+                            "train",
+                            "trending",
                             "trophy",
-                            "users"
+                            "user",
+                            "usercheck",
+                            "userplus",
+                            "users",
+                            "video",
+                            "wallet",
+                            "wifi",
+                            "wrench",
+                            "zap"
                           ]
                         },
                         {
@@ -4165,6 +4381,9 @@
               "assetId": {
                 "type": "string"
               },
+              "communityId": {
+                "type": "string"
+              },
               "mentions": {
                 "type": "number"
               },
@@ -4302,36 +4521,106 @@
                 {
                   "type": "enum",
                   "values": [
+                    "activity",
+                    "alert",
                     "announcements",
+                    "archive",
+                    "award",
+                    "banknote",
+                    "bell",
+                    "blocks",
                     "board",
                     "book",
+                    "brain",
+                    "briefcase",
+                    "building",
                     "bulb",
                     "calendar",
+                    "camera",
+                    "car",
+                    "check",
+                    "clipboard",
+                    "clock",
+                    "cloud",
+                    "code",
                     "coffee",
+                    "coins",
+                    "compass",
+                    "cpu",
+                    "creditcard",
+                    "crown",
+                    "database",
+                    "file",
                     "flag",
+                    "flame",
                     "folder",
+                    "gamepad",
+                    "gem",
                     "general",
                     "gift",
                     "globe",
+                    "globe2",
+                    "graduation",
                     "guidelines",
+                    "handshake",
                     "hash",
                     "heart",
+                    "hotel",
+                    "image",
+                    "info",
+                    "laptop",
                     "lifebuoy",
+                    "link",
                     "list",
                     "lock",
+                    "luggage",
+                    "map",
                     "megaphone",
                     "message",
+                    "mic",
+                    "monitor",
+                    "mountain",
+                    "music",
+                    "newspaper",
+                    "notebook",
+                    "package",
+                    "party",
+                    "pen",
+                    "piggybank",
                     "pin",
+                    "plane",
+                    "printer",
+                    "puzzle",
+                    "refresh",
                     "rocket",
                     "scroll",
+                    "search",
+                    "server",
+                    "settings",
+                    "shield",
+                    "ship",
+                    "shopping",
                     "sparkles",
                     "star",
                     "support",
+                    "tag",
                     "target",
+                    "terminal",
+                    "thumbsup",
                     "ticket",
                     "tickets",
+                    "train",
+                    "trending",
                     "trophy",
-                    "users"
+                    "user",
+                    "usercheck",
+                    "userplus",
+                    "users",
+                    "video",
+                    "wallet",
+                    "wifi",
+                    "wrench",
+                    "zap"
                   ]
                 },
                 {
@@ -4429,7 +4718,10 @@
         "bannerUrl": {
           "type": "optional",
           "inner": {
-            "type": "string"
+            "type": "nullable",
+            "inner": {
+              "type": "string"
+            }
           }
         },
         "blurb": {
@@ -4477,6 +4769,12 @@
           "type": "optional",
           "inner": {
             "type": "string"
+          }
+        },
+        "removeBanner": {
+          "type": "optional",
+          "inner": {
+            "type": "boolean"
           }
         },
         "schoolName": {
@@ -5021,7 +5319,7 @@
   },
   "schemaCoverage": {
     "methodsWithRequestSchemas": 36,
-    "methodsWithResponseSchemas": 59,
+    "methodsWithResponseSchemas": 60,
     "methodsWithEventSchemas": 1,
     "methodsWithoutResponseSchemas": [
       "googleStart",
@@ -5030,6 +5328,7 @@
       "logout",
       "logoutAll",
       "logoutOtherSessions",
+      "getAvatarCatalog",
       "deleteAccount",
       "createCard",
       "joinCommunity",
@@ -5041,6 +5340,12 @@
       "deleteAsset",
       "markAssetRead",
       "listPosts",
+      "listEvents",
+      "createEvent",
+      "updateEvent",
+      "cancelEvent",
+      "deleteEvent",
+      "rsvpEvent",
       "createPost",
       "listItems",
       "createItem",
@@ -5616,6 +5921,26 @@
           "direction": "response"
         }
       ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "getAvatarCatalog",
+      "request": [],
+      "response": "Promise<Array<Record<string, unknown>>>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/me/avatars"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
       "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
       "proposed": false,
       "mockBehaviors": []
@@ -7044,6 +7369,33 @@
       "mockBehaviors": []
     },
     {
+      "method": "unreadSummary",
+      "request": [],
+      "response": "Promise<{ dm: { unread: number; mentions: number }; assets: { assetId: string; communityId: string; unread: number; mentions: number }[] }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/me/unread"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [
+        {
+          "schemas": [
+            "unreadSummarySchema"
+          ],
+          "direction": "response"
+        }
+      ],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
       "method": "listPosts",
       "request": [
         {
@@ -7082,6 +7434,177 @@
       ]
     },
     {
+      "method": "listEvents",
+      "request": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ items: Record<string, unknown>[]; page: { next: string | null; prev: string | null } }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "GET",
+          "hasBody": false,
+          "paths": [
+            "/assets/:assetId/events"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": true,
+      "mockBehaviors": []
+    },
+    {
+      "method": "createEvent",
+      "request": [
+        {
+          "name": "assetId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "{ title: string; startsAt: string; endsAt?: string; timezone?: string; place?: string; onlineUrl?: string; description?: string }",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ id: string; title: string; startsAt: string }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "POST",
+          "hasBody": true,
+          "paths": [
+            "/assets/:assetId/events"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "updateEvent",
+      "request": [
+        {
+          "name": "eventId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "data",
+          "type": "{ title?: string; startsAt?: string; endsAt?: string; timezone?: string; place?: string; onlineUrl?: string; description?: string }",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "PUT",
+          "hasBody": true,
+          "paths": [
+            "/events/:eventId"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "cancelEvent",
+      "request": [
+        {
+          "name": "eventId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "PUT",
+          "hasBody": false,
+          "paths": [
+            "/events/:eventId/cancel"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "deleteEvent",
+      "request": [
+        {
+          "name": "eventId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "DELETE",
+          "hasBody": false,
+          "paths": [
+            "/events/:eventId"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
+      "method": "rsvpEvent",
+      "request": [
+        {
+          "name": "eventId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "state",
+          "type": "\"going\" | \"interested\" | \"not_going\"",
+          "optional": false
+        }
+      ],
+      "response": "Promise<{ ok: true }>",
+      "operations": [
+        {
+          "transport": "http",
+          "method": "PUT",
+          "hasBody": true,
+          "paths": [
+            "/events/:eventId/rsvp"
+          ],
+          "queryParameters": []
+        }
+      ],
+      "sharedSchemas": [],
+      "featureFlag": "NEXT_PUBLIC_USE_MOCK (global; selects mockApi or realApi)",
+      "proposed": false,
+      "mockBehaviors": []
+    },
+    {
       "method": "createPost",
       "request": [
         {
@@ -7091,7 +7614,7 @@
         },
         {
           "name": "data",
-          "type": "{\n      content: string;\n      media?: Post['media'];\n      mediaIds?: string[];\n      replyToId?: string;\n      replyPreview?: ReplyPreview;\n    }",
+          "type": "{\n      content: string;\n      media?: Post['media'];\n      mediaIds?: string[];\n      replyToId?: string;\n      replyPreview?: ReplyPreview;\n      clientMsgId?: string;\n    }",
           "optional": false
         }
       ],
@@ -9604,7 +10127,6 @@
       "frontend/features/assets/AddAssetDialog.tsx",
       "frontend/features/communities/CommunityAssetView.tsx",
       "frontend/features/communities/CommunityAssetsPage.tsx",
-      "frontend/features/communities/ExploreView.tsx",
       "frontend/features/communities/community-membership.test.tsx",
       "frontend/features/dm/ThreadView.tsx",
       "frontend/features/home/HomeHub.tsx",
@@ -9618,19 +10140,23 @@
       "frontend/app/invite/[code]/page.tsx",
       "frontend/components/communities/CommunitySettingsModal.tsx",
       "frontend/components/messages/useMentionJump.tsx",
+      "frontend/components/rank/RankUpProvider.tsx",
       "frontend/components/shell/CommunityStrip.test.tsx",
+      "frontend/components/shell/ConnectionBanner.tsx",
       "frontend/components/shell/CreateCommunityModal.tsx",
       "frontend/components/shell/UserPanel.tsx",
       "frontend/features/assets/AddAssetDialog.tsx",
       "frontend/features/assets/AssetRowActions.tsx",
       "frontend/features/communities/CommunityAssetView.tsx",
       "frontend/features/communities/CommunityAssetsPage.tsx",
-      "frontend/features/communities/ExploreView.tsx",
+      "frontend/features/communities/CommunitySettingsPage.tsx",
       "frontend/features/communities/community-membership.test.tsx",
       "frontend/features/dm/MessagesPanel.tsx",
       "frontend/features/dm/MobileHub.tsx",
       "frontend/features/dm/ThreadView.tsx",
       "frontend/features/dm/useStartConversation.ts",
+      "frontend/features/events/EventDetail.tsx",
+      "frontend/features/events/EventForm.tsx",
       "frontend/features/home/HomeHub.tsx",
       "frontend/features/home/MobileHomeHub.tsx",
       "frontend/features/moderation/ClusterModeration.tsx",
