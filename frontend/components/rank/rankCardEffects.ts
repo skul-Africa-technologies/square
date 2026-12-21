@@ -1,5 +1,7 @@
 import type { RankCardContext } from "./rankCardTypes";
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 export function runExtra(ctx: RankCardContext): void {
   const { root, stage, card, r, timers, rnd, at, makeAdd } = ctx;
   void root; void stage;
@@ -70,7 +72,7 @@ export function runExtra(ctx: RankCardContext): void {
 }
 
 export function runSpecial(ctx: RankCardContext): void {
-  const { root, card, r, timers, rnd, at, makeAdd } = ctx;
+  const { root, card, r, rnd, at, makeAdd } = ctx;
   const c = card;
   if (r.n === "Overclock") {
     for (let i = 0; i < 22; i++) {

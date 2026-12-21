@@ -1,9 +1,12 @@
 "use client";
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable react/no-danger */
+
 import { useEffect, useRef } from "react";
 import type { REntry } from "./rankCardTypes";
 import { runExtra, runSpecial } from "./rankCardEffects";
-import { getRank, type RankKey } from "@square/shared";
+import { getRank } from "@square/shared";
 import { OverlayPortal } from "@/components/ui/OverlayPortal";
 
 // ── design data (from the provided rank-up card design) ──────────────────────
@@ -222,19 +225,19 @@ export function RankUpCard({
 
     const rank = getRank(rankKey);
     const curRef = { v: (rank?.position ?? 1) - 1 };
-    let cur = curRef.v;
+    const cur = curRef.v;
 
     const stage = $("stage") as HTMLElement;
     const card = $("card") as HTMLElement;
     const cv = $("cv") as HTMLCanvasElement;
     const ctx = cv.getContext("2d")!;
 
-    let rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let timers: any[] = [];
-    let parts: any[] = [];
+    const parts: any[] = [];
     let raf = 0;
     let idle: any = null;
-    let allT: any = null;
+
 
     const rnd = (a: number, b: number) => a + Math.random() * (b - a);
     const makeAdd = (c: HTMLElement, r: REntry, withVar = true) =>
