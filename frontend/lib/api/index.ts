@@ -17,6 +17,7 @@ const featureByMethod: Record<string, keyof typeof appConfig.mockFeatureFlags> =
   listSchools: 'auth',
   me: 'profile',
   updateMe: 'profile',
+  getAvatarCatalog: 'profile',
   getProfile: 'profile',
   getProfileProjects: 'profile',
   getProfileActivity: 'profile',

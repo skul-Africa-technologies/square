@@ -83,6 +83,10 @@ export class ReputationController {
     const user = authenticatedUser(request);
     const key = await this.rankKey(user.id);
     await this.redis.client.set(`rank:seen:${user.id}`, key);
+    await this.database.pool.query(
+      'UPDATE reputation.member_progress SET rank_seen_key=$2, updated_at=now() WHERE user_id=$1',
+      [user.id, key]
+    );
     return { rank: key };
   }
 

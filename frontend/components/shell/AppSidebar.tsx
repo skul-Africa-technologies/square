@@ -17,13 +17,17 @@ import clsx from "clsx";
 import { useState } from "react";
 import { ChevronDown, LockKeyhole, Plus, Wrench } from "lucide-react";
 import { useCommunityMembership } from "@/lib/useCommunityMembership";
+import { useClusterAccess } from "@/lib/cluster-access";
+import { ClusterBanner } from "@/components/communities/ClusterBanner";
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const clusterAccess = useClusterAccess();
+  const isPreview = clusterAccess === "preview";
   const router = useRouter();
   const isHome = pathname === "/home";
   const isExplore = pathname === "/explore";
-  const communityMatch = pathname.match(/^\/c\/([^/]+)/);
+  const communityMatch = pathname.match(/^\/(?:c|explore)\/([^/]+)/);
   const currentCommunitySlug = communityMatch?.[1];
   const isInCommunity = !!currentCommunitySlug;
 
@@ -43,6 +47,14 @@ export function AppSidebar() {
     slug: currentCommunitySlug,
     detail: communityDetail,
   });
+  const { data: restrictionData } = useQuery({
+    queryKey: ["cluster-restriction", currentCommunitySlug],
+    queryFn: () => api.getMyClusterRestriction(currentCommunitySlug!),
+    enabled: isPreview && !!currentCommunitySlug,
+    staleTime: 30_000,
+    retry: false,
+  });
+  const isBanned = isPreview && restrictionData?.restriction?.restriction === "banned";
   const myRole = communityDetail?.community?.role ?? (membership.status === "member" ? membership.role : null);
   const canAddAsset = myRole ? (ADD_ASSET_ROLES as readonly Role[]).includes(myRole) : false;
   const [addDialogOpen, setAddDialogOpen] = useState(false);
@@ -66,7 +78,7 @@ export function AppSidebar() {
   })).filter((group) => group.assets.length > 0);
 
   return (
-    <aside className="left-panel-fixed">
+    <aside className="left-panel-fixed rounded-tl-[16px] overflow-hidden">
       {isHome ? (
         <>
           {/* Fixed nav - Discover/Explore */}
@@ -84,6 +96,40 @@ export function AppSidebar() {
         </>
       ) : isInCommunity && communityDetail ? (
         <>
+          <ClusterBanner bannerUrl={communityDetail.community.bannerUrl} isPreview={isPreview} isDiscoverable={communityDetail.community.isPublic !== false} onBack={() => router.back()} />
+          {isPreview && (
+            <div className="left-panel-header px-4 py-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <h1 className="truncate font-heading text-[20px] font-bold text-[#F5F7F2]" style={{ fontFamily: "Space Grotesk, sans-serif" }}>{communityDetail.community.name}</h1>
+                </div>
+                <button type="button" aria-label="More" className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted hover:bg-surface hover:text-text">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+              </div>
+              <p className="mt-1 text-[13px] text-[#7f8c85]" style={{ fontFamily: "Inter, sans-serif" }}>
+                {plural(communityDetail.community.memberCount, "member", "members")} • {communityDetail.community.isPublic !== false ? "Discoverable" : "Private"}{communityDetail.community.schoolName ? ` • ${communityDetail.community.schoolName}` : ""}
+              </p>
+              <div className="mt-3 flex items-center justify-end gap-2">
+                <button type="button" aria-label="Share" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#222c27] bg-[#18211c] text-[#F5F7F2]">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+                </button>
+                <button type="button" aria-label="Events" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#222c27] bg-[#18211c] text-[#F5F7F2]">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                </button>
+              </div>
+              {!(isPreview && isBanned) && membership.status === "not-member" && communityDetail.community.isPublic !== false && (
+                <button type="button" onClick={() => api.joinCommunity(communityDetail.community.id).then(() => window.location.replace(`/c/${communityDetail.community.slug}`))} className="mt-3 flex h-12 w-full items-center justify-center rounded-xl bg-[#38c0ff] text-sm font-semibold text-[#0B0D0B] disabled:opacity-50">
+                  Join cluster
+                </button>
+              )}
+              {isPreview && isBanned && <p className="mt-3 text-sm text-muted">You can&apos;t join this cluster</p>}
+              <div className="mt-4 border-t border-[#222c27]" />
+            </div>
+          )}
+
+          {!isPreview && (
+            <>
           {/* Fixed community header */}
           <div className="left-panel-header group flex items-start justify-between gap-2 border-b p-4">
             <div className="min-w-0 flex-1">
@@ -116,18 +162,23 @@ export function AppSidebar() {
             </div>
           </div>
 
-          {/* Fixed join button */}
-          {membership.status === "not-member" && communityDetail.community.isPublic !== false && (
-            <div className="left-panel-header px-4">
-              <button type="button" className="mx-4 mb-3 rounded-lg bg-lime px-3 py-2 text-sm font-medium text-bg hover:bg-lime-hover w-full">
-                Join {communityDetail.community.name}
-              </button>
-            </div>
+            </>
           )}
-          {membership.status === "unknown" && communityDetail.community.isPublic !== false && (
-            <div className="left-panel-header px-4" aria-hidden="true">
-              <div className="mx-4 mb-3 h-9" />
-            </div>
+          {!isPreview && (
+            <>
+              {membership.status === "not-member" && communityDetail.community.isPublic !== false && (
+                <div className="left-panel-header px-4">
+                  <button type="button" onClick={() => api.joinCommunity(communityDetail.community.id).then(() => window.location.replace(`/c/${communityDetail.community.slug}`))} className="mx-4 mb-3 rounded-lg bg-[#38c0ff] px-3 py-2 text-sm font-semibold text-[#0B0D0B] hover:bg-[#5ccbff] w-full">
+                    Join {communityDetail.community.name}
+                  </button>
+                </div>
+              )}
+              {membership.status === "unknown" && communityDetail.community.isPublic !== false && (
+                <div className="left-panel-header px-4" aria-hidden="true">
+                  <div className="mx-4 mb-3 h-9" />
+                </div>
+              )}
+            </>
           )}
 
           {/* Scrollable assets list */}
@@ -176,7 +227,7 @@ export function AppSidebar() {
                               "group flex h-9 items-center gap-2 px-3 pr-9 text-[15px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-strong",
                             )}
                           >
-                            {unread && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-strong" aria-hidden="true" />}
+                            {!isPreview && unread && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-strong" aria-hidden="true" />}
                             <span data-testid="asset-hash" className="inline-flex w-4 shrink-0 items-center justify-center leading-none" style={{ color: "var(--blue)", opacity: 0.6 }} aria-hidden="true"><AssetKindIcon asset={a} size={16} /></span>
                             <span
                               data-testid="asset-name"
@@ -189,7 +240,7 @@ export function AppSidebar() {
                               {getAssetCatalogEntry(a.catalogKey)?.name}
                             </span>
                             <span className="ml-auto flex shrink-0 items-center gap-1">
-                              {unread && <UnreadBadge unread={unreadCount} mentions={a.mentions || 0} ringClassName="ring-bg-2" />}
+                              {!isPreview && unread && <UnreadBadge unread={unreadCount} mentions={a.mentions || 0} ringClassName="ring-bg-2" />}
                               {locked && <LockKeyhole className="h-3.5 w-3.5 shrink-0 text-muted" aria-label="Read-only" />}
                             </span>
                           </Link>

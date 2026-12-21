@@ -372,9 +372,9 @@ export function CommunitySettingsModal({ community, onClose }: {
           role="dialog"
           aria-modal="true"
           aria-labelledby="community-settings-title"
-          className="flex min-h-0 w-full flex-col overflow-hidden bg-bg md:my-auto md:h-[min(90%,800px)] md:max-w-3xl md:rounded-2xl md:border md:border-border md:bg-bg-2"
+          className="flex min-h-0 w-full flex-col overflow-hidden glass-surface md:my-auto md:h-[min(90%,800px)] md:max-w-3xl md:rounded-2xl md:border md:border-[rgba(255,255,255,0.08)]"
         >
-          <header className="sticky top-0 z-sticky flex shrink-0 items-center gap-3 border-b border-border bg-bg-2 px-4 py-2 md:px-6">
+          <header className="sticky top-0 z-sticky flex shrink-0 items-center gap-3 border-b border-[rgba(255,255,255,0.08)] bg-[#101410] px-4 py-2 md:px-6">
             <button type="button" onClick={settingsPage === "members" ? () => setSettingsPage("settings") : requestLeave} aria-label={settingsPage === "members" ? `Back to ${copy.unit.settings.toLowerCase()}` : "Back"} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
               <ArrowLeft />
             </button>
@@ -600,7 +600,7 @@ export function CommunitySettingsModal({ community, onClose }: {
             )}
           </main>
 
-          <footer className="sticky bottom-0 z-sticky flex shrink-0 items-center justify-between gap-3 border-t border-border bg-panel px-4 py-3 md:px-6">
+          <footer className="sticky bottom-0 z-sticky flex shrink-0 items-center justify-between gap-3 border-t border-[rgba(255,255,255,0.08)] bg-[#101410] px-4 py-3 md:px-6">
             <button type="button" onClick={() => { setLeaveAfterDiscard(false); setConfirmDiscard(true); }} disabled={!dirty || save.isPending} className="rounded-lg px-3 py-2 text-sm text-muted hover:bg-surface disabled:opacity-40">Discard</button>
             <button type="button" onClick={() => save.mutate()} disabled={!dirty || save.isPending || !form.name.trim()} className="rounded-lg bg-lime px-4 py-2 text-sm font-semibold text-bg hover:bg-lime-hover disabled:cursor-not-allowed disabled:opacity-50">
               {save.isPending ? "Saving…" : "Save changes"}

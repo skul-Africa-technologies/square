@@ -1,6 +1,7 @@
 import { getRank, type RankKey } from "./ranks";
+import { GENERATED_AVATAR_ENTRIES } from "./avatarCatalog.generated";
 
-export type AvatarCategory = "Bots" | "Companions" | "Exclusive" | "Guardians" | "Heroes" | "Visors";
+export type AvatarCategory = "Bots" | "Companions" | "Exclusive" | "Guardians" | "Heroes" | "New" | "Visors";
 export type AvatarTier = "free" | "exclusive";
 
 export interface AvatarDefinition {
@@ -9,6 +10,9 @@ export interface AvatarDefinition {
   readonly category: AvatarCategory;
   readonly tier: AvatarTier;
   readonly rankRequired?: RankKey;
+  readonly imagePath?: string;
+  readonly bg?: string;
+  readonly spec?: string;
 }
 
 interface AvatarSource {
@@ -78,7 +82,7 @@ const EXCLUSIVE_SEEDS = [
   ["exclusive/electric-blue-20", "Electric Blue Crown", "20_square_exclusive_electric_blue.webp", "infinity"],
 ] as const satisfies readonly (readonly [string, string, string, RankKey])[];
 
-export const AVATARS: readonly AvatarDefinition[] = [
+const CORE_AVATARS: readonly AvatarDefinition[] = [
   ...FREE_AVATAR_SEEDS.map(([id, name, category]) => ({
     id,
     name,
@@ -94,6 +98,22 @@ export const AVATARS: readonly AvatarDefinition[] = [
   })),
 ] as const satisfies readonly AvatarDefinition[];
 
+const GENERATED_AVATARS: readonly AvatarDefinition[] = GENERATED_AVATAR_ENTRIES.map((entry) => ({
+  id: `${entry.folder}/${entry.file.replace(/\.[^.]+$/, "")}`,
+  name: entry.name,
+  category: (entry.unlockRank ? "Exclusive" : "New") as AvatarCategory,
+  tier: (entry.unlockRank ? "exclusive" : "free") as AvatarTier,
+  rankRequired: entry.unlockRank ? (entry.unlockRank as RankKey) : undefined,
+  imagePath: `/avatars/${entry.folder}/${entry.file}`,
+  bg: entry.bg,
+  spec: entry.spec,
+}));
+
+export const AVATARS: readonly AvatarDefinition[] = [
+  ...CORE_AVATARS,
+  ...GENERATED_AVATARS,
+] as const satisfies readonly AvatarDefinition[];
+
 export const AVATAR_SOURCE_FILES: Readonly<Record<string, AvatarSource>> = Object.fromEntries([
   ...FREE_AVATAR_SEEDS.map(([id, , , file]) => [id, { file }]),
   ...EXCLUSIVE_SEEDS.map(([id, , file]) => [id, { file }]),
@@ -102,10 +122,11 @@ export const AVATAR_SOURCE_FILES: Readonly<Record<string, AvatarSource>> = Objec
 export const AVATAR_CATEGORIES: readonly AvatarCategory[] = [
   "Bots",
   "Companions",
+  "Exclusive",
   "Guardians",
   "Heroes",
+  "New",
   "Visors",
-  "Exclusive",
 ];
 
 export type AvatarId = (typeof AVATARS)[number]["id"];

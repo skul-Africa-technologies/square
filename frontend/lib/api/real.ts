@@ -370,6 +370,7 @@ async function performRequest(path: string, init?: RequestInit) {
         cache: 'no-store',
         signal: controller.signal,
       });
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('square:api-success'));
       if (response.status === 426 && typeof window !== 'undefined') {
         window.dispatchEvent(new Event('square:client-upgrade-required'));
       }
@@ -382,12 +383,14 @@ async function performRequest(path: string, init?: RequestInit) {
       return response;
     } catch (error: unknown) {
       if (error instanceof DOMException && error.name === 'AbortError') {
+        if (typeof window !== 'undefined') window.dispatchEvent(new Event('square:api-failure'));
         throw new ClientApiError({
           code: 'timeout',
           message: `Request timed out after ${REQUEST_TIMEOUT_MS / 1000}s`,
         });
       }
       if (attempt === maxAttempts - 1) {
+        if (typeof window !== 'undefined') window.dispatchEvent(new Event('square:api-failure'));
         throw new ClientApiError({ code: 'network', message: 'Cannot reach the server' });
       }
       await retryDelay(attempt);
@@ -657,6 +660,10 @@ export const realApi: ApiClient = {
       body: JSON.stringify(body),
     });
     return setAvatarResponseSchema.parse(response);
+  },
+  getAvatarCatalog: async () => {
+    const response: unknown = await req('/me/avatars');
+    return Array.isArray(response) ? response : [];
   },
   getSettings: async () => userSettingsSchema.parse(await req('/me/settings')),
   updateSettings: async (data) => {

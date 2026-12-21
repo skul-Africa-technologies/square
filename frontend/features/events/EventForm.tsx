@@ -229,7 +229,7 @@ export function EventForm({ community, asset, assetId, eventId }: { community: s
   return (
     <OverlayPortal>
       <div className="fixed inset-0 z-50 flex flex-col bg-bg" role="dialog" aria-modal="true" aria-label={title}>
-        <header className="flex shrink-0 items-center gap-2 border-b border-border bg-bg-2 px-3 py-2">
+        <header className="flex shrink-0 items-center gap-2 border-b border-[rgba(255,255,255,0.08)] bg-[#101410] px-3 py-2">
           <button type="button" onClick={() => router.back()} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text">
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </button>

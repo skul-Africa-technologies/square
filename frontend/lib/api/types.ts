@@ -354,6 +354,7 @@ export interface ApiClient {
   me(): Promise<User>;
   updateMe(data: UserUpdate): Promise<User>;
   setAvatar(data: SetAvatarRequest): Promise<SetAvatarResponse>;
+  getAvatarCatalog(): Promise<Array<Record<string, unknown>>>;
   getSettings(): Promise<UserSettings>;
   updateSettings(data: Partial<UserSettings>): Promise<UserSettings>;
   listSessionDevices(): Promise<SessionDevice[]>;

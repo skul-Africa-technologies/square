@@ -20,6 +20,8 @@
     "start:backend": "pnpm --filter @square/gateway start",
     "start:worker": "pnpm --filter @square/gateway start:worker",
     "avatars:build": "backend/gateway/node_modules/.bin/tsx scripts/avatars/build.ts",
+    "avatars:catalog": "backend/gateway/node_modules/.bin/tsx scripts/build-avatar-catalog.ts",
+    "build:avatar-catalog": "backend/gateway/node_modules/.bin/tsx scripts/build-avatar-catalog.ts",
     "avatars:sync": "backend/gateway/node_modules/.bin/tsx scripts/avatars/sync.ts",
     "backend:up": "node scripts/parity-backend.mjs up",
     "backend:down": "node scripts/parity-backend.mjs down",

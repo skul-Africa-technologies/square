@@ -127,56 +127,129 @@ export function Avatar({
   imageSize,
   online,
   priority = false,
-  shape = "rounded",
+  shape,
   className,
   surfaceColor,
+  selected = false,
+  locked = false,
+  initials,
 }: {
   avatar?: AvatarReference | string | null;
   alt?: string;
   size?: number;
   imageSize?: "small" | "thumb" | "display";
   online?: boolean;
-  priority?: boolean;
   shape?: "rounded" | "circle";
+  priority?: boolean;
   className?: string;
   surfaceColor?: string;
+  selected?: boolean;
+  locked?: boolean;
+  initials?: string;
 }) {
   const avatarId = typeof avatar === "string" ? avatar : avatar?.id;
   const definition = avatarId ? getAvatar(avatarId) : undefined;
-  const requestedSize =
-    imageSize ?? (size > 256 ? "display" : size > 64 ? "thumb" : "small");
-  const localSrc = definition ? `/avatars/${requestedSize}/${avatarId}.webp` : undefined;
-  const remoteSrc = typeof avatar === "object" && avatar?.url
-    ? avatar.url.replace(
+  const bg = surfaceColor ?? definition?.bg ?? "#101410";
+  const isRemote = typeof avatar === "object" && !!avatar?.url;
+  const isGenerated = !!definition?.imagePath;
+
+  let smallSrc: string | undefined;
+  let largeSrc: string | undefined;
+  if (definition && isGenerated && avatarId) {
+    const [folder, ...rest] = avatarId.split("/");
+    const base = rest.join("/");
+    smallSrc = `/avatars/${folder}/256/${base}.webp`;
+    largeSrc = `/avatars/${folder}/512/${base}.webp`;
+  }
+
+  const remoteSrc = isRemote
+    ? avatar!.url!.replace(
         /\/upload\/[^/]+\//,
-        `/upload/f_auto,q_auto,c_fit,w_${requestedSize === "small" ? 64 : requestedSize === "thumb" ? 128 : 512},h_${requestedSize === "small" ? 64 : requestedSize === "thumb" ? 128 : 512}/`
+        `/upload/f_auto,q_auto,c_fit,w_${size <= 64 ? 64 : 512},h_${size <= 64 ? 64 : 512}/`
       )
     : undefined;
-  const src = definition ? remoteSrc ?? localSrc : undefined;
+
+  let src: string | undefined;
+  let srcSet: string | undefined;
+  if (definition) {
+    if (isGenerated) {
+      const useLarge = imageSize === "display" || (!imageSize && size > 64);
+      src = useLarge ? largeSrc : smallSrc;
+      srcSet = `${smallSrc} 256w, ${largeSrc} 512w`;
+    } else {
+      const requestedSize = imageSize ?? (size > 256 ? "display" : size > 64 ? "thumb" : "small");
+      src = `/avatars/${requestedSize}/${avatarId}.webp`;
+      srcSet = undefined;
+    }
+    if (remoteSrc) src = remoteSrc;
+  } else {
+    src = remoteSrc;
+  }
+  const sizesAttr = `${size}px`;
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const showImage = src !== undefined && failedSrc !== src;
-  const radius = shape === "circle" ? "rounded-full" : "rounded-[12px]";
+  const [timedOut, setTimedOut] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    setFailedSrc(null);
+    setTimedOut(false);
+    if (!src) return;
+    const timer = setTimeout(() => {
+      const img = imgRef.current;
+      if (!img || !img.complete || img.naturalWidth === 0) {
+        setTimedOut(true);
+        if (process.env.NODE_ENV === "development") {
+          // eslint-disable-next-line no-console
+          console.warn(`[Avatar] failed to load: ${avatarId ?? "unknown"}`);
+        }
+      }
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [src, avatarId]);
+
+  const showImage = !!src && failedSrc !== src && !timedOut;
+  const letter = (initials ?? alt ?? definition?.name ?? avatarId ?? "U").trim().charAt(0).toUpperCase();
   return (
     <span
-      className={clsx("relative inline-grid shrink-0 place-items-center overflow-visible", radius, className)}
-      style={{ width: size, height: size, background: surfaceColor ?? "var(--raised)" }}
+      className={clsx("relative inline-block shrink-0 overflow-hidden rounded-full", className)}
+      style={{
+        width: size,
+        height: size,
+        background: bg,
+        boxShadow: selected ? "0 0 0 2px #38c0ff" : undefined,
+      }}
     >
       {showImage ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
+          ref={imgRef}
           src={src}
+          srcSet={srcSet}
+          sizes={srcSet ? sizesAttr : undefined}
           alt={alt ?? `${definition?.name ?? avatarId ?? "User"} avatar`}
-          onError={() => setFailedSrc(src ?? null)}
+          onError={() => {
+            setFailedSrc(src ?? null);
+            if (process.env.NODE_ENV === "development") {
+              // eslint-disable-next-line no-console
+              console.warn(`[Avatar] failed to load: ${avatarId ?? "unknown"}`);
+            }
+          }}
           width={size}
           height={size}
           loading={priority ? "eager" : "lazy"}
           fetchPriority={priority ? "high" : "auto"}
           draggable={false}
-          className={clsx("h-full w-full object-contain", radius)}
+          className="block h-full w-full object-cover"
+          style={{ objectPosition: "center top" }}
         />
       ) : (
-        <span aria-label={alt ?? "No avatar selected"} role="img" className="text-muted">
-          <UserRound size={Math.max(14, Math.round(size * 0.52))} strokeWidth={1.7} aria-hidden="true" />
+        <span
+          aria-label={alt ?? "No avatar selected"}
+          role="img"
+          className="grid h-full w-full place-items-center font-heading text-[var(--text)]"
+          style={{ background: bg, fontSize: Math.max(10, Math.round(size * 0.42)), fontFamily: "Space Grotesk, var(--font-heading), sans-serif" }}
+        >
+          {letter}
         </span>
       )}
       {online !== undefined && (
@@ -185,6 +258,11 @@ export function Avatar({
           className="absolute bottom-[-1px] right-[-1px] h-[11px] w-[11px] rounded-full border-2"
           style={{ background: online ? "var(--blue)" : "var(--offline)", borderColor: "var(--panel)" }}
         />
+      )}
+      {locked && (
+        <span className="absolute bottom-0 right-0 grid h-5 w-5 place-items-center rounded-full bg-[#121a16] text-[#7f8c85]" aria-hidden="true">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+        </span>
       )}
     </span>
   );

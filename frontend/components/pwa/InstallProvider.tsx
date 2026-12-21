@@ -269,7 +269,7 @@ export function InstallProvider({ children }: { children: ReactNode }) {
               role="dialog"
               aria-modal="true"
               aria-labelledby="install-square-title"
-              className="w-full max-w-md rounded-t-[24px] border border-border bg-bg-2 p-5 shadow-2xl sm:rounded-2xl"
+              className="w-full max-w-md rounded-t-[24px] border border-[rgba(255,255,255,0.08)] glass-surface p-5 sm:rounded-2xl"
             >
               <div className="mb-4 flex items-center justify-between">
                 <h2 id="install-square-title" className="font-heading text-lg font-semibold">Install Square</h2>

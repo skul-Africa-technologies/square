@@ -22,5 +22,7 @@ export function isRoomRoute(pathname: string): boolean {
   if (/^\/settings\/.+/.test(pathname)) return true;
   // Asset page and its item/detail pages: /c/[community]/[asset](/[itemId])
   if (/^\/c\/[^/]+\/[^/]+/.test(pathname)) return true;
+  // Preview asset pages
+  if (/^\/explore\/[^/]+\/[^/]+/.test(pathname)) return true;
   return false;
 }

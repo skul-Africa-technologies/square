@@ -9,6 +9,8 @@ import { copy } from "@/lib/copy";
 import { ADD_ASSET_ROLES, ASSET_CATEGORY_ORDER, assetCategoryLabel, getAssetCatalogEntry, getInitials, plural, type AssetCategory, type Community, type Role } from "@square/shared";
 import { setCommunityMembership } from "@/lib/community-membership";
 import { useCommunityMembership } from "@/lib/useCommunityMembership";
+import { useClusterAccess } from "@/lib/cluster-access";
+import { ClusterBanner } from "@/components/communities/ClusterBanner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryError } from "@/components/ui/query-error";
 import { Empty } from "@/components/ui/empty";
@@ -20,7 +22,7 @@ import { AssetRowActions } from "@/features/assets/AssetRowActions";
 import { CommunitySettingsModal } from "@/components/communities/CommunitySettingsModal";
 import { UnreadBadge } from "@/components/messages/UnreadBadge";
 import clsx from "clsx";
-import { ChevronDown, Globe2, LockKeyhole, Plus, Share2, Wrench } from "lucide-react";
+import { ChevronDown, Globe, Globe2, LockKeyhole, Plus, Share2, Wrench } from "lucide-react";
 
 export default function CommunityAssetsPage({ community }: { community: string }) {
   const qc = useQueryClient();
@@ -40,6 +42,10 @@ export default function CommunityAssetsPage({ community }: { community: string }
     detail,
     detailRefreshing: isFetching && !!detail,
   });
+  const clusterAccess = useClusterAccess();
+  const isPreview = clusterAccess === "preview";
+  const { data: restrictionData } = useQuery({ queryKey: ["cluster-restriction", community], queryFn: () => api.getMyClusterRestriction(community), enabled: isPreview, staleTime: 30_000, retry: false });
+  const isBanned = isPreview && restrictionData?.restriction?.restriction === "banned";
   const join = useMutation({
     mutationFn: (comm: Community) => api.joinCommunity(comm.id),
     onMutate: async (comm) => {
@@ -59,6 +65,7 @@ export default function CommunityAssetsPage({ community }: { community: string }
       void qc.invalidateQueries({ queryKey: ["my-communities"] });
       void qc.invalidateQueries({ queryKey: ["communities"] });
       void qc.invalidateQueries({ queryKey: ["explore-communities"] });
+      if (isPreview) router.replace(`/c/${comm.slug}`);
     },
   });
 
@@ -66,7 +73,6 @@ export default function CommunityAssetsPage({ community }: { community: string }
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [addDialogCategory, setAddDialogCategory] = useState<AssetCategory | undefined>();
   const [communitySettingsOpen, setCommunitySettingsOpen] = useState(false);
-  const markedClusterRef = useRef<string | null>(null);
 
   useEffect(() => {
     try {
@@ -75,22 +81,6 @@ export default function CommunityAssetsPage({ community }: { community: string }
     } catch {}
   }, []);
 
-  useEffect(() => {
-    if (!detail?.community || !unreadSummary) return;
-    if (markedClusterRef.current === community) return;
-    const unreadByAssetLocal = new Map((unreadSummary.assets ?? []).map((entry) => [entry.assetId, entry]));
-    const unreadAssets = (detail.assets ?? []).filter((asset) => {
-      const summary = unreadByAssetLocal.get(asset.id);
-      return (summary?.unread ?? asset.unreadCount ?? 0) > 0;
-    });
-    markedClusterRef.current = community;
-    if (unreadAssets.length === 0) return;
-    void Promise.all(unreadAssets.map((asset) => api.markAssetRead(asset.id))).then(() => {
-      qc.invalidateQueries({ queryKey: ["unread-summary"] });
-      qc.invalidateQueries({ queryKey: ["community", community] });
-      qc.invalidateQueries({ queryKey: ["my-communities"] });
-    });
-  }, [detail, unreadSummary, community, qc]);
 
   if (isLoading) return <AssetsSkeleton />;
   if (isError && error instanceof ClientApiError && (error.status === 404 || error.code.toLowerCase() === "not_found")) {
@@ -121,6 +111,47 @@ export default function CommunityAssetsPage({ community }: { community: string }
 
   return (
     <div className="flex flex-col h-full min-h-0 bg-bg-2">
+      <ClusterBanner bannerUrl={detail?.community?.bannerUrl} isPreview={isPreview} isDiscoverable={detail?.community?.isPublic !== false} onBack={() => router.back()} />
+      {isPreview && (
+        <div className="shrink-0 px-4 py-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 items-center gap-2">
+                <h1 className="truncate font-heading text-[24px] font-bold text-[#F5F7F2]" style={{ fontFamily: "Space Grotesk, sans-serif" }}>{comm.name}</h1>
+                {comm.isPublic !== false && (
+                  <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#F5F7F2] text-[#F5F7F2]">
+                    <Globe className="h-[14px] w-[14px]" aria-hidden="true" />
+                  </span>
+                )}
+              </div>
+            </div>
+            <button type="button" aria-label="More" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-text">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+          </div>
+          <p className="mt-1 text-[15px] text-[#7f8c85]" style={{ fontFamily: "Inter, sans-serif" }}>
+            {plural(comm.memberCount || 0, "member", "members")} • {comm.isPublic !== false ? "Discoverable" : "Private"}{comm.schoolName ? ` • ${comm.schoolName}` : ""}
+          </p>
+          <div className="mt-3 flex items-center justify-end gap-2">
+            <button type="button" aria-label="Share" className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#222c27] bg-[#18211c] text-[#F5F7F2]">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+            </button>
+            <button type="button" aria-label="Events" className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#222c27] bg-[#18211c] text-[#F5F7F2]">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            </button>
+          </div>
+          {membership.status === "not-member" && !isBanned && (
+            <button type="button" onClick={() => join.mutate(comm)} disabled={join.isPending} className="mt-3 flex h-12 w-full items-center justify-center rounded-xl bg-[#38c0ff] text-sm font-semibold text-[#0B0D0B] disabled:opacity-50">
+              {join.isPending ? "Joining…" : "Join cluster"}
+            </button>
+          )}
+          {isBanned && <p className="mt-3 text-sm text-muted">You can&apos;t join this cluster</p>}
+          <div className="mt-4 border-t border-[#222c27]" />
+        </div>
+      )}
+
+      {!isPreview && (
+        <>
       {/* Header */}
       <header className="shrink-0 border-b border-border/60 bg-bg-2 p-4 z-component">
         <div className="flex items-center justify-between gap-2">
@@ -164,7 +195,7 @@ export default function CommunityAssetsPage({ community }: { community: string }
         </div>
         {membership.status === "not-member" && (
           <>
-            <button type="button" onClick={() => join.mutate(comm)} className="shrink-0 flex h-10 items-center justify-center rounded-lg border border-lime bg-lime text-bg px-3 text-sm font-semibold hover:bg-lime-hover">Join {comm.name}</button>
+            <button type="button" onClick={() => join.mutate(comm)} className={clsx("shrink-0 flex h-10 items-center justify-center rounded-lg px-3 text-sm font-semibold", isPreview ? "bg-[#38c0ff] text-[#0B0D0B] hover:bg-[#5ccbff]" : "border border-lime bg-lime text-bg hover:bg-lime-hover")}>Join {comm.name}</button>
             <p className="text-[11px] text-muted">{copy.unit.preview}</p>
           </>
         )}
@@ -186,6 +217,8 @@ export default function CommunityAssetsPage({ community }: { community: string }
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
 
+        </>
+      )}
       {/* Assets list */}
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pb-[max(4rem,env(safe-area-inset-bottom))]">
         {assetGroups.map(({ category, assets: categoryAssets }) => {
@@ -222,11 +255,11 @@ export default function CommunityAssetsPage({ community }: { community: string }
                     <AssetRowActions key={asset.id} asset={asset} communitySlug={comm.slug} role={myRole}>
                       <Link
                         data-testid="asset-row"
-                        href={`/c/${comm.slug}/${getAssetCatalogEntry(asset.catalogKey)?.key}`}
+                        href={isPreview ? `/explore/${comm.slug}/${getAssetCatalogEntry(asset.catalogKey)?.key}` : `/c/${comm.slug}/${getAssetCatalogEntry(asset.catalogKey)?.key}`}
                         prefetch={false}
                         className="group flex h-11 w-full items-center gap-2 rounded-lg px-3 text-left transition-colors hover:bg-surface-hi active:bg-surface-hi focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-strong"
                       >
-                        {unread && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-strong" aria-hidden="true" />}
+                        {!isPreview && unread && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-strong" aria-hidden="true" />}
                         <span data-testid="asset-hash" className="inline-flex w-[18px] shrink-0 items-center justify-center leading-none" style={{ color: "var(--blue)", opacity: 0.6 }} aria-hidden="true"><AssetKindIcon asset={asset} size={18} /></span>
                         <span
                           data-testid="asset-name"
@@ -235,7 +268,7 @@ export default function CommunityAssetsPage({ community }: { community: string }
                         >
                           {getAssetCatalogEntry(asset.catalogKey)?.name}
                         </span>
-                        {unread && <UnreadBadge unread={unreadCount} mentions={asset.mentions || 0} size="mobile" ringClassName="ring-bg" />}
+                        {!isPreview && unread && <UnreadBadge unread={unreadCount} mentions={asset.mentions || 0} size="mobile" ringClassName="ring-bg" />}
                         {locked && <LockKeyhole className="h-3.5 w-3.5 shrink-0 text-muted" aria-label="Read-only" />}
                       </Link>
                     </AssetRowActions>

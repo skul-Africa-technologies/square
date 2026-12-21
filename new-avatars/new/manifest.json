@@ -1,0 +1,460 @@
+[
+  {
+    "file": "01_Crimson_Rogue.png",
+    "name": "Crimson Rogue",
+    "spec": "Crimson Rogue",
+    "dominant_colors": [
+      "red",
+      "crimson"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "02_Scarlet_Spectre.png",
+    "name": "Scarlet Spectre",
+    "spec": "Scarlet Spectre",
+    "dominant_colors": [
+      "red",
+      "crimson"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "05_Inferno_Warden.png",
+    "name": "Inferno Warden",
+    "spec": "Inferno Warden",
+    "dominant_colors": [
+      "red",
+      "crimson"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "08_Bloodline_Assassin.png",
+    "name": "Bloodline Assassin",
+    "spec": "Bloodline Assassin",
+    "dominant_colors": [
+      "red",
+      "crimson"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "14_Rift_Reaper.png",
+    "name": "Rift Reaper",
+    "spec": "Rift Reaper",
+    "dominant_colors": [
+      "red",
+      "crimson"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "03_Gilded_Sovereign.png",
+    "name": "Gilded Sovereign",
+    "spec": "Gilded Sovereign",
+    "dominant_colors": [
+      "gold",
+      "amber"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "07_Ember_Runner.png",
+    "name": "Ember Runner",
+    "spec": "Ember Runner",
+    "dominant_colors": [
+      "gold",
+      "amber"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "09_Solar_Knight.png",
+    "name": "Solar Knight",
+    "spec": "Solar Knight",
+    "dominant_colors": [
+      "gold",
+      "amber"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "11_Cinder_Phantom.png",
+    "name": "Cinder Phantom",
+    "spec": "Cinder Phantom",
+    "dominant_colors": [
+      "gold",
+      "amber"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "13_Halo_Wanderer.png",
+    "name": "Halo Wanderer",
+    "spec": "Halo Wanderer",
+    "dominant_colors": [
+      "gold",
+      "amber"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "18_Hellfire_Titan.png",
+    "name": "Hellfire Titan",
+    "spec": "Hellfire Titan",
+    "dominant_colors": [
+      "gold",
+      "amber"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "19_Goldrush.png",
+    "name": "Goldrush",
+    "spec": "Goldrush",
+    "dominant_colors": [
+      "gold",
+      "amber"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "04_Violet_Oracle.png",
+    "name": "Violet Oracle",
+    "spec": "Violet Oracle",
+    "dominant_colors": [
+      "purple",
+      "violet"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "10_Void_Drifter.png",
+    "name": "Void Drifter",
+    "spec": "Void Drifter",
+    "dominant_colors": [
+      "purple",
+      "violet"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "12_Magenta_Overdrive.png",
+    "name": "Magenta Overdrive",
+    "spec": "Magenta Overdrive",
+    "dominant_colors": [
+      "purple",
+      "violet"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "15_Lunar_Cat.png",
+    "name": "Lunar Cat",
+    "spec": "Lunar Cat",
+    "dominant_colors": [
+      "purple",
+      "violet"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "16_Frostbite.png",
+    "name": "Frostbite",
+    "spec": "Frostbite",
+    "dominant_colors": [
+      "purple",
+      "violet"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "20_Abyss_Protocol.png",
+    "name": "Abyss Protocol",
+    "spec": "Abyss Protocol",
+    "dominant_colors": [
+      "purple",
+      "violet"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "06_Neon_Rebel.png",
+    "name": "Neon Rebel",
+    "spec": "Neon Rebel",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "17_Pulse_Architect.png",
+    "name": "Pulse Architect",
+    "spec": "Pulse Architect",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#08080c"
+  },
+  {
+    "file": "01_Hooded_Hacker.webp",
+    "name": "Hooded Hacker",
+    "spec": "Hooded Hacker",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  },
+  {
+    "file": "02_Dread_Runner.webp",
+    "name": "Dread Runner",
+    "spec": "Dread Runner",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  },
+  {
+    "file": "03_Iron_Ronin.webp",
+    "name": "Iron Ronin",
+    "spec": "Iron Ronin",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  },
+  {
+    "file": "04_Night_Operative.webp",
+    "name": "Night Operative",
+    "spec": "Night Operative",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  },
+  {
+    "file": "05_Flame_Rebel.webp",
+    "name": "Flame Rebel",
+    "spec": "Flame Rebel",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  },
+  {
+    "file": "06_Chrome_Pilot.webp",
+    "name": "Chrome Pilot",
+    "spec": "Chrome Pilot",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  },
+  {
+    "file": "07_Desert_Viper.webp",
+    "name": "Desert Viper",
+    "spec": "Desert Viper",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  },
+  {
+    "file": "08_Hellguard.webp",
+    "name": "Hellguard",
+    "spec": "Hellguard",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  },
+  {
+    "file": "09_Shadow_Assassin.webp",
+    "name": "Shadow Assassin",
+    "spec": "Shadow Assassin",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  },
+  {
+    "file": "10_Tactical_Enforcer.webp",
+    "name": "Tactical Enforcer",
+    "spec": "Tactical Enforcer",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  },
+  {
+    "file": "11_Demon_Knight.webp",
+    "name": "Demon Knight",
+    "spec": "Demon Knight",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  },
+  {
+    "file": "12_Pulse_Maestro.webp",
+    "name": "Pulse Maestro",
+    "spec": "Pulse Maestro",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  },
+  {
+    "file": "13_Street_Phantom.webp",
+    "name": "Street Phantom",
+    "spec": "Street Phantom",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  },
+  {
+    "file": "14_Armored_Sentinel.webp",
+    "name": "Armored Sentinel",
+    "spec": "Armored Sentinel",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  },
+  {
+    "file": "15_Ember_King.webp",
+    "name": "Ember King",
+    "spec": "Ember King",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  },
+  {
+    "file": "16_Goggle_Tech.webp",
+    "name": "Goggle Tech",
+    "spec": "Goggle Tech",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  },
+  {
+    "file": "17_Solar_Pilot.webp",
+    "name": "Solar Pilot",
+    "spec": "Solar Pilot",
+    "dominant_colors": [
+      "solar"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  },
+  {
+    "file": "18_Obsidian_Rogue.webp",
+    "name": "Obsidian Rogue",
+    "spec": "Obsidian Rogue",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  },
+  {
+    "file": "19_Star_Commander.webp",
+    "name": "Star Commander",
+    "spec": "Star Commander",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  },
+  {
+    "file": "20_Imperial_Warden.webp",
+    "name": "Imperial Warden",
+    "spec": "Imperial Warden",
+    "dominant_colors": [
+      "blue"
+    ],
+    "tier": "new",
+    "unlock_rank": null,
+    "bg": "#070709"
+  }
+]

@@ -234,6 +234,24 @@ export class PlatformController {
     );
   }
 
+  @Get("communities/:slug/preview")
+  @Public()
+  @OptionalAuth()
+  async communityPreview(@Param("slug") slug: string, @Req() request: PlatformRequest) {
+    const result = await this.database.pool.query<{ id: string }>(
+      `SELECT c.id
+       FROM communities.communities c
+       LEFT JOIN communities.memberships m ON m.community_id=c.id AND m.user_id=$2
+       WHERE (c.slug=$1 OR c.id=$1) AND c.deleted_at IS NULL
+         AND (c.is_public OR m.role IS NOT NULL)`,
+      [slug, request.user?.id ?? ""],
+    );
+    if (!result.rows[0]) throw new ApiException(404, "not_found", "Cluster not found");
+    return communityDetailSchema.parse(
+      await this.communityDetailById(result.rows[0].id, request.user?.id ?? ""),
+    );
+  }
+
   @Post("communities/:id/media/:kind")
   @HttpCode(200)
   async uploadCommunityImage(
@@ -397,7 +415,7 @@ export class PlatformController {
            category=COALESCE($6,community.category),
            school_name=COALESCE($7,community.school_name),
            avatar=COALESCE($8,community.avatar),
-           banner_url=COALESCE($9,community.banner_url),
+           banner_url=CASE WHEN $17::boolean IS TRUE THEN NULL WHEN $9 IS NOT NULL THEN $9 ELSE community.banner_url END,
            is_public=COALESCE($10,community.is_public),
            join_policy=COALESCE($11,community.join_policy),
            allow_member_cards=COALESCE($14,community.allow_member_cards),
@@ -415,6 +433,7 @@ export class PlatformController {
           input.data.category, input.data.schoolName, input.data.avatar, input.data.bannerUrl,
           input.data.isPublic, input.data.joinPolicy, slug, request.user?.id,
           input.data.allowMemberCards ?? null, input.data.allowMemberAll ?? null,
+          input.data.removeBanner ?? null,
         ],
       );
       if (!result.rows[0]) throw new ApiException(404, "not_found", "Cluster not found or you cannot edit it");

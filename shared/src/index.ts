@@ -8,3 +8,4 @@ export * from "./plural";
 export * from "./reactions";
 export * from "./ranks";
 export * from "./avatars";
+export * from "./avatarCatalog.generated";

@@ -137,8 +137,8 @@ export class ReputationService {
 
   async getProgress(client: PoolClient, userId: string) {
     const defs = await this.loadDefs(client);
-    const pr = await client.query<{ xp_total: string; rank_key: string; rank_achieved_at: Date | null; xp_frozen_until: Date | null }>(
-      "SELECT xp_total, rank_key, rank_achieved_at, xp_frozen_until FROM reputation.member_progress WHERE user_id = $1",
+    const pr = await client.query<{ xp_total: string; rank_key: string; rank_achieved_at: Date | null; xp_frozen_until: Date | null; rank_seen_key: string | null }>(
+      "SELECT xp_total, rank_key, rank_achieved_at, xp_frozen_until, rank_seen_key FROM reputation.member_progress WHERE user_id = $1",
       [userId],
     );
     const row = pr.rows[0];
@@ -165,6 +165,7 @@ export class ReputationService {
       xpTotal,
       achievedAt: row?.rank_achieved_at ? row.rank_achieved_at.toISOString() : null,
       frozen: !!row?.xp_frozen_until && row.xp_frozen_until.getTime() > Date.now(),
+      lastCelebratedRank: row?.rank_seen_key ?? null,
       ladder,
     };
   }

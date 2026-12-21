@@ -140,7 +140,8 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
           qc.setQueryData<DmMessagesPage>(["messages", conversationId], (old) => {
             const previous = old ?? emptyMessagePage();
             const seen = new Set(previous.items.map(message => message.id));
-            const incoming = res.items.filter(message => !seen.has(message.id));
+            const seenClient = new Set(previous.items.map(message => message.clientMsgId).filter(Boolean));
+            const incoming = res.items.filter(message => !seen.has(message.id) && !(message.clientMsgId && seenClient.has(message.clientMsgId)));
             const items = [...previous.items, ...incoming];
             return { ...previous, items };
           });

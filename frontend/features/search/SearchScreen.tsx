@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import clsx from "clsx";
 import { QueryError } from "@/components/ui/query-error";
 import { usePresence } from "@/lib/usePresence";
+import { ArrowLeft, Search as SearchIcon, X } from "lucide-react";
 
 type Chip = { label: string; types: string[] };
 const FILTER_CHIPS: Chip[] = [
@@ -352,15 +353,15 @@ export function SearchScreen() {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-bg">
-      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-[#222c27] bg-bg-2 px-2 md:h-[68px] md:px-4">
+      <header className="flex h-14 shrink-0 items-center gap-2 px-2 md:h-[68px] md:px-4">
         <button
           type="button" onClick={back} aria-label="Back"
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[#18211c] text-muted hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>
+          <ArrowLeft className="h-[18px] w-[18px]" aria-hidden="true" />
         </button>
         <div className="relative min-w-0 flex-1 md:mx-auto md:max-w-[640px]">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted" aria-hidden="true" />
           <input
             ref={inputRef}
             role="searchbox"
@@ -368,23 +369,23 @@ export function SearchScreen() {
             value={q}
             onChange={e => setQ(e.target.value)}
             placeholder={`Search people, chats and ${copy.unit.plural}`}
-            className="h-10 w-full rounded-xl border border-[#222c27] bg-[#18211c] pl-10 pr-10 text-[13px] text-text outline-none placeholder:text-muted focus:border-blue md:h-11"
+            className="h-11 w-full rounded-2xl border border-[#222c27] bg-[#121a16] pl-11 pr-11 text-[14px] text-text outline-none placeholder:text-muted focus:border-[#38c0ff] md:h-12"
           />
           {q.length > 0 && (
             <button type="button" onClick={() => { setQ(""); setDebounced(""); inputRef.current?.focus(); }} aria-label="Clear" className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:text-text">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 20L4 4m0 16L16 4" /></svg>
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
         </div>
       </header>
 
-      <div className="scrollbar-hide flex h-9 shrink-0 items-center gap-2 overflow-x-auto px-4">
+      <div className="scrollbar-hide flex h-10 shrink-0 items-center gap-2 px-4 mt-2">
         {FILTER_CHIPS.map(c => (
           <button
             key={c.label} type="button" aria-pressed={chip === c.label}
             onClick={() => setChip(c.label)}
-            className={clsx("flex h-9 shrink-0 items-center rounded-[18px] border px-3.5 text-[13px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue",
-              chip === c.label ? "border-[rgba(56,192,255,.12)] bg-[rgba(56,192,255,.12)] text-blue" : "border-transparent bg-[#18211c] text-muted hover:text-text")}
+            className={clsx("flex h-9 shrink-0 items-center rounded-full border px-4 text-[13px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue",
+              chip === c.label ? "border-[#38c0ff]/40 bg-[#38c0ff]/15 text-[#38c0ff]" : "border-[#222c27] bg-[#121a16] text-[#7f8c85] hover:text-[#F5F7F2]")}
           >
             {c.label}
           </button>
@@ -445,10 +446,10 @@ export function SearchScreen() {
         )}
 
         {term.length >= 2 && !isFetching && !resultsError && total === 0 && (
-          <div className="flex flex-col items-center px-6 py-16 text-center">
-            <ClusterIcon label="?" initials="?" size={40} />
-            <p className="mt-4 text-[13px] text-text">No results for “{term}”</p>
-            <p className="mt-1 text-[13px] text-muted">Try a different name or {copy.unit.name}.</p>
+          <div className="flex flex-col items-center px-6 py-20 text-center">
+            <ClusterIcon label="?" initials="?" size={56} />
+            <p className="mt-5 text-[15px] font-semibold text-[#F5F7F2]">No results for “{term}”</p>
+            <p className="mt-1.5 text-[13px] text-[#7f8c85]">Try a different name or {copy.unit.name}.</p>
           </div>
         )}
 

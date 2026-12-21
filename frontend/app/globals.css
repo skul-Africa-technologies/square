@@ -1346,3 +1346,27 @@ html[data-square-season="christmas"] .home-hero-default {
 @media (prefers-reduced-motion: reduce) {
   .send-button-fly { animation: send-fade 240ms ease-in both; }
 }
+
+/* ── Shared glass surface ── */
+.glass-surface {
+  background: rgba(16, 20, 16, 0.72);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .glass-surface {
+    background: rgba(16, 20, 16, 0.96);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-surface {
+    background: rgba(16, 20, 16, 0.96);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@keyframes squarePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }

@@ -21,6 +21,7 @@ import { useStartConversation } from "@/features/dm/useStartConversation";
 import { appConfig } from "@/lib/config";
 import { SeasonalGreetingHero, useSeasonId } from "./SeasonalGreetingHero";
 import { ProfileTile, ProfileTileRow } from "./ProfileTile";
+import { SuggestedClusterCard, useDismissedClusters } from "@/components/communities/SuggestedClusterCard";
 
 export const MOBILE_HOME_DEFAULT = "discover" as const;
 
@@ -143,6 +144,7 @@ export function MobileHomeHub() {
   const router = useRouter();
   const now = useNow();
   const [activeTab, setActiveTab] = useState<"discover" | "messages">(MOBILE_HOME_DEFAULT);
+  const { dismissed: dismissedClusters } = useDismissedClusters();
 
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
   const {
@@ -276,6 +278,7 @@ function MobileDiscoverView({
   events: EventItem[];
   newStudents: StudentItem[];
 }) {
+  const { dismissed: dismissedClusters } = useDismissedClusters();
   if (isLoading) return <MobileDiscoverSkeletons />;
   if (isError) {
     return (
@@ -295,15 +298,22 @@ function MobileDiscoverView({
     <div className="space-y-5">
       <MobileGreetingRow user={user} now={now} />
 
-      {topCommunities.length > 0 && (
+      {topCommunities.filter(c => !user?.joinedCommunitySlugs?.includes(c.slug) && !dismissedClusters.has(c.slug)).length > 0 && (
         <section aria-labelledby="mob-top-communities">
           <div className="flex items-center justify-between mb-3">
             <h2 id="mob-top-communities" className="font-heading text-sm font-semibold">Top {copy.unit.plural} to join</h2>
             <Link href="/explore" prefetch={false} className="text-xs text-lime hover:underline">See all</Link>
           </div>
-          <MobileCommunityCardRow
-            communities={topCommunities.filter(c => !user?.joinedCommunitySlugs?.includes(c.slug))}
-          />
+          <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide" style={{ marginLeft: -16, marginRight: -16, paddingLeft: 16, paddingRight: 16 }}>
+            {topCommunities
+              .filter(c => !user?.joinedCommunitySlugs?.includes(c.slug) && !dismissedClusters.has(c.slug))
+              .slice(0, 6)
+              .map(c => (
+                <div key={c.id} className="w-[280px] shrink-0">
+                  <SuggestedClusterCard community={c as any} />
+                </div>
+              ))}
+          </div>
         </section>
       )}
 
@@ -317,16 +327,22 @@ function MobileDiscoverView({
       {/* Lower family: Upcoming events, Celebrating today, New from your school */}
       <HomeFamily events={events} birthdays={birthdays} newStudents={newStudents} currentUserId={user?.id} />
 
-      {interestCommunities.length > 0 && (
+      {interestCommunities.filter(c => !user?.joinedCommunitySlugs?.includes(c.slug) && !dismissedClusters.has(c.slug)).length > 0 && (
         <section aria-labelledby="mob-interests">
           <div className="flex items-center justify-between mb-3">
             <h2 id="mob-interests" className="font-heading text-sm font-semibold">Based on your interests</h2>
             <Link href="/explore" prefetch={false} className="text-xs text-lime hover:underline">See all</Link>
           </div>
-          <MobileCommunityCardRow
-            communities={interestCommunities.filter(c => !user?.joinedCommunitySlugs?.includes(c.slug))}
-            excludeSlugs={topCommunities.map(c => c.slug)}
-          />
+          <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide" style={{ marginLeft: -16, marginRight: -16, paddingLeft: 16, paddingRight: 16 }}>
+            {interestCommunities
+              .filter(c => !user?.joinedCommunitySlugs?.includes(c.slug) && !dismissedClusters.has(c.slug) && !topCommunities.map(x => x.slug).includes(c.slug))
+              .slice(0, 6)
+              .map(c => (
+                <div key={c.id} className="w-[280px] shrink-0">
+                  <SuggestedClusterCard community={c as any} />
+                </div>
+              ))}
+          </div>
         </section>
       )}
     </div>
@@ -371,24 +387,25 @@ function MobileCommunityCardRow({ communities, excludeSlugs = [] }: { communitie
       ref={scrollRef}
       className="card-row mask-right scrollbar-hide"
       role="list"
-      style={{ marginLeft: -16, marginRight: -16, paddingLeft: 16, paddingRight: 16 }}
+      style={{ marginLeft: 0, marginRight: -16, paddingLeft: 0, paddingRight: 16 }}
     >
       {filtered.map(c => (
         <article
           key={c.id}
           role="listitem"
           style={{
-            width: 248,
-            minHeight: 82,
+            width: 260,
+            minHeight: 88,
             flexShrink: 0,
             scrollSnapAlign: "start",
             display: "flex",
             alignItems: "center",
-            gap: 10,
-            borderRadius: 14,
+            gap: 12,
+            borderRadius: 16,
             border: "1px solid var(--line)",
-            background: "var(--panel)",
-            padding: 10,
+            background: "linear-gradient(135deg, var(--panel) 0%, #0b110e 100%)",
+            padding: 12,
+            boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
           }}
         >
           <ClusterIcon label={c.name} initials={c.avatar || getInitials(c.name)} imageSrc={c.iconThumbUrl || c.iconUrl} size={34} />
@@ -404,9 +421,8 @@ function MobileCommunityCardRow({ communities, excludeSlugs = [] }: { communitie
               {(c.onlineCount ?? 0) > 0 ? ` · ${c.onlineCount} online` : ""}
             </span>
           </button>
-          <AngleButton
+          <button
             type="button"
-            small
             onClick={async () => {
               try {
                 await api.joinCommunity(c.slug);
@@ -416,9 +432,10 @@ function MobileCommunityCardRow({ communities, excludeSlugs = [] }: { communitie
               } catch {}
             }}
             aria-label={`Join ${c.name}`}
+            className="relative inline-flex h-8 min-w-[64px] shrink-0 items-center justify-center rounded-xl bg-[#38c0ff] px-3 text-xs font-semibold text-[#0B0D0B] shadow-[0_4px_10px_rgba(56,192,255,0.2)] transition hover:bg-[#5ccbff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38c0ff]"
           >
             Join
-          </AngleButton>
+          </button>
         </article>
       ))}
     </div>

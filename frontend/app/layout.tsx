@@ -4,7 +4,7 @@ import Script from "next/script";
 import "./globals.css";
 import { Providers } from "./providers";
 import brandAssets from "@/lib/brand-assets.generated.json";
-import { seasonBootstrapScript } from "@/lib/brand-season";
+import { resolveBrandSeason, seasonBootstrapScript } from "@/lib/brand-season";
 
 const kaushan = Kaushan_Script({ subsets: ["latin"], weight: "400", variable: "--font-kaushan", display: "swap" });
 
@@ -38,7 +38,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`dark ${kaushan.variable}`} style={{ height: "100dvh", overflow: "hidden" }}>
+    <html lang="en" className={`dark ${kaushan.variable}`} style={{ height: "100dvh", overflow: "hidden" }} data-square-season={resolveBrandSeason()}>
       <head>
         <Script id="square-season-bootstrap" strategy="beforeInteractive">
           {seasonBootstrapScript()}

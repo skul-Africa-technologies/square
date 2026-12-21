@@ -130,6 +130,7 @@ export const meRankSchema = z.object({
   isMaxRank: z.boolean(),
   achievedAt: z.string().nullable(),
   frozen: z.boolean(),
+  lastCelebratedRank: z.string().nullable(),
   // PROPOSED: not in backend doc — all 13 ranks ascending by position.
   ladder: z.array(rankLadderItemSchema),
 });

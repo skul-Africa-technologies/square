@@ -23,6 +23,7 @@ import { useMentionJump } from "@/components/messages/useMentionJump";
 import { applyReactionCount, config, normalizeReactionEmoji, setMyReactionSummary, type Asset, type AssetItem, type AssetKind, type CardAttachment, type Community, type Post, type Project, type Campaign, type ReactionStreamEvent, type ReplyPreview } from "@square/shared";
 import { setCommunityMembership } from "@/lib/community-membership";
 import { useCommunityMembership } from "@/lib/useCommunityMembership";
+import { useClusterAccess } from "@/lib/cluster-access";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ClusterIcon } from "@/components/ui/redesign";
 import { AssetKindIcon } from "@/features/assets/AssetKindIcon";
@@ -132,6 +133,8 @@ export function CommunityAssetView({ community, asset }: { community: string; as
     staleTime: 30_000,
   });
   const activeRestriction = restrictionQuery.data?.restriction ?? null;
+  const clusterAccess = useClusterAccess();
+  const isPreview = clusterAccess === "preview";
   const myRole = communityDetail?.community?.role ?? (membership.status === "member" ? membership.role : null);
   const canManageCommunity = myRole === "owner" || myRole === "admin";
   const requireAssetId = () => {
@@ -397,6 +400,28 @@ export function CommunityAssetView({ community, asset }: { community: string; as
   if (commError && !communityDetail) return <div className="p-4"><QueryError message={copy.unit.loadError} onRetry={() => { void refetchCommunity(); }} /></div>;
   if (!currentAsset) return <div className="flex h-full items-center justify-center p-8 text-center text-muted">Asset not found</div>;
   if (!canRead) return <div className="flex h-full items-center justify-center p-8 text-center text-muted">You don't have permission to view this asset.</div>;
+
+  if (isPreview && isChat) {
+    const comm = communityDetail?.community;
+    return (
+      <div className="flex h-full flex-col">
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+          <p className="text-sm text-muted">Join this cluster to see and take part in this chat</p>
+          {comm && membership.status !== "member" && membership.status !== "unknown" && (
+            <button
+              type="button"
+              onClick={() => joinCommunity.mutate(comm)}
+              disabled={joinCommunity.isPending}
+              className="inline-flex h-10 items-center justify-center rounded-xl bg-[#38c0ff] px-4 text-sm font-semibold text-[#0B0D0B] disabled:opacity-50"
+            >
+              {joinCommunity.isPending ? "Joining…" : "Join cluster"}
+            </button>
+          )}
+        </div>
+        <div className="shrink-0 border-t bg-bg-2 p-3 text-center text-sm text-muted">Join this cluster to chat</div>
+      </div>
+    );
+  }
 
   function submitMessage(force = false) {
     const text = messageTextRef.current.trim();
@@ -672,7 +697,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
         {!floatingUiOpen && mentionJump.button && <div className="absolute bottom-3 right-3 z-strip">{mentionJump.button}</div>}
       </div>
 
-      <div className="relative shrink-0 border-t bg-bg-2">
+      <div className={clsx("relative shrink-0 border-t bg-bg-2", isPreview && "hidden")}>
         {!floatingUiOpen && showJumpLatest && (
           <button type="button" data-testid="jump-to-latest" onClick={() => { const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: reducedMotion ? "auto" : "smooth" }); setShowJumpLatest(false); }} className="absolute bottom-full right-3 mb-2 z-panels flex items-center gap-2 rounded-full bg-blue-strong px-4 py-2 text-sm font-semibold text-bg shadow-lg hover:bg-blue-deep">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7" /></svg>
@@ -809,7 +834,7 @@ export function CommunityAssetView({ community, asset }: { community: string; as
       {confirmAllText && (
         <OverlayPortal>
           <div className="flex min-h-0 flex-1 items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="notify-all-title">
-            <section className="w-full max-w-[440px] rounded-2xl border border-border bg-panel p-5">
+            <section className="w-full max-w-[440px] rounded-2xl border border-[rgba(255,255,255,0.08)] glass-surface p-5">
               <h2 id="notify-all-title" className="font-heading text-base font-semibold">Notify {cardPermissions?.memberCount ?? communityDetail?.community?.memberCount ?? 0} members?</h2>
               <p className="mt-2 text-sm text-muted">This message mentions everyone in this {copy.unit.name}. They will get a mention notification.</p>
               <div className="mt-5 flex justify-end gap-2">
