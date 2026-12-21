@@ -1308,6 +1308,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/communities/{slug}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Community Preview
+         * @description No session cookie required.
+         */
+        get: operations["Platform_communityPreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/communities/{slug}/reports": {
         parameters: {
             query?: never;
@@ -2165,6 +2185,26 @@ export interface paths {
          * @description Requires an authenticated cookie session.
          */
         put: operations["Identity_setAvatar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/avatars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Avatar Catalog
+         * @description Requires an authenticated cookie session.
+         */
+        get: operations["Identity_avatarCatalog"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -4443,8 +4483,7 @@ export interface components {
             allowMemberCards?: boolean;
             /** Format: uri */
             avatar?: string;
-            /** Format: uri */
-            bannerUrl?: string;
+            bannerUrl?: string | null;
             blurb?: string;
             category?: string;
             description?: string;
@@ -4453,6 +4492,7 @@ export interface components {
             /** @enum {string} */
             joinPolicy?: "open" | "request" | "invite-only";
             name?: string;
+            removeBanner?: boolean;
             schoolName?: string;
         };
         uploadSignRequestSchema: {
@@ -7116,6 +7156,37 @@ export interface operations {
             };
         };
     };
+    Platform_communityPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["communityDetailSchema"];
+                };
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
     ClusterModeration_listReports: {
         parameters: {
             query?: {
@@ -8801,6 +8872,33 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["setAvatarResponseSchema"];
                 };
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiErrorEnvelopeSchema"];
+                };
+            };
+        };
+    };
+    Identity_avatarCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error response */
             default: {

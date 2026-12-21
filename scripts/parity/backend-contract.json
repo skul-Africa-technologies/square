@@ -4,13 +4,13 @@
     "introspection": "Nest controller/method PATH_METADATA and METHOD_METADATA",
     "compiledModule": "backend/gateway/dist/app.module.js",
     "controllerCount": 13,
-    "routeCount": 174,
+    "routeCount": 176,
     "prefix": "/v1 except /healthz, /readyz, /metrics"
   },
   "services": [
     {
       "name": "gateway",
-      "routeCount": 174,
+      "routeCount": 176,
       "ownsControllers": [
         "HealthController",
         "GatewayController",
@@ -143,7 +143,7 @@
         "source": "backend/gateway/src/cards.service.ts:575",
         "sources": [
           "backend/gateway/src/cards.service.ts:575",
-          "backend/gateway/src/content.controller.ts:427",
+          "backend/gateway/src/content.controller.ts:426",
           "backend/gateway/src/conversation.controller.ts:321"
         ]
       },
@@ -3398,7 +3398,10 @@
         "bannerUrl": {
           "type": "optional",
           "inner": {
-            "type": "string"
+            "type": "nullable",
+            "inner": {
+              "type": "string"
+            }
           }
         },
         "blurb": {
@@ -3446,6 +3449,12 @@
           "type": "optional",
           "inner": {
             "type": "string"
+          }
+        },
+        "removeBanner": {
+          "type": "optional",
+          "inner": {
+            "type": "boolean"
           }
         },
         "schoolName": {
@@ -7693,6 +7702,12 @@
             "additionalProperties": true
           }
         },
+        "lastCelebratedRank": {
+          "type": "nullable",
+          "inner": {
+            "type": "string"
+          }
+        },
         "nextRank": {
           "type": "nullable",
           "inner": {
@@ -8979,6 +8994,38 @@
     {
       "method": "GET",
       "paths": [
+        "/v1/me/avatars"
+      ],
+      "handler": "avatarCatalog",
+      "auth": "authenticated cookie session",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "request",
+          "type": "IdentityRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": false,
+      "owningService": "auth/users/settings",
+      "controller": "IdentityController",
+      "source": "backend/gateway/src/identity.controller.ts:1424"
+    },
+    {
+      "method": "GET",
+      "paths": [
         "/v1/u/:username"
       ],
       "handler": "publicProfile",
@@ -9016,7 +9063,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1424"
+      "source": "backend/gateway/src/identity.controller.ts:1458"
     },
     {
       "method": "PATCH",
@@ -9114,7 +9161,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1450"
+      "source": "backend/gateway/src/identity.controller.ts:1484"
     },
     {
       "method": "GET",
@@ -9161,7 +9208,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1488"
+      "source": "backend/gateway/src/identity.controller.ts:1522"
     },
     {
       "method": "PATCH",
@@ -9237,7 +9284,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1507"
+      "source": "backend/gateway/src/identity.controller.ts:1541"
     },
     {
       "method": "GET",
@@ -9269,7 +9316,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1539"
+      "source": "backend/gateway/src/identity.controller.ts:1573"
     },
     {
       "method": "POST",
@@ -9311,7 +9358,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1555"
+      "source": "backend/gateway/src/identity.controller.ts:1589"
     },
     {
       "method": "DELETE",
@@ -9354,7 +9401,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1585"
+      "source": "backend/gateway/src/identity.controller.ts:1619"
     },
     {
       "method": "POST",
@@ -9396,7 +9443,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1598"
+      "source": "backend/gateway/src/identity.controller.ts:1632"
     },
     {
       "method": "DELETE",
@@ -9429,7 +9476,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "auth/users/settings",
       "controller": "IdentityController",
-      "source": "backend/gateway/src/identity.controller.ts:1614"
+      "source": "backend/gateway/src/identity.controller.ts:1648"
     },
     {
       "method": "GET",
@@ -9587,6 +9634,59 @@
       "source": "backend/gateway/src/platform.controller.ts:219"
     },
     {
+      "method": "GET",
+      "paths": [
+        "/v1/communities/:slug/preview"
+      ],
+      "handler": "communityPreview",
+      "auth": "public",
+      "guards": [
+        "JwtAuthGuard (global)"
+      ],
+      "roles": [],
+      "requestParameters": [
+        {
+          "name": "slug",
+          "type": "string",
+          "decorators": [
+            {
+              "name": "Param",
+              "argument": "slug"
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "type": "PlatformRequest",
+          "decorators": [
+            {
+              "name": "Req"
+            }
+          ]
+        }
+      ],
+      "requestSchemas": [],
+      "responseSchemas": [
+        {
+          "name": "communityDetailSchema",
+          "direction": "response",
+          "shared": true,
+          "input": "await this.communityDetailById(result.rows[0].id, request.user?.id ?? \"\")",
+          "fields": [
+            "assets",
+            "community"
+          ]
+        }
+      ],
+      "eventSchemas": [],
+      "rateLimits": [],
+      "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
+      "inlineAuthorizationPresent": true,
+      "owningService": "communities/assets",
+      "controller": "PlatformController",
+      "source": "backend/gateway/src/platform.controller.ts:237"
+    },
+    {
       "method": "POST",
       "paths": [
         "/v1/communities/:id/media/:kind"
@@ -9654,7 +9754,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:237"
+      "source": "backend/gateway/src/platform.controller.ts:255"
     },
     {
       "method": "PATCH",
@@ -9716,6 +9816,7 @@
             "isPublic",
             "joinPolicy",
             "name",
+            "removeBanner",
             "schoolName"
           ]
         }
@@ -9738,7 +9839,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:375"
+      "source": "backend/gateway/src/platform.controller.ts:393"
     },
     {
       "method": "POST",
@@ -9810,7 +9911,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:433"
+      "source": "backend/gateway/src/platform.controller.ts:452"
     },
     {
       "method": "DELETE",
@@ -9864,7 +9965,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:477"
+      "source": "backend/gateway/src/platform.controller.ts:496"
     },
     {
       "method": "GET",
@@ -9920,7 +10021,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:507"
+      "source": "backend/gateway/src/platform.controller.ts:526"
     },
     {
       "method": "POST",
@@ -9982,7 +10083,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:592"
+      "source": "backend/gateway/src/platform.controller.ts:611"
     },
     {
       "method": "DELETE",
@@ -10025,7 +10126,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:703"
+      "source": "backend/gateway/src/platform.controller.ts:722"
     },
     {
       "method": "DELETE",
@@ -10068,7 +10169,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:729"
+      "source": "backend/gateway/src/platform.controller.ts:748"
     },
     {
       "method": "GET",
@@ -10110,7 +10211,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:743"
+      "source": "backend/gateway/src/platform.controller.ts:762"
     },
     {
       "method": "POST",
@@ -10182,7 +10283,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:769"
+      "source": "backend/gateway/src/platform.controller.ts:788"
     },
     {
       "method": "GET",
@@ -10234,7 +10335,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:832"
+      "source": "backend/gateway/src/platform.controller.ts:851"
     },
     {
       "method": "POST",
@@ -10310,7 +10411,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:866"
+      "source": "backend/gateway/src/platform.controller.ts:885"
     },
     {
       "method": "DELETE",
@@ -10373,7 +10474,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:904"
+      "source": "backend/gateway/src/platform.controller.ts:923"
     },
     {
       "method": "GET",
@@ -10427,7 +10528,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:936"
+      "source": "backend/gateway/src/platform.controller.ts:955"
     },
     {
       "method": "POST",
@@ -10499,7 +10600,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:966"
+      "source": "backend/gateway/src/platform.controller.ts:985"
     },
     {
       "method": "GET",
@@ -10568,7 +10669,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1018"
+      "source": "backend/gateway/src/platform.controller.ts:1037"
     },
     {
       "method": "GET",
@@ -10662,7 +10763,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1061"
+      "source": "backend/gateway/src/platform.controller.ts:1080"
     },
     {
       "method": "PATCH",
@@ -10744,7 +10845,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1119"
+      "source": "backend/gateway/src/platform.controller.ts:1138"
     },
     {
       "method": "DELETE",
@@ -10807,7 +10908,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1144"
+      "source": "backend/gateway/src/platform.controller.ts:1163"
     },
     {
       "method": "GET",
@@ -10849,7 +10950,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1184"
+      "source": "backend/gateway/src/platform.controller.ts:1203"
     },
     {
       "method": "PUT",
@@ -10911,7 +11012,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1214"
+      "source": "backend/gateway/src/platform.controller.ts:1233"
     },
     {
       "method": "PATCH",
@@ -11000,7 +11101,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1252"
+      "source": "backend/gateway/src/platform.controller.ts:1271"
     },
     {
       "method": "PATCH",
@@ -11091,7 +11192,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1294"
+      "source": "backend/gateway/src/platform.controller.ts:1313"
     },
     {
       "method": "POST",
@@ -11178,7 +11279,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1362"
+      "source": "backend/gateway/src/platform.controller.ts:1381"
     },
     {
       "method": "GET",
@@ -11230,7 +11331,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1447"
+      "source": "backend/gateway/src/platform.controller.ts:1466"
     },
     {
       "method": "DELETE",
@@ -11273,7 +11374,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "communities/assets",
       "controller": "PlatformController",
-      "source": "backend/gateway/src/platform.controller.ts:1469"
+      "source": "backend/gateway/src/platform.controller.ts:1488"
     },
     {
       "method": "GET",
@@ -12227,7 +12328,7 @@
           "name": "dmMessageSchema",
           "direction": "response",
           "shared": true,
-          "input": "{\n      id: String(message.id),\n      conversationId: String(message.conversation_id),\n      senderId: userId,\n      authorUsername: String(message.username),\n      rank,\n      ...(avatar ? { authorAvatar: avatar } : {}),\n      clientMsgId: String(message.client_msg_id),\n      sender: {\n        id: userId,\n        username: String(message.username),\n        rank,\n        ...(avatar ? { avatar } : {}),\n      },\n      text: String(message.body ?? message.content ?? \"\"),\n      createdAt: message.created_at instanceof Date\n        ? message.created_at.toISOString()\n        : String(message.created_at),\n      status: \"sent\",\n      ...(message.reply_to_id ? { replyToId: String(message.reply_to_id) } : {}),\n      reactions: [],\n    }",
+          "input": "{\n      id: String(message.id),\n      conversationId: String(message.conversation_id),\n      senderId: userId,\n      authorUsername: String(message.username),\n      rank,\n      ...(avatar ? { authorAvatar: avatar } : {}),\n      clientMsgId: String(message.client_msg_id),\n      sender: {\n        id: userId,\n        username: String(message.username),\n        rank,\n        ...(avatar ? { avatar } : {}),\n      },\n      text: String(message.body ?? message.content ?? \"\"),\n      createdAt: message.created_at instanceof Date\n        ? message.created_at.toISOString()\n        : String(message.created_at),\n      status: \"sent\",\n      ...(replyToId ? { replyToId } : {}),\n      ...(replyPreview ? { replyPreview } : {}),\n      reactions: [],\n    }",
           "fields": [
             "authorAvatar",
             "authorUsername",
@@ -12261,7 +12362,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:755"
+      "source": "backend/gateway/src/conversation.controller.ts:772"
     },
     {
       "method": "GET",
@@ -12303,7 +12404,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:885"
+      "source": "backend/gateway/src/conversation.controller.ts:919"
     },
     {
       "method": "DELETE",
@@ -12356,7 +12457,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:918"
+      "source": "backend/gateway/src/conversation.controller.ts:952"
     },
     {
       "method": "PATCH",
@@ -12408,7 +12509,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:933"
+      "source": "backend/gateway/src/conversation.controller.ts:967"
     },
     {
       "method": "DELETE",
@@ -12451,7 +12552,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:945"
+      "source": "backend/gateway/src/conversation.controller.ts:979"
     },
     {
       "method": "POST",
@@ -12513,7 +12614,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "chat/dm/mentions/unread",
       "controller": "ConversationController",
-      "source": "backend/gateway/src/conversation.controller.ts:959"
+      "source": "backend/gateway/src/conversation.controller.ts:993"
     },
     {
       "method": "GET",
@@ -12669,7 +12770,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:464"
+      "source": "backend/gateway/src/content.controller.ts:463"
     },
     {
       "method": "POST",
@@ -12721,7 +12822,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:474"
+      "source": "backend/gateway/src/content.controller.ts:473"
     },
     {
       "method": "PUT",
@@ -12773,7 +12874,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:490"
+      "source": "backend/gateway/src/content.controller.ts:489"
     },
     {
       "method": "PUT",
@@ -12825,7 +12926,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:508"
+      "source": "backend/gateway/src/content.controller.ts:507"
     },
     {
       "method": "PUT",
@@ -12868,7 +12969,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:524"
+      "source": "backend/gateway/src/content.controller.ts:523"
     },
     {
       "method": "DELETE",
@@ -12911,7 +13012,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:536"
+      "source": "backend/gateway/src/content.controller.ts:535"
     },
     {
       "method": "GET",
@@ -12953,7 +13054,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:548"
+      "source": "backend/gateway/src/content.controller.ts:547"
     },
     {
       "method": "POST",
@@ -13005,7 +13106,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:558"
+      "source": "backend/gateway/src/content.controller.ts:557"
     },
     {
       "method": "PUT",
@@ -13048,7 +13149,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:572"
+      "source": "backend/gateway/src/content.controller.ts:571"
     },
     {
       "method": "GET",
@@ -13090,7 +13191,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:587"
+      "source": "backend/gateway/src/content.controller.ts:586"
     },
     {
       "method": "POST",
@@ -13142,7 +13243,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:597"
+      "source": "backend/gateway/src/content.controller.ts:596"
     },
     {
       "method": "DELETE",
@@ -13195,7 +13296,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:611"
+      "source": "backend/gateway/src/content.controller.ts:610"
     },
     {
       "method": "GET",
@@ -13237,7 +13338,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:633"
+      "source": "backend/gateway/src/content.controller.ts:632"
     },
     {
       "method": "POST",
@@ -13289,7 +13390,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:643"
+      "source": "backend/gateway/src/content.controller.ts:642"
     },
     {
       "method": "POST",
@@ -13341,7 +13442,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:670"
+      "source": "backend/gateway/src/content.controller.ts:669"
     },
     {
       "method": "GET",
@@ -13383,7 +13484,7 @@
       "inlineAuthorizationPresent": false,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:693"
+      "source": "backend/gateway/src/content.controller.ts:692"
     },
     {
       "method": "POST",
@@ -13426,7 +13527,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:703"
+      "source": "backend/gateway/src/content.controller.ts:702"
     },
     {
       "method": "POST",
@@ -13478,7 +13579,7 @@
       "inlineAuthorizationPresent": true,
       "owningService": "assets/feeds/events/lists/boards/campaigns",
       "controller": "ContentController",
-      "source": "backend/gateway/src/content.controller.ts:718"
+      "source": "backend/gateway/src/content.controller.ts:717"
     },
     {
       "method": "POST",
@@ -16417,7 +16518,7 @@
       "eventSchemas": [],
       "rateLimits": [],
       "rateLimitNote": "Empty means no direct rate-limiter call in the route handler; downstream service checks may apply.",
-      "inlineAuthorizationPresent": false,
+      "inlineAuthorizationPresent": true,
       "owningService": "ranks",
       "controller": "ReputationController",
       "source": "backend/gateway/src/reputation.controller.ts:80"
