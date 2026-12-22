@@ -4,7 +4,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
 const HH = 366 / 296;
 const Y1 = 0.2329;
-const DEPTH = 0.13, BT = 0.03, BS = 0.022;
+const DEPTH = 0;
 
 const EDGE: Record<string, [number, number, number]> = {
   nobis: [30, 110, 230], node: [239, 15, 55], byte: [0, 151, 223], pixel: [104, 51, 233], pioneer: [82, 173, 9],
@@ -142,7 +142,7 @@ export function initBadge(canvasParam: HTMLCanvasElement, base = "/ranks/"): Bad
     const pos = g.attributes.position, uv = g.attributes.uv;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-      if (z > 0) uv.setXY(i, x + 0.5, (y + HH / 2) / HH);
+      if (z >= 0) uv.setXY(i, x + 0.5, (y + HH / 2) / HH);
       else uv.setXY(i, 0.035, 0.5);
     }
 
