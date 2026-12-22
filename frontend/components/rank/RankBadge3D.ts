@@ -37,7 +37,7 @@ export interface BadgeController {
   available: boolean;
 }
 
-export function initBadge(canvas: HTMLCanvasElement, base = "/ranks/"): BadgeController {
+export function initBadge(canvasParam: HTMLCanvasElement, base = "/ranks/"): BadgeController {
   let renderer: any = null;
   let scene: any = null;
   let cam: any = null;
@@ -62,6 +62,20 @@ export function initBadge(canvas: HTMLCanvasElement, base = "/ranks/"): BadgeCon
   let available = true;
   let disposed = false;
   let visibilityHandler: (() => void) | null = null;
+
+  // Use a fresh canvas so context creation never collides with a previous
+  // mount/dispose (React StrictMode, reopen). The original canvas is hidden.
+  const parent = canvasParam.parentElement;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvasParam.width || 150;
+  canvas.height = canvasParam.height || 150;
+  canvas.style.width = '150px';
+  canvas.style.height = '150px';
+  canvas.style.display = 'block';
+  if (parent) {
+    parent.insertBefore(canvas, canvasParam);
+    canvasParam.style.display = 'none';
+  }
 
   try {
     renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true });
@@ -253,6 +267,7 @@ export function initBadge(canvas: HTMLCanvasElement, base = "/ranks/"): BadgeCon
     try { pmrem?.dispose?.(); } catch {}
     try { renderer?.dispose?.(); } catch {}
     try { renderer?.forceContextLoss?.(); } catch {}
+    try { canvas.remove(); } catch {}
   }
 
   function pointer(x: number, y: number) { tx = x; ty = y; kick(); }
