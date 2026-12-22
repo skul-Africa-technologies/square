@@ -136,7 +136,7 @@ export function initBadge(canvasParam: HTMLCanvasElement, base = "/ranks/"): Bad
     rim2Light = rim2;
 
     const g = new THREE.ExtrudeGeometry(hexShape(), {
-      depth: DEPTH, bevelEnabled: true, bevelThickness: BT, bevelSize: BS, bevelOffset: -BS, bevelSegments: 3, curveSegments: 1,
+      depth: DEPTH, bevelEnabled: false, curveSegments: 1,
     });
     g.translate(0, 0, -(DEPTH) / 2);
     const pos = g.attributes.position, uv = g.attributes.uv;

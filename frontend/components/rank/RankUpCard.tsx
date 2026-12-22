@@ -386,6 +386,10 @@ export function RankUpCard({
       if (r.t === 3) { at(500, () => { burst(22, { shape: "sq", cols: [r.c2, r.c2, "#fff", r.c], s0: 80, s1: 200, z0: 3, z1: 5 }); kick(); }); at(800, () => { rise(2000, 16); kick(); }); }
       runSpecial(ctx);
       runExtra(ctx);
+      // extra creative sparkle burst for all ranks except Infinity
+      if (r.n !== "Infinity") {
+        at(250, () => { burst(12, { shape: "dot", cols: [r.c2, "#fff", r.c], s0: 50, s1: 130, g: 50, up: 25, l0: 0.7, l1: 1.2, z0: 1.5, z1: 3 }); kick(); });
+      }
       // per-rank special/extra effects moved to rankCardEffects.ts
       if (r.t === 4) {
         at(400, () => { burst(90, { shape: r.shape, cols: r.shape === "spark" ? [r.c, r.c2, "#fff"] : [r.c, r.c2, "#fff"], s0: 140, s1: 380, l0: 0.9, l1: 1.6 }); kick(); });

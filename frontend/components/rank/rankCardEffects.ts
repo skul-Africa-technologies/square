@@ -157,9 +157,11 @@ export function runSpecial(ctx: RankCardContext): void {
     at(1500, () => [0, 220].forEach((d) => add("wave", `left:${x - 60}px;top:${y - 60}px;border-color:${r.c}`).animate([{ scale: 0.4, opacity: 1 }, { scale: 4, opacity: 0 }], { duration: 1000, delay: d, fill: "both" })));
   }
   if (r.q) {
-    at(400, ctx.strike);
-    at(1300, ctx.strike);
-    ctx.timers.push(setInterval(ctx.strike, 2600));
+    at(300, ctx.strike);
+    at(700, ctx.strike);
+    at(1100, ctx.strike);
+    at(1500, ctx.strike);
+    ctx.timers.push(setInterval(ctx.strike, 1800));
   }
 }
 
