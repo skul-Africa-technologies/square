@@ -74,12 +74,8 @@ const CSS = `
 .rank-card-root .badgeWrap{position:relative;width:168px;height:150px;margin:6px auto 0}
 .rank-card-root .ring{position:absolute;left:50%;top:50%;width:128px;height:128px;margin:-64px 0 0 -64px;border:2px solid var(--accent);border-radius:50%;opacity:0}
 .rank-card-root .badge{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;z-index:2}
-.rank-card-root .badge canvas{width:150px;height:150px;display:block}
-.rank-card-root .badgeFallback{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:perspective(500px) rotateY(-30deg) rotateX(8deg)}
-.rank-card-root .badge svg.hex{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.rank-card-root .badge .icon{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
-.rank-card-root .badge .icon svg{width:46px;height:46px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.rank-card-root .badge.inf .icon svg{stroke:url(#infg)}
+.rank-card-root .badgeImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;clip-path:polygon(50% 0%,100% 23.29%,100% 76.71%,50% 100%,0% 76.71%,0% 23.29%)}
+.rank-card-root .badge .shine{position:absolute;inset:0;pointer-events:none}
 .rank-card-root .shine{position:absolute;inset:0;clip-path:polygon(50% 3.5%,93% 26.8%,93% 73%,50% 96.4%,7% 73%,7% 26.8%);overflow:hidden;pointer-events:none}
 .rank-card-root .shine::after{content:"";position:absolute;top:-10%;bottom:-10%;width:45%;left:-60%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.6),transparent);transform:skewX(-12deg)}
 .rank-card-root .orbit,.rank-card-root .halo,.rank-card-root .qorb{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
@@ -94,11 +90,7 @@ const CSS = `
 .rank-card-root .rank .f{position:relative;color:color-mix(in srgb,var(--accent) 65%,#fff);transform:translateZ(1px)}
 .rank-card-root .rank.inf .f{background:linear-gradient(90deg,#ff6b9d,#ffd166,#7bf0a8,#38c0ff,#a78bfa,#ff6b9d);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
 .rank-card-root .badge{transform-style:preserve-3d;transform:perspective(500px) rotateY(-30deg) rotateX(8deg)}
-.rank-card-root .badge .slab{position:absolute;inset:0;width:100%;height:100%;transform:translate3d(var(--x),var(--x),var(--z))}
-.rank-card-root .badge .slab polygon{fill:color-mix(in srgb,var(--accent) var(--m),#000);stroke:color-mix(in srgb,var(--accent) var(--m),#000);stroke-width:2.5}
-.rank-card-root .badge .icon{transform:translateZ(20px);filter:drop-shadow(3px 4px 1px rgba(0,0,0,.7))}
-.rank-card-root .badge .hex{position:relative}
-.rank-card-root .badge .shine{transform:translateZ(1px)}
+.rank-card-root .badge .shine{pointer-events:none}
 .rank-card-root .sub{font-size:14px;color:var(--text);margin-top:4px}
 .rank-card-root .sub small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
 .rank-card-root .who{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px}
@@ -166,7 +158,6 @@ const CSS = `
 .rank-card-root .stage.play.t5 .halo{animation:spin 18s linear infinite}
 .rank-card-root .stage.play.t4 .qorb svg{animation:spin 14s linear infinite;transform-origin:center}
 .rank-card-root .stage.play.t5 .sheen{opacity:1;animation:sheenOnce 1.6s ease-in-out .5s 1 both,sheenMove 6.5s linear 2.8s infinite}
-.rank-card-root .stage.play.t4 .badge .hex,.rank-card-root .stage.play.t5 .badge .hex{animation:idleGlow 3.4s ease-in-out 1.4s infinite}
 .rank-card-root .stage.play.t5 .rank.inf{animation:up .4s .55s both,grad 5s linear 1s infinite}
 .rank-card-root .stage.play.t3 .halo,.rank-card-root .stage.play.t1 .halo,.rank-card-root .stage.play.t2 .halo,.rank-card-root .stage.play.t4 .halo{display:none}
 .rank-card-root .stage.play .rank,.rank-card-root .stage.play .rank.inf{animation:flip3d .7s .55s both,sway3d 4s ease-in-out 1.25s infinite}
@@ -244,9 +235,6 @@ export function RankUpCard({
     const parts: any[] = [];
     let raf = 0;
     let idle: any = null;
-    let badgeCtrl: any = null;
-    let pointerMove: any = null;
-    let pointerLeave: any = null;
     let mounted = true;
 
 
@@ -420,9 +408,6 @@ export function RankUpCard({
       if (rm) stage.classList.add("rm"); else stage.classList.remove("rm");
       stage.classList.add("play");
       const r = R[cur];
-      if (badgeCtrl?.available) {
-        void badgeCtrl.set({ n: r.n, c: r.c, t: r.t }, r.t, rm);
-      }
       run();
     }
     function render() {
@@ -438,8 +423,7 @@ export function RankUpCard({
       const rn = $("rname") as HTMLElement;
       if (rn) rn.innerHTML = Array.from({ length: 12 }, (_, i) => `<span class="d" aria-hidden="true" style="--x:${(12 - i) * 0.7}px;--z:${-(12 - i) * 1.4}px;--m:${30 + i * 3}%;">${r.n}</span>`).join("") + `<span class="f">${r.n}</span>`;
       const bd = $("badge") as HTMLElement;
-      bd?.querySelectorAll(".slab").forEach((e) => e.remove());
-      bd?.insertAdjacentHTML("afterbegin", Array.from({ length: 10 }, (_, i) => `<svg class="slab" viewBox="0 0 112 112" style="--x:${(10 - i) * 1.1}px;--z:${-(10 - i) * 1.8}px;--m:${28 + i * 4}%"><polygon points="56,4 104,30 104,82 56,108 8,82 8,30" strokeLinejoin="round"/></svg>`).join(""));
+      // no stacked slabs: rank image stands alone
       rn?.classList.toggle("inf", !!r.inf);
       const rsub = $("rsub") as HTMLElement;
       if (rsub) rsub.innerHTML = `You reached level ${cur + 1} of 13` + (cur === 12 ? "<small>The highest rank in Square</small>" : `<small>${r.n} unlocked</small>`);
@@ -540,41 +524,7 @@ export function RankUpCard({
     render();
     play();
 
-    // 3D badge (lazy-loaded)
-    (async () => {
-      if (!mounted) return;
-      try {
-        const mod = await import("./RankBadge3D");
-        const canvas = $("gl") as HTMLCanvasElement | null;
-        if (!canvas) return;
-        if (!mounted) { /* noop */ }
-        badgeCtrl = mod.initBadge(canvas, "/ranks/");
-        if (!mounted) { try { badgeCtrl?.dispose?.(); } catch {} badgeCtrl = null; return; }
-        const r = R[cur];
-        await badgeCtrl.set({ n: r.n, c: r.c, t: r.t }, r.t, rm);
-        if (!badgeCtrl.available) {
-          const fb = $("badgeFallback") as HTMLElement | null;
-          if (fb) fb.style.display = "block";
-          canvas.style.display = "none";
-        }
-        if (!rm && typeof window.matchMedia === "function" && window.matchMedia("(pointer: fine)").matches) {
-          const stageEl = stage;
-          pointerMove = (e: PointerEvent) => {
-            if (!badgeCtrl) return;
-            const b = stageEl.getBoundingClientRect();
-            badgeCtrl.pointer(((e.clientX - b.left) / b.width - 0.5) * 2, ((e.clientY - b.top) / b.height - 0.5) * 2);
-          };
-          pointerLeave = () => badgeCtrl?.pointer(0, 0);
-          stageEl.addEventListener("pointermove", pointerMove);
-          stageEl.addEventListener("pointerleave", pointerLeave);
-        }
-      } catch {
-        const fb = $("badgeFallback") as HTMLElement | null;
-        if (fb) fb.style.display = "block";
-        const canvas = $("gl") as HTMLElement | null;
-        if (canvas) canvas.style.display = "none";
-      }
-    })();
+    // no 3D badge: rank image stands alone
 
     // resize
     const onResize = () => { if (!rm) size(); };
@@ -586,10 +536,6 @@ export function RankUpCard({
       mounted = false;
       window.removeEventListener("resize", onResize);
       window.removeEventListener("keydown", onKey);
-      if (pointerMove) stage.removeEventListener("pointermove", pointerMove);
-      if (pointerLeave) stage.removeEventListener("pointerleave", pointerLeave);
-      try { badgeCtrl?.dispose?.(); } catch { /* ignore */ }
-      badgeCtrl = null;
       clearAll();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -622,8 +568,7 @@ export function RankUpCard({
               <div className="orbit" id="orbit"></div>
               <div className="qorb" id="qorb"></div>
               <div className="badge" id="badge">
-                <canvas id="gl" width="150" height="150"></canvas>
-                <img id="badgeFallback" className="badgeFallback" src={`/ranks/${rankKey.toLowerCase()}.webp`} alt="" style={{ display: "none" }} />
+                <img id="badgeImg" className="badgeImg" src={`/ranks/${rankKey.toLowerCase()}.webp`} alt="" />
                 <div className="shine"></div>
               </div>
               <div id="tws"></div>
