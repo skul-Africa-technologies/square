@@ -63,7 +63,7 @@ import {
   setAvatarRequestSchema,
   setAvatarResponseSchema,
 } from '@square/shared';
-import { getAvatar, getRank, isAvatarUnlocked } from '@square/shared';
+import { AVATARS, GENERATED_AVATAR_ENTRIES, getAvatar, getRank, isAvatarUnlocked } from '@square/shared';
 import { avatarReferenceForId } from './avatar-media';
 import { BACKEND_CONFIG } from './tokens';
 import { PublicRankCacheService } from './public-rank-cache.service';
@@ -1396,7 +1396,7 @@ export class IdentityController {
     const { avatarId } = setAvatarRequestSchema.parse(body);
     await this.consumeLimit('avatar-change', request.user?.id ?? 'unknown', 20, 60_000);
     if (typeof avatarId !== 'string' || !getAvatar(avatarId)) {
-      throw new ApiException(422, 'avatar_unknown', 'Choose a valid Square avatar', 'avatarId');
+      throw new ApiException(400, 'avatar_unknown', 'Choose a valid Square avatar', 'avatarId');
     }
     const ranks = this.publicRanks
       ? await this.publicRanks.load([request.user?.id ?? ''])
@@ -1419,6 +1419,40 @@ export class IdentityController {
     );
     const avatarReference = avatarReferenceForId(avatarId);
     return setAvatarResponseSchema.parse({ avatar: avatarReference });
+  }
+
+  @Get('me/avatars')
+  async avatarCatalog(@Req() request: IdentityRequest) {
+    const userId = request.user?.id ?? '';
+    const ranks = this.publicRanks
+      ? await this.publicRanks.load([userId])
+      : new Map<string, string>();
+    const currentRank = ranks.get(userId) ?? 'nobis';
+    const metadataByKey = new Map(
+      GENERATED_AVATAR_ENTRIES.map((entry) => [`${entry.folder}/${entry.file.replace(/\.[^.]+$/, '')}`, entry])
+    );
+    return AVATARS.map((avatar) => {
+      const meta = metadataByKey.get(avatar.id);
+      const available = isAvatarUnlocked(avatar.id, currentRank);
+      return {
+        id: avatar.id,
+        key: avatar.id,
+        name: avatar.name,
+        category: avatar.category,
+        tier: avatar.tier,
+        unlockRank: avatar.rankRequired ?? null,
+        requiredRank: avatar.rankRequired ?? null,
+        requiredRankName: avatar.rankRequired ? getRank(avatar.rankRequired)?.name ?? avatar.rankRequired : null,
+        currentRank,
+        available,
+        locked: !available,
+        imagePath: avatar.imagePath ?? null,
+        spec: meta?.spec ?? null,
+        dominantColors: meta?.dominantColors ?? [],
+        folder: meta?.folder ?? null,
+        file: meta?.file ?? null,
+      };
+    });
   }
 
   @Get('u/:username')

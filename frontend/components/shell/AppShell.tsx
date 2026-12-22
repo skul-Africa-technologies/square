@@ -6,11 +6,12 @@ import { CommunityStrip } from "./CommunityStrip";
 import { PageTransition } from "./PageTransition";
 import { MobileShell } from "./MobileShell";
 import { AppSidebar } from "./AppSidebar";
+import { ClusterAccessProvider } from "@/lib/cluster-access";
 import { MessagesPanel } from "@/features/dm/MessagesPanel";
 import { MobileHub } from "@/features/dm/MobileHub";
 import { MobileHomeHub } from "@/features/home/MobileHomeHub";
 import { api } from "@/lib/api";
-import { ServerBanner } from "./ServerBanner";
+import { ConnectionBanner } from "./ConnectionBanner";
 import { ToastHost } from "@/components/ui/ToastHost";
 import { markNavigation } from "@/lib/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -19,7 +20,8 @@ export function AppShell({ children, rightRail }: { children: ReactNode; rightRa
   const pathname = usePathname();
   const router = useRouter();
 
-  const isRoomScreen = /^\/dm\/[^/]+/.test(pathname) || /^\/c\/[^/]+\/[^/]+/.test(pathname);
+  const isRoomScreen = /^\/dm\/[^/]+/.test(pathname) || /^\/c\/[^/]+\/[^/]+/.test(pathname) || /^\/explore\/[^/]+\/[^/]+/.test(pathname);
+  const isPreviewRoute = /^\/explore\/[^/]+/.test(pathname);
   const isHub = pathname === "/home" || pathname === "/dm" || pathname === "/messages" || pathname === "/inbox";
   const isProfileView = /^\/u\/[^/]+$/.test(pathname);
   const showMessagesPanel = pathname === "/home" || pathname === "/messages" || pathname.startsWith("/dm") || isProfileView;
@@ -156,8 +158,9 @@ export function AppShell({ children, rightRail }: { children: ReactNode; rightRa
   }, [pathname]);
 
   return (
+    <ClusterAccessProvider value={isPreviewRoute ? "preview" : "member"}>
     <div className="bg-bg text-text" suppressHydrationWarning>
-      <ServerBanner />
+      <ConnectionBanner />
       <ToastHost />
       {toast && <div role="status" aria-live="polite" className="fixed left-1/2 top-4 z-toast -translate-x-1/2 rounded-lg border border-lime/40 bg-surface px-4 py-3 text-sm shadow-xl">{toast}</div>}
       {profileBanner && <div role="status" aria-live="polite" className="fixed left-1/2 top-4 z-toast -translate-x-1/2 rounded-lg border border-lime/40 bg-surface px-4 py-3 text-sm shadow-xl">{profileBanner}</div>}
@@ -180,5 +183,6 @@ export function AppShell({ children, rightRail }: { children: ReactNode; rightRa
         </MobileShell>
       )}
     </div>
+    </ClusterAccessProvider>
   );
 }

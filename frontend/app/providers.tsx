@@ -4,9 +4,11 @@ import { useState } from "react";
 import { createQueryClient } from "@/lib/query/client";
 import { QueryCachePersistence } from "@/lib/query/QueryCachePersistence";
 import { PwaManager } from "@/components/pwa/PwaManager";
+import { PullToRefresh } from "@/components/pwa/PullToRefresh";
 import { CacheWarmup } from "@/components/pwa/CacheWarmup";
 import { InstallProvider } from "@/components/pwa/InstallProvider";
 import { ClusterNoticeToasts } from "@/features/moderation/ClusterModeration";
+import { RankUpProvider } from "@/components/rank/RankUpProvider";
 import { AuthRedirectHandler } from "@/components/auth/AuthRedirectHandler";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -19,7 +21,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <PwaManager>
           <AuthRedirectHandler />
           <ClusterNoticeToasts />
+          <RankUpProvider />
           {children}
+          <PullToRefresh />
         </PwaManager>
       </InstallProvider>
     </QueryClientProvider>

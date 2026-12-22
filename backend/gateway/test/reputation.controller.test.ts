@@ -21,6 +21,7 @@ const ALLOWED_KEYS = [
   "achievedAt",
   "frozen",
   "ladder",
+  "lastCelebratedRank",
 ];
 
 function makeController(handlers: {

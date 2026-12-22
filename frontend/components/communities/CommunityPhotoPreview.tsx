@@ -165,7 +165,7 @@ export function CommunityPhotoPreview({
       >
         <div
           ref={dialogRef}
-          className="flex min-h-0 w-full flex-col overflow-hidden bg-bg md:my-auto md:h-[min(90%,720px)] md:max-w-3xl md:rounded-2xl md:border md:border-border md:bg-bg-2"
+          className="flex min-h-0 w-full flex-col overflow-hidden glass-surface md:my-auto md:h-[min(90%,720px)] md:max-w-3xl md:rounded-2xl md:border md:border-[rgba(255,255,255,0.08)]"
         >
           <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-2 md:px-6">
             <button type="button" onClick={onCancel} disabled={uploading} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text disabled:opacity-50" aria-label="Back to photo selection">

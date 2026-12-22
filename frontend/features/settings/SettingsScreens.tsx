@@ -347,7 +347,7 @@ function Dialog({
           role="dialog"
           aria-modal="true"
           aria-label={title}
-          className="w-full rounded-t-2xl border border-[#222c27] bg-[#121a16] p-4 md:max-w-md md:rounded-2xl"
+          className="w-full rounded-t-2xl border border-[rgba(255,255,255,0.08)] glass-surface p-4 md:max-w-md md:rounded-2xl"
           onMouseDown={(e) => e.stopPropagation()}
         >
           <h2 className="mb-2 text-[17px] font-bold">{title}</h2>

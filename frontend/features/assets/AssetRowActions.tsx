@@ -211,7 +211,7 @@ export function AssetRowActions({ asset, communitySlug, role, className, childre
       {confirming && (
         <OverlayPortal>
           <div className="flex min-h-0 flex-1 items-end justify-center bg-black/65 p-0 sm:items-center sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirming(false); }}>
-            <section role="dialog" aria-modal="true" aria-labelledby={`remove-asset-${asset.id}`} className="w-full max-w-[480px] rounded-t-[var(--sheet-radius)] border border-border bg-bg-2 p-5 sm:rounded-2xl">
+            <section role="dialog" aria-modal="true" aria-labelledby={`remove-asset-${asset.id}`} className="w-full max-w-[480px] rounded-t-[var(--sheet-radius)] border border-[rgba(255,255,255,0.08)] glass-surface p-5 sm:rounded-2xl">
               <h2 id={`remove-asset-${asset.id}`} className="font-heading text-base font-semibold">Remove # {asset.name}?</h2>
               <p className="mt-2 text-sm text-muted">Its content will be deleted.</p>
               {remove.isError && <p role="alert" className="mt-3 text-xs text-red-300">Could not remove the asset. Try again.</p>}
@@ -226,7 +226,7 @@ export function AssetRowActions({ asset, communitySlug, role, className, childre
       {editing && (
         <OverlayPortal>
           <div className="flex min-h-0 flex-1 items-end justify-center bg-black/65 p-0 sm:items-center sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setEditing(false); }}>
-            <section role="dialog" aria-modal="true" aria-labelledby={`edit-asset-${asset.id}`} className="w-full max-w-[480px] rounded-t-[var(--sheet-radius)] border border-border bg-bg-2 p-5 sm:rounded-2xl">
+            <section role="dialog" aria-modal="true" aria-labelledby={`edit-asset-${asset.id}`} className="w-full max-w-[480px] rounded-t-[var(--sheet-radius)] border border-[rgba(255,255,255,0.08)] glass-surface p-5 sm:rounded-2xl">
               <h2 id={`edit-asset-${asset.id}`} className="font-heading text-base font-semibold">Edit {asset.name}</h2>
             <div className="mt-4 space-y-3">
               {canManageAsset && (

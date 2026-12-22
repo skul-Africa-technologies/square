@@ -428,7 +428,7 @@ export function CommandPalette({
       role="dialog" aria-modal="true" aria-label={mode === "new-message" ? "New message" : "Search Square"}
       onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="w-full max-w-[640px] max-w-[92vw] max-h-[70vh] overflow-hidden rounded-xl border border-border bg-surface shadow-2xl flex flex-col">
+      <div className="w-full max-w-[640px] max-w-[92vw] max-h-[70vh] overflow-hidden rounded-xl border border-[rgba(255,255,255,0.08)] glass-surface flex flex-col">
         <div className="flex shrink-0 items-center justify-between border-b border-border/60 px-4 py-3.5">
           <div className="relative flex-1 min-w-0">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>

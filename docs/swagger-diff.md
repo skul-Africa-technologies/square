@@ -3,11 +3,11 @@
 Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-gateway.onrender.com/docs/openapi.json (Swagger UI: https://square-gateway.onrender.com/docs).
 
 - OpenAPI version: 3.1.0
-- Published paths / operations: 137 / 168
-- Typed client methods / HTTP or SSE operations: 129 / 129
-- Client operations with a matching route and method: 129 / 129
-- Client operations that send JSON bodies / with a documented request body: 51 / 26
-- Operations with a documented response schema: 168 / 168
+- Published paths / operations: 141 / 173
+- Typed client methods / HTTP or SSE operations: 137 / 137
+- Client operations with a matching route and method: 137 / 137
+- Client operations that send JSON bodies / with a documented request body: 54 / 26
+- Operations with a documented response schema: 173 / 173
 
 ## Typed client operations
 
@@ -29,6 +29,7 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `me` | `GET /v1/me` | OK | — | OK | `userSchema` |
 | `updateMe` | `PATCH /v1/me` | OK | `userUpdateSchema` | OK | `userSchema` |
 | `setAvatar` | `PUT /v1/me/avatar` | OK | `setAvatarRequestSchema` | OK | `setAvatarResponseSchema` |
+| `getAvatarCatalog` | `GET /v1/me/avatars` | OK | — | OK | — |
 | `getSettings` | `GET /v1/me/settings` | OK | — | OK | `userSettingsSchema` |
 | `updateSettings` | `PATCH /v1/me/settings` | OK | `userSettingsUpdateSchema` | OK | `userSettingsSchema` |
 | `listSessionDevices` | `GET /v1/me/sessions` | OK | — | OK | `sessionDeviceSchema` |
@@ -68,7 +69,14 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `deleteAsset` | `DELETE /v1/assets/:assetId` | OK | — | OK | — |
 | `updateAssetPermissions` | `PATCH /v1/assets/:assetId/permissions` | OK | `updateAssetPermissionsRequestSchema` | OK | `assetSchema` |
 | `markAssetRead` | `POST /v1/assets/:assetId/read` | OK | — | OK | — |
+| `unreadSummary` | `GET /v1/me/unread` | OK | — | OK | `unreadSummarySchema` |
 | `listPosts` | `GET /v1/assets/:assetId/posts` | OK | — | OK | — |
+| `listEvents` | `GET /v1/assets/:assetId/events` | OK | — | OK | — |
+| `createEvent` | `POST /v1/assets/:assetId/events` | MISSING IN SPEC | — | OK | — |
+| `updateEvent` | `PUT /v1/events/:eventId` | MISSING IN SPEC | — | OK | — |
+| `cancelEvent` | `PUT /v1/events/:eventId/cancel` | OK | — | OK | — |
+| `deleteEvent` | `DELETE /v1/events/:eventId` | OK | — | OK | — |
+| `rsvpEvent` | `PUT /v1/events/:eventId/rsvp` | MISSING IN SPEC | — | OK | — |
 | `createPost` | `POST /v1/assets/:assetId/posts` | MISSING IN SPEC | — | OK | — |
 | `listItems` | `GET /v1/assets/:assetId/items` | OK | — | OK | — |
 | `createItem` | `POST /v1/assets/:assetId/items` | MISSING IN SPEC | — | OK | — |
@@ -150,8 +158,6 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `POST /v1/assets/{id}/campaigns` | `Content_createCampaign` |
 | `GET /v1/assets/{id}/entries` | `Content_listEntries` |
 | `POST /v1/assets/{id}/entries` | `Content_createEntry` |
-| `GET /v1/assets/{id}/events` | `Content_listEvents` |
-| `POST /v1/assets/{id}/events` | `Content_createEvent` |
 | `GET /v1/assets/{id}/messages` | `Conversation_chatMessages` |
 | `POST /v1/assets/{id}/messages` | `Conversation_sendChat` |
 | `POST /v1/assets/{id}/typing` | `Conversation_typing` |
@@ -167,12 +173,12 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 | `DELETE /v1/communities/{slug}/join-request` | `Platform_cancelJoinRequest` |
 | `GET /v1/communities/{slug}/join-requests` | `Platform_listJoinRequests` |
 | `POST /v1/communities/{slug}/join-requests/{id}/decision` | `Platform_decideJoinRequest` |
+| `GET /v1/communities/{slug}/preview` | `Platform_communityPreview` |
 | `GET /v1/communities/{slug}/timeouts` | `Moderation_listTimeouts` |
 | `DELETE /v1/communities/{slug}/timeouts/{userId}` | `Moderation_removeTimeout` |
 | `POST /v1/communities/{slug}/timeouts/{userId}` | `Moderation_createTimeout` |
 | `GET /v1/config` | `Gateway_getConfig` |
 | `PUT /v1/entries/{id}/save` | `Content_saveEntry` |
-| `PUT /v1/events/{id}/rsvp` | `Content_rsvp` |
 | `DELETE /v1/messages/{id}` | `Conversation_deleteChat` |
 | `PATCH /v1/messages/{id}` | `Conversation_editChat` |
 | `DELETE /v1/messages/{id}/reactions` | `Reactions_clearAssetReactions` |
@@ -186,6 +192,6 @@ Snapshot: `docs/openapi.json`, fetched from the live gateway at https://square-g
 ## Backend contract gaps
 
 - The live document publishes no component schemas and no response-content schemas. All typed-client response shapes therefore remain unverified against Swagger; the shared Zod schema names above are client-side evidence, not a substitute for published response schemas.
-- The typed client sends JSON bodies for 51 operations; 25 have no documented request-body schema.
+- The typed client sends JSON bodies for 54 operations; 28 have no documented request-body schema.
 - The single-use cross-site stream ticket endpoint is missing. Per the integration requirements, use unread polling every 30 seconds until that endpoint is published.
 - Do not enable a real-API feature until its request and response contract is published and validated.

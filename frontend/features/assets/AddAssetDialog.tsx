@@ -244,7 +244,7 @@ export function AddAssetDialog({ communitySlug, existing, initialCategory, onClo
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-asset-title"
-          className="flex max-h-[85vh] w-full max-w-[480px] flex-col overflow-hidden rounded-t-[16px] border border-border bg-panel shadow-[0_16px_48px_rgba(0,0,0,0.45)] sm:max-h-[90vh] sm:rounded-2xl"
+          className="flex max-h-[85vh] w-full max-w-[480px] flex-col overflow-hidden rounded-t-[16px] border border-[rgba(255,255,255,0.08)] glass-surface sm:max-h-[90vh] sm:rounded-2xl"
         >
           <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
             <div className="flex min-w-0 items-center gap-2">

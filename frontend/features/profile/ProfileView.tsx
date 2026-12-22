@@ -13,6 +13,7 @@ import type { Profile } from "@/lib/api/types";
 import clsx from "clsx";
 import { RankBadge } from "@/components/rank/RankBadge";
 import { Username } from "@/components/ui/Username";
+import { Avatar } from "@/components/ui/redesign";
 import { QueryError } from "@/components/ui/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LocalErrorBoundary } from "@/components/ui/error-boundary";
@@ -505,7 +506,7 @@ export function ProfileView({ username, mode }: { username: string; mode?: "own"
                 {peopleQuery.data.map((p) => (
                   <LocalErrorBoundary key={p.id} fallback={<Skeleton className="h-16 rounded-xl" />}>
                     <Link href={`/u/${p.username ?? ""}`} className="flex items-center gap-2 rounded-xl p-2.5" style={{ background: "var(--profile-card)", border: "1px solid var(--profile-line)" }}>
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold" style={{ background: "var(--profile-chip)" }}>{p.avatar?.id ? <img src={`/avatars/thumb/${p.avatar.id}.webp`} alt="" className="h-full w-full rounded-full object-cover" /> : getInitials(p.username)}</span>
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold" style={{ background: "var(--profile-chip)" }}>{p.avatar?.id ? <Avatar avatar={p.avatar.id} alt="" size={36} /> : getInitials(p.username)}</span>
                       <span className="min-w-0 truncate text-sm"><Username username={p.username} rank={p.rank} size={14} /></span>
                     </Link>
                   </LocalErrorBoundary>

@@ -10,6 +10,7 @@ import { formatUsername, getInitials, plural } from "@square/shared";
 import Image from "next/image";
 import clsx from "clsx";
 import { AvatarPicker } from "@/components/avatar/AvatarPicker";
+import { Avatar } from "@/components/ui/redesign";
 
 function isImageUrl(v?: string | null): v is string {
   return !!v && (v.startsWith("/") || v.startsWith("http") || v.startsWith("data:") || v.startsWith("blob:"));
@@ -112,8 +113,7 @@ export function EditProfileView() {
             <div className="relative h-20 w-20 rounded-full border-4 border-[var(--surface)] bg-surface-hi flex items-center justify-center">
               <button type="button" onClick={() => setAvatarPickerOpen(true)} className="h-20 w-20" aria-label="Change avatar">
                 {data.avatar?.id ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={`/avatars/display/${data.avatar.id}.webp`} alt={`Avatar of ${formatUsername(data.username)}`} width={80} height={80} className="h-20 w-20 rounded-full object-contain" />
+                  <Avatar avatar={data.avatar.id} alt={`Avatar of ${formatUsername(data.username)}`} size={80} />
                 ) : (
                   <div className="h-20 w-20 rounded-full bg-surface-hi" />
                 )}
@@ -227,6 +227,7 @@ export function EditProfileView() {
         }}
         rankKey={data.rank}
         username={data.username}
+        currentAvatarId={data.avatar?.id ?? null}
       />
     </div>
   );

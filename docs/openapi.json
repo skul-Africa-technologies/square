@@ -7381,8 +7381,15 @@
             "type": "string"
           },
           "bannerUrl": {
-            "format": "uri",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uri",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "blurb": {
             "maxLength": 200,
@@ -7416,6 +7423,9 @@
             "maxLength": 60,
             "minLength": 1,
             "type": "string"
+          },
+          "removeBanner": {
+            "type": "boolean"
           },
           "schoolName": {
             "maxLength": 200,
@@ -11980,6 +11990,50 @@
         ]
       }
     },
+    "/v1/communities/{slug}/preview": {
+      "get": {
+        "description": "No session cookie required.",
+        "operationId": "Platform_communityPreview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/communityDetailSchema"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [],
+        "summary": "Community Preview",
+        "tags": [
+          "communities/assets"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
+      }
+    },
     "/v1/communities/{slug}/reports": {
       "get": {
         "description": "Requires an authenticated cookie session.",
@@ -14798,6 +14852,38 @@
         "x-rate-limit": [
           "this.consumeLimit('avatar-change', request.user?.id ?? 'unknown', 20, 60_000)"
         ]
+      }
+    },
+    "/v1/me/avatars": {
+      "get": {
+        "description": "Requires an authenticated cookie session.",
+        "operationId": "Identity_avatarCatalog",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apiErrorEnvelopeSchema"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Avatar Catalog",
+        "tags": [
+          "auth/users/settings"
+        ],
+        "x-rate-limit": "No route-local limiter detected."
       }
     },
     "/v1/me/blocks": {

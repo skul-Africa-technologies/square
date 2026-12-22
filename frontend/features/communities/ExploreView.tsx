@@ -1,359 +1,229 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, X } from "lucide-react";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { ClientApiError } from "@/lib/api/errors";
-import { OverlayPortal } from "@/components/ui/OverlayPortal";
-import { compactNumber } from "@/lib/format";
-import type { ExploreCommunity } from "@square/shared";
-import { plural } from "@square/shared";
-import { getInitials } from "@square/shared";
-import { CreateCommunityModal } from "@/components/shell/CreateCommunityModal";
-import { Skeleton } from "@/components/ui/skeleton";
-import { setCommunityMembership } from "@/lib/community-membership";
-import { useCommunityMembership } from "@/lib/useCommunityMembership";
-import clsx from "clsx";
 import { copy } from "@/lib/copy";
-import { FilterMenu, ClusterIcon } from "@/components/ui/redesign";
+import { SuggestedClusterCard, useDismissedClusters } from "@/components/communities/SuggestedClusterCard";
+import { CreateCommunityModal } from "@/components/shell/CreateCommunityModal";
+import { Empty } from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
+import { showInfoToast, showErrorToast } from "@/lib/errors";
+import { Coffee, Handshake, Gamepad2, Code2, GraduationCap, Plus, Link as LinkIcon, ChevronLeft, Search, X } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-const CATEGORIES = ["All", "My school", "Web3", "Web2", "Design", "AI", "Robotics", "Writing"] as const;
-type Sort = "top" | "new";
-const SCROLL_KEY = "explore:scroll";
+const TEMPLATES = [
+  { key: "hangout", name: "Just to hangout", icon: Coffee, blurb: "A private hangout for you and your people, no theme required.", initialName: "Hangout", initialBlurb: "A private hangout for you and your people.", category: "Community" },
+  { key: "collaborations", name: "Collaborations", icon: Handshake, blurb: "Work together, share resources and build things as a team.", initialName: "Collaborations", initialBlurb: "Work together, share resources and build things as a team.", category: "Collaboration" },
+  { key: "gaming", name: "Gaming", icon: Gamepad2, blurb: "A home for your squad: chat, plan matches and share clips.", initialName: "Gaming squad", initialBlurb: "A home for your squad: chat, plan matches and share clips.", category: "Gaming" },
+  { key: "builders", name: "Builders / Web3", icon: Code2, blurb: "Ship projects, share resources and find collaborators.", initialName: "Builders", initialBlurb: "Ship projects, share resources and find collaborators.", category: "Technology" },
+  { key: "club", name: "Campus club or department", icon: GraduationCap, blurb: "Announcements, events and guidelines for your members.", initialName: "Campus club", initialBlurb: "Announcements, events and guidelines for your members.", category: "Education" },
+];
 
 export function ExploreView() {
-  return (
-    <Suspense fallback={<div className="p-6"><Skeleton className="h-10 w-48" /></div>}>
-      <ExploreInner />
-    </Suspense>
-  );
-}
-
-function ExploreInner() {
-  const params = useSearchParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const qc = useQueryClient();
-  const category = params.get("category") || "All";
-  const sort = (params.get("sort") === "new" ? "new" : "top") as Sort;
-  const q = params.get("q") || "";
-  const [term, setTerm] = useState(q);
-  const [creating, setCreating] = useState(false);
-  const [rulesGate, setRulesGate] = useState<ExploreCommunity | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const sentinel = useRef<HTMLDivElement>(null);
+  const { dismissed } = useDismissedClusters();
+  const [createOpen, setCreateOpen] = useState(false);
+  const [template, setTemplate] = useState<string | undefined>(undefined);
+  const [templateInitials, setTemplateInitials] = useState<{ name?: string; blurb?: string; category?: string }>({});
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteInput, setInviteInput] = useState("");
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [invitePending, setInvitePending] = useState(false);
+  const [category, setCategory] = useState(searchParams.get("category") || "All");
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
+  const [searchOpen, setSearchOpen] = useState(!!searchParams.get("q"));
 
-  function setParam(next: Record<string, string | null>) {
-    const sp = new URLSearchParams(params.toString());
-    for (const [k, v] of Object.entries(next)) {
-      if (!v || v === "All" || (k === "sort" && v === "top")) sp.delete(k);
-      else sp.set(k, v);
-    }
-    const s = sp.toString();
-    router.replace(`/explore${s ? `?${s}` : ""}`, { scroll: false });
-  }
+  const CATEGORIES = ["All", "Community", "Education", "Gaming", "Technology", "Collaboration", "Design", "Web3", "Photography", "Science", "Arts", "Sports", "Music", "Business", "Health"];
 
   useEffect(() => {
-    const t = setTimeout(() => { if (term !== q) setParam({ q: term || null }); }, 300);
-    return () => clearTimeout(t);
-  }, [term]);
+    const params = new URLSearchParams();
+    if (searchQuery) params.set("q", searchQuery);
+    if (category && category !== "All") params.set("category", category);
+    const qs = params.toString();
+    router.replace(qs ? `/explore?${qs}` : "/explore", { scroll: false });
+  }, [searchQuery, category, router]);
 
-  // Keep the list position when the user comes back from a cluster.
-  useEffect(() => {
-    const saved = sessionStorage.getItem(SCROLL_KEY);
-    if (saved) {
-      sessionStorage.removeItem(SCROLL_KEY);
-      requestAnimationFrame(() => window.scrollTo(0, Number(saved)));
-    }
-    return () => sessionStorage.setItem(SCROLL_KEY, String(window.scrollY));
-  }, []);
-
-  const communities = useInfiniteQuery({
-    queryKey: ["explore-communities", category, sort, q],
-    queryFn: ({ pageParam }) => api.exploreCommunities({ sort, category, q, cursor: pageParam || undefined }), // PROPOSED
-    initialPageParam: "",
-    getNextPageParam: last => last.nextCursor || undefined,
-    });
-
-  const join = useMutation({
-    mutationFn: (c: ExploreCommunity) => api.joinCommunity(c.id), // PROPOSED
-    onMutate: async (c) => {
-      await qc.cancelQueries({ queryKey: ["explore-communities"] });
-      const rollback = setCommunityMembership(qc, { slug: c.slug, id: c.id, community: c }, { status: "member", role: "member" });
-      return { rollback };
-    },
-    onError: (error, c, ctx) => {
-      ctx?.rollback?.();
-      if (error instanceof ClientApiError && error.code === "RULES_AGREEMENT_REQUIRED") setRulesGate(c);
-      else {
-        setToast(error instanceof ClientApiError ? error.message : "Could not join");
-        setTimeout(() => setToast(null), 2600);
-      }
-    },
-    onSuccess: (data, c, ctx) => {
-      const membership = data?.membership;
-      const isActive = membership === undefined
-        ? data?.ok === true
-        : membership !== null && !!membership?.role && (membership.status === "active" || membership.status === "member" || !membership.status);
-      if (!isActive) {
-        ctx?.rollback?.();
-        return;
-      }
-      setCommunityMembership(qc, { slug: c.slug, id: c.id, community: c }, { status: "member", role: (membership?.role ?? "member") as "member" });
-      if (typeof data?.memberCount === "number") {
-        qc.setQueriesData({ queryKey: ["explore-communities"] }, (old) => {
-          const value = old as { pages?: Array<{ items?: ExploreCommunity[] }> } | undefined;
-          if (!value || !Array.isArray(value.pages)) return old;
-          let changed = false;
-          const pages = value.pages.map((page) => ({
-            ...page,
-            items: (page.items ?? []).map((item) => {
-              if (item.id !== c.id && item.slug !== c.slug) return item;
-              changed = true;
-              return { ...item, memberCount: data.memberCount };
-            }),
-          }));
-          return changed ? { ...value, pages } : old;
-        });
-      }
-      setToast(`Joined ${c.name}`);
-      setTimeout(() => setToast(null), 2600);
-      qc.invalidateQueries({ queryKey: ["my-communities"] });
-      qc.invalidateQueries({ queryKey: ["communities"] });
-      qc.invalidateQueries({ queryKey: ["community", c.slug] });
-    },
-    onSettled: () => qc.invalidateQueries({ queryKey: ["explore-communities"] }),
+  const suggested = useInfiniteQuery({
+    queryKey: ["explore", "suggested", searchQuery, category],
+    queryFn: ({ pageParam }) => api.exploreCommunities({ q: searchQuery || undefined, category, sort: "top", cursor: (pageParam as string) || undefined }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => (last as any).nextCursor ?? undefined,
   });
 
-  useEffect(() => {
-    const el = sentinel.current;
-    if (!el) return;
-    const io = new IntersectionObserver(entries => {
-      if (entries[0]?.isIntersecting && communities.hasNextPage && !communities.isFetchingNextPage) communities.fetchNextPage();
-    }, { rootMargin: "200px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [communities]);
+  const items = (suggested.data?.pages ?? []).flatMap((p: any) => p.items ?? []);
+  const filtered = items.filter((c: any) => !c.relation || c.relation === "none").filter((c: any) => !dismissed.has(c.slug));
 
-  const rawItems = communities.data?.pages.flatMap(p => p.items) ?? [];
-  const items = q.trim()
-    ? rawItems
-    : rawItems.filter((c: any) => c.relation !== 'member');
-  const allJoined = !q.trim() && rawItems.length > 0 && items.length === 0;
-  const noMatch = !communities.isLoading && items.length === 0;
+  function openTemplate(t: typeof TEMPLATES[number]) {
+    setTemplate(t.key);
+    setTemplateInitials({ name: t.initialName, blurb: t.initialBlurb, category: t.category });
+    setCreateOpen(true);
+  }
+
+  async function submitInvite() {
+    setInviteError(null);
+    const code = inviteInput.trim().split("/").pop() || "";
+    if (!code) { setInviteError("Enter an invite link or code"); return; }
+    setInvitePending(true);
+    try {
+      const preview = await api.previewCommunityInvite(code);
+      await api.acceptCommunityInvite(code);
+      showInfoToast("Joined");
+      router.push(`/c/${preview.community.slug}`);
+    } catch (e: any) {
+      setInviteError(e?.message || "Could not join");
+    } finally {
+      setInvitePending(false);
+    }
+  }
 
   return (
-    <div className="mx-auto w-full max-w-[880px] px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:px-6 lg:pt-6">
-      <header className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-heading text-2xl font-semibold">Explore</h1>
-          <p className="mt-0.5 truncate text-sm text-muted">Find {copy.unit.plural} across campus.</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setCreating(true)}
-          aria-label={copy.unit.create}
-          className="relative inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#38c0ff] px-3.5 text-sm font-semibold text-[#0B0D0B] before:absolute before:-inset-0.5 before:content-[''] hover:bg-[#5ccbff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38c0ff]"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Create
-        </button>
-      </header>
-
-      <div className="mt-4 flex flex-col gap-2 lg:flex-row lg:items-center">
-        <label className="block min-w-0 lg:flex-1">
-          <span className="sr-only">{copy.unit.searchLabel}</span>
-          <span className="flex h-11 items-center gap-2 rounded-xl border bg-bg-2 px-3 focus-within:border-blue-strong">
-            <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-            <input
-              value={term}
-              onChange={e => setTerm(e.target.value)}
-              placeholder={copy.unit.searchPlaceholder}
-              className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
-            />
-            {term && <button type="button" onClick={() => setTerm("")} aria-label="Clear search" className="shrink-0 text-muted hover:text-text">×</button>}
-          </span>
-        </label>
-
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="min-w-0 flex-1 lg:w-44 lg:flex-none">
-            <FilterMenu value={category} options={[...CATEGORIES]} onChange={value => setParam({ category: value })} className="w-full min-w-0" />
-          </div>
-          <div className="flex shrink-0 items-center gap-0.5 rounded-xl border bg-surface p-1" role="group" aria-label="Sort">
-            {(["top", "new"] as Sort[]).map(s => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setParam({ sort: s })}
-                aria-pressed={sort === s}
-                className={clsx(
-                  "whitespace-nowrap rounded-lg px-3 py-1.5 text-xs",
-                  sort === s ? "bg-bg-2 text-text" : "text-muted hover:text-text"
-                )}
-              >
-                {s === "top" ? "Top" : "New"}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <section aria-labelledby="communities-heading" className="mt-5">
-        <div className="mb-2 flex items-baseline gap-2">
-          <h2 id="communities-heading" className="font-heading text-sm font-semibold">
-            {sort === "top" ? `Top ${copy.unit.plural}` : `New ${copy.unit.plural}`}
-          </h2>
-          {sort === "top" && <span className="text-xs text-muted">this week</span>}
-        </div>
-        {communities.isLoading ? (
-          <div className="grid gap-3 lg:grid-cols-2">{[0,1,2,3].map(i => <Skeleton key={i} className="h-[76px] rounded-2xl" />)}</div>
-        ) : communities.isError && !communities.data ? (
-          <div className="rounded-2xl border bg-surface p-6 text-center">
-            <p className="text-sm text-muted">Could not load {copy.unit.plural}.</p>
-            <button type="button" onClick={() => communities.refetch()} className="mt-3 rounded-lg border px-3 py-1.5 text-sm hover:border-lime hover:text-lime">Retry</button>
-          </div>
-        ) : noMatch ? (
-          <div className="rounded-2xl border bg-surface p-8 text-center">
-            {allJoined ? (
-              <p className="text-sm text-muted">You've joined every cluster here</p>
-            ) : (
-              <>
-                <p className="text-sm text-muted">No {copy.unit.plural} match{q ? ` “${q}”` : " this filter"}.</p>
-                <button type="button" onClick={() => { setTerm(""); setParam({ q: null, category: null }); }} className="mt-3 text-sm text-lime hover:underline">Clear filters</button>
-              </>
-            )}
-          </div>
+    <div className="w-full">
+      <header className="sticky top-0 z-10 flex h-14 w-full items-center gap-3 border-b border-[#222c27] px-4">
+        {!searchOpen ? (
+          <>
+            <button type="button" onClick={() => router.back()} aria-label="Back" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 backdrop-blur-md text-[#F5F7F2]">
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <div className="min-w-0 flex-1">
+              <h1 className="font-heading text-[20px] font-semibold text-[#F5F7F2]">Explore clusters</h1>
+              <p className="truncate text-xs text-[#7f8c85]">Find your people on campus</p>
+            </div>
+            <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 backdrop-blur-md text-[#F5F7F2]">
+              <Search className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </>
         ) : (
           <>
-            <div className="grid gap-3 lg:grid-cols-2">
-              {items.map(c => (
-                <ClusterRow
-                  key={c.id}
-                  c={c}
-                  onOpen={() => sessionStorage.setItem(SCROLL_KEY, String(window.scrollY))}
-                  onJoin={() => join.mutate(c)}
-                  joining={join.isPending && join.variables?.id === c.id}
-                />
-              ))}
-            </div>
-            <div ref={sentinel} className="h-1" />
-            {communities.isFetchingNextPage && <div className="mt-3 grid gap-3 lg:grid-cols-2">{[0,1,2].map(i => <Skeleton key={i} className="h-[76px] rounded-2xl" />)}</div>}
-            {!communities.hasNextPage && items.length > 6 && <p className="mt-4 text-center text-xs text-muted">You're all caught up.</p>}
+            <input
+              autoFocus
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Escape") { setSearchOpen(false); setSearchQuery(""); } }}
+              placeholder="Search clusters"
+              aria-label="Search clusters"
+              className="min-w-0 flex-1 rounded-full border border-[#222c27] bg-white/10 backdrop-blur-md px-4 py-2 text-sm text-[#F5F7F2] outline-none focus:border-[#38c0ff]"
+            />
+            {searchQuery && (
+              <button type="button" onClick={() => setSearchQuery("")} aria-label="Clear search" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 backdrop-blur-md text-[#7f8c85]">
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+            <button type="button" onClick={() => { setSearchOpen(false); setSearchQuery(""); }} aria-label="Close search" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 backdrop-blur-md text-[#F5F7F2]">
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
           </>
+        )}
+      </header>
+      <div className="mx-auto w-full max-w-[720px] px-4 pb-8">
+      <div className="mt-2 flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+        {CATEGORIES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            onClick={() => setCategory(c)}
+            className={cn(
+              "shrink-0 rounded-full px-3 py-1 text-xs font-medium transition",
+              category === c ? "bg-[#38c0ff] text-[#0B0D0B]" : "bg-[#18211c] text-[#F5F7F2] hover:bg-[#222c27]"
+            )}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+
+      <h2 className="mt-4 font-heading text-xl font-semibold text-[#F5F7F2]">Create a place for you and your people</h2>
+      <p className="mt-1 text-sm text-[#7f8c85]">Clusters are where your campus, class or team hangs out. Make yours and start talking.</p>
+
+      <div className="mt-4 flex gap-3 overflow-x-auto pb-2 scrollbar-hide snap-x">
+        {TEMPLATES.map((t) => {
+          const Icon = t.icon;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => openTemplate(t)}
+              className="flex w-[220px] shrink-0 snap-start flex-col items-center rounded-2xl border border-[#222c27] bg-[#121a16] p-4 text-center transition hover:border-[#38c0ff]/40"
+            >
+              <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-[#38c0ff]/12 text-[#38c0ff]">
+                <Icon className="h-10 w-10" aria-hidden="true" />
+              </div>
+              <p className="mt-3 font-[Sora] text-[17px] font-semibold text-[#F5F7F2]">{t.name}</p>
+              <p className="mt-1 line-clamp-3 text-sm text-[#7f8c85]">{t.blurb}</p>
+            </button>
+          );
+        })}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => { setTemplate(undefined); setTemplateInitials({}); setCreateOpen(true); }}
+        className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-xl bg-[#38c0ff] text-sm font-semibold text-[#0B0D0B]"
+      >
+        Create cluster
+      </button>
+      <button
+        type="button"
+        onClick={() => setInviteOpen((v) => !v)}
+        className="mt-2 inline-flex h-11 w-full items-center justify-center rounded-xl border border-[#222c27] bg-[#18211c] text-sm font-semibold text-[#F5F7F2]"
+      >
+        I have an invite link
+      </button>
+      {inviteOpen && (
+        <div className="mt-2 rounded-xl border border-[#222c27] bg-[#121a16] p-3">
+          <input
+            value={inviteInput}
+            onChange={(e) => setInviteInput(e.target.value)}
+            placeholder="Paste invite link or code"
+            className="w-full rounded-lg border border-[#222c27] bg-[#0B0D0B] px-3 py-2 text-sm text-[#F5F7F2] outline-none"
+          />
+          {inviteError && <p className="mt-2 text-xs text-red-400">{inviteError}</p>}
+          <button
+            type="button"
+            onClick={submitInvite}
+            disabled={invitePending}
+            className="mt-2 inline-flex h-9 w-full items-center justify-center rounded-lg bg-[#38c0ff] text-xs font-semibold text-[#0B0D0B] disabled:opacity-50"
+          >
+            {invitePending ? "Joining…" : "Join"}
+          </button>
+        </div>
+      )}
+
+      <section className="mt-6">
+        <h3 className="font-heading text-sm font-semibold text-[#F5F7F2]">Suggested clusters</h3>
+        <div className="mt-3 space-y-3">
+          {suggested.isLoading && [0, 1, 2].map((i) => <Skeleton key={i} className="h-32" />)}
+          {!suggested.isLoading && filtered.length === 0 && (
+            <p className="text-sm text-[#7f8c85]">{searchQuery ? "No clusters match" : "No clusters to suggest yet"}</p>
+          )}
+          {filtered.map((c: any) => (
+            <SuggestedClusterCard key={c.id} community={c} />
+          ))}
+        </div>
+        {suggested.hasNextPage && (
+          <button
+            type="button"
+            onClick={() => suggested.fetchNextPage()}
+            disabled={suggested.isFetchingNextPage}
+            className="mt-3 w-full text-center text-xs text-[#7f8c85] hover:text-[#38c0ff]"
+          >
+            {suggested.isFetchingNextPage ? "Loading…" : "Load more"}
+          </button>
         )}
       </section>
 
-      {toast && (
-        <div role="status" className="fixed bottom-6 left-1/2 z-toast -translate-x-1/2 rounded-full border border-lime/40 bg-surface px-4 py-2 text-sm text-text shadow-xl">
-          {toast}
-        </div>
-      )}
-
-      <CreateCommunityModal open={creating} onClose={() => setCreating(false)} />
-      {rulesGate && <RulesGate cluster={rulesGate} onClose={() => setRulesGate(null)} onJoined={(name) => { setRulesGate(null); setToast(`Joined ${name}`); setTimeout(() => setToast(null), 2600); void qc.invalidateQueries({ queryKey: ["explore-communities"] }); void qc.invalidateQueries({ queryKey: ["my-communities"] }); }} />}
-    </div>
-  );
-}
-
-function RulesGate({ cluster, onClose, onJoined }: { cluster: ExploreCommunity; onClose: () => void; onJoined: (name: string) => void }) {
-  const qc = useQueryClient();
-  const rules = useQuery({ queryKey: ["cluster-rules", cluster.slug], queryFn: () => api.listClusterRules(cluster.slug) });
-  const accept = useMutation({
-    mutationFn: async () => {
-      const version = rules.data?.rulesVersion ?? 0;
-      await api.agreeClusterRules(cluster.slug, version);
-      return await api.joinCommunity(cluster.slug, version);
-    },
-    onSuccess: (data) => {
-      const membership = data?.membership;
-      const isActive = membership === undefined ? data?.ok === true : membership !== null && !!membership?.role;
-      if (!isActive) return;
-      setCommunityMembership(qc, { slug: cluster.slug, id: cluster.id, community: cluster }, { status: "member", role: (membership?.role ?? "member") as "member" });
-      void qc.invalidateQueries({ queryKey: ["my-communities"] });
-      void qc.invalidateQueries({ queryKey: ["communities"] });
-      void qc.invalidateQueries({ queryKey: ["community", cluster.slug] });
-      onJoined(cluster.name);
-    },
-  });
-  return (
-    <OverlayPortal>
-      <div className="flex min-h-0 flex-1 items-end justify-center bg-black/55 sm:items-center" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-        <section role="dialog" aria-modal="true" aria-labelledby="rules-gate-title" className="flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-[var(--sheet-radius)] border border-border bg-bg-2 pb-[env(safe-area-inset-bottom)] sm:max-w-md sm:rounded-2xl">
-          <header className="flex items-center gap-3 border-b border-border px-4 py-3">
-            <h2 id="rules-gate-title" className="min-w-0 flex-1 truncate font-heading text-base font-semibold">Accept the rules</h2>
-            <button type="button" aria-label="Close" onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-surface"><X className="h-4 w-4" aria-hidden="true" /></button>
-          </header>
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
-            <p className="text-sm text-muted">{cluster.name} requires you to accept its rules before joining.</p>
-            {rules.isLoading && <Skeleton className="h-16" />}
-            {rules.isError && <p className="text-sm text-red-300">Could not load the rules.</p>}
-            {(rules.data?.items ?? []).filter(rule => rule.status === "active").map((rule, index) => (
-              <div key={rule.id} className="rounded-xl border border-border bg-[#121a16] p-3">
-                <p className="text-sm font-semibold">{index + 1}. {rule.title}</p>
-                {rule.description && <p className="mt-1 break-words text-xs text-muted">{rule.description}</p>}
-              </div>
-            ))}
-            {accept.isError && <p className="text-sm text-red-300">Could not join. Try again.</p>}
-          </div>
-          <footer className="border-t border-border px-4 py-3">
-            <button type="button" disabled={accept.isPending || rules.isLoading || rules.isError} onClick={() => accept.mutate()} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-lime px-4 text-sm font-semibold text-bg hover:bg-lime-hover disabled:opacity-50">
-              {accept.isPending ? "Joining…" : "Accept and join"}
-            </button>
-          </footer>
-        </section>
+      <CreateCommunityModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        initialName={templateInitials.name}
+        initialBlurb={templateInitials.blurb}
+        initialCategory={templateInitials.category}
+        template={template}
+      />
       </div>
-    </OverlayPortal>
-  );
-}
-
-function ClusterRow({ c, onOpen, onJoin, joining }: { c: ExploreCommunity; onOpen: () => void; onJoin: () => void; joining: boolean }) {
-  const membership = useCommunityMembership({ slug: c.slug, id: c.id, explore: c });
-  const href = `/c/${c.slug}/general`;
-  return (
-    <article className="flex min-w-0 items-center gap-3 rounded-2xl border bg-[#121a16] p-3">
-      <Link
-        href={href}
-        prefetch={false}
-        onClick={onOpen}
-        className="flex min-w-0 flex-1 items-center gap-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-        aria-label={`Open ${c.name}`}
-      >
-        <ClusterIcon label={c.name} initials={c.avatar || getInitials(c.name)} imageSrc={c.iconThumbUrl || c.iconUrl} size={56} />
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate text-sm font-semibold">{c.name}</h3>
-          <p className="truncate text-[11px] text-muted">
-            {c.schoolName || "FUT Minna"} · {plural(c.memberCount || 0, "member", "members")}
-            <span className="ml-1.5 inline-flex items-center gap-1 align-middle text-[var(--green)] max-[389px]:hidden">
-              <span className="h-1.5 w-1.5 rounded-full bg-[var(--green)]" aria-hidden="true" />
-              {compactNumber(c.onlineCount || 0)} online
-            </span>
-          </p>
-          {(c.description || c.blurb) && <p className="truncate text-[11px] text-muted">{c.description || c.blurb}</p>}
-        </div>
-      </Link>
-      {membership.status === "unknown" ? (
-        <span aria-hidden="true" className="h-9 min-w-16 shrink-0" />
-      ) : membership.status === "member" ? (
-        <Link
-          href={href}
-          prefetch={false}
-          onClick={onOpen}
-          className="relative inline-flex h-9 min-w-16 shrink-0 items-center justify-center rounded-xl border px-3 text-xs font-medium text-muted before:absolute before:-inset-1 before:content-[''] hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-        >
-          Open
-        </Link>
-      ) : (
-        <button
-          type="button"
-          onClick={onJoin}
-          disabled={joining}
-          className="relative inline-flex h-9 min-w-16 shrink-0 items-center justify-center rounded-xl bg-lime px-3 text-xs font-semibold text-bg before:absolute before:-inset-1 before:content-[''] hover:bg-lime-hover disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-        >
-          {joining ? "Joining…" : "Join"}
-        </button>
-      )}
-    </article>
+    </div>
   );
 }

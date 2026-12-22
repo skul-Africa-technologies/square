@@ -316,7 +316,7 @@ export function ReportDialog({ slug, target, onClose }: {
   return (
     <OverlayPortal>
       <div className="flex min-h-0 flex-1 items-end justify-center bg-black/55 sm:items-center" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-        <section role="dialog" aria-modal="true" aria-labelledby="report-title" className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[var(--sheet-radius)] border border-border bg-bg-2 pb-[env(safe-area-inset-bottom)] sm:max-w-md sm:rounded-2xl">
+        <section role="dialog" aria-modal="true" aria-labelledby="report-title" className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[var(--sheet-radius)] border border-[rgba(255,255,255,0.08)] glass-surface pb-[env(safe-area-inset-bottom)] sm:max-w-md sm:rounded-2xl">
           <header className="flex items-center gap-3 border-b border-border px-4 py-3">
             <Flag className="h-4 w-4 shrink-0 text-lime" aria-hidden="true" />
             <h2 id="report-title" className="min-w-0 flex-1 truncate font-heading text-base font-semibold">{squareMode ? "Report to Square" : "Report content"}</h2>
@@ -1054,7 +1054,7 @@ export function ClusterModerationModal({ slug, onClose }: { slug: string; onClos
   return (
     <OverlayPortal>
       <div className="flex min-h-0 flex-1 items-stretch justify-center bg-black/55" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-        <section role="dialog" aria-modal="true" aria-labelledby="moderation-title" className="flex min-h-0 w-full flex-col overflow-hidden bg-bg-2 md:my-auto md:h-[min(90dvh,820px)] md:max-w-2xl md:rounded-2xl md:border md:border-border">
+        <section role="dialog" aria-modal="true" aria-labelledby="moderation-title" className="flex min-h-0 w-full flex-col overflow-hidden glass-surface md:my-auto md:h-[min(90dvh,820px)] md:max-w-2xl md:rounded-2xl md:border md:border-[rgba(255,255,255,0.08)]">
           <header className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3">
             <Shield className="h-4 w-4 shrink-0 text-lime" aria-hidden="true" />
             <h2 id="moderation-title" className="min-w-0 flex-1 truncate font-heading text-base font-semibold">Moderation</h2>

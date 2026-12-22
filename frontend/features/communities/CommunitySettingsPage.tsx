@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { formatUsername, type Asset, type Community, type CommunityMember } from "@square/shared";
+import { formatUsername, getInitials, type Asset, type Community, type CommunityMember } from "@square/shared";
 import { api } from "@/lib/api";
 import { copy } from "@/lib/copy";
 import { setCommunityMembership } from "@/lib/community-membership";
 import { showErrorToast, showInfoToast, friendlyErrorMessage } from "@/lib/errors";
 import { CommunityPhotoPreview } from "@/components/communities/CommunityPhotoPreview";
 import { Username } from "@/components/ui/Username";
-import { ClusterIcon } from "@/components/ui/redesign";
+import { Avatar, ClusterIcon } from "@/components/ui/redesign";
 import { Select } from "@/components/ui/dropdown";
 import { OverlayPortal } from "@/components/ui/OverlayPortal";
 import { ClusterModerationModal } from "@/features/moderation/ClusterModeration";
@@ -27,7 +27,7 @@ type SettingsForm = {
 
 const fieldClass = "mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 text-sm text-text outline-none focus:border-blue-strong focus:ring-2 focus:ring-blue-strong/20";
 const textAreaClass = "mt-1 min-h-20 w-full resize-none overflow-hidden rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text outline-none focus:border-blue-strong focus:ring-2 focus:ring-blue-strong/20";
-const cardClass = "rounded-xl border border-border bg-[#121a16] p-4";
+const cardClass = "border-b border-[#222c27] py-4";
 const labelClass = "block text-xs font-medium text-muted";
 
 function GrowingTextarea({
@@ -76,9 +76,9 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (che
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#38c0ff] ${checked ? "border-[#38c0ff] bg-[#38c0ff]" : "border-[#222c27] bg-[#222c27]"}`}
+      className={`relative inline-flex h-[26px] w-[44px] shrink-0 items-center rounded-full border transition-colors duration-[180ms] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#38c0ff] ${checked ? "border-[#38c0ff] bg-[#38c0ff]" : "border-[#222c27] bg-[#222c27]"}`}
     >
-      <span className={`h-5 w-5 rounded-full transition-transform duration-150 ${checked ? "translate-x-5 bg-[#0B0D0B]" : "translate-x-1 bg-[#7f8c85]"}`} />
+      <span className={`h-[18px] w-[18px] rounded-full transition-transform duration-[180ms] ${checked ? "translate-x-[20px] bg-[#0B0D0B]" : "translate-x-[4px] bg-[#7f8c85]"}`} />
     </button>
   );
 }
@@ -99,7 +99,9 @@ export function CommunitySettingsPage({ community, section, onClose }: {
   const [lastSavedBy, setLastSavedBy] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
+  const bannerInput = useRef<HTMLInputElement>(null);
   const [previewFile, setPreviewFile] = useState<File | null>(null);
+  const [previewKind, setPreviewKind] = useState<"icon" | "banner">("icon");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [leaveAfterDiscard, setLeaveAfterDiscard] = useState(false);
@@ -349,6 +351,32 @@ export function CommunitySettingsPage({ community, section, onClose }: {
     ]);
   }
 
+  async function uploadBanner(file: File, onProgress: (percent: number) => void) {
+    const result = await api.uploadCommunityImage(community.id, "banner", file, onProgress);
+    if (result.kind !== "banner") throw new Error("The server returned an invalid banner response.");
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["community", community.slug] }),
+      queryClient.invalidateQueries({ queryKey: ["communities"] }),
+      queryClient.invalidateQueries({ queryKey: ["my-communities"] }),
+      queryClient.invalidateQueries({ queryKey: ["explore-communities"] }),
+    ]);
+  }
+
+  async function removeBanner() {
+    try {
+      await api.updateCommunity(community.slug, { removeBanner: true });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["community", community.slug] }),
+        queryClient.invalidateQueries({ queryKey: ["communities"] }),
+        queryClient.invalidateQueries({ queryKey: ["my-communities"] }),
+        queryClient.invalidateQueries({ queryKey: ["explore-communities"] }),
+      ]);
+      showInfoToast("Banner removed");
+    } catch (error) {
+      showErrorToast(friendlyErrorMessage(error));
+    }
+  }
+
   function updateForm<K extends keyof SettingsForm>(key: K, value: SettingsForm[K]) {
     setForm((current) => ({ ...current, [key]: value }));
   }
@@ -395,17 +423,53 @@ export function CommunitySettingsPage({ community, section, onClose }: {
                       <p className="truncate text-sm font-semibold text-text">{form.name || community.name}</p>
                       <p className="mt-1 line-clamp-2 text-xs text-muted">{form.blurb || "No short description yet."}</p>
                     </div>
-                    <button type="button" onClick={() => photoInput.current?.click()} className="shrink-0 rounded-lg border border-border px-3 py-2 text-xs font-medium text-text hover:bg-surface">Change photo</button>
+                    <button type="button" onClick={() => photoInput.current?.click()} className="shrink-0 rounded-lg bg-[#18211c] border border-[#222c27] px-3 py-1.5 text-xs font-medium text-[#F5F7F2] hover:bg-[#222c27]">Change</button>
                     <input
                       ref={photoInput}
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
                       className="sr-only"
                       aria-label={`Choose ${copy.unit.name} photo`}
-                      onChange={(event) => { setPreviewFile(event.target.files?.[0] ?? null); event.target.value = ""; }}
+                      onChange={(event) => { setPreviewKind("icon"); setPreviewFile(event.target.files?.[0] ?? null); event.target.value = ""; }}
                     />
                   </div>
                   <p className="mt-3 text-xs text-muted">PNG, JPG, or WebP. At least 256px on the shortest side. Up to 5 MB.</p>
+
+                  <div className="mt-4">
+                    <p className="mb-2 text-xs font-medium text-muted">Cover banner</p>
+                    <div className="relative overflow-hidden rounded-xl border border-dashed border-[#222c27] bg-[#121a16]" style={{ aspectRatio: "3 / 1" }}>
+                      {community.bannerUrl ? (
+                        <img src={community.bannerUrl} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        <button type="button" onClick={() => bannerInput.current?.click()} className="flex h-full w-full flex-col items-center justify-center gap-1 text-[#7f8c85]">
+                          <span className="text-2xl">+</span>
+                          <span className="text-[11px]">Add a banner</span>
+                        </button>
+                      )}
+                      {community.bannerUrl && (
+                        <div className="absolute bottom-2 right-2 flex gap-2">
+                          <button type="button" onClick={() => bannerInput.current?.click()} className="rounded-lg bg-[#18211c] px-3 py-1 text-xs text-[#F5F7F2] hover:bg-[#222c27]">Change</button>
+                          <button type="button" onClick={() => void removeBanner()} className="rounded-lg bg-[#FF5C6C]/15 px-3 py-1 text-xs text-[#FF5C6C] hover:bg-[#FF5C6C]/25">Remove</button>
+                        </div>
+                      )}
+                    </div>
+                    <p className="mt-2 text-xs text-muted">JPG, PNG or WebP, up to 4 MB. Shown at the top of your cluster page.</p>
+                    <input
+                      ref={bannerInput}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="sr-only"
+                      aria-label={`Choose ${copy.unit.name} banner`}
+                      onChange={async (event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = "";
+                        if (!file) return;
+                        if (!file.type.startsWith("image/")) { showErrorToast("Unsupported image type."); return; }
+                        if (file.size > 4 * 1024 * 1024) { showErrorToast("Image too large (max 4 MB)."); return; }
+                        try { await uploadBanner(file, () => {}); showInfoToast("Banner updated"); } catch (e) { showErrorToast(friendlyErrorMessage(e)); }
+                      }}
+                    />
+                  </div>
                 </section>
 
                 <section aria-labelledby="community-about-title" className={cardClass}>
@@ -554,6 +618,9 @@ export function CommunitySettingsPage({ community, section, onClose }: {
                   <ul className="mt-2 divide-y divide-border">
                     {members.map((member) => (
                       <li key={member.id} className="flex flex-wrap items-center gap-3 py-2.5">
+                        <span className="relative shrink-0">
+                          {member.avatar ? <Avatar avatar={member.avatar} size={28} imageSize="small" alt={`${member.username} avatar`} shape="circle" /> : <span className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-hi text-[10px] font-semibold">{getInitials(member.username)}</span>}
+                        </span>
                         <span className="min-w-0 flex-1 text-sm"><Username username={member.username} size={14} /><span className="ml-2 text-xs capitalize text-muted">{member.role}</span></span>
                         {isOwner && member.role !== "owner" && (
                           <button type="button" onClick={() => updateMember.mutate({ member, role: member.role === "admin" ? "member" : "admin" })} disabled={updateMember.isPending} className="rounded-lg border border-border px-2.5 py-1.5 text-xs text-text hover:bg-surface">
@@ -613,12 +680,14 @@ export function CommunitySettingsPage({ community, section, onClose }: {
             )}
           </main>
 
-          <footer className="sticky bottom-0 z-sticky flex shrink-0 items-center justify-between gap-3 border-t border-border bg-panel px-4 py-3 md:px-6">
-            <button type="button" onClick={() => { setLeaveAfterDiscard(false); setConfirmDiscard(true); }} disabled={!dirty || save.isPending} className="rounded-lg px-3 py-2 text-sm text-muted hover:bg-surface disabled:opacity-40">Discard</button>
-            <button type="button" onClick={() => save.mutate()} disabled={!dirty || save.isPending || !form.name.trim()} className="rounded-lg bg-[#38c0ff] px-4 py-2 text-sm font-semibold text-[#0B0D0B] hover:bg-[#5ccbff] disabled:cursor-not-allowed disabled:opacity-50">
-              {save.isPending ? "Saving…" : "Save changes"}
-            </button>
-          </footer>
+          {dirty && (
+            <footer className="sticky bottom-0 z-sticky flex shrink-0 items-center justify-between gap-3 border-t border-border bg-panel px-4 py-3 md:px-6">
+              <button type="button" onClick={() => { setLeaveAfterDiscard(false); setConfirmDiscard(true); }} disabled={save.isPending} className="rounded-lg px-3 py-2 text-sm text-muted hover:bg-surface disabled:opacity-40">Discard</button>
+              <button type="button" onClick={() => save.mutate()} disabled={save.isPending || !form.name.trim()} className="rounded-lg bg-[#38c0ff] px-4 py-2 text-sm font-semibold text-[#0B0D0B] hover:bg-[#5ccbff] disabled:cursor-not-allowed disabled:opacity-50">
+                {save.isPending ? "Saving…" : "Save changes"}
+              </button>
+            </footer>
+          )}
         </div>
       </div>
 
@@ -633,14 +702,14 @@ export function CommunitySettingsPage({ community, section, onClose }: {
           onCancel={() => setPreviewFile(null)}
           onChooseAnother={() => photoInput.current?.click()}
           onReplace={setPreviewFile}
-          onUsePhoto={uploadPhoto}
+          onUsePhoto={previewKind === "banner" ? uploadBanner : uploadPhoto}
         />
       )}
 
       {confirmDelete && (
         <OverlayPortal>
           <div className="flex min-h-0 flex-1 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="delete-community-title">
-            <section className="w-full max-w-[480px] rounded-2xl border border-red-400/40 bg-panel p-5">
+            <section className="w-full max-w-[480px] rounded-2xl border border-red-400/40 glass-surface p-5">
               <h2 id="delete-community-title" className="font-heading text-base font-semibold">Delete {community.name}?</h2>
               <p className="mt-2 text-sm text-muted">The {copy.unit.name} will be hidden immediately and permanently deleted after seven days. Type the {copy.unit.name} name to continue.</p>
               <label className={`${labelClass} mt-4 block`}>{copy.unit.nameLabel}
@@ -658,7 +727,7 @@ export function CommunitySettingsPage({ community, section, onClose }: {
       {confirmDiscard && (
         <OverlayPortal>
           <div className="flex min-h-0 flex-1 items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="discard-community-title">
-            <section className="w-full max-w-[440px] rounded-2xl border border-border bg-panel p-5">
+            <section className="w-full max-w-[440px] rounded-2xl border border-[rgba(255,255,255,0.08)] glass-surface p-5">
               <h2 id="discard-community-title" className="font-heading text-base font-semibold">Discard unsaved changes?</h2>
               <p className="mt-2 text-sm text-muted">Your {copy.unit.name} settings changes will be lost.</p>
               <div className="mt-5 flex justify-end gap-2">

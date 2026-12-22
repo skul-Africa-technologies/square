@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, LockKeyhole, Sparkles, Shuffle } from "lucide-react";
+import { ArrowLeft, Check, Lock, Sparkles, Shuffle } from "lucide-react";
 import {
   AVATAR_CATEGORIES,
   AVATARS,
@@ -25,6 +25,7 @@ export interface AvatarPickerProps {
   firstSignup?: boolean;
   saving?: boolean;
   error?: string;
+  currentAvatarId?: string | null;
 }
 
 export function AvatarPicker({
@@ -36,12 +37,16 @@ export function AvatarPicker({
   firstSignup = false,
   saving = false,
   error,
+  currentAvatarId = null,
 }: AvatarPickerProps) {
   const [category, setCategory] = useState<AvatarCategory | "All" | "Unlocked" | "Exclusive">(
     firstSignup ? "All" : "All"
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<AvatarCategory>("Bots");
+  const [lockedAvatarId, setLockedAvatarId] = useState<string | null>(null);
+  const [savingLocal, setSavingLocal] = useState(false);
+  const [errorLocal, setErrorLocal] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -61,13 +66,17 @@ export function AvatarPicker({
   }, [open, firstSignup, onClose]);
 
   const visible = useMemo(() => {
-    if (category === "Unlocked")
-      return AVATARS.filter((avatar) => isAvatarUnlocked(avatar.id, rankKey));
-    if (category === "Exclusive")
-      return AVATARS.filter((avatar) => avatar.tier === "exclusive");
-    if (category === "All") return AVATARS;
-    return AVATARS.filter((avatar) => avatar.category === category);
-  }, [category, rankKey]);
+    const base =
+      category === "Unlocked"
+        ? AVATARS.filter((avatar) => isAvatarUnlocked(avatar.id, rankKey))
+        : category === "Exclusive"
+          ? AVATARS.filter((avatar) => avatar.tier === "exclusive")
+          : category === "All"
+            ? AVATARS
+            : AVATARS.filter((avatar) => avatar.category === category);
+    if (firstSignup) return base.filter((avatar) => isAvatarUnlocked(avatar.id, rankKey));
+    return base;
+  }, [category, rankKey, firstSignup]);
 
   const selected = selectedId ? getAvatar(selectedId) : undefined;
   const locked = selected?.tier === "exclusive"
@@ -75,9 +84,19 @@ export function AvatarPicker({
     : false;
   const requiredRank = selected?.rankRequired ? getRank(selected.rankRequired) : undefined;
 
-  const choose = () => {
-    if (!selectedId || locked || saving) return;
-    void onChoose(selectedId);
+  const effectiveSaving = saving || savingLocal;
+  const effectiveError = error ?? errorLocal;
+  const choose = async () => {
+    if (!selectedId || locked || effectiveSaving) return;
+    setSavingLocal(true);
+    setErrorLocal(null);
+    try {
+      await onChoose(selectedId);
+    } catch (err) {
+      setErrorLocal(err instanceof Error ? err.message : "Could not save avatar");
+    } finally {
+      setSavingLocal(false);
+    }
   };
 
   const surprise = () => {
@@ -90,68 +109,70 @@ export function AvatarPicker({
 
   if (!open) return null;
 
-  const categories: readonly (AvatarCategory | "All" | "Unlocked" | "Exclusive")[] = [
-    "All",
-    "Unlocked",
-    "Exclusive",
-    ...AVATAR_CATEGORIES.filter((item) => item !== "Exclusive"),
-  ];
+  const categories: readonly (AvatarCategory | "All" | "Unlocked" | "Exclusive")[] = firstSignup
+    ? ["All", "Unlocked", ...AVATAR_CATEGORIES.filter((item) => item !== "Exclusive")]
+    : ["All", "Unlocked", "Exclusive", ...AVATAR_CATEGORIES.filter((item) => item !== "Exclusive")];
+
+  const availableAvatars = visible.filter((avatar) => isAvatarUnlocked(avatar.id, rankKey));
+  const lockedAvatars = visible.filter((avatar) => !isAvatarUnlocked(avatar.id, rankKey));
+
+  const renderTile = (avatar: AvatarDefinition) => {
+    const isLocked = !isAvatarUnlocked(avatar.id, rankKey);
+    const rank = avatar.rankRequired ? getRank(avatar.rankRequired) : undefined;
+    const selectedTile = selectedId === avatar.id;
+    return (
+      <button
+        key={avatar.id}
+        type="button"
+        role="radio"
+        aria-checked={selectedTile}
+        aria-label={`${avatar.name}${isLocked && rank ? `, requires ${rank.name}` : ""}`}
+        onClick={() => {
+          if (isLocked) {
+            setLockedAvatarId(avatar.id);
+            return;
+          }
+          setSelectedId(avatar.id);
+          setSelectedCategory(avatar.category);
+        }}
+        className="relative aspect-square min-h-11 min-w-11 rounded-full bg-transparent outline-none transition-transform duration-150 focus-visible:ring-2 focus-visible:ring-[#38c0ff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0D0B]"
+        style={{
+          borderColor: selectedTile ? "#38c0ff" : "#222c27",
+          boxShadow: selectedTile ? "0 0 0 2px #38c0ff" : undefined,
+          transform: selectedTile ? "scale(1.03)" : undefined,
+        }}
+      >
+        <Avatar avatar={avatar.id} alt="" size={64} className="!h-full !w-full" selected={selectedTile && !isLocked} locked={isLocked} />
+        {selectedTile && !isLocked && (
+          <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-[#38c0ff] text-[#0B0D0B]" aria-hidden="true">
+            <Check size={13} strokeWidth={3} />
+          </span>
+        )}
+      </button>
+    );
+  };
 
   const tileGrid = (
-    <div
-      ref={rootRef}
-      className="grid grid-cols-4 gap-2 overflow-y-auto pb-24 sm:grid-cols-5 md:grid-cols-5 md:pb-0"
-      role="radiogroup"
-      aria-label="Avatar choices"
-      style={{ alignContent: "start" }}
-    >
-      {visible.map((avatar) => {
-        const isLocked = avatar.tier === "exclusive"
-          ? !isAvatarUnlocked(avatar.id, rankKey)
-          : false;
-        const rank = avatar.rankRequired ? getRank(avatar.rankRequired) : undefined;
-        const selectedTile = selectedId === avatar.id;
-        return (
-          <button
-            key={avatar.id}
-            type="button"
-            role="radio"
-            aria-checked={selectedTile}
-            aria-label={`${avatar.name}${isLocked && rank ? `, requires ${rank.name}` : ""}`}
-            onClick={() => {
-              setSelectedId(avatar.id);
-              setSelectedCategory(avatar.category);
-            }}
-            className="relative aspect-square min-h-11 min-w-11 rounded-xl border border-[#222c27] bg-[#121a16] p-1.5 outline-none transition-transform duration-150 focus-visible:ring-2 focus-visible:ring-[#38c0ff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0D0B]"
-            style={{
-              borderColor: selectedTile ? "#38c0ff" : "#222c27",
-              boxShadow: selectedTile ? "0 0 0 2px #38c0ff" : undefined,
-              transform: selectedTile ? "scale(1.03)" : undefined,
-            }}
-          >
-            <span
-              className={isLocked ? "block h-full w-full opacity-45 grayscale-[35%]" : "block h-full w-full"}
-            >
-              <Avatar avatar={avatar.id} alt="" size={999} imageSize="thumb" className="!h-full !w-full" />
-            </span>
-            {selectedTile && (
-              <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-[#38c0ff] text-[#0B0D0B]" aria-hidden="true">
-                <Check size={13} strokeWidth={3} />
-              </span>
-            )}
-            {isLocked && rank && (
-              <>
-                <span className="absolute bottom-1 left-1 grid h-5 w-5 place-items-center rounded-md bg-[#121a16] text-[#7f8c85]" aria-hidden="true">
-                  <LockKeyhole size={12} />
-                </span>
-                <span className="absolute bottom-1 right-1 max-w-[calc(100%-28px)] truncate text-[9px] font-semibold" style={{ color: rank.color }}>
-                  {rank.name}
-                </span>
-              </>
-            )}
-          </button>
-        );
-      })}
+    <div className="space-y-4">
+      <section>
+        <h3 className="mb-2 text-sm font-semibold text-[#F5F7F2]">Available</h3>
+        <div
+          ref={rootRef}
+          className="grid grid-cols-4 gap-3 md:grid-cols-6"
+          role="radiogroup"
+          aria-label="Available avatars"
+        >
+          {availableAvatars.map(renderTile)}
+        </div>
+      </section>
+      {!firstSignup && (
+        <section>
+          <h3 className="mb-2 text-sm font-semibold text-[#F5F7F2]">Locked</h3>
+          <div className="grid grid-cols-4 gap-3 md:grid-cols-6" aria-label="Locked avatars">
+            {lockedAvatars.map(renderTile)}
+          </div>
+        </section>
+      )}
     </div>
   );
 
@@ -168,7 +189,7 @@ export function AvatarPicker({
         role="dialog"
         aria-modal="true"
         aria-label="Choose your avatar"
-        className="h-full w-full overflow-hidden bg-[#0B0D0B] md:h-[600px] md:w-[880px] md:rounded-2xl md:border md:border-[#222c27]"
+        className="h-full w-full overflow-hidden glass-surface md:h-[600px] md:w-[880px] md:rounded-2xl md:border md:border-[rgba(255,255,255,0.08)]"
       >
         <header className="flex h-14 items-center gap-2 border-b border-[#222c27] px-3 md:px-4">
           {firstSignup ? (
@@ -212,31 +233,21 @@ export function AvatarPicker({
               })}
             </div>
 
-            <div className="md:hidden">
-              <div
-                className="grid h-[24dvh] min-h-[190px] place-items-center border-b border-[#222c27]"
-                style={{
-                  background: selected?.tier === "exclusive" && requiredRank
-                    ? `radial-gradient(circle, ${requiredRank.color}33 0, transparent 68%)`
-                    : "radial-gradient(circle, #38c0ff33 0, transparent 68%)",
-                }}
-              >
-                {selected ? (
-                  <Avatar avatar={selected.id} alt={selected.name} size={150} imageSize="display" shape="circle" priority />
-                ) : (
-                  <span className="h-32 w-32 rounded-full border border-[#222c27] bg-[#121a16]" aria-label="No avatar selected" />
-                )}
-              </div>
-              {selected && (
-                <div className="border-b border-[#222c27] px-3 py-2">
-                  <p className="truncate text-sm font-semibold">{selected.name}</p>
-                  {selected.rankRequired && <RankBadge rankKey={selected.rankRequired} size={22} showName />}
-                  <div className="mt-2 flex items-center gap-2 rounded-lg border border-[#222c27] bg-[#121a16] px-2 py-1.5">
-                    {selected ? <Avatar avatar={selected.id} alt="" size={28} /> : null}
-                    <Username username={username} rank={rankKey} size={13} />
-                    <span className="text-muted truncate text-xs">Nice to meet you!</span>
-                  </div>
-                </div>
+            <div className="md:hidden px-4 pt-4 text-center">
+              {selected ? (
+                <>
+                  <Avatar avatar={selected.id} alt={selected.name} size={160} priority />
+                  <p className="mt-4 font-heading text-[17px] font-semibold" style={{ fontFamily: "Sora, var(--font-heading), sans-serif" }}>{selected.name}</p>
+                  <p className="mt-1 text-xs text-muted">{selected.spec ?? selected.name}</p>
+                  {selected.tier === "exclusive" && (
+                    <span className="mt-2 inline-block rounded-full bg-[#18211c] px-2 py-0.5 text-[11px] text-[#7f8c85]">Exclusive</span>
+                  )}
+                  {locked && (
+                    <span className="mt-2 inline-block rounded-full bg-[#18211c] px-2 py-0.5 text-[11px] text-[#7f8c85]">Locked</span>
+                  )}
+                </>
+              ) : (
+                <span className="mx-auto mt-4 block h-40 w-40 rounded-full border border-[#222c27] bg-[#121a16]" aria-label="No avatar selected" />
               )}
             </div>
 
@@ -248,23 +259,24 @@ export function AvatarPicker({
           </div>
 
           <aside className="hidden w-[360px] border-l border-[#222c27] bg-[#101410] p-5 md:flex md:flex-col">
-            <div
-              className="grid h-[280px] place-items-center rounded-xl"
-              style={{
-                background: selected?.tier === "exclusive" && requiredRank
-                  ? `radial-gradient(circle, ${requiredRank.color}33 0, transparent 68%)`
-                  : "radial-gradient(circle, #38c0ff33 0, transparent 68%)",
-              }}
-            >
+            <div className="pt-2 text-center">
               {selected ? (
-                <Avatar avatar={selected.id} alt={selected.name} size={220} imageSize="display" shape="circle" priority />
+                <>
+                  <Avatar avatar={selected.id} alt={selected.name} size={160} priority />
+                  <p className="mt-4 font-heading text-[17px] font-semibold" style={{ fontFamily: "Sora, var(--font-heading), sans-serif" }}>{selected.name}</p>
+                  <p className="mt-1 text-xs text-muted">{selected.spec ?? selected.name}</p>
+                  {selected.tier === "exclusive" && (
+                    <span className="mt-2 inline-block rounded-full bg-[#18211c] px-2 py-0.5 text-[11px] text-[#7f8c85]">Exclusive</span>
+                  )}
+                  {locked && (
+                    <span className="mt-2 inline-block rounded-full bg-[#18211c] px-2 py-0.5 text-[11px] text-[#7f8c85]">Locked</span>
+                  )}
+                </>
               ) : (
-                <span className="h-44 w-44 rounded-full border border-[#222c27] bg-[#121a16]" aria-label="No avatar selected" />
+                <span className="mx-auto block h-40 w-40 rounded-full border border-[#222c27] bg-[#121a16]" aria-label="No avatar selected" />
               )}
             </div>
             <div className="mt-4">
-              <p className="truncate font-heading text-lg font-semibold">{selected?.name ?? "Choose an avatar"}</p>
-              <p className="text-muted mt-1 text-xs">{selected?.category ?? "Avatar library"}</p>
               {selected?.rankRequired && <div className="mt-2"><RankBadge rankKey={selected.rankRequired} size={24} showName /></div>}
               {selected && (
                 <div className="mt-3 flex items-center gap-2 rounded-lg border border-[#222c27] bg-[#121a16] px-2 py-2">
@@ -275,40 +287,67 @@ export function AvatarPicker({
               )}
             </div>
             <div className="mt-auto space-y-2">
-              {error && <p className="text-sm text-[#F87171]" role="alert">{error}</p>}
+              {effectiveError && <p className="text-sm text-[#F87171]" role="alert">{effectiveError}</p>}
               <button type="button" onClick={surprise} className="h-10 w-full rounded-lg border border-[#222c27] bg-[#18211c] text-sm font-semibold text-[#38c0ff]">
                 <Shuffle size={15} className="mr-1 inline" /> Surprise me
               </button>
-              <button
-                type="button"
-                disabled={!selected || locked || saving}
-                onClick={choose}
-                className="h-11 w-full rounded-lg bg-[#B6FF3B] text-sm font-bold text-[#0B0D0B] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {saving ? "Saving..." : locked ? `Reach ${requiredRank?.name ?? "rank"} to unlock` : firstSignup && !selected ? "Pick an avatar to continue" : "Choose this avatar"}
-              </button>
+              {selectedId && selectedId !== currentAvatarId && (
+                <button
+                  type="button"
+                  disabled={!selected || locked || effectiveSaving}
+                  onClick={choose}
+                  className="h-11 w-full rounded-[10px] bg-[#38c0ff] text-sm font-bold text-[#0B0D0B] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {effectiveSaving ? "Saving..." : "Save avatar"}
+                </button>
+              )}
             </div>
           </aside>
         </div>
 
         <div className="fixed bottom-0 left-0 right-0 border-t border-[#222c27] bg-[#101410] p-3 pb-[max(12px,env(safe-area-inset-bottom))] md:hidden">
-          {error && <p className="mb-2 text-sm text-[#F87171]" role="alert">{error}</p>}
+          {effectiveError && <p className="mb-2 text-sm text-[#F87171]" role="alert">{error}</p>}
           <div className="mb-2 flex">
             <button type="button" onClick={surprise} className="h-9 rounded-lg border border-[#222c27] bg-[#18211c] px-3 text-xs font-semibold text-[#38c0ff]">
               <Shuffle size={14} className="mr-1 inline" /> Surprise me
             </button>
           </div>
-          <button
-            type="button"
-            disabled={!selected || locked || saving}
-            onClick={choose}
-            className="h-11 w-full rounded-lg bg-[#B6FF3B] text-sm font-bold text-[#0B0D0B] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {saving ? "Saving..." : locked ? `Reach ${requiredRank?.name ?? "rank"} to unlock` : firstSignup && !selected ? "Pick an avatar to continue" : "Choose this avatar"}
-          </button>
+          {selectedId && selectedId !== currentAvatarId && (
+            <button
+              type="button"
+              disabled={!selected || locked || effectiveSaving}
+              onClick={choose}
+              className="h-11 w-full rounded-[10px] bg-[#38c0ff] text-sm font-bold text-[#0B0D0B] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {effectiveSaving ? "Saving..." : "Save avatar"}
+            </button>
+          )}
         </div>
       </div>
     </div>
+    {lockedAvatarId && (
+      <div className="fixed inset-0 z-[120] flex items-center justify-center p-4" role="presentation" onMouseDown={() => setLockedAvatarId(null)}>
+        <div className="glass-surface w-full max-w-sm rounded-2xl border border-[#222c27] p-5" onMouseDown={(e) => e.stopPropagation()}>
+          {(() => {
+            const avatar = getAvatar(lockedAvatarId);
+            const reqRank = avatar?.rankRequired ? getRank(avatar.rankRequired) : undefined;
+            return (
+              <>
+                <div className="mx-auto h-24 w-24">
+                  <Avatar avatar={lockedAvatarId} alt={avatar?.name ?? ""} size={96} imageSize="display" />
+                </div>
+                <p className="mt-3 text-center font-heading text-lg font-semibold">{avatar?.name}</p>
+                <p className="mt-1 text-center text-sm text-muted">Unlocks at {reqRank?.name ?? "Validator"}</p>
+                <p className="mt-1 text-center text-xs text-muted">Your rank: {getRank(rankKey)?.name ?? rankKey}</p>
+                <button type="button" onClick={() => setLockedAvatarId(null)} className="mt-4 h-10 w-full rounded-[10px] bg-[#38c0ff] text-sm font-bold text-[#0B0D0B]">
+                  Got it
+                </button>
+              </>
+            );
+          })()}
+        </div>
+      </div>
+    )}
     </OverlayPortal>
   );
 }

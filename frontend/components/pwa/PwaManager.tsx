@@ -392,50 +392,31 @@ export function PwaManager({ children }: { children: ReactNode }) {
   return (
     <PwaContext.Provider value={value}>
       {children}
-      {offline && (
-        <OverlayPortal>
-          <div className="pwa-offline-screen" role="status" aria-live="polite">
-            <section className="pwa-offline-card">
-              <Logo size={56} alt="" />
-              <h1>You&apos;re offline</h1>
-              <p>Check your connection, then try again.</p>
-              <button type="button" onClick={() => window.location.reload()}>Retry</button>
-            </section>
-          </div>
-        </OverlayPortal>
-      )}
       {!forced && waiting && !deferred && !offline && !isAuthRoute && (
         <div
           role="status"
           aria-live="polite"
-          onTouchStart={(e) => { (window as unknown as { __pwaTouchStart?: number }).__pwaTouchStart = e.touches[0].clientY; }}
-          onTouchEnd={(e) => {
-            const start = (window as unknown as { __pwaTouchStart?: number }).__pwaTouchStart;
-            const end = e.changedTouches[0]?.clientY;
-            if (typeof start === 'number' && typeof end === 'number' && end - start > 50) deferUpdate();
-          }}
-          className={`fixed left-1/2 z-toast -translate-x-1/2 flex items-center gap-2 rounded-full border border-[#38c0ff]/35 bg-[#101410] px-3 py-2 shadow-[0_6px_24px_rgba(56,192,255,0.18)] ${closingCard ? "opacity-0 translate-y-2" : "opacity-100 translate-y-0"} transition-all duration-200`}
-          style={{ bottom: 'calc(16px + env(safe-area-inset-bottom))', maxWidth: 'min(300px, 92vw)', width: 'auto', height: 40 }}
+          className={`fixed z-toast flex items-center gap-2 rounded-xl border border-[#38c0ff]/35 bg-[#101410] px-3 py-2 shadow-[0_6px_24px_rgba(56,192,255,0.18)] transition-all duration-200 ${closingCard ? "opacity-0 translate-y-2" : "opacity-100 translate-y-0"} top-[calc(env(safe-area-inset-top)+12px)] left-1/2 -translate-x-1/2 md:top-auto md:bottom-[calc(env(safe-area-inset-bottom)+20px)] md:left-4 md:translate-x-0`}
+          style={{ maxWidth: "min(320px, 92vw)" }}
         >
-          <RefreshCw className="h-4 w-4 text-[#38c0ff] motion-safe:animate-pulse" aria-hidden="true" />
-          <span className="text-[13px] text-[#F5F7F2] whitespace-nowrap">New version ready</span>
+          <span className="text-[13px] text-[#F5F7F2]">New version of Square is available. Reload to update</span>
           <button
             type="button"
             onClick={() => void activateWaitingWorker()}
             disabled={updating || checking}
-            className="h-7 rounded-full bg-[#38c0ff] px-3 text-[13px] font-semibold text-[#0B0D0B] hover:bg-[#2ab0ef] disabled:opacity-60"
+            className="h-7 rounded-[10px] bg-[#38c0ff] px-3 text-[13px] font-semibold text-[#0B0D0B] hover:bg-[#2ab0ef] disabled:opacity-60"
           >
             {updating ? (
               <span className="flex items-center gap-1"><RefreshCw className="h-3 w-3 animate-spin" />Updating...</span>
             ) : (
-              "Update"
+              "Reload"
             )}
           </button>
           <button
             type="button"
-            aria-label="Later"
+            aria-label="Dismiss"
             onClick={deferUpdate}
-            className="flex h-8 w-8 items-center justify-center text-[#7f8c85]"
+            className="flex h-7 w-7 items-center justify-center text-[#7f8c85]"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -444,7 +425,7 @@ export function PwaManager({ children }: { children: ReactNode }) {
       {forced && (
         <OverlayPortal>
           <div className="fixed inset-0 z-toast flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="pwa-required-title">
-            <section className="w-full max-w-sm rounded-2xl border border-[#38c0ff]/35 bg-[#101410] p-6 text-center shadow-[0_6px_24px_rgba(56,192,255,0.18)]">
+            <section className="w-full max-w-sm rounded-2xl border border-[#38c0ff]/35 glass-surface p-6 text-center shadow-[0_6px_24px_rgba(56,192,255,0.18)]">
               <h1 id="pwa-required-title" className="text-[17px] font-semibold text-[#F5F7F2]">Update required</h1>
               <p className="mt-2 text-[13px] text-[#7f8c85]">This version of Square is no longer supported. Update to continue.</p>
               {updateError && <p className="mt-2 text-[13px] text-red-400" role="alert">{updateError}</p>}
@@ -467,7 +448,7 @@ export function PwaManager({ children }: { children: ReactNode }) {
               role="dialog"
               aria-modal="true"
               aria-labelledby="icon-update-title"
-              className="w-full max-w-md rounded-t-[24px] border border-border bg-bg-2 p-5 shadow-2xl sm:rounded-2xl"
+              className="w-full max-w-md rounded-t-[24px] border border-[rgba(255,255,255,0.08)] glass-surface p-5 sm:rounded-2xl"
             >
               <h2 id="icon-update-title" className="font-heading text-lg font-semibold">Square has a new app icon</h2>
               <p className="mt-3 text-sm text-muted">

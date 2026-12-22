@@ -401,7 +401,7 @@ export function Menu({
           aria-orientation="vertical"
           onKeyDown={onPanelKeyDown}
           className={clsx(
-            "fixed z-dropdown max-h-[60vh] overflow-y-auto rounded-xl border p-1 shadow-xl outline-none",
+            "fixed z-dropdown max-h-[60vh] overflow-y-auto rounded-xl border p-1 shadow-xl outline-none glass-surface",
             surfaceClassName,
           )}
           style={{
@@ -413,8 +413,8 @@ export function Menu({
             maxHeight: "60vh",
             overflowY: "auto",
             color: "#F5F7F2",
-            backgroundColor: "#101410",
-            borderColor: "#222c27",
+            backgroundColor: "transparent",
+            borderColor: "rgba(255,255,255,0.08)",
             opacity: position && visible ? 1 : 0,
             visibility: position ? "visible" : "hidden",
             pointerEvents: position && visible ? "auto" : "none",
@@ -812,7 +812,7 @@ export function Select({
               role="dialog"
               aria-modal="true"
               aria-labelledby={`${listId}-title`}
-              className="max-h-[60%] w-full overflow-hidden rounded-t-[var(--sheet-radius)] border border-[#222c27] bg-[#101410] pb-[env(safe-area-inset-bottom)] text-[#F5F7F2]"
+              className=              "max-h-[60%] w-full overflow-hidden rounded-t-[var(--sheet-radius)] border border-[rgba(255,255,255,0.08)] glass-surface pb-[env(safe-area-inset-bottom)] text-[#F5F7F2]"
             >
             <div className="flex flex-col items-center px-4 pb-2 pt-3">
               <span

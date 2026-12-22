@@ -1,3 +1,5 @@
+import { isConnectionDown } from "@/lib/connection-state";
+
 type ErrorWithCode = { code?: unknown; issues?: unknown };
 
 const FRIENDLY: Record<string, string> = {
@@ -23,6 +25,13 @@ let lastAt = 0;
 
 export function showErrorToast(message: string): void {
   if (typeof window === "undefined") return;
+  if (/cannot reach|no internet|no connection|offline|network/i.test(message)) {
+    try {
+      if (isConnectionDown()) return;
+    } catch {
+      /* ignore */
+    }
+  }
   const now = Date.now();
   if (message === lastMessage && now - lastAt < 4000) return;
   lastMessage = message;

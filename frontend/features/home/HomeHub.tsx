@@ -10,6 +10,7 @@ import { copy } from "@/lib/copy";
 import { formatUsername, getInitials, plural, pluralWord } from "@square/shared";
 import { useNow, useMounted } from "@/lib/time";
 import { AngleButton, ClusterIcon, RobotAvatar } from "@/components/ui/redesign";
+import { SuggestedClusterCard, useDismissedClusters } from "@/components/communities/SuggestedClusterCard";
 import { HomeFamily } from "./HomeFamily";
 import { Username } from "@/components/ui/Username";
 import { useStartConversation } from "@/features/dm/useStartConversation";
@@ -95,6 +96,7 @@ export function HomeHub() {
   const startConversation = useStartConversation();
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
   const [birthdayDismissed, setBirthdayDismissed] = useState(false);
+  const { dismissed: dismissedClusters } = useDismissedClusters();
 
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.me() });
   const { data: discover, isLoading, isError, refetch } = useQuery({
@@ -252,36 +254,17 @@ export function HomeHub() {
                     ))}
                   </div>
                 </section>
-              ) : suggestedClusters.length > 0 ? (
+              ) : suggestedClusters.some((c: any) => !dismissedClusters.has(c.slug)) ? (
                 <section aria-labelledby="h-suggested-clusters" className="mb-6">
                   <div className="mb-3 flex items-center justify-between">
                     <h2 id="h-suggested-clusters" className="font-heading text-sm font-semibold">Clusters you may like</h2>
                     <Link href="/explore" className="text-xs text-muted hover:text-text">See all</Link>
                   </div>
-                  <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
-                    {suggestedClusters.map((c: any) => (
-                      <article
-                        key={c.id}
-                        className="w-[220px] shrink-0 rounded-2xl border bg-[#121a16] p-3 transition hover:-translate-y-0.5 hover:border-[#38c0ff]"
-                        style={{ borderColor: "#222c27" }}
-                      >
-                        <div className="flex items-center gap-2">
-                          <ClusterIcon label={c.name} initials={c.avatar || getInitials(c.name)} imageSrc={c.iconThumbUrl || c.iconUrl} size={56} />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold">{c.name}</p>
-                            <p className="text-[11px] text-muted">{c.memberCount || 0} members</p>
-                          </div>
-                        </div>
-                        {c.blurb && <p className="mt-2 line-clamp-1 text-[11px] text-muted">{c.blurb}</p>}
-                        <button
-                          type="button"
-                          onClick={() => joinSuggested.mutate(c)}
-                          disabled={joinSuggested.isPending && joinSuggested.variables?.id === c.id}
-                          className="mt-3 inline-flex h-8 w-full items-center justify-center rounded-xl bg-[#38c0ff] text-xs font-semibold text-black hover:opacity-90 disabled:opacity-50"
-                        >
-                          {joinSuggested.isPending && joinSuggested.variables?.id === c.id ? "Joining…" : "Join"}
-                        </button>
-                      </article>
+                  <div className="flex gap-3 overflow-x-auto pb-2 pl-4 scrollbar-hide md:grid md:grid-cols-3 md:overflow-visible">
+                    {suggestedClusters.filter((c: any) => !dismissedClusters.has(c.slug)).slice(0, 6).map((c: any) => (
+                      <div key={c.id} className="w-[280px] shrink-0">
+                        <SuggestedClusterCard community={c as any} />
+                      </div>
                     ))}
                   </div>
                 </section>
@@ -574,6 +557,7 @@ function CommunityCarousel({ id, title, seeAll, communities, joinedSlugs, onJoin
         style={{
           display: "flex", gap: 16, overflowX: "auto",
           scrollSnapType: "x mandatory", paddingBottom: 4,
+          paddingLeft: 16,
         }}
       >
         {communities.map(c => (
@@ -597,18 +581,23 @@ function CommunityCard({ community, joined, onJoin }: {
     <article
       role="listitem"
       style={{
-        width: 248, flexShrink: 0, scrollSnapAlign: "start",
-        borderRadius: 14, border: "1px solid var(--line)",
-        background: "var(--panel)", overflow: "hidden",
-        display: "flex", alignItems: "center", gap: 10,
-        minHeight: 82, padding: "10px",
-        transition: "border-color 0.15s",
+        width: 260, flexShrink: 0, scrollSnapAlign: "start",
+        borderRadius: 16, border: "1px solid var(--line)",
+        background: "linear-gradient(135deg, var(--panel) 0%, #0b110e 100%)", overflow: "hidden",
+        display: "flex", alignItems: "center", gap: 12,
+        minHeight: 88, padding: "12px",
+        transition: "all 0.2s ease",
+        boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
       }}
       onMouseEnter={e => {
-        (e.currentTarget as HTMLElement).style.borderColor = "var(--blue)";
+        (e.currentTarget as HTMLElement).style.borderColor = "#38c0ff";
+        (e.currentTarget as HTMLElement).style.transform = "translateY(-2px)";
+        (e.currentTarget as HTMLElement).style.boxShadow = "0 8px 20px rgba(56,192,255,0.1)";
       }}
       onMouseLeave={e => {
         (e.currentTarget as HTMLElement).style.borderColor = "var(--line)";
+        (e.currentTarget as HTMLElement).style.transform = "none";
+        (e.currentTarget as HTMLElement).style.boxShadow = "0 4px 12px rgba(0,0,0,0.15)";
       }}
     >
       <LocalErrorBoundary fallback={<ClusterIcon label={community.name ?? ""} initials="" size={34} />}>
@@ -626,15 +615,14 @@ function CommunityCard({ community, joined, onJoin }: {
           {(community.onlineCount ?? 0) > 0 ? ` · ${community.onlineCount} online` : ""}
         </span>
       </button>
-      <AngleButton
+      <button
         type="button"
-        small
-        secondary={joined}
-        onClick={() => joined ? router.push(href) : onJoin(community.slug)}
+        onClick={() => (joined ? router.push(href) : onJoin(community.slug))}
         aria-label={joined ? `Open ${community.name}` : `Join ${community.name}`}
+        className={`relative inline-flex h-8 min-w-[64px] shrink-0 items-center justify-center rounded-xl px-3 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38c0ff] ${joined ? "border border-[#38c0ff]/40 bg-transparent text-[#38c0ff] hover:bg-[#38c0ff]/10" : "bg-[#38c0ff] text-[#0B0D0B] shadow-[0_4px_10px_rgba(56,192,255,0.2)] hover:bg-[#5ccbff]"}`}
       >
         {joined ? "Joined" : "Join"}
-      </AngleButton>
+      </button>
     </article>
   );
 }
@@ -803,16 +791,17 @@ function InterestGrid({ communities, joinedSlugs, onJoin }: {
             key={c.id}
             role="listitem"
             style={{
-              display: "grid", gridTemplateColumns: "48px 1fr auto",
-              alignItems: "center", gap: 10,
-              height: 72, padding: "0 12px",
-              borderRadius: 12, border: "1px solid var(--line)",
-              background: "var(--panel)", minWidth: 0,
-              cursor: "pointer", transition: "border-color 0.15s",
+              display: "grid", gridTemplateColumns: "52px 1fr auto",
+              alignItems: "center", gap: 12,
+              minHeight: 80, padding: "10px 14px",
+              borderRadius: 16, border: "1px solid var(--line)",
+              background: "linear-gradient(135deg, var(--panel) 0%, #0b110e 100%)", minWidth: 0,
+              cursor: "pointer", transition: "all 0.2s ease",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
             }}
             onClick={() => router.push(`/c/${c.slug}`)}
-            onMouseEnter={e => (e.currentTarget as HTMLElement).style.borderColor = "var(--blue)"}
-            onMouseLeave={e => (e.currentTarget as HTMLElement).style.borderColor = "var(--line)"}
+            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = "#38c0ff"; (e.currentTarget as HTMLElement).style.transform = "translateY(-2px)"; (e.currentTarget as HTMLElement).style.boxShadow = "0 8px 20px rgba(56,192,255,0.1)"; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = "var(--line)"; (e.currentTarget as HTMLElement).style.transform = "none"; (e.currentTarget as HTMLElement).style.boxShadow = "0 4px 12px rgba(0,0,0,0.15)"; }}
           >
             <LocalErrorBoundary fallback={<ClusterIcon label={c.name ?? ""} initials="" size={40} />}>
               <ClusterIcon label={c.name} initials={initials} imageSrc={c.iconThumbUrl || c.iconUrl} size={40} />
@@ -829,13 +818,12 @@ function InterestGrid({ communities, joinedSlugs, onJoin }: {
             </div>
 
             {/* Join */}
-            <AngleButton
+            <button
               type="button"
               onClick={e => { e.stopPropagation(); joined ? router.push(`/c/${c.slug}`) : onJoin(c.slug); }}
               aria-label={joined ? `Open ${c.name}` : `Join ${c.name}`}
-              secondary={joined}
-              small
-            >{joined ? "Joined" : "Join"}</AngleButton>
+              className={`relative inline-flex h-8 min-w-[64px] shrink-0 items-center justify-center rounded-xl px-3 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38c0ff] ${joined ? "border border-[#38c0ff]/40 bg-transparent text-[#38c0ff] hover:bg-[#38c0ff]/10" : "bg-[#38c0ff] text-[#0B0D0B] shadow-[0_4px_10px_rgba(56,192,255,0.2)] hover:bg-[#5ccbff]"}`}
+            >{joined ? "Joined" : "Join"}</button>
           </div>
         );
       })}

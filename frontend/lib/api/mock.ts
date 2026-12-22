@@ -12,7 +12,9 @@ import {
   DM_OLDER_PAGE,
   dmMessageQuerySchema,
   getAssetCatalogEntry,
+  getRank,
   RANKS,
+  AVATARS,
 } from '@square/shared';
 
 const MOCK_MIN_XP: Record<string, number> = {
@@ -1222,7 +1224,7 @@ export const mockApi: ApiClient = withTimeout({
     if (!avatar)
       throw new ClientApiError(
         { code: 'avatar_unknown', message: 'Choose a valid Square avatar', field: 'avatarId' },
-        422
+        400
       );
     if (avatar.tier === 'exclusive' && !isAvatarUnlocked(input.avatarId, currentUser.rank)) {
       throw new ClientApiError(
@@ -1240,6 +1242,26 @@ export const mockApi: ApiClient = withTimeout({
       avatar: { id: avatar.id },
     });
     return setAvatarResponseSchema.parse({ avatar: { id: avatar.id } });
+  },
+  async getAvatarCatalog() {
+    await delay(40);
+    const userId = requireMockSession();
+    const user = users.find((item) => item.id === userId);
+    const rank = user?.rank ?? 'nobis';
+    return AVATARS.map((avatar) => ({
+      id: avatar.id,
+      key: avatar.id,
+      name: avatar.name,
+      category: avatar.category,
+      tier: avatar.tier,
+      unlockRank: avatar.rankRequired ?? null,
+      requiredRank: avatar.rankRequired ?? null,
+      requiredRankName: avatar.rankRequired ? getRank(avatar.rankRequired)?.name ?? avatar.rankRequired : null,
+      currentRank: rank,
+      available: isAvatarUnlocked(avatar.id, rank),
+      locked: !isAvatarUnlocked(avatar.id, rank),
+      imagePath: avatar.imagePath ?? null,
+    }));
   },
   async getSettings() {
     await delay(100);
@@ -2204,6 +2226,7 @@ export const mockApi: ApiClient = withTimeout({
       isMaxRank: !next,
       achievedAt: null,
       frozen: false,
+      lastCelebratedRank: null,
       ladder,
     };
   },
