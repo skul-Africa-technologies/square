@@ -94,6 +94,7 @@ export function RankUpProvider() {
     <CardComponent
       rankKey={cardRank}
       username={me?.username ?? "you"}
+      avatarUrl={me?.avatar?.url ?? null}
       unlockedAvatarIds={unlockedAvatarIds}
       nextRankName={nextName}
       onChooseAvatar={() => router.push("/settings/avatar")}

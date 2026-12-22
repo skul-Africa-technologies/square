@@ -13,6 +13,7 @@ export default function DevRankCardsPage() {
   const [rm, setRm] = useState(false);
   const [playAll, setPlayAll] = useState(false);
   const [token, setToken] = useState(0);
+  const [visible, setVisible] = useState(true);
   const allTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const stopAll = () => {
@@ -20,14 +21,15 @@ export default function DevRankCardsPage() {
     setPlayAll(false);
   };
 
-  const pick = (i: number) => {
-    stopAll();
-    setCur(i);
-    setToken((t) => t + 1);
-  };
-
   const replay = () => {
     stopAll();
+    setVisible(true);
+    setToken((t) => t + 1);
+  };
+  const pick = (i: number) => {
+    stopAll();
+    setVisible(true);
+    setCur(i);
     setToken((t) => t + 1);
   };
 
@@ -78,7 +80,11 @@ export default function DevRankCardsPage() {
         </label>
       </div>
       <div className="mx-auto max-w-md">
-        <RankUpCard key={`${cur}-${token}`} rankKey={R[cur].n.toLowerCase()} username="preview-user" reducedMotion={rm} onClose={() => {}} />
+        {visible ? (
+          <RankUpCard key={`${cur}-${token}`} rankKey={R[cur].n.toLowerCase()} username="preview-user" reducedMotion={rm} onClose={() => setVisible(false)} />
+        ) : (
+          <button onClick={() => setVisible(true)} className="h-10 rounded-[10px] bg-[#38c0ff] px-4 text-sm font-semibold text-[#06141c]">Show card</button>
+        )}
       </div>
     </div>
   );

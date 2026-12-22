@@ -53,6 +53,7 @@ function helm(c: string, w = 30, h = 30) {
 export interface RankUpCardProps {
   rankKey: string;
   username: string;
+  avatarUrl?: string | null;
   unlockedAvatarIds?: string[];
   nextRankName?: string | null;
   reducedMotion?: boolean;
@@ -66,7 +67,7 @@ const CSS = `
 *{box-sizing:border-box;margin:0;padding:0}
 .rank-card-root{font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:var(--text)}
 .rank-card-root .stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 18px}
-@media (max-width:640px){.rank-card-root .stage{align-items:flex-end;padding:0 12px 16px}}
+@media (max-width:640px){.rank-card-root .card{max-width:340px;padding:16px 14px 12px}}
 .rank-card-root canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
 .rank-card-root .card{position:relative;width:100%;max-width:420px;border-radius:20px;padding:20px 18px 16px;background:rgba(16,20,16,.78);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(255,255,255,.1);box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:center;overflow:hidden;z-index:2}
 .rank-card-root .label{font:600 11px Inter;letter-spacing:.16em;color:var(--muted)}
@@ -215,6 +216,7 @@ const CSS = `
 export function RankUpCard({
   rankKey,
   username,
+  avatarUrl,
   unlockedAvatarIds = [],
   nextRankName,
   reducedMotion,
@@ -625,7 +627,14 @@ export function RankUpCard({
             <div className="rank" id="rname">Validator</div>
             <div className="sub" id="rsub"></div>
             <div className="who">
-              <span className="av" id="av" dangerouslySetInnerHTML={{ __html: helm(rank?.color ?? "#38C0FF", 18, 18) }} />
+              <span className="av" id="av">
+                {avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={avatarUrl} alt="" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />
+                ) : (
+                  <span dangerouslySetInnerHTML={{ __html: helm(rank?.color ?? "#38C0FF", 18, 18) }} />
+                )}
+              </span>
               <span className="un">{username.startsWith("#") ? username : `#${username}`}</span>
             </div>
             <div className="unlock" id="unlock" style={{ display: "none" }}>
